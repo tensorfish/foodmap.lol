@@ -14,12 +14,12 @@ import {
 } from './shared.js?v=9.0';
 
 const DEFAULT_SECTORS = [
-  { angleDeg: -90, label: 'FIERY', shortLabel: 'FIERY' },
-  { angleDeg: -30, label: 'SILKY & RICH', shortLabel: 'RICH' },
-  { angleDeg: 30, label: 'DEEPLY SAVORY', shortLabel: 'SAVORY' },
-  { angleDeg: 90, label: 'WARMLY SPICED', shortLabel: 'SPICED' },
-  { angleDeg: 150, label: 'BRIGHT & ZESTY', shortLabel: 'BRIGHT' },
-  { angleDeg: -150, label: 'LIGHT & SWEET', shortLabel: 'LIGHT' },
+  { angleDeg: -90, label: 'SPICY', shortLabel: 'SPICY' },
+  { angleDeg: -30, label: 'RICH', shortLabel: 'RICH' },
+  { angleDeg: 30, label: 'SAVORY', shortLabel: 'SAVORY' },
+  { angleDeg: 90, label: 'SWEET', shortLabel: 'SWEET' },
+  { angleDeg: 150, label: 'TANGY', shortLabel: 'TANGY' },
+  { angleDeg: -150, label: 'AROMATIC', shortLabel: 'AROMATIC' },
 ];
 
 export class PalateInstrument {
@@ -195,19 +195,17 @@ export class PalateInstrument {
       let ly = cy + sin * labelDist;
 
       let active = false;
-      let suppressForPill = false;
       if (hasPull && !this.inCancelZone) {
         let diff = Math.abs(pullAngle - rad);
         if (diff > Math.PI) diff = Math.PI * 2 - diff;
-        active = diff < 0.62;
-        // Fade/hide outer sector axis label within ±26° of active crimson tip pill so it is never sliced!
-        if (diff < 0.46 && mag > 0.56) {
-          suppressForPill = true;
-        }
+        active = diff < 0.58;
       }
-      if (suppressForPill) continue;
 
-      const txt = mobile ? (sec.shortLabel || sec.label) : sec.label;
+      const txt = (mobile ? (sec.shortLabel || sec.label) : sec.label).toUpperCase();
+      ctx.font = active
+        ? (mobile ? '700 10px "JetBrains Mono", ui-monospace, monospace' : '700 11px "JetBrains Mono", ui-monospace, monospace')
+        : labelFont;
+
       if (Math.abs(cos) < 0.22) {
         ctx.textAlign = 'center';
         ctx.textBaseline = sin < 0 ? 'bottom' : 'top';
@@ -218,6 +216,16 @@ export class PalateInstrument {
         const tw = ctx.measureText(txt).width;
         if (cos > 0 && lx + tw > W - 8) lx = W - 8 - tw;
         if (cos < 0 && lx - tw < 8) lx = 8 + tw;
+      }
+
+      if (active) {
+        // Highlight outer ring tick in signal red while keeping the compass label permanently visible
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx + cos * (maxR - 5), cy + sin * (maxR - 5));
+        ctx.lineTo(cx + cos * (maxR + 5), cy + sin * (maxR + 5));
+        ctx.stroke();
       }
 
       ctx.fillStyle = active ? pal.signal : pal.sectorLabel;
@@ -275,7 +283,7 @@ export class PalateInstrument {
       // BOLD 3.2px Luminous Vector Arrow + Streaming Chevrons + 14.5px Arrowhead!
       drawBoldVectorArrow(ctx, cx, cy, tipX, tipY, pal, this.animTime, { muted: this.inCancelZone });
 
-      // Tip crisp badge (+82% FIERY & RICH) — clear of fingertip ring on downward touch pulls!
+      // Tip crisp badge (+82% SPICY & RICH) — placed INWARD/LATERAL of outer ring so outer axis labels NEVER disappear or collide!
       if (!this.inCancelZone && this.sectorLabel) {
         const badgeText = `+${this.intensityPct}% ${this.sectorLabel.toUpperCase()}`;
         ctx.save();
@@ -283,23 +291,46 @@ export class PalateInstrument {
         const tw = ctx.measureText(badgeText).width;
         const bw = tw + 14;
         const bh = 20;
-        let bx = tipX - bw / 2;
+
+        // Keep pill inside the compass circle (inward from tip when near rim) so all 6 outer labels stay 100% clear!
+        const cosP = Math.cos(pullAngle);
+        const sinP = Math.sin(pullAngle);
+        let bx;
         let by;
-        const pullingDown = Math.sin(pullAngle) > 0.12;
-        if (this.touchActive && pullingDown) {
-          // Place cleanly laterally beside/above tip so it NEVER overlaps the dashed fingertip ring below!
-          by = tipY - 30;
-          if (Math.abs(tipX - cx) < 64 && by < cy + 42) {
-            // If directly south and close to #origin-node, float cleanly to the right/left of the tip
-            bx = tipX + 20;
-            by = tipY - bh / 2;
-            if (bx + bw > W - 10) bx = tipX - bw - 20;
+
+        if (mag > 0.58) {
+          // Sit cleanly inside the rim, offset laterally from the shaft so it never covers the arrow tip or outer tag
+          const anchorR = Math.min(mag * maxR - 22, maxR - 28);
+          const ax = cx + cosP * anchorR;
+          const ay = cy + sinP * anchorR;
+          // Perpendicular offset away from vertical center line on near-vertical pulls, or inward on side pulls
+          if (Math.abs(cosP) < 0.35) {
+            bx = ax + 16;
+            if (bx + bw > W - 12) bx = ax - bw - 16;
+            by = ay - bh / 2;
+          } else {
+            bx = cosP > 0 ? ax - bw - 10 : ax + 10;
+            by = ay - bh / 2 + (sinP > 0 ? -14 : 14);
           }
         } else {
-          by = tipY + (Math.sin(pullAngle) < 0 ? -30 : 14);
+          bx = tipX - bw / 2;
+          by = tipY + (sinP < 0 ? -28 : 14);
+          if (this.touchActive && sinP > 0.12) {
+            by = tipY - 28;
+            if (Math.abs(tipX - cx) < 64 && by < cy + 42) {
+              bx = tipX + 20;
+              by = tipY - bh / 2;
+              if (bx + bw > W - 10) bx = tipX - bw - 20;
+            }
+          }
         }
+
+        // Clamp strictly inside the compass vertical bounds so it never touches top/bottom compass labels
+        const safeTop = Math.max(geom.topSafeY + 4, cy - maxR + 6);
+        const safeBot = Math.min(geom.bottomSafeY - bh - 4, cy + maxR - bh - 6);
         bx = Math.max(10, Math.min(W - 10 - bw, bx));
-        by = Math.max(geom.topSafeY + 4, Math.min(geom.bottomSafeY - bh - 4, by));
+        by = Math.max(safeTop, Math.min(safeBot, by));
+
         ctx.fillStyle = pal.signal;
         ctx.fillRect(bx, by, bw, bh);
         ctx.fillStyle = '#FFFFFF';

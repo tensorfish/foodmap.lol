@@ -1,7 +1,7 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=9.1';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=9.1';
-import { audio } from '/js/audio.js?v=9.1';
-import { renderFlagHtml } from '/js/flags.js?v=9.1';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=9.2';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=9.2';
+import { audio } from '/js/audio.js?v=9.2';
+import { renderFlagHtml } from '/js/flags.js?v=9.2';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
@@ -666,15 +666,17 @@ function renderPalateDeltaStrip(res = null) {
 
   let rows;
   if (isShifting && res.flavorDeltas?.length) {
-    const want = ['rich', 'fiery', 'bright', 'aromatic'];
+    const want = ['fiery', 'rich', 'savory', 'sweet', 'bright', 'aromatic'];
     rows = want.map((k) => res.flavorDeltas.find((d) => d.key === k)).filter(Boolean);
   } else {
     const fl = origin.flavor || {};
     rows = [
-      { key: 'rich', label: 'Richness', fromPct: Math.round((fl.rich ?? 0.5) * 100), toPct: Math.round((fl.rich ?? 0.5) * 100), deltaPct: 0 },
-      { key: 'fiery', label: 'Heat', fromPct: Math.round((fl.fiery ?? 0.25) * 100), toPct: Math.round((fl.fiery ?? 0.25) * 100), deltaPct: 0 },
-      { key: 'bright', label: 'Brightness', fromPct: Math.round((fl.bright ?? 0.45) * 100), toPct: Math.round((fl.bright ?? 0.45) * 100), deltaPct: 0 },
-      { key: 'aromatic', label: 'Spice', fromPct: Math.round((fl.aromatic ?? 0.5) * 100), toPct: Math.round((fl.aromatic ?? 0.5) * 100), deltaPct: 0 },
+      { key: 'fiery', label: 'Spicy', fromPct: Math.round((fl.fiery ?? 0.25) * 100), toPct: Math.round((fl.fiery ?? 0.25) * 100), deltaPct: 0 },
+      { key: 'rich', label: 'Rich', fromPct: Math.round((fl.rich ?? 0.5) * 100), toPct: Math.round((fl.rich ?? 0.5) * 100), deltaPct: 0 },
+      { key: 'savory', label: 'Savory', fromPct: Math.round((fl.savory ?? 0.55) * 100), toPct: Math.round((fl.savory ?? 0.55) * 100), deltaPct: 0 },
+      { key: 'sweet', label: 'Sweet', fromPct: Math.round((fl.sweet ?? 0.25) * 100), toPct: Math.round((fl.sweet ?? 0.25) * 100), deltaPct: 0 },
+      { key: 'bright', label: 'Tangy', fromPct: Math.round((fl.bright ?? 0.45) * 100), toPct: Math.round((fl.bright ?? 0.45) * 100), deltaPct: 0 },
+      { key: 'aromatic', label: 'Aromatic', fromPct: Math.round((fl.aromatic ?? 0.5) * 100), toPct: Math.round((fl.aromatic ?? 0.5) * 100), deltaPct: 0 },
     ];
   }
 

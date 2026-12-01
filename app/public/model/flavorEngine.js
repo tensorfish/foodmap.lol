@@ -1239,13 +1239,16 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   // =========================================================================
 
   const RAD = Math.PI / 180;
+  // True culinary-opposite polar palate compass:
+  //   12:00 SPICY ↔ 6:00 SWEET  |  2:00 RICH ↔ 8:00 TANGY  |  4:00 SAVORY ↔ 10:00 AROMATIC
+  //   delta order: [rich, fiery, bright, savory, aromatic, sweet]
   const PALATE_SECTORS = [
-    { id: 'fiery', label: 'Fiery', shortLabel: 'Fiery', angleDeg: -90, delta: [0.05, 0.95, 0.0, 0.15, 0.35, -0.15], cue: 'chili heat & boldness' },
-    { id: 'rich', label: 'Silky & Rich', shortLabel: 'Rich', angleDeg: -30, delta: [0.95, -0.10, -0.35, 0.25, 0.05, 0.10], cue: 'silky richness & body' },
-    { id: 'savory', label: 'Deeply Savory', shortLabel: 'Savory', angleDeg: 30, delta: [0.20, 0.0, -0.15, 0.95, 0.25, -0.45], cue: 'deep roasted umami' },
-    { id: 'spiced', label: 'Warmly Spiced', shortLabel: 'Spiced', angleDeg: 90, delta: [0.15, 0.35, -0.10, 0.15, 0.95, 0.05], cue: 'fragrant warm spices' },
-    { id: 'bright', label: 'Bright & Zesty', shortLabel: 'Bright', angleDeg: 150, delta: [-0.45, 0.05, 0.95, -0.10, 0.15, 0.0], cue: 'citrus lift & fresh herbs' },
-    { id: 'crisp', label: 'Light & Sweet', shortLabel: 'Light', angleDeg: -150, delta: [-0.35, -0.50, 0.45, -0.35, -0.10, 0.75], cue: 'delicate sweetness & lightness' },
+    { id: 'spicy', label: 'Spicy', shortLabel: 'Spicy', angleDeg: -90, delta: [0.0, 0.95, 0.05, 0.15, 0.25, -0.40], cue: 'chili heat & kick' },
+    { id: 'rich', label: 'Rich', shortLabel: 'Rich', angleDeg: -30, delta: [0.95, -0.05, -0.55, 0.25, 0.05, 0.05], cue: 'creamy richness & body' },
+    { id: 'savory', label: 'Savory', shortLabel: 'Savory', angleDeg: 30, delta: [0.25, 0.05, -0.15, 0.95, 0.05, -0.45], cue: 'deep roasted umami' },
+    { id: 'sweet', label: 'Sweet', shortLabel: 'Sweet', angleDeg: 90, delta: [0.10, -0.65, 0.05, -0.50, 0.05, 0.95], cue: 'gentle sweetness & mildness' },
+    { id: 'tangy', label: 'Tangy', shortLabel: 'Tangy', angleDeg: 150, delta: [-0.55, 0.05, 0.95, -0.10, 0.15, -0.05], cue: 'bright citrus & acidity' },
+    { id: 'aromatic', label: 'Aromatic', shortLabel: 'Aromatic', angleDeg: -150, delta: [-0.25, -0.05, 0.40, -0.15, 0.95, 0.05], cue: 'fresh herbs & fragrant spice' },
   ].map((s) => ({
     ...s,
     angleRad: s.angleDeg * RAD,
@@ -1480,12 +1483,12 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   CRAFT_LANE_BY_ID.set('roasted', CRAFT_LANE_DEFS[5]);
 
   const FLAVOR_DELTA_SPEC = [
-    { idx: 0, key: 'rich', label: 'Richness' },
-    { idx: 1, key: 'fiery', label: 'Heat' },
-    { idx: 2, key: 'bright', label: 'Brightness' },
-    { idx: 4, key: 'aromatic', label: 'Spice' },
+    { idx: 1, key: 'fiery', label: 'Spicy' },
+    { idx: 0, key: 'rich', label: 'Rich' },
     { idx: 3, key: 'savory', label: 'Savory' },
     { idx: 5, key: 'sweet', label: 'Sweet' },
+    { idx: 2, key: 'bright', label: 'Tangy' },
+    { idx: 4, key: 'aromatic', label: 'Aromatic' },
   ];
 
   function computeFlavorDeltas(originId, targetId) {
