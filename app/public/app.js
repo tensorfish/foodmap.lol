@@ -1,7 +1,7 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.3';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.3';
-import { audio } from '/js/audio.js?v=10.3';
-import { renderFlagHtml } from '/js/flags.js?v=10.3';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.4';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.4';
+import { audio } from '/js/audio.js?v=10.4';
+import { renderFlagHtml } from '/js/flags.js?v=10.4';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
@@ -1686,21 +1686,6 @@ function renderSearchBody() {
   state.searchResults = state.curatedIdeas;
   els.searchResults.innerHTML = `
     <div class="ideas-section-head">
-      <span>TRY A TRANSFORMATION</span>
-      <span>1-TAP SPARKS</span>
-    </div>
-    <div class="spark-grid">
-      ${SPARK_TEMPLATES.map(
-        (s, i) => `
-        <button class="spark-card" data-spark-idx="${i}" type="button">
-          <span class="spark-kicker">${esc(s.kicker)}</span>
-          <span class="spark-text">${esc(s.title)}</span>
-          <span class="spark-sub">${esc(s.sub)}</span>
-        </button>`
-      ).join('')}
-    </div>
-
-    <div class="ideas-section-head">
       <span>STARTING POINTS ACROSS WORLD KITCHENS</span>
       <button class="modal-close" data-action="shuffle-ideas" type="button">SHUFFLE ↻</button>
     </div>
@@ -2431,12 +2416,6 @@ function bindEvents() {
       syncSearchTabs();
       renderSearchBody();
       audio.tick(1.04);
-      return;
-    }
-
-    const sparkBtn = e.target.closest('[data-spark-idx]');
-    if (sparkBtn) {
-      runSparkCard(Number(sparkBtn.dataset.sparkIdx));
       return;
     }
 

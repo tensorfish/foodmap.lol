@@ -1,6 +1,6 @@
 # foodmap.lol
 
-An interactive world culinary steering instrument covering **23,409 strictly-authentic dishes** across **8 continents**, **195 countries**, and **294 regional & city cuisines**, powered by an in-browser quantized neural recipe model (`FlavorNet-V7`, 4.1 MB gzipped).
+An interactive world culinary steering instrument covering **23,309 strictly-authentic dishes** across **8 continents**, **195 countries**, and **316 regional & city cuisines** (including 23 US and 18 Russian regional specialties), powered by an in-browser quantized neural recipe model (`FlavorNet-V8`, 4.2 MB gzipped).
 
 ## Instruments
 

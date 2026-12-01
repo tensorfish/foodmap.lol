@@ -222,9 +222,9 @@ function parseWeightsBin(buf) {
   const hdr = new Uint32Array(buf, 0, 9);
   const magic = hdr[0];
 
-  // V3..V7: FlavorNet-V3..V7 ('FAL3'..'FAL7') — 44..294 regions, multilingual char hash, 2x SwiGLU, z_soul!
-  if (magic === 0x334c4146 || magic === 0x344c4146 || magic === 0x354c4146 || magic === 0x364c4146 || magic === 0x374c4146) {
-    const version = hdr[1] || (magic === 0x374c4146 ? 7 : magic === 0x364c4146 ? 6 : magic === 0x354c4146 ? 5 : magic === 0x344c4146 ? 4 : 3);
+  // V3..V8: FlavorNet-V3..V8 ('FAL3'..'FAL8') — 44..316 regions, multilingual char hash, 2x SwiGLU, z_soul!
+  if (magic === 0x334c4146 || magic === 0x344c4146 || magic === 0x354c4146 || magic === 0x364c4146 || magic === 0x374c4146 || magic === 0x384c4146) {
+    const version = hdr[1] || (magic === 0x384c4146 ? 8 : magic === 0x374c4146 ? 7 : magic === 0x364c4146 ? 6 : magic === 0x354c4146 ? 5 : magic === 0x344c4146 ? 4 : 3);
     const dIn = hdr[2];
     const dStruct = hdr[3];
     const dHidden = hdr[4];
@@ -407,7 +407,7 @@ function parseWeightsBin(buf) {
 function parseDishesBin(buf) {
   const hdr = new Uint32Array(buf, 0, 4);
   const magic = hdr[0];
-  const isInt6 = magic === 0x32485344 || magic === 0x33485344 || magic === 0x34485344 || magic === 0x35485344 || magic === 0x36485344 || magic === 0x37485344; // 'DSH2'..'DSH7' int6 bit-packed
+  const isInt6 = magic === 0x32485344 || magic === 0x33485344 || magic === 0x34485344 || magic === 0x35485344 || magic === 0x36485344 || magic === 0x37485344 || magic === 0x38485344; // 'DSH2'..'DSH8' int6 bit-packed
   if (!isInt6 && magic !== 0x48534944) {
     throw new Error('Invalid dishes.bin header');
   }
@@ -590,9 +590,9 @@ async function loadBinaryAndJson(baseUrl, onProgress) {
   }
 
   const assets = [
-    { key: 'atlas', url: `${cleanBase}/atlas.json?v=7.0`, fallback: 4148395 },
-    { key: 'weights', url: `${cleanBase}/weights.bin?v=7.0`, fallback: 2001776 },
-    { key: 'dishes', url: `${cleanBase}/dishes.bin?v=7.0`, fallback: 1498196 },
+    { key: 'atlas', url: `${cleanBase}/atlas.json?v=8.0`, fallback: 4147991 },
+    { key: 'weights', url: `${cleanBase}/weights.bin?v=8.0`, fallback: 2028616 },
+    { key: 'dishes', url: `${cleanBase}/dishes.bin?v=8.0`, fallback: 1491796 },
   ];
   const state = assets.map((a) => ({ loaded: 0, total: a.fallback }));
 
@@ -607,9 +607,9 @@ async function loadBinaryAndJson(baseUrl, onProgress) {
     const rawFrac = totalBytes > 0 ? Math.min(1, loadedBytes / totalBytes) : 0;
     const label =
       rawFrac < 0.35
-        ? 'Gathering 23,409 authentic world dishes…'
+        ? 'Gathering 23,309 authentic world dishes…'
         : rawFrac < 0.78
-          ? 'Awakening 195 countries & 294 regions…'
+          ? 'Awakening 195 countries & 316 regions…'
           : 'Warming the tasting lantern…';
     onProgress({
       progress: rawFrac * 0.9,
