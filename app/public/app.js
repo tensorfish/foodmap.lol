@@ -1,7 +1,7 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.1';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.1';
-import { audio } from '/js/audio.js?v=10.1';
-import { renderFlagHtml } from '/js/flags.js?v=10.1';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.2';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.2';
+import { audio } from '/js/audio.js?v=10.2';
+import { renderFlagHtml } from '/js/flags.js?v=10.2';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
@@ -439,8 +439,8 @@ let _zoomSyncTimer = null;
 function syncZoomReadout({ userGesture = false } = {}) {
   if (!els.globeZoomReset || !state.canvas?.globe) return;
   const z = state.canvas.globe.targetZoom || 1;
-  const isZoomed = Math.abs(z - 1) > 0.06;
-  els.globeZoomReset.textContent = isZoomed ? `${z.toFixed(1)}×` : '1×';
+  const isZoomed = Math.abs(z - 1) > 0.04;
+  els.globeZoomReset.textContent = isZoomed ? `${z < 0.5 ? z.toFixed(2) : z.toFixed(1)}×` : '1×';
   els.globeZoomReset.classList.toggle('is-zoomed', isZoomed);
 
   if (!userGesture || performance.now() < state.programmaticZoomUntil) return;
@@ -557,7 +557,7 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
             ${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
           </button>
           <span class="groute-arrow" aria-hidden="true">→</span>
-          <span class="groute-prompt">${window.innerWidth < 768 ? 'Drag dish or tap any country' : 'Drag origin dish or tap any country'}</span>
+          <span class="groute-prompt">${window.innerWidth < 768 ? 'Drag arrow from origin' : 'Drag arrow from origin to translate'}</span>
         </div>
         <button class="groute-spec-btn" data-route-action="spec" type="button">Spec</button>
       </div>
@@ -773,8 +773,8 @@ function syncPlaneChrome() {
     renderGlobeRouteBar();
     renderGlobeNavBar();
     els.draftPrompt.textContent = window.innerWidth < 768
-      ? 'DRAG ORIGIN DISH TO TRANSLATE · TAP ANY COUNTRY'
-      : 'DRAG ORIGIN DISH TO TRANSLATE · TAP COUNTRY OR ZOOM FOR CITIES';
+      ? 'DRAG ARROW FROM ORIGIN · PUSH RIM TO ROTATE'
+      : 'DRAG ARROW FROM ORIGIN TO TRANSLATE · PUSH PAST RIM TO ROTATE';
   } else {
     clearHoverPreview();
     renderLastMoveHud();
@@ -1046,7 +1046,6 @@ function updateGlobeHover(clientX, clientY) {
   const origin = getCurrentDish();
   if (!origin) return;
 
-  // Don't hover-preview if pointer is right over the Origin Callout card
   const oRect = state.canvas.globe.lastOriginCardRect;
   if (oRect && clientX >= oRect.left && clientX <= oRect.right && clientY >= oRect.top && clientY <= oRect.bottom) {
     clearHoverPreview();
@@ -1063,33 +1062,16 @@ function updateGlobeHover(clientX, clientY) {
     return;
   }
 
-  const cacheKey = `${origin.id}:${hit.type}:${hit.id}:${state.vegOnly ? 1 : 0}`;
-  let res = state.hoverCache.get(cacheKey);
-  if (!res) {
-    res = transformToGlobeTarget(origin.id, hit, { limit: 1 });
-    if (res) {
-      if (state.hoverCache.size > 160) state.hoverCache.clear();
-      state.hoverCache.set(cacheKey, res);
-    }
-  }
-
-  if (!res?.primary?.dish) {
-    clearHoverPreview();
-    return;
-  }
-
-  const meta = { ...buildTargetMeta(hit, res), isHoverPreview: true };
-  state.hoverTarget = meta;
-  state.hoverResult = res;
+  // Highlight hovered pin & flag ONLY — translation arrow appears only when dragging from Origin!
+  state.hoverTarget = { type: hit.type, id: hit.id };
+  state.hoverResult = null;
   state.canvas.setHoveredTarget({ type: hit.type, id: hit.id });
-  state.canvas.setActiveTarget(meta);
-  renderGlobeRouteBar(res, false, { isHover: true });
 }
 
 // ==========================================================================
 // Live Pull Evaluation (Globe / Palate / Craft Blueprint Matrix)
 // ==========================================================================
-function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, tipX = null, tipY = null } = {}) {
+function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, tipX = null, tipY = null, rimPushAngle = null } = {}) {
   const origin = getCurrentDish();
   if (!state.engine || !origin) return;
 
@@ -1100,24 +1082,39 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, tipX = null, tip
   state.isPulling = true;
 
   let resolvedTarget = null;
-  if (state.plane === 'globe' && effectiveR >= CANCEL_THRESHOLD) {
-    const { cx, cy, maxR } = state.canvas.getGeometry();
-    const px = tipX !== null ? tipX : cx + dx * maxR;
-    const py = tipY !== null ? tipY : cy + dy * maxR;
-    resolvedTarget = state.canvas.globe.findNearestTarget(px, py, origin.kitchenId);
+  const isRimPushing = state.plane === 'globe' && Number.isFinite(rimPushAngle);
+  if (state.plane === 'globe' && (effectiveR >= CANCEL_THRESHOLD || isRimPushing)) {
+    const geom = state.canvas.getGeometry();
+    const px = tipX !== null ? tipX : geom.cx + dx * geom.maxR;
+    const py = tipY !== null ? tipY : geom.cy + dy * geom.maxR;
+    const curR = geom.R * state.canvas.globe.zoom;
+    const tipDistFromCenter = Math.hypot(px - geom.cx, py - geom.cy);
+    // Only snap to a country/city when the vector tip is on/near the visible sphere (not way out past the rim spinning)
+    if (tipDistFromCenter <= curR + 28) {
+      const snapMax = Math.max(38, Math.min(105, 88 * state.canvas.globe.zoom));
+      resolvedTarget = state.canvas.globe.findNearestTarget(px, py, origin.kitchenId, { maxDist: snapMax });
+    }
   }
 
-  const inCancel = state.plane === 'globe' ? !resolvedTarget || effectiveR < CANCEL_THRESHOLD : effectiveR < CANCEL_THRESHOLD;
+  const inCancel = state.plane === 'globe'
+    ? (!isRimPushing && effectiveR < CANCEL_THRESHOLD) || (!resolvedTarget && !isRimPushing)
+    : effectiveR < CANCEL_THRESHOLD;
   state.inCancelZone = inCancel;
 
-  if (inCancel) {
+  if (inCancel || (state.plane === 'globe' && !resolvedTarget)) {
     state.liveResult = null;
     state.activeTarget = null;
-    state.canvas.setPull(dx, dy, { pulling: true, inCancelZone: true });
+    state.canvas.setPull(dx, dy, {
+      pulling: true,
+      inCancelZone: inCancel,
+      tipX,
+      tipY,
+      rimPushAngle,
+    });
     state.canvas.setActiveTarget(null);
     state.canvas.setReadout({ sectorLabel: '', intensityPct: 0 });
-    els.originNode.classList.remove('is-dimmed');
-    renderPullHud(null, true);
+    if (inCancel) els.originNode.classList.remove('is-dimmed');
+    renderPullHud(null, inCancel);
     if (state.plane === 'palate') renderPalateDeltaStrip(null);
     if (state.plane === 'globe') renderGlobeNavBar();
     return;
@@ -1143,7 +1140,7 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, tipX = null, tip
     state.lastLivePrimaryId = nextId;
   }
 
-  state.canvas.setPull(dx, dy, { pulling: true, inCancelZone: false });
+  state.canvas.setPull(dx, dy, { pulling: true, inCancelZone: false, tipX, tipY, rimPushAngle });
   if (state.plane === 'globe' && resolvedTarget) {
     const targetMeta = buildTargetMeta(resolvedTarget, res);
     state.activeTarget = targetMeta;
@@ -1903,12 +1900,95 @@ function bindPullInteractions() {
 
   let pendingMove = null;
   let moveRafId = 0;
+  let edgeSpinRafId = 0;
+  let edgeSpinLastTs = 0;
+  let heldClientX = 0;
+  let heldClientY = 0;
+
+  const computeGlobeRimPush = (tx, ty) => {
+    const geom = state.canvas.getGeometry();
+    const curR = geom.R * state.canvas.globe.zoom;
+    const dx = tx - geom.cx;
+    const dy = ty - geom.cy;
+    const dist = Math.hypot(dx, dy);
+    const W = window.innerWidth;
+
+    let pushX = 0;
+    let pushY = 0;
+    let rimAngle = null;
+
+    // 1. Pointer exceeds or presses against the 3D globe perimeter rim
+    const rimStart = curR * 0.86;
+    if (dist > rimStart && dist > 1) {
+      const excess = Math.min(1.8, (dist - rimStart) / Math.max(36, curR * 0.28));
+      const strength = 0.28 + excess;
+      pushX += (dx / dist) * strength;
+      pushY += (dy / dist) * strength;
+      rimAngle = Math.atan2(dy, dx);
+    }
+
+    // 2. When zoomed in (globe extends beyond screen), pushing near viewport edges rotates smoothly too
+    const edgePadX = W < 768 ? 44 : 58;
+    const topEdge = geom.topSafeY + 34;
+    const botEdge = geom.bottomSafeY - 34;
+    if (tx < edgePadX) pushX -= (edgePadX - tx) / edgePadX;
+    else if (tx > W - edgePadX) pushX += (tx - (W - edgePadX)) / edgePadX;
+    if (ty < topEdge) pushY -= (topEdge - ty) / 48;
+    else if (ty > botEdge) pushY += (ty - botEdge) / 48;
+
+    const mag = Math.hypot(pushX, pushY);
+    if (mag < 0.04) return null;
+    const baseSpeed = 62 / Math.max(0.55, state.canvas.globe.zoom);
+    return {
+      dLonPerSec: pushX * baseSpeed,
+      dLatPerSec: -pushY * baseSpeed * 0.72,
+      rimAngle: rimAngle !== null ? rimAngle : Math.atan2(pushY, pushX),
+    };
+  };
+
+  const stopEdgeSpin = () => {
+    if (edgeSpinRafId) {
+      cancelAnimationFrame(edgeSpinRafId);
+      edgeSpinRafId = 0;
+    }
+  };
+
+  const runEdgeSpinTick = (now) => {
+    edgeSpinRafId = 0;
+    if (state.plane !== 'globe' || activePointerId === null || mode !== 'pull' || !moved) return;
+    const dt = Math.min(0.05, Math.max(0.001, (now - edgeSpinLastTs) / 1000));
+    edgeSpinLastTs = now;
+
+    const { tx, ty, rawFingerR } = pointerToTip(heldClientX, heldClientY, pointerType);
+    const push = computeGlobeRimPush(tx, ty);
+    if (!push) return;
+
+    state.canvas.globe.autoRotateStep(push.dLonPerSec * dt, push.dLatPerSec * dt);
+    const { dx, dy } = state.canvas.screenToPull(tx, ty);
+    evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, tipX: tx, tipY: ty, rimPushAngle: push.rimAngle });
+    edgeSpinRafId = requestAnimationFrame(runEdgeSpinTick);
+  };
+
+  const ensureEdgeSpinLoop = (tx, ty) => {
+    const push = computeGlobeRimPush(tx, ty);
+    if (push) {
+      if (!edgeSpinRafId) {
+        edgeSpinLastTs = performance.now();
+        edgeSpinRafId = requestAnimationFrame(runEdgeSpinTick);
+      }
+      return push.rimAngle;
+    }
+    stopEdgeSpin();
+    return null;
+  };
 
   const flushPendingMove = () => {
     moveRafId = 0;
     if (!pendingMove || activePointerId === null) return;
     const { clientX, clientY } = pendingMove;
     pendingMove = null;
+    heldClientX = clientX;
+    heldClientY = clientY;
 
     if (state.plane === 'globe' && mode === 'spin') {
       const dxPx = clientX - lastX;
@@ -1926,6 +2006,10 @@ function bindPullInteractions() {
 
     if (state.plane === 'craft') {
       evaluateCraftPull(tx, ty, { rawDistPx });
+    } else if (state.plane === 'globe') {
+      const rimPushAngle = ensureEdgeSpinLoop(tx, ty);
+      const { dx, dy } = state.canvas.screenToPull(tx, ty);
+      evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, tipX: tx, tipY: ty, rimPushAngle });
     } else {
       const { dx, dy } = state.canvas.screenToPull(tx, ty);
       evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, tipX: tx, tipY: ty });
@@ -1989,6 +2073,7 @@ function bindPullInteractions() {
   });
 
   const endDrag = (e) => {
+    stopEdgeSpin();
     if (moveRafId) {
       cancelAnimationFrame(moveRafId);
       moveRafId = 0;
@@ -1997,6 +2082,7 @@ function bindPullInteractions() {
       flushPendingMove();
     }
     pendingMove = null;
+    stopEdgeSpin();
     if (activeTouches.has(e.pointerId)) {
       activeTouches.delete(e.pointerId);
       if (mode === 'pinch') {
@@ -2030,7 +2116,7 @@ function bindPullInteractions() {
           lastTapTs = now;
 
           if (isDoubleTap && hit.country?.childIds?.length > 0) {
-            // Double-tap a multi-region country -> smoothly zoom in (~2.2x) to unfurl its states & cities!
+            // Double-tap a multi-region country -> smoothly zoom in (~2.2x) to inspect its states & cities!
             state.programmaticZoomUntil = performance.now() + 900;
             state.globeNavLevel = 'country';
             state.globeContinentId = hit.country.continent || state.globeContinentId;
@@ -2040,7 +2126,16 @@ function bindPullInteractions() {
             syncZoomReadout();
             audio.tick(1.12);
           } else {
-            jumpToGlobeTarget(hit);
+            // Single-clicking countries does NOT translate — guide the user to drag a vector arrow from Origin!
+            const origPin = state.canvas.globe.projectedKitchens.find((p) => p.kitchen.id === origin.kitchenId);
+            if (!origPin || !origPin.visible) {
+              const origK = state.engine.getKitchen(origin.kitchenId);
+              if (origK) state.canvas.globe.centerOnKitchen(origK);
+            }
+            state.canvas.triggerCommitPulse();
+            els.draftPrompt.textContent = 'DRAG ARROW FROM ORIGIN DISH TO TRANSLATE';
+            els.draftPrompt.classList.remove('is-gone');
+            audio.tick(0.92);
           }
         }
         return;
@@ -2201,7 +2296,16 @@ function bindEvents() {
       const cid = countryBtn.dataset.navCountry;
       const country = getCountryById(cid);
       if (!country) return;
-      jumpToGlobeTarget({ type: 'country', id: cid, country }, { autoZoomCountry: true });
+      state.programmaticZoomUntil = performance.now() + 850;
+      state.globeContinentId = country.continent || state.globeContinentId;
+      if (country.childIds?.length > 0) {
+        state.globeNavLevel = 'country';
+        state.globeCountryId = country.id;
+      }
+      state.canvas.globe.focusCountry(country.id, { mobile });
+      renderGlobeNavBar();
+      syncZoomReadout();
+      audio.tick(1.06);
       return;
     }
 
@@ -2210,7 +2314,10 @@ function bindEvents() {
       const cid = countryAllBtn.dataset.navCountryAll;
       const country = getCountryById(cid);
       if (!country) return;
-      jumpToGlobeTarget({ type: 'country', id: cid, country }, { autoZoomCountry: false });
+      state.programmaticZoomUntil = performance.now() + 750;
+      state.canvas.globe.focusCountry(country.id, { mobile });
+      syncZoomReadout();
+      audio.tick(1.0);
       return;
     }
 
@@ -2219,8 +2326,10 @@ function bindEvents() {
       const kid = kitchenBtn.dataset.navKitchen;
       const kitchen = state.engine.getKitchen(kid);
       if (!kitchen) return;
-      const country = getCountryById(kitchen.countryId);
-      jumpToGlobeTarget({ type: 'kitchen', id: kid, kitchen, country }, { autoZoomCountry: false });
+      state.programmaticZoomUntil = performance.now() + 750;
+      state.canvas.globe.centerOnKitchen(kitchen);
+      syncZoomReadout();
+      audio.tick(1.04);
     }
   });
 

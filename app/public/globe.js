@@ -16,7 +16,7 @@ import { GLOBE_BORDER_ARCS } from './js/globeBorders.js?v=9.4';
 import { drawFlagCanvas } from './js/flags.js?v=9.4';
 
 const DEG = Math.PI / 180;
-const MIN_ZOOM = 0.85;
+const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 4.2;
 
 const LAND_COUNT = GLOBE_LAND_DOTS.length / 2;
@@ -246,10 +246,23 @@ export class OrthographicGlobe {
     return this.zoom;
   }
 
+  /** Continuous edge-panning rotation while dragging a vector past the globe rim */
+  autoRotateStep(dLon, dLat) {
+    this.isSpinning = false;
+    this.velLon = 0;
+    this.velLat = 0;
+    this.rotLon = ((this.rotLon + dLon + 540) % 360) - 180;
+    this.rotLat = clamp(this.rotLat + dLat, -58, 64);
+    this.targetLon = this.rotLon;
+    this.targetLat = this.rotLat;
+    this.baseLon = this.rotLon;
+    this.baseLat = this.rotLat;
+  }
+
   /** Free-spin the full-screen 3D Earth scaled 1:1 with current zoom */
   spinBy(dLon, dLat) {
     this.isSpinning = true;
-    const zScale = 1 / Math.max(1, this.zoom);
+    const zScale = 1 / Math.max(0.55, this.zoom);
     const sLon = dLon * zScale;
     const sLat = dLat * zScale;
     this.rotLon = ((this.rotLon + sLon + 540) % 360) - 180;
@@ -418,15 +431,14 @@ export class OrthographicGlobe {
     let bestScore = Infinity;
 
     if (!isCityTier) {
-      // Tier 1: Country View
+      // Tier 1: Country View (front hemisphere only — push past globe rim to rotate far-side nations into view!)
       for (const item of this.projectedCountries) {
         if (item.country.id === originCountryId) continue;
-        if (!item.visible && maxDist < 120) continue;
+        if (!item.visible) continue;
         const d = Math.hypot(item.sx - px, item.sy - py);
         if (d > maxDist) continue;
         const contPenalty = this.activeContinentId && item.country.continent !== this.activeContinentId ? 24 : 0;
-        const backPenalty = item.visible ? 0 : 28;
-        const score = d + backPenalty + contPenalty;
+        const score = d + contPenalty;
         if (score < bestScore) {
           bestScore = score;
           best = {
@@ -444,14 +456,13 @@ export class OrthographicGlobe {
       return best;
     }
 
-    // Tier 2+: States/Regions/Cities + single-node Countries
+    // Tier 2+: States/Regions/Cities + single-node Countries (front hemisphere only!)
     for (const item of this.projectedKitchens) {
       if (item.kitchen.id === originKitchenId) continue;
-      if (!item.visible && maxDist < 120) continue;
+      if (!item.visible) continue;
       const d = Math.hypot(item.sx - px, item.sy - py);
       if (d > maxDist) continue;
-      const backPenalty = item.visible ? 0 : 32;
-      const score = d + backPenalty;
+      const score = d;
       if (score < bestScore) {
         bestScore = score;
         const parentCountry = this.countryMap.get(item.countryId) || null;
@@ -836,6 +847,8 @@ export class OrthographicGlobe {
       hoveredTarget = null, // { type: 'country'|'kitchen', id, sx, sy, flag, iso2 }
       pullStrength = 0,
       isDragging = false,
+      dragTip = null, // { x, y } live screen pointer tip while dragging vector
+      rimPushAngle = null, // radians around globe rim when pushing past sphere to rotate
       touchPoint = null,
       viewW = 1440,
       viewH = 900,
@@ -914,7 +927,7 @@ export class OrthographicGlobe {
     const cosP = Math.cos(phi);
     const dotBase = pal.globeDotBase ?? 0.16;
     const dotGain = pal.globeDotGain ?? 0.48;
-    const scaleBoost = clamp(R / 290, 0.95, 1.55);
+    const scaleBoost = clamp(R / 290, 0.45, 1.55);
 
     for (let i = 0; i < LAND_COUNT; i++) {
       const x = LAND_XYZ[i * 3];
@@ -937,13 +950,13 @@ export class OrthographicGlobe {
 
     // 3b. Crisp 3D Vector Coastlines & Country Borders (brighten smoothly as you zoom in so regions are unmistakable!)
     {
-      const borderAlpha = clamp(0.16 + (this.zoom - 1.0) * 0.16, 0.16, 0.48);
+      const borderAlpha = clamp(0.18 + (this.zoom - 0.85) * 0.16, 0.18, 0.48);
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
       ctx.clip();
       ctx.strokeStyle = `rgba(${pal.globeDotRGB}, ${borderAlpha.toFixed(3)})`;
-      ctx.lineWidth = this.zoom >= 1.85 ? 1.15 : 0.85;
+      ctx.lineWidth = this.zoom < 0.65 ? 0.55 : this.zoom >= 1.85 ? 1.15 : 0.85;
       ctx.lineJoin = 'round';
       ctx.beginPath();
       for (let p = 0; p < BORDER_POLYLINES.length; p++) {
@@ -1132,6 +1145,9 @@ export class OrthographicGlobe {
 
       // Suppress origin parent watermark when its own origin callout already marks that exact country at 1x
       if (isOrigParent && this.zoom < 1.55) continue;
+      // Keep zoomed-out orbital Earth (0.25x..0.72x) crisp & readable by prioritizing major nations
+      if (!isHovered && this.zoom < 0.48 && c.prominence < 4) continue;
+      if (!isHovered && this.zoom < 0.72 && c.prominence < 3) continue;
 
       // Country label (UPPERCASE mono; show +N inline when zoomed out on multi-region countries)
       const baseLbl = (c.shortName || c.name).toUpperCase();
@@ -1286,18 +1302,35 @@ export class OrthographicGlobe {
       }
     }
 
-    // 6. Active Geodesic Vector Arc (Origin Pin -> Destination Pin during drag OR desktop hover preview!)
-    if (origNode && destNode && (pullStrength > 0.06 || activeTarget?.isHoverPreview)) {
-      const isPreview = Boolean(activeTarget?.isHoverPreview && !isDragging);
+    // 5c. Subtle crimson rim-push indicator when dragging past the globe perimeter to rotate Earth!
+    if (isDragging && Number.isFinite(rimPushAngle)) {
+      ctx.save();
+      ctx.strokeStyle = pal.signalGlow || 'rgba(255, 59, 48, 0.28)';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(cx, cy, R + 2, rimPushAngle - 0.46, rimPushAngle + 0.46);
+      ctx.stroke();
+
+      ctx.strokeStyle = pal.signal;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R + 2, rimPushAngle - 0.34, rimPushAngle + 0.34);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. Active Geodesic Vector Arc (wraps smoothly around 3D limb even when Origin rotates to far side of Earth!)
+    if (origNode && destNode && isDragging && pullStrength > 0.04) {
       const pts = [];
       let endAng = Math.atan2(destNode.sy - origNode.sy, destNode.sx - origNode.sx);
 
-      if (destNode.visible && origNode.visible && origNode.kitchen?.xyz && destNode.xyz) {
+      if (destNode.visible && origNode.kitchen?.xyz && destNode.xyz) {
         const v1 = origNode.kitchen.xyz;
         const v2 = destNode.xyz;
         const dot = clamp(v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2], -1, 1);
         const omega = Math.acos(dot);
-        const steps = 44;
+        const steps = 56;
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;
           let ax, ay, az;
@@ -1310,36 +1343,15 @@ export class OrthographicGlobe {
             ay = s1 * v1[1] + s2 * v2[1];
             az = s1 * v1[2] + s2 * v2[2];
           }
-          const lift = 1 + Math.sin(t * Math.PI) * Math.min(0.22, 0.06 + (omega / Math.PI) * 0.20);
+          const lift = 1 + Math.sin(t * Math.PI) * Math.min(0.24, 0.06 + (omega / Math.PI) * 0.22);
           const pt = this.projectXYZ(ax * lift, ay * lift, az * lift, cx, cy, R);
-          if (pt.z > -0.15) pts.push(pt);
+          if (pt.z > -0.05) pts.push(pt);
         }
         if (pts.length >= 2) {
           pts.push({ sx: destNode.sx, sy: destNode.sy });
           const prev = pts[Math.max(0, pts.length - 4)];
           endAng = Math.atan2(destNode.sy - prev.sy, destNode.sx - prev.sx);
         }
-      } else {
-        const dx = destNode.sx - origNode.sx;
-        const dy = destNode.sy - origNode.sy;
-        const chord = Math.hypot(dx, dy) || 1;
-        const midX = (origNode.sx + destNode.sx) * 0.5;
-        const midY = (origNode.sy + destNode.sy) * 0.5;
-        let nx = -dy / chord;
-        let ny = dx / chord;
-        if (ny > 0) { nx = -nx; ny = -ny; }
-        const bow = Math.min(baseR * 0.24, chord * 0.2);
-        const ctrlX = midX + nx * bow;
-        const ctrlY = midY + ny * bow;
-        for (let s = 0; s <= 36; s++) {
-          const t = s / 36;
-          const u = 1 - t;
-          pts.push({
-            sx: u * u * origNode.sx + 2 * u * t * ctrlX + t * t * destNode.sx,
-            sy: u * u * origNode.sy + 2 * u * t * ctrlY + t * t * destNode.sy,
-          });
-        }
-        endAng = Math.atan2(destNode.sy - ctrlY, destNode.sx - ctrlX);
       }
 
       if (pts.length >= 2) {
@@ -1348,9 +1360,8 @@ export class OrthographicGlobe {
         const tipY = destNode.sy - Math.sin(endAng) * 12;
 
         ctx.save();
-        ctx.globalAlpha = isPreview ? 0.72 : 1.0;
         ctx.strokeStyle = pal.signalGlow || 'rgba(255, 59, 48, 0.22)';
-        ctx.lineWidth = isPreview ? 5.5 : 7.5;
+        ctx.lineWidth = 7.5;
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(pts[0].sx, pts[0].sy);
@@ -1358,29 +1369,25 @@ export class OrthographicGlobe {
         ctx.stroke();
 
         ctx.strokeStyle = pal.signal;
-        ctx.lineWidth = isPreview ? 2.0 : 2.8;
-        if (isPreview) ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.moveTo(pts[0].sx, pts[0].sy);
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
         ctx.stroke();
-        ctx.setLineDash([]);
 
-        if (!isPreview) {
-          const phase = (this.animTime * 0.9) % 1;
-          for (let k = 0; k < 3; k++) {
-            const frac = (phase + k / 3) % 1;
-            if (frac < 0.14 || frac > 0.86) continue;
-            const idx = Math.min(pts.length - 2, Math.floor(frac * (pts.length - 1)));
-            const a = pts[idx];
-            const b = pts[idx + 1];
-            const segAng = Math.atan2(b.sy - a.sy, b.sx - a.sx);
-            const fade = Math.sin(frac * Math.PI);
-            this.#drawChevron(ctx, a.sx, a.sy, segAng, 5.2, 0.95 * fade);
-          }
+        const phase = (this.animTime * 0.9) % 1;
+        for (let k = 0; k < 3; k++) {
+          const frac = (phase + k / 3) % 1;
+          if (frac < 0.14 || frac > 0.86) continue;
+          const idx = Math.min(pts.length - 2, Math.floor(frac * (pts.length - 1)));
+          const a = pts[idx];
+          const b = pts[idx + 1];
+          const segAng = Math.atan2(b.sy - a.sy, b.sx - a.sx);
+          const fade = Math.sin(frac * Math.PI);
+          this.#drawChevron(ctx, a.sx, a.sy, segAng, 5.2, 0.95 * fade);
         }
 
-        const headLen = isPreview ? 11 : 13.5;
+        const headLen = 13.5;
         const headAng = 0.44;
         ctx.fillStyle = pal.signal;
         ctx.beginPath();
@@ -1388,6 +1395,53 @@ export class OrthographicGlobe {
         ctx.lineTo(tipX - headLen * Math.cos(endAng - headAng), tipY - headLen * Math.sin(endAng - headAng));
         ctx.lineTo(tipX - headLen * 0.62 * Math.cos(endAng), tipY - headLen * 0.62 * Math.sin(endAng));
         ctx.lineTo(tipX - headLen * Math.cos(endAng + headAng), tipY - headLen * Math.sin(endAng + headAng));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    } else if (origNode && isDragging && dragTip) {
+      // Live free-pull vector arrow when dragging over open ocean or pushing beyond the globe rim to rotate!
+      let startX = origNode.sx;
+      let startY = origNode.sy;
+      if (!origNode.visible) {
+        // Anchor seamlessly on the horizon limb in the direction of the hidden origin!
+        const ox = origNode.sx - cx;
+        const oy = origNode.sy - cy;
+        const od = Math.hypot(ox, oy) || 1;
+        startX = cx + (ox / od) * R;
+        startY = cy + (oy / od) * R;
+      }
+      const dx = dragTip.x - startX;
+      const dy = dragTip.y - startY;
+      const len = Math.hypot(dx, dy);
+      if (len > 14) {
+        const ang = Math.atan2(dy, dx);
+        ctx.save();
+        ctx.strokeStyle = pal.signalGlow || 'rgba(255, 59, 48, 0.22)';
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(dragTip.x, dragTip.y);
+        ctx.stroke();
+
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+        ctx.lineTo(dragTip.x, dragTip.y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const headLen = 12.5;
+        const headAng = 0.44;
+        ctx.fillStyle = pal.signal;
+        ctx.beginPath();
+        ctx.moveTo(dragTip.x, dragTip.y);
+        ctx.lineTo(dragTip.x - headLen * Math.cos(ang - headAng), dragTip.y - headLen * Math.sin(ang - headAng));
+        ctx.lineTo(dragTip.x - headLen * 0.62 * Math.cos(ang), dragTip.y - headLen * 0.62 * Math.sin(ang));
+        ctx.lineTo(dragTip.x - headLen * Math.cos(ang + headAng), dragTip.y - headLen * Math.sin(ang + headAng));
         ctx.closePath();
         ctx.fill();
         ctx.restore();

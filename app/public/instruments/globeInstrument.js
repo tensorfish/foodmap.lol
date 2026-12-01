@@ -6,8 +6,8 @@
  * - Desktop hover preview arc + Destination Callout card before dragging!
  */
 
-import { OrthographicGlobe } from '../globe.js?v=9.4';
-import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=9.4';
+import { OrthographicGlobe } from '../globe.js?v=10.2';
+import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=10.2';
 
 export class GlobeInstrument {
   constructor() {
@@ -24,6 +24,8 @@ export class GlobeInstrument {
     this.pullStrength = 0;
     this.isPulling = false;
     this.inCancelZone = false;
+    this.dragTip = null;
+    this.rimPushAngle = null;
     this.touchActive = false;
     this.fingerX = 0;
     this.fingerY = 0;
@@ -56,16 +58,20 @@ export class GlobeInstrument {
     this.hoveredTarget = target || null;
   }
 
-  setPull(dx, dy, { pulling = false, inCancelZone = false } = {}) {
+  setPull(dx, dy, { pulling = false, inCancelZone = false, tipX = null, tipY = null, rimPushAngle = null } = {}) {
     this.isPulling = pulling;
     this.inCancelZone = inCancelZone;
     this.pullStrength = Math.min(1, Math.hypot(dx, dy));
+    this.dragTip = pulling && Number.isFinite(tipX) && Number.isFinite(tipY) ? { x: tipX, y: tipY } : null;
+    this.rimPushAngle = pulling && Number.isFinite(rimPushAngle) ? rimPushAngle : null;
   }
 
   clearPull() {
     this.isPulling = false;
     this.inCancelZone = false;
     this.pullStrength = 0;
+    this.dragTip = null;
+    this.rimPushAngle = null;
     this.activeTarget = null;
     this.touchActive = false;
     this.globe.resetTilt();
@@ -140,6 +146,8 @@ export class GlobeInstrument {
       hoveredTarget: this.hoveredTarget,
       pullStrength: this.isPulling ? Math.max(0.25, this.pullStrength) : 0,
       isDragging: this.isPulling,
+      dragTip: this.dragTip,
+      rimPushAngle: this.rimPushAngle,
       touchPoint: this.touchActive && this.isPulling ? { x: this.fingerX, y: this.fingerY } : null,
       viewW: W,
       viewH: H,
