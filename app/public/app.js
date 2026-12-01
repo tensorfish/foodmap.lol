@@ -152,6 +152,15 @@ const els = {
   savedClear: document.getElementById('saved-clear'),
   atlasMeta: document.getElementById('atlas-meta'),
 
+  placeBackdrop: document.getElementById('place-backdrop'),
+  placeKicker: document.getElementById('place-kicker'),
+  placeZoomBtn: document.getElementById('place-zoom-btn'),
+  placeClose: document.getElementById('place-close'),
+  placeSubregions: document.getElementById('place-subregions'),
+  placeFilterInput: document.getElementById('place-filter-input'),
+  placeBody: document.getElementById('place-body'),
+  placeMeta: document.getElementById('place-meta'),
+
   themeToggle: document.getElementById('theme-toggle'),
   themeIconDark: document.getElementById('theme-icon-dark'),
   themeIconLight: document.getElementById('theme-icon-light'),
@@ -1065,6 +1074,7 @@ function updateGlobeHover(clientX, clientY) {
     return;
   }
 
+  els.canvas.style.cursor = 'pointer';
   if (state.hoverTarget && state.hoverTarget.type === hit.type && state.hoverTarget.id === hit.id) {
     return;
   }
@@ -1726,6 +1736,7 @@ function toggleSaveDish(dishId) {
 }
 
 function openSavedDrawer() {
+  closePlaceDrawer();
   renderSavedDrawer();
   els.savedBackdrop.hidden = false;
   audio.tick(1.04);
@@ -1733,6 +1744,126 @@ function openSavedDrawer() {
 
 function closeSavedDrawer() {
   els.savedBackdrop.hidden = true;
+}
+
+// ==========================================================================
+// Country / City Dishes Drawer (click any country or city pin on the Globe!)
+// ==========================================================================
+const placeState = {
+  target: null,       // { type: 'country'|'kitchen', id, country, kitchen }
+  activeSubId: 'all', // 'all' | kitchenId
+  query: '',
+};
+
+function openPlaceDrawer(target) {
+  if (!target || !state.engine) return;
+  closeSavedDrawer();
+  closeSearch();
+  placeState.target = target;
+  placeState.activeSubId = target.type === 'kitchen' ? target.id : 'all';
+  placeState.query = '';
+  els.placeFilterInput.value = '';
+  renderPlaceDrawer();
+  els.placeBackdrop.hidden = false;
+  audio.tick(1.06);
+}
+
+function closePlaceDrawer() {
+  els.placeBackdrop.hidden = true;
+  placeState.target = null;
+}
+
+function getPlaceDishes() {
+  const t = placeState.target;
+  if (!t || !state.engine) return { dishes: [], totalInPlace: 0 };
+  const q = placeState.query.trim();
+  const veg = state.vegOnly;
+
+  // Specific city / state / single-node country
+  if (t.type === 'kitchen' || !t.country?.childIds?.length || placeState.activeSubId !== 'all') {
+    const kid = placeState.activeSubId !== 'all' ? placeState.activeSubId : (t.kitchen?.id || t.id);
+    const all = state.engine.searchDishes(q, { kitchenId: kid, vegetarianOnly: veg, limit: 250 });
+    return { dishes: all, totalInPlace: all.length };
+  }
+
+  // Multi-region country ("All"): interleave dishes round-robin across sub-regions so every city shines!
+  const childIds = t.country.childIds;
+  const buckets = childIds.map((kid) =>
+    state.engine.searchDishes(q, { kitchenId: kid, vegetarianOnly: veg, limit: q ? 60 : 35 })
+  );
+  const totalInPlace = buckets.reduce((s, b) => s + b.length, 0);
+  const merged = [];
+  const maxLen = Math.max(0, ...buckets.map((b) => b.length));
+  for (let i = 0; i < maxLen && merged.length < 220; i++) {
+    for (let b = 0; b < buckets.length && merged.length < 220; b++) {
+      if (buckets[b][i]) merged.push(buckets[b][i]);
+    }
+  }
+  return { dishes: merged, totalInPlace };
+}
+
+function renderPlaceDrawer() {
+  const t = placeState.target;
+  if (!t || !state.engine) return;
+
+  const country = t.country || (t.kitchen ? getCountryById(t.kitchen.countryId) : null);
+  const flag = country?.flag || t.kitchen?.flag || '';
+  const iso2 = country?.iso2 || t.kitchen?.iso2 || '';
+  const flagHtml = renderFlagHtml(flag, iso2, 'md');
+  const isMultiCountry = t.type === 'country' && country?.childIds?.length > 0;
+
+  const title =
+    t.type === 'kitchen'
+      ? `${t.kitchen?.name || t.id}${country ? ` · ${country.shortName || country.name}` : ''}`
+      : (country?.name || t.id);
+
+  els.placeKicker.innerHTML = `${flagHtml} <span>${esc(title.toUpperCase())}</span>`;
+  els.placeZoomBtn.hidden = !isMultiCountry;
+
+  if (isMultiCountry) {
+    const kids = country.childIds.map((id) => state.engine.getKitchen(id)).filter(Boolean);
+    els.placeSubregions.hidden = false;
+    els.placeSubregions.innerHTML =
+      `<button class="place-sub-chip${placeState.activeSubId === 'all' ? ' is-active' : ''}" data-place-sub="all" type="button">All (${kids.length})</button>` +
+      kids
+        .map(
+          (k) =>
+            `<button class="place-sub-chip${placeState.activeSubId === k.id ? ' is-active' : ''}" data-place-sub="${esc(k.id)}" type="button">${esc(k.shortName || k.name)}</button>`
+        )
+        .join('');
+  } else {
+    els.placeSubregions.hidden = true;
+    els.placeSubregions.innerHTML = '';
+  }
+
+  const { dishes, totalInPlace } = getPlaceDishes();
+  const activeSubKitchen = placeState.activeSubId !== 'all' ? state.engine.getKitchen(placeState.activeSubId) : null;
+  const scopeLabel = activeSubKitchen ? activeSubKitchen.shortName || activeSubKitchen.name : (country?.shortName || country?.name || t.id);
+
+  els.placeFilterInput.placeholder = `Filter ${scopeLabel} dishes…`;
+  els.placeMeta.textContent = `${totalInPlace.toLocaleString()} ${totalInPlace === 1 ? 'DISH' : 'DISHES'} · ${scopeLabel.toUpperCase()}${state.vegOnly ? ' · VEG' : ''}`;
+
+  if (!dishes.length) {
+    els.placeBody.innerHTML = `<div class="spec-blurb" style="padding:18px 6px">No matching dishes in ${esc(scopeLabel)}${state.vegOnly ? ' (Veg filter is on)' : ''}.</div>`;
+    return;
+  }
+
+  const curId = getCurrentDish()?.id;
+  els.placeBody.innerHTML = dishes
+    .map((d) => {
+      const isCur = d.id === curId;
+      const metaParts = [d.shortKitchenName || d.kitchenName, d.format];
+      if (d.cookMinutes) metaParts.push(`${d.cookMinutes}m`);
+      return `
+        <button class="search-row${isCur ? ' is-selected' : ''}" data-place-dish-id="${d.id}" type="button">
+          <span>
+            <div class="search-row-title">${esc(d.name)}</div>
+            <div class="search-row-sub">${esc(metaParts.join(' · '))}</div>
+          </span>
+          <span class="search-row-cta">${isCur ? 'ACTIVE' : 'SELECT ↵'}</span>
+        </button>`;
+    })
+    .join('');
 }
 
 function renderSavedDrawer() {
@@ -2134,16 +2265,8 @@ function bindPullInteractions() {
             syncZoomReadout();
             audio.tick(1.12);
           } else {
-            // Single-clicking countries does NOT translate — guide the user to drag a vector arrow from Origin!
-            const origPin = state.canvas.globe.projectedKitchens.find((p) => p.kitchen.id === origin.kitchenId);
-            if (!origPin || !origPin.visible) {
-              const origK = state.engine.getKitchen(origin.kitchenId);
-              if (origK) state.canvas.globe.centerOnKitchen(origK);
-            }
-            state.canvas.triggerCommitPulse();
-            els.draftPrompt.textContent = 'DRAG ARROW FROM ORIGIN DISH TO TRANSLATE';
-            els.draftPrompt.classList.remove('is-gone');
-            audio.tick(0.92);
+            // Single-click any country or city pin on the Globe -> open its list of authentic dishes!
+            openPlaceDrawer(hit);
           }
         }
         return;
@@ -2194,6 +2317,7 @@ function bindEvents() {
     els.vegBtn.classList.toggle('is-on', state.vegOnly);
     els.vegBtn.setAttribute('aria-pressed', String(state.vegOnly));
     state.hoverCache.clear();
+    if (!els.placeBackdrop.hidden) renderPlaceDrawer();
     audio.tick(state.vegOnly ? 1.12 : 0.92);
   });
 
@@ -2209,7 +2333,7 @@ function bindEvents() {
     'wheel',
     (e) => {
       if (state.plane !== 'globe') return;
-      if (!els.specBackdrop.hidden || !els.searchBackdrop.hidden || !els.savedBackdrop.hidden) return;
+      if (!els.specBackdrop.hidden || !els.searchBackdrop.hidden || !els.savedBackdrop.hidden || !els.placeBackdrop.hidden) return;
       e.preventDefault();
       dismissPrompt();
       const rawDelta = Math.max(-140, Math.min(140, e.deltaY));
@@ -2468,6 +2592,52 @@ function bindEvents() {
   // Saved Drawer
   els.savedTrigger.addEventListener('click', openSavedDrawer);
   els.savedClose.addEventListener('click', closeSavedDrawer);
+
+  // Place (Country / City) Dishes Drawer
+  els.placeClose.addEventListener('click', closePlaceDrawer);
+  els.placeBackdrop.addEventListener('click', (e) => {
+    if (e.target === els.placeBackdrop) closePlaceDrawer();
+  });
+  els.placeZoomBtn.addEventListener('click', () => {
+    const c = placeState.target?.country;
+    if (!c) return;
+    closePlaceDrawer();
+    state.programmaticZoomUntil = performance.now() + 900;
+    state.globeNavLevel = 'country';
+    state.globeContinentId = c.continent || state.globeContinentId;
+    state.globeCountryId = c.id;
+    state.canvas.globe.focusCountry(c.id, { mobile: window.innerWidth < 768 });
+    renderGlobeNavBar();
+    syncZoomReadout();
+    audio.tick(1.12);
+  });
+  els.placeSubregions.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-place-sub]');
+    if (!chip) return;
+    placeState.activeSubId = chip.dataset.placeSub;
+    renderPlaceDrawer();
+    els.placeBody.scrollTop = 0;
+    audio.tick(1.04);
+  });
+  els.placeFilterInput.addEventListener('input', () => {
+    placeState.query = els.placeFilterInput.value;
+    renderPlaceDrawer();
+  });
+  els.placeBody.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-place-dish-id]');
+    if (!row) return;
+    const dish = state.engine.getDish(Number(row.dataset.placeDishId));
+    closePlaceDrawer();
+    if (dish) {
+      dismissPrompt();
+      commitTransition(dish, {
+        viaForce: dish.kitchenName.toUpperCase(),
+        viaSummary: cleanCulinaryNote(dish),
+        showLastMove: true,
+        animateOrigin: true,
+      });
+    }
+  });
   els.savedBackdrop.addEventListener('click', (e) => {
     if (e.target === els.savedBackdrop) closeSavedDrawer();
   });
@@ -2529,6 +2699,7 @@ function bindEvents() {
       if (!els.specBackdrop.hidden) closeSpecSheet();
       else if (!els.searchBackdrop.hidden) closeSearch();
       else if (!els.savedBackdrop.hidden) closeSavedDrawer();
+      else if (!els.placeBackdrop.hidden) closePlaceDrawer();
     }
   });
 }
