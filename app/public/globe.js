@@ -92,6 +92,8 @@ export class OrthographicGlobe {
     this.projectedKitchens = [];
     this.lastOriginScreen = null;
     this.lastOriginCardRect = null;
+    this.originCardAlpha = 1.0;
+    this._draggingTargetAlpha = 1.0;
   }
 
   /**
@@ -277,6 +279,11 @@ export class OrthographicGlobe {
 
   tick(dt) {
     this.animTime += dt;
+    const af = 1 - Math.exp(-16 * dt);
+    this.originCardAlpha += (this._draggingTargetAlpha - this.originCardAlpha) * af;
+    if (Math.abs(this.originCardAlpha - this._draggingTargetAlpha) < 0.004) {
+      this.originCardAlpha = this._draggingTargetAlpha;
+    }
     const zf = 1 - Math.exp(-6.5 * dt);
     this.zoom += (this.targetZoom - this.zoom) * zf;
     if (Math.abs(this.zoom - this.targetZoom) < 0.001) this.zoom = this.targetZoom;
@@ -483,6 +490,59 @@ export class OrthographicGlobe {
     ctx.fill();
   }
 
+  #wrapDishLines(ctx, text, maxW) {
+    const clean = String(text || '').trim().replace(/\s+/g, ' ');
+    if (!clean) return [''];
+    if (ctx.measureText(clean).width <= maxW) return [clean];
+
+    const words = clean.split(' ');
+    if (words.length > 1) {
+      // Try a balanced 2-line word-boundary split so long dish names stay complete & visually even
+      let bestPair = null;
+      let bestMaxW = Infinity;
+      for (let i = 1; i < words.length; i++) {
+        const l1 = words.slice(0, i).join(' ');
+        const l2 = words.slice(i).join(' ');
+        const w1 = ctx.measureText(l1).width;
+        const w2 = ctx.measureText(l2).width;
+        if (w1 <= maxW && w2 <= maxW) {
+          const m = Math.max(w1, w2);
+          if (m < bestMaxW) {
+            bestMaxW = m;
+            bestPair = [l1, l2];
+          }
+        }
+      }
+      if (bestPair) return bestPair;
+    }
+
+    // Fallback for extraordinarily long (>2-line) names: greedy line 1 + clean ellipsis on line 2
+    let line1 = '';
+    let idx = 0;
+    while (idx < words.length) {
+      const next = line1 ? `${line1} ${words[idx]}` : words[idx];
+      if (line1 && ctx.measureText(next).width > maxW) break;
+      line1 = next;
+      idx++;
+    }
+    if (ctx.measureText(line1).width > maxW) {
+      while (line1.length > 4 && ctx.measureText(`${line1}…`).width > maxW) {
+        line1 = line1.slice(0, -1);
+      }
+      return [`${line1.trimEnd()}…`];
+    }
+    const rest = words.slice(idx).join(' ');
+    if (!rest) return [line1];
+    let line2 = rest;
+    if (ctx.measureText(line2).width > maxW) {
+      while (line2.length > 3 && ctx.measureText(`${line2}…`).width > maxW) {
+        line2 = line2.slice(0, -1);
+      }
+      line2 = `${line2.trimEnd()}…`;
+    }
+    return [line1, line2];
+  }
+
   /**
    * Step 1 of 2: Compute 4-quadrant auto-flipping Callout Card layout (so Step 5 idle labels
    * can reserve its exact bounding box and NEVER peek behind Origin/Destination Callout cards!)
@@ -506,30 +566,61 @@ export class OrthographicGlobe {
   ) {
     const mobile = viewW < 768;
     const isDest = variant === 'dest';
-    const maxChars = mobile ? 19 : 25;
-    const shortDish = truncText(dishName, maxChars);
-    const shortPlace = truncText(String(placeLabel || '').toUpperCase(), mobile ? 20 : 26);
+    const shortPlace = truncText(String(placeLabel || '').toUpperCase(), mobile ? 22 : 28);
     const padX = mobile ? 8 : 9;
     const flagSlot = flag || iso2 ? 17 : 0;
 
-    const dishFont = isDest
+    const baseDishFont = isDest
       ? (mobile ? '700 12.5px "Inter", -apple-system, sans-serif' : '700 14px "Inter", -apple-system, sans-serif')
       : (mobile ? '700 12px "Inter", -apple-system, sans-serif' : '700 13.5px "Inter", -apple-system, sans-serif');
+    const wrappedDishFont = isDest
+      ? (mobile ? '700 11.5px "Inter", -apple-system, sans-serif' : '700 12.5px "Inter", -apple-system, sans-serif')
+      : (mobile ? '700 11px "Inter", -apple-system, sans-serif' : '700 12px "Inter", -apple-system, sans-serif');
     const kickerFont = isDest
       ? '700 8.5px "JetBrains Mono", ui-monospace, monospace'
       : '600 8.5px "JetBrains Mono", ui-monospace, monospace';
 
+    const maxCardW = mobile ? 196 : 246;
+    const innerPad = padX * 2 + (isDest ? 2 : 4);
+
     ctx.save();
+    ctx.font = baseDishFont;
+    const arrW = isDest ? ctx.measureText('→ ').width : 0;
+    const singleLineW = ctx.measureText(String(dishName || '').trim()).width;
+    const maxSingleTextW = maxCardW - innerPad - arrW;
+
+    let dishFont = baseDishFont;
+    let dishLines;
+    let finalArrW = arrW;
+    if (singleLineW <= maxSingleTextW) {
+      dishLines = [String(dishName || '').trim()];
+    } else {
+      dishFont = wrappedDishFont;
+      ctx.font = dishFont;
+      finalArrW = isDest ? ctx.measureText('→ ').width : 0;
+      const maxWrapW = maxCardW - innerPad - finalArrW;
+      dishLines = this.#wrapDishLines(ctx, dishName, maxWrapW);
+    }
+
     ctx.font = dishFont;
-    const dishW = ctx.measureText(isDest ? `→ ${shortDish}` : shortDish).width;
+    let maxDishLineW = 0;
+    for (const line of dishLines) {
+      const w = ctx.measureText(line).width;
+      if (w > maxDishLineW) maxDishLineW = w;
+    }
+    const dishBlockW = finalArrW + maxDishLineW;
+
     ctx.font = kickerFont;
     const kickerW = flagSlot + ctx.measureText(shortPlace).width;
     ctx.restore();
 
-    const maxCardW = mobile ? 174 : 218;
-    const cardW = Math.min(maxCardW, Math.max(mobile ? 112 : 128, Math.ceil(Math.max(dishW, kickerW) + padX * 2 + 4)));
+    const isMultiLine = dishLines.length > 1;
+    const lineH = isMultiLine ? (mobile ? 13.5 : 15) : (mobile ? 14 : 16);
+    const cardW = Math.min(maxCardW, Math.max(mobile ? 114 : 132, Math.ceil(Math.max(dishBlockW, kickerW) + innerPad)));
     const headerH = isDest ? 17 : 0;
-    const cardH = isDest ? (mobile ? 43 : 46) : (mobile ? 37 : 40);
+    const cardH = isDest
+      ? (isMultiLine ? (mobile ? 56 : 60) : (mobile ? 43 : 46))
+      : (isMultiLine ? (mobile ? 50 : 54) : (mobile ? 37 : 40));
     const diag = mobile ? 11 : 14;
     const shelf = mobile ? 7 : 10;
 
@@ -578,7 +669,9 @@ export class OrthographicGlobe {
       pinX,
       pinY,
       variant,
-      shortDish,
+      dishLines,
+      arrW: finalArrW,
+      lineH,
       shortPlace,
       flag,
       iso2,
@@ -595,8 +688,11 @@ export class OrthographicGlobe {
   /**
    * Step 2 of 2: Paint pre-laid-out Elbow-Leader Architectural Dish Callout Card on TOP layer
    */
-  #paintDishCallout(ctx, layout, pal, { dimmed = false } = {}) {
-    const { rect, ex, ey, q, pinX, pinY, variant, shortDish, shortPlace, flag, iso2, padX, dishFont, kickerFont, cardW, cardH, headerH, mobile } = layout;
+  #paintDishCallout(ctx, layout, pal, { dimmed = false, alpha = 1.0 } = {}) {
+    const {
+      rect, ex, ey, q, pinX, pinY, variant, dishLines, arrW, lineH,
+      shortPlace, flag, iso2, padX, dishFont, kickerFont, cardW, cardH, headerH, mobile,
+    } = layout;
     const isDest = variant === 'dest';
     const isDark = pal.bg === '#09090B';
 
@@ -604,6 +700,10 @@ export class OrthographicGlobe {
     const anchorEdgeY = clamp(ey, rect.top + 6, rect.bottom - 6);
 
     ctx.save();
+    if (alpha < 0.999) {
+      ctx.globalAlpha = alpha;
+    }
+
     // 1. Crisp 45° elbow leader line from pin edge to card edge
     const pinStartR = isDest ? 12 : 9;
     const leadAng = Math.atan2(ey - pinY, ex - pinX);
@@ -621,7 +721,7 @@ export class OrthographicGlobe {
       ctx.shadowColor = 'rgba(255, 59, 48, 0.22)';
       ctx.shadowBlur = 14;
       ctx.shadowOffsetY = 3;
-    } else {
+    } else if (!dimmed) {
       ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.48)' : 'rgba(9, 9, 11, 0.12)';
       ctx.shadowBlur = 12;
       ctx.shadowOffsetY = 3;
@@ -650,15 +750,19 @@ export class OrthographicGlobe {
       ctx.textBaseline = 'middle';
       ctx.fillText(shortPlace, hx, hy);
 
-      const bodyY = rect.top + headerH + (cardH - headerH) / 2 + 0.5;
+      const bodyTop = rect.top + headerH;
+      const bodyCenterY = bodyTop + (cardH - headerH) / 2 + 0.5;
+      const firstLineY = dishLines.length > 1 ? bodyCenterY - lineH * 0.5 : bodyCenterY;
+
       ctx.font = dishFont;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = pal.signal;
-      ctx.fillText('→', rect.left + padX, bodyY);
-      const arrW = ctx.measureText('→ ').width;
+      ctx.fillText('→', rect.left + padX, firstLineY);
       ctx.fillStyle = pal.ink;
-      ctx.fillText(shortDish, rect.left + padX + arrW, bodyY);
+      for (let i = 0; i < dishLines.length; i++) {
+        ctx.fillText(dishLines[i], rect.left + padX + arrW, firstLineY + i * lineH);
+      }
     } else {
       ctx.strokeStyle = dimmed ? pal.axis : pal.ringOuter;
       ctx.lineWidth = 1;
@@ -679,12 +783,14 @@ export class OrthographicGlobe {
       ctx.textBaseline = 'middle';
       ctx.fillText(shortPlace, kx, ky);
 
-      const dy = rect.top + (mobile ? 26 : 28);
+      const firstLineY = rect.top + (mobile ? 25.5 : 27.5);
       ctx.font = dishFont;
       ctx.fillStyle = dimmed ? pal.inkMuted : pal.ink;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText(shortDish, rect.left + padX + 2, dy);
+      for (let i = 0; i < dishLines.length; i++) {
+        ctx.fillText(dishLines[i], rect.left + padX + 2, firstLineY + i * lineH);
+      }
     }
 
     ctx.restore();
@@ -885,11 +991,13 @@ export class OrthographicGlobe {
     const padYBox = this.zoom >= 2.45 ? 1 : this.zoom >= 1.55 ? 2 : 4;
 
     const labelBoxes = [];
+    this._draggingTargetAlpha = isDragging ? 0.28 : 1.0;
+
     // Pre-reserve origin & destination pin cores AND callout card rectangles so idle labels steer cleanly around them!
     if (origNode?.visible) {
       labelBoxes.push({ l: origNode.sx - 12, r: origNode.sx + 12, t: origNode.sy - 12, b: origNode.sy + 12, ownerId: '__origin__' });
     }
-    if (originLayout?.rect) {
+    if (originLayout?.rect && !isDragging) {
       const r = originLayout.rect;
       labelBoxes.push({ l: r.left - 4, r: r.right + 4, t: r.top - 4, b: r.bottom + 4, ownerId: '__origin_card__' });
     }
@@ -1211,7 +1319,7 @@ export class OrthographicGlobe {
         ctx.stroke();
 
         if (originLayout) {
-          this.#paintDishCallout(ctx, originLayout, pal, { dimmed: isDragging });
+          this.#paintDishCallout(ctx, originLayout, pal, { dimmed: isDragging, alpha: this.originCardAlpha });
         }
       }
     }
