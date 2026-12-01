@@ -69,7 +69,7 @@ function truncText(str, maxLen = 24) {
   return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
 }
 
-const KEEP_UPPER_RE = /\b(nsw|vic|bc|cdmx|nyc|bbq|se|ne|nw|uk|us|usa|dr|uae|kl)\b/gi;
+const KEEP_UPPER_RE = /\b(nsw|vic|wa|nt|sa|bc|nwt|cdmx|nyc|bbq|se|ne|nw|uk|us|usa|dr|uae|kl)\b/gi;
 
 function toTitleCase(str) {
   return String(str || '')
