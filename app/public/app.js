@@ -8,6 +8,7 @@ const STORAGE_THEME = 'foodmap-theme-v1';
 
 const COMMIT_THRESHOLD = 0.20;
 const CANCEL_THRESHOLD = 0.15;
+const GLOBE_CANCEL_PX = 18;
 const CRAFT_CANCEL_PX = 24;
 const QUICK_SEARCH_CHIPS = ['Ramen', 'Laksa', 'Biryani', 'Tacos', 'Pasta', 'Rendang'];
 
@@ -1046,11 +1047,17 @@ function updateGlobeHover(clientX, clientY) {
   const origin = getCurrentDish();
   if (!origin) return;
 
+  // Show tactile grab cursor whenever hovering the red anchor dot OR Origin Callout card!
+  const origPin = state.canvas.globe.lastOriginScreen;
+  const nearOrigPin = origPin && origPin.visible && Math.hypot(origPin.x - clientX, origPin.y - clientY) < 48;
   const oRect = state.canvas.globe.lastOriginCardRect;
-  if (oRect && clientX >= oRect.left && clientX <= oRect.right && clientY >= oRect.top && clientY <= oRect.bottom) {
+  const inOrigCard = oRect && clientX >= oRect.left - 6 && clientX <= oRect.right + 6 && clientY >= oRect.top - 6 && clientY <= oRect.bottom + 6;
+  if (nearOrigPin || inOrigCard) {
+    els.canvas.style.cursor = 'grab';
     clearHoverPreview();
     return;
   }
+  els.canvas.style.cursor = '';
 
   const hit = state.canvas.globe.findNearestTarget(clientX, clientY, origin.kitchenId, { maxDist: 28 });
   if (!hit || !hit.visible) {
@@ -1071,7 +1078,7 @@ function updateGlobeHover(clientX, clientY) {
 // ==========================================================================
 // Live Pull Evaluation (Globe / Palate / Craft Blueprint Matrix)
 // ==========================================================================
-function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, tipX = null, tipY = null, rimPushAngle = null } = {}) {
+function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, rawDistPx = null, tipX = null, tipY = null, rimPushAngle = null } = {}) {
   const origin = getCurrentDish();
   if (!state.engine || !origin) return;
 
@@ -1083,21 +1090,23 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, tipX = null, tip
 
   let resolvedTarget = null;
   const isRimPushing = state.plane === 'globe' && Number.isFinite(rimPushAngle);
-  if (state.plane === 'globe' && (effectiveR >= CANCEL_THRESHOLD || isRimPushing)) {
+  const globePastDeadzone = rawDistPx !== null ? rawDistPx >= GLOBE_CANCEL_PX : effectiveR >= CANCEL_THRESHOLD;
+
+  if (state.plane === 'globe' && (globePastDeadzone || isRimPushing)) {
     const geom = state.canvas.getGeometry();
     const px = tipX !== null ? tipX : geom.cx + dx * geom.maxR;
     const py = tipY !== null ? tipY : geom.cy + dy * geom.maxR;
     const curR = geom.R * state.canvas.globe.zoom;
     const tipDistFromCenter = Math.hypot(px - geom.cx, py - geom.cy);
     // Only snap to a country/city when the vector tip is on/near the visible sphere (not way out past the rim spinning)
-    if (tipDistFromCenter <= curR + 28) {
-      const snapMax = Math.max(38, Math.min(105, 88 * state.canvas.globe.zoom));
+    if (tipDistFromCenter <= curR + 36) {
+      const snapMax = Math.max(42, Math.min(110, 92 * state.canvas.globe.zoom));
       resolvedTarget = state.canvas.globe.findNearestTarget(px, py, origin.kitchenId, { maxDist: snapMax });
     }
   }
 
   const inCancel = state.plane === 'globe'
-    ? (!isRimPushing && effectiveR < CANCEL_THRESHOLD) || (!resolvedTarget && !isRimPushing)
+    ? (!isRimPushing && !globePastDeadzone) || (!resolvedTarget && !isRimPushing)
     : effectiveR < CANCEL_THRESHOLD;
   state.inCancelZone = inCancel;
 
@@ -1837,28 +1846,36 @@ function bindPullInteractions() {
     moved = false;
     startedOnOrigin = fromOrigin;
 
-    // On Globe: unified hit-test on BOTH pulsing Origin Pin AND Origin Callout Card!
+    // On Globe: unified hit-test on BOTH pulsing red Origin Anchor Pin AND Origin Callout Card!
     if (state.plane === 'globe' && !fromOrigin) {
       const origin = getCurrentDish();
       const origPin = state.canvas.globe.projectedKitchens.find((p) => p.kitchen.id === origin?.kitchenId);
-      const grabR = pointerType === 'touch' ? 58 : 42;
-      const nearOrigPin = origPin && origPin.visible && Math.hypot(origPin.sx - e.clientX, origPin.sy - e.clientY) < grabR;
+      const origScreen = origPin?.visible
+        ? { x: origPin.sx, y: origPin.sy }
+        : state.canvas.globe.lastOriginScreen?.visible
+          ? { x: state.canvas.globe.lastOriginScreen.x, y: state.canvas.globe.lastOriginScreen.y }
+          : null;
+      const grabR = pointerType === 'touch' ? 68 : 52;
+      const nearOrigPin = Boolean(origScreen && Math.hypot(origScreen.x - e.clientX, origScreen.y - e.clientY) < grabR);
       const cRect = state.canvas.globe.lastOriginCardRect;
-      const pad = pointerType === 'touch' ? 10 : 6;
-      const inOrigCard =
+      const pad = pointerType === 'touch' ? 12 : 8;
+      const inOrigCard = Boolean(
         cRect &&
-        e.clientX >= cRect.left - pad &&
-        e.clientX <= cRect.right + pad &&
-        e.clientY >= cRect.top - pad &&
-        e.clientY <= cRect.bottom + pad;
+          e.clientX >= cRect.left - pad &&
+          e.clientX <= cRect.right + pad &&
+          e.clientY >= cRect.top - pad &&
+          e.clientY <= cRect.bottom + pad
+      );
 
       if (nearOrigPin || inOrigCard) {
         mode = 'pull';
         startedOnOrigin = true;
-        dragOriginX = origPin ? origPin.sx : e.clientX;
-        dragOriginY = origPin ? origPin.sy : e.clientY;
+        dragOriginX = origScreen ? origScreen.x : e.clientX;
+        dragOriginY = origScreen ? origScreen.y : e.clientY;
+        els.canvas.style.cursor = 'grabbing';
       } else {
         mode = 'spin';
+        els.canvas.style.cursor = 'grabbing';
       }
     } else {
       mode = 'pull';
@@ -1944,13 +1961,13 @@ function bindPullInteractions() {
     const dt = Math.min(0.05, Math.max(0.001, (now - edgeSpinLastTs) / 1000));
     edgeSpinLastTs = now;
 
-    const { tx, ty, rawFingerR } = pointerToTip(heldClientX, heldClientY, pointerType);
+    const { tx, ty, rawFingerR, rawDistPx } = pointerToTip(heldClientX, heldClientY, pointerType);
     const push = computeGlobeRimPush(tx, ty);
     if (!push) return;
 
     state.canvas.globe.autoRotateStep(push.dLonPerSec * dt, push.dLatPerSec * dt);
     const { dx, dy } = state.canvas.screenToPull(tx, ty);
-    evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, tipX: tx, tipY: ty, rimPushAngle: push.rimAngle });
+    evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, rawDistPx, tipX: tx, tipY: ty, rimPushAngle: push.rimAngle });
     edgeSpinRafId = requestAnimationFrame(runEdgeSpinTick);
   };
 
@@ -1994,10 +2011,10 @@ function bindPullInteractions() {
     } else if (state.plane === 'globe') {
       const rimPushAngle = ensureEdgeSpinLoop(tx, ty);
       const { dx, dy } = state.canvas.screenToPull(tx, ty);
-      evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, tipX: tx, tipY: ty, rimPushAngle });
+      evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, rawDistPx, tipX: tx, tipY: ty, rimPushAngle });
     } else {
       const { dx, dy } = state.canvas.screenToPull(tx, ty);
-      evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, tipX: tx, tipY: ty });
+      evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, rawDistPx, tipX: tx, tipY: ty });
     }
   };
 
@@ -2035,19 +2052,24 @@ function bindPullInteractions() {
 
     if (e.pointerId !== activePointerId) return;
     const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-    if (dist > 7) {
+    const moveThresh = startedOnOrigin && state.plane === 'globe' ? 4 : 7;
+    if (dist > moveThresh) {
       moved = true;
       dismissPrompt();
     }
     if (!moved) return;
 
-    // On Flavor (palate), lock the visual vector arrow 1:1 on the exact pointermove tick (0-frame visual lag!),
-    // while coalescing neural dish scoring & DOM updates cleanly once per rAF!
+    // Immediate visual vector update on pointermove (0-frame lag on both Flavor AND Globe red-dot pull!)
     if (state.plane === 'palate') {
       const { tx, ty, rawFingerR } = pointerToTip(e.clientX, e.clientY, pointerType);
       const { dx, dy } = state.canvas.screenToPull(tx, ty);
       const effR = rawFingerR !== null ? rawFingerR : Math.hypot(dx, dy);
       state.canvas.setPull(dx, dy, { pulling: true, inCancelZone: effR < CANCEL_THRESHOLD });
+      if (pointerType === 'touch') state.canvas.setTouchFinger(true, e.clientX, e.clientY);
+    } else if (state.plane === 'globe' && mode === 'pull') {
+      const { tx, ty, rawDistPx } = pointerToTip(e.clientX, e.clientY, pointerType);
+      const { dx, dy } = state.canvas.screenToPull(tx, ty);
+      state.canvas.setPull(dx, dy, { pulling: true, inCancelZone: rawDistPx < GLOBE_CANCEL_PX, tipX: tx, tipY: ty });
       if (pointerType === 'touch') state.canvas.setTouchFinger(true, e.clientX, e.clientY);
     }
 
@@ -2058,6 +2080,7 @@ function bindPullInteractions() {
   });
 
   const endDrag = (e) => {
+    els.canvas.style.cursor = '';
     stopEdgeSpin();
     if (moveRafId) {
       cancelAnimationFrame(moveRafId);
