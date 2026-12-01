@@ -1,7 +1,7 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.2';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.2';
-import { audio } from '/js/audio.js?v=10.2';
-import { renderFlagHtml } from '/js/flags.js?v=10.2';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.3';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.3';
+import { audio } from '/js/audio.js?v=10.3';
+import { renderFlagHtml } from '/js/flags.js?v=10.3';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';

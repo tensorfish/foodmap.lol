@@ -21,6 +21,7 @@ const MAX_ZOOM = 4.2;
 
 const LAND_COUNT = GLOBE_LAND_DOTS.length / 2;
 const LAND_XYZ = new Float32Array(LAND_COUNT * 3);
+const LAND_RANK = new Float32Array(LAND_COUNT);
 for (let i = 0; i < LAND_COUNT; i++) {
   const lat = (GLOBE_LAND_DOTS[i * 2] / 10) * DEG;
   const lon = (GLOBE_LAND_DOTS[i * 2 + 1] / 10) * DEG;
@@ -28,6 +29,10 @@ for (let i = 0; i < LAND_COUNT; i++) {
   LAND_XYZ[i * 3] = cosLat * Math.sin(lon);
   LAND_XYZ[i * 3 + 1] = Math.sin(lat);
   LAND_XYZ[i * 3 + 2] = cosLat * Math.cos(lon);
+  // Deterministic low-discrepancy rank in [0, 1) so zooming out thins land dots evenly across every continent
+  let h = Math.imul(i + 1, 2654435761) >>> 0;
+  h ^= h >>> 16;
+  LAND_RANK[i] = h / 4294967296;
 }
 
 // Precompute Natural Earth 110m vector coastlines & country borders on unit sphere (zero per-frame trig!)
@@ -114,6 +119,7 @@ export class OrthographicGlobe {
     // Projected hit-test arrays updated every frame
     this.projectedCountries = [];
     this.projectedKitchens = [];
+    this.shownCountryIds = new Set();
     this.lastOriginScreen = null;
     this.lastOriginCardRect = null;
     this.originCardAlpha = 1.0;
@@ -431,10 +437,12 @@ export class OrthographicGlobe {
     let bestScore = Infinity;
 
     if (!isCityTier) {
-      // Tier 1: Country View (front hemisphere only — push past globe rim to rotate far-side nations into view!)
+      // Tier 1: Country View (front hemisphere; strongly favor currently displayed LOD pins!)
+      const hasShown = this.shownCountryIds && this.shownCountryIds.size > 0;
       for (const item of this.projectedCountries) {
         if (item.country.id === originCountryId) continue;
         if (!item.visible) continue;
+        if (hasShown && !this.shownCountryIds.has(item.country.id)) continue;
         const d = Math.hypot(item.sx - px, item.sy - py);
         if (d > maxDist) continue;
         const contPenalty = this.activeContinentId && item.country.continent !== this.activeContinentId ? 24 : 0;
@@ -918,7 +926,7 @@ export class OrthographicGlobe {
       ctx.stroke();
     }
 
-    // 3. Natural Earth 1,517 Fibonacci Land Dots
+    // 3. Natural Earth Fibonacci Land Dots (Google Maps-style progressive density thinning on zoom-out!)
     const lam = -this.rotLon * DEG;
     const phi = this.rotLat * DEG;
     const sinL = Math.sin(lam);
@@ -927,9 +935,13 @@ export class OrthographicGlobe {
     const cosP = Math.cos(phi);
     const dotBase = pal.globeDotBase ?? 0.16;
     const dotGain = pal.globeDotGain ?? 0.48;
-    const scaleBoost = clamp(R / 290, 0.45, 1.55);
+    const scaleBoost = clamp(R / 290, 0.50, 1.55);
+    const dotDensity = clamp((this.zoom - 0.16) / 0.82, 0.11, 1.0);
+    const dotFadeBand = 0.08;
 
     for (let i = 0; i < LAND_COUNT; i++) {
+      const rank = LAND_RANK[i];
+      if (rank > dotDensity) continue;
       const x = LAND_XYZ[i * 3];
       const y = LAND_XYZ[i * 3 + 1];
       const z = LAND_XYZ[i * 3 + 2];
@@ -942,7 +954,8 @@ export class OrthographicGlobe {
       const sx = cx + x1 * R;
       const sy = cy - y2 * R;
       if (sx < -4 || sx > viewW + 4 || sy < -4 || sy > viewH + 4) continue;
-      const alpha = Math.min(0.80, (dotBase + z2 * dotGain) * (this.zoom > 1.35 ? 0.62 : 0.94));
+      const rankFade = dotDensity >= 0.99 ? 1.0 : clamp((dotDensity - rank) / dotFadeBand, 0.15, 1.0);
+      const alpha = Math.min(0.80, (dotBase + z2 * dotGain) * (this.zoom > 1.35 ? 0.62 : 0.94) * rankFade);
       const sz = (1.15 + z2 * 1.15) * scaleBoost;
       ctx.fillStyle = `rgba(${pal.globeDotRGB}, ${alpha.toFixed(3)})`;
       ctx.fillRect(sx - sz * 0.5, sy - sz * 0.5, sz, sz);
@@ -1101,7 +1114,7 @@ export class OrthographicGlobe {
         (b) => b.ownerId !== selfId && !(box.r + padXBox < b.l || box.l - padXBox > b.r || box.b + padYBox < b.t || box.t - padYBox > b.b)
       );
 
-    // 5a. TIER 1: Country Markers (5x5 filled square + hollow outer square for multi-region countries + UPPERCASE mono)
+    // 5a. TIER 1: Google Maps-Style Progressive Country Markers (prominence fade + screen-space pin spacing!)
     const orderedCountries = [...projCountries].sort((a, b) => {
       const aSel = this.activeContinentId && a.country.continent === this.activeContinentId ? 1 : 0;
       const bSel = this.activeContinentId && b.country.continent === this.activeContinentId ? 1 : 0;
@@ -1112,6 +1125,29 @@ export class OrthographicGlobe {
       if (a.country.prominence !== b.country.prominence) return b.country.prominence - a.country.prominence;
       return b.z - a.z;
     });
+
+    // Smooth zoom reveal windows per prominence tier (5 = iconic global hubs, 1 = small islands/microstates)
+    const promReveal = (prom) => {
+      if (prom >= 5) return 1.0;
+      if (prom === 4) return clamp((this.zoom - 0.36) / 0.16, 0, 1);
+      if (prom === 3) return clamp((this.zoom - 0.58) / 0.18, 0, 1);
+      if (prom === 2) return clamp((this.zoom - 0.84) / 0.22, 0, 1);
+      return clamp((this.zoom - 1.12) / 0.26, 0, 1);
+    };
+
+    // Screen-space minimum spacing between country pin squares (prevents Europe/Caribbean dot clumping!)
+    const minPinDist =
+      this.zoom < 0.42 ? 36
+      : this.zoom < 0.65 ? 26
+      : this.zoom < 0.95 ? 18
+      : this.zoom < 1.35 ? 12
+      : 6;
+    const minPinDistSq = minPinDist * minPinDist;
+    const placedPins = [];
+    if (origNode?.visible) placedPins.push({ x: origNode.sx, y: origNode.sy });
+    if (destNode?.visible) placedPins.push({ x: destNode.sx, y: destNode.sy });
+
+    this.shownCountryIds.clear();
 
     for (const node of orderedCountries) {
       if (!node.visible) continue;
@@ -1125,17 +1161,39 @@ export class OrthographicGlobe {
       if (!inView || isDestC || isOrigSingle) continue;
 
       const inContinent = !this.activeContinentId || c.continent === this.activeContinentId;
-      const alpha = hasChildren ? parentDim : (inContinent ? 1 : 0.55);
+      // Progressive zoom-out culling BEFORE drawing the dot (Google Maps style!)
+      const lodFade = isHovered ? 1.0 : promReveal(c.prominence || 3);
+      if (lodFade <= 0.02) continue;
+
+      if (!isHovered && !isOrigParent) {
+        let tooClose = false;
+        for (let k = 0; k < placedPins.length; k++) {
+          const dx = node.sx - placedPins[k].x;
+          const dy = node.sy - placedPins[k].y;
+          if (dx * dx + dy * dy < minPinDistSq) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (tooClose) continue;
+      }
+
+      const baseAlpha = hasChildren ? parentDim : (inContinent ? 1 : 0.55);
+      const alpha = baseAlpha * lodFade;
       if (alpha < 0.08 && !isHovered) continue;
 
-      // Marker square (5x5 filled; multi-region countries get a subtle 9x9 hollow outer square when zoomed out!)
+      placedPins.push({ x: node.sx, y: node.sy });
+      this.shownCountryIds.add(c.id);
+
+      // Marker square (scales down gracefully when zoomed far out!)
       ctx.save();
       ctx.globalAlpha = isHovered ? 1 : alpha;
-      const sz = isHovered ? 6 : inContinent ? 5 : 3.5;
+      const zoomDotScale = clamp(0.68 + this.zoom * 0.34, 0.72, 1.05);
+      const sz = (isHovered ? 6 : inContinent ? 4.8 : 3.4) * zoomDotScale;
       ctx.fillStyle = isHovered ? pal.signal : inContinent ? pal.nodeVis : pal.nodeBack;
       ctx.fillRect(node.sx - sz * 0.5, node.sy - sz * 0.5, sz, sz);
 
-      if (hasChildren && this.zoom < 1.65) {
+      if (hasChildren && this.zoom >= 0.62 && this.zoom < 1.65) {
         ctx.strokeStyle = isHovered ? pal.signal : pal.nodeVis;
         ctx.globalAlpha = isHovered ? 0.85 : 0.34 * alpha;
         ctx.lineWidth = 1;
@@ -1145,9 +1203,6 @@ export class OrthographicGlobe {
 
       // Suppress origin parent watermark when its own origin callout already marks that exact country at 1x
       if (isOrigParent && this.zoom < 1.55) continue;
-      // Keep zoomed-out orbital Earth (0.25x..0.72x) crisp & readable by prioritizing major nations
-      if (!isHovered && this.zoom < 0.48 && c.prominence < 4) continue;
-      if (!isHovered && this.zoom < 0.72 && c.prominence < 3) continue;
 
       // Country label (UPPERCASE mono; show +N inline when zoomed out on multi-region countries)
       const baseLbl = (c.shortName || c.name).toUpperCase();
