@@ -1,9 +1,10 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.0';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.0';
-import { audio } from '/js/audio.js?v=11.0';
-import { renderFlagHtml } from '/js/flags.js?v=11.0';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.3';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.3';
+import { audio } from '/js/audio.js?v=11.3';
+import { renderFlagHtml } from '/js/flags.js?v=11.3';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
+const STORAGE_SAVED_PLACES = 'foodmap-saved-places-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
 const STORAGE_TOUR = 'foodmap-tour-v1';
 
@@ -21,26 +22,26 @@ const SPARK_TEMPLATES = [
     query: 'Butter Chicken',
     plane: 'globe',
     targetKitchenId: 'penang_north_malay',
-    kicker: 'GLOBE · REGIONAL SHIFT',
-    title: 'Take Butter Chicken to Penang',
-    sub: 'India → Malaysia (Penang) · ghee & cream for belacan & lemongrass',
+    kicker: 'GLOBE · FOOD TRIP',
+    title: 'Fly Butter Chicken to Penang',
+    sub: 'India → Penang · trading ghee & cream for belacan & lemongrass',
   },
   {
     query: 'Cacio e Pepe',
     plane: 'palate',
     dx: 0.45,
     dy: -0.78,
-    kicker: 'FLAVOR · TASTE SHIFT',
-    title: 'Push Cacio e Pepe spicy & bold',
-    sub: 'Dialing up chili heat & savory depth',
+    kicker: 'FLAVOR · SPICE IT UP',
+    title: 'Turn up the heat on Cacio e Pepe',
+    sub: 'Cranking up chili kick & deep savory swagger',
   },
   {
     query: 'Butter Chicken',
     plane: 'craft',
     craftId: 'charred',
     targetMinutes: 20,
-    kicker: 'METHOD · TIME & TECHNIQUE',
-    title: 'Char & grill Butter Chicken in 20 min',
+    kicker: 'METHOD · SPEED RUN',
+    title: 'Fire-grill Butter Chicken in 20 min',
     sub: '45m Slow Simmer → 20m Charred & Grilled',
   },
   {
@@ -48,9 +49,9 @@ const SPARK_TEMPLATES = [
     plane: 'globe',
     targetCountryId: 'za',
     targetKitchenId: 'south_african_cape_malay',
-    kicker: 'GLOBE · CONTINENTAL LEAP',
-    title: 'Fly Chicken Curry to South Africa',
-    sub: 'Global Curry → Cape Malay · warm spice, clove & apricot',
+    kicker: 'GLOBE · LONG HAUL',
+    title: 'Send Chicken Curry to Cape Town',
+    sub: 'Global Curry → Cape Malay · warm clove, cinnamon & sweet apricot',
   },
 ];
 
@@ -68,6 +69,7 @@ const state = {
   globeNavLevel: 'world', // 'world' | 'continent' | 'country'
   globeContinentId: null,
   globeCountryId: null,
+  globeBrowseMode: false, // true when user exits selected dish on Globe to freely click cities & countries
   programmaticZoomUntil: 0,
 
   // Active Hover Preview (Desktop idle pointer over a Globe pin)
@@ -93,6 +95,7 @@ const state = {
   featuredDishes: [],
   curatedIdeas: [],
   savedIds: loadSavedIds(),
+  savedPlaces: loadSavedPlaces(),
   searchTab: 'ideas',
   searchQuery: '',
   searchResults: [],
@@ -123,6 +126,13 @@ const els = {
   globeZoomOut: document.getElementById('globe-zoom-out'),
   globeZoomReset: document.getElementById('globe-zoom-reset'),
   globeNavBar: document.getElementById('globe-nav-bar'),
+
+  craftTimeControls: document.getElementById('craft-time-controls'),
+  craftPanLeft: document.getElementById('craft-pan-left'),
+  craftZoomOut: document.getElementById('craft-zoom-out'),
+  craftZoomReset: document.getElementById('craft-zoom-reset'),
+  craftZoomIn: document.getElementById('craft-zoom-in'),
+  craftPanRight: document.getElementById('craft-pan-right'),
 
   liveHud: document.getElementById('live-hud'),
   originNode: document.getElementById('origin-node'),
@@ -167,9 +177,11 @@ const els = {
 
   placeBackdrop: document.getElementById('place-backdrop'),
   placeKicker: document.getElementById('place-kicker'),
+  placeSaveBtn: document.getElementById('place-save-btn'),
   placeZoomBtn: document.getElementById('place-zoom-btn'),
   placeClose: document.getElementById('place-close'),
   placeSubregions: document.getElementById('place-subregions'),
+  placeTranslateBar: document.getElementById('place-translate-bar'),
   placeFilterInput: document.getElementById('place-filter-input'),
   placeBody: document.getElementById('place-body'),
   placeMeta: document.getElementById('place-meta'),
@@ -208,6 +220,7 @@ function cleanCulinaryNote(dish) {
   if (!dish) return '';
   const raw = (dish.blurb || '')
     .trim()
+    .replace(/\s*[—–]\s*/g, ', ')
     .replace(/\bsimmered curry simmered with\b/gi, 'simmered curry built with')
     .replace(/\bstir-fry stir-fried with\b/gi, 'stir-fry tossed with')
     .replace(/\b(\w+)\s+\1\b/gi, '$1');
@@ -217,11 +230,11 @@ function cleanCulinaryNote(dish) {
   const skip = new Set(['salt', 'pepper', 'water', 'oil', 'vegetable oil', 'olive oil', 'sugar']);
   const stars = (dish.ingredients || []).filter((i) => !skip.has(i.toLowerCase())).slice(0, 3);
   const fmt = (dish.format || 'dish').toLowerCase();
-  const fmtLabel = fmt.includes('&') ? `${dish.kitchenName} dish` : fmt;
+  const fmtLabel = fmt.includes('&') ? `${dish.kitchenName} favorite` : fmt;
   if (stars.length >= 2) {
-    return `${dish.kitchenName} ${fmtLabel} built around ${stars.join(', ')}.`;
+    return `A ${dish.kitchenName} ${fmtLabel} starring ${stars.join(', ')}.`;
   }
-  return `${dish.kitchenName} ${fmtLabel}.`;
+  return `A classic ${dish.kitchenName} ${fmtLabel}.`;
 }
 
 function getDishPlace(dish) {
@@ -331,8 +344,43 @@ function loadSavedIds() {
   }
 }
 
+function loadSavedPlaces() {
+  try {
+    const raw = localStorage.getItem(STORAGE_SAVED_PLACES);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr)
+      ? arr.filter((x) => x && (x.type === 'country' || x.type === 'kitchen') && typeof x.id === 'string' && x.id)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
 function persistSaved() {
-  try { localStorage.setItem(STORAGE_SAVED, JSON.stringify(state.savedIds)); } catch {}
+  try {
+    localStorage.setItem(STORAGE_SAVED, JSON.stringify(state.savedIds));
+    localStorage.setItem(STORAGE_SAVED_PLACES, JSON.stringify(state.savedPlaces));
+  } catch {}
+}
+
+function isPlaceSaved(type, id) {
+  return state.savedPlaces.some((p) => p.type === type && p.id === id);
+}
+
+function toggleSavePlace(type, id) {
+  if (!type || !id) return;
+  const idx = state.savedPlaces.findIndex((p) => p.type === type && p.id === id);
+  if (idx >= 0) {
+    state.savedPlaces.splice(idx, 1);
+    audio.tick(0.92);
+  } else {
+    state.savedPlaces.unshift({ type, id });
+    audio.warmChime();
+  }
+  persistSaved();
+  syncSavedBadge();
+  if (!els.savedBackdrop.hidden) renderSavedDrawer();
+  if (!els.placeBackdrop.hidden) renderPlaceDrawer();
 }
 
 function dismissPrompt() {
@@ -463,7 +511,9 @@ function syncZoomReadout({ userGesture = false } = {}) {
   if (!els.globeZoomReset || !state.canvas?.globe) return;
   const z = state.canvas.globe.targetZoom || 1;
   const isZoomed = Math.abs(z - 1) > 0.04;
-  els.globeZoomReset.textContent = isZoomed ? `${z < 0.5 ? z.toFixed(2) : z.toFixed(1)}×` : '1×';
+  els.globeZoomReset.textContent = isZoomed
+    ? `${z >= 10 ? Math.round(z) : z < 0.5 ? z.toFixed(2) : z.toFixed(1)}×`
+    : '1×';
   els.globeZoomReset.classList.toggle('is-zoomed', isZoomed);
 
   if (!userGesture || performance.now() < state.programmaticZoomUntil) return;
@@ -503,6 +553,27 @@ function syncZoomReadout({ userGesture = false } = {}) {
   }
 }
 
+function setGlobeBrowseMode(on, { silent = false } = {}) {
+  const next = Boolean(on);
+  state.globeBrowseMode = next;
+  state.canvas?.setGlobeOriginHidden(next);
+  clearHoverPreview();
+  if (next) {
+    state.canvas?.clearPull();
+  }
+  if (state.plane === 'globe') {
+    renderGlobeRouteBar();
+    renderGlobeNavBar();
+    els.draftPrompt.textContent = next
+      ? 'Tap any country or city to explore · Drag to spin the globe'
+      : window.innerWidth < 768
+        ? 'Drag the red dot to another country'
+        : 'Drag the red dot to any country · Tap a place to peek inside';
+  }
+  if (!els.placeBackdrop.hidden) renderPlaceDrawer();
+  if (!silent) audio.tick(next ? 0.94 : 1.06);
+}
+
 // ==========================================================================
 // GLOBE: Slim Single-Row Route Bar (flag Origin ──▶ flag Target [SPEC])
 // ==========================================================================
@@ -510,7 +581,7 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
   if (!els.globeRouteBar) return;
   const cur = getCurrentState();
   const origin = cur?.dish;
-  if (!origin || state.plane !== 'globe') {
+  if ((!origin && !state.globeBrowseMode) || state.plane !== 'globe') {
     els.globeRouteBar.hidden = true;
     return;
   }
@@ -520,9 +591,24 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
   els.globeRouteBar.classList.toggle('is-pulling', isPull);
   els.globeRouteBar.classList.toggle('is-preview', isHover && !isPull);
   els.globeRouteBar.classList.toggle('is-cancel', isPull && inCancelZone);
+  els.globeRouteBar.classList.toggle('is-browse', state.globeBrowseMode && !isPull);
 
   const oPlace = getDishPlace(origin);
-  const oFlag = renderFlagHtml(oPlace.flag, oPlace.iso2, 'md');
+  const oFlag = origin ? renderFlagHtml(oPlace.flag, oPlace.iso2, 'md') : '';
+
+  if (state.globeBrowseMode && !isPull) {
+    els.globeRouteBar.innerHTML = `
+      <div class="groute-main">
+        <div class="groute-flow">
+          <span class="groute-browse-badge">MAP BROWSE</span>
+          <span class="groute-prompt">${window.innerWidth < 768 ? 'Tap any country or city' : 'Tap any country or city to peek inside its kitchen'}</span>
+        </div>
+        ${origin ? `<button class="groute-spec-btn groute-restore-btn" data-route-action="restore" type="button" title="Restore ${esc(origin.name)}">${oFlag}<span>Restore</span></button>` : ''}
+      </div>
+    `;
+    syncTopSafeZone();
+    return;
+  }
 
   if (isPull && (inCancelZone || !liveRes?.primary?.dish)) {
     els.globeRouteBar.innerHTML = `
@@ -569,7 +655,10 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
             <span class="groute-drag-dot" aria-hidden="true"></span>${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
           </button>
         </div>
-        <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
+        <div class="groute-actions">
+          <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
+          <button class="groute-exit-btn" data-route-action="exit" type="button" title="Exit selected dish to click cities freely" aria-label="Exit selected dish">× Exit</button>
+        </div>
       </div>
     `;
   } else {
@@ -582,7 +671,10 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
           <span class="groute-arrow" aria-hidden="true">→</span>
           <span class="groute-prompt">${window.innerWidth < 768 ? 'Drag the red dot to a country' : 'Drag the red dot to another country'}</span>
         </div>
-        <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
+        <div class="groute-actions">
+          <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
+          <button class="groute-exit-btn" data-route-action="exit" type="button" title="Exit selected dish to click cities freely" aria-label="Exit selected dish">× Exit</button>
+        </div>
       </div>
     `;
   }
@@ -619,7 +711,7 @@ function renderGlobeNavBar() {
       const allChip = `<button class="gnav-chip ${allActive ? 'is-target' : ''}" data-nav-country-all="${esc(country.id)}" type="button">${flagHtml}<span>All ${esc(country.name)}</span></button>`;
       const leafChips = leaves
         .map((k) => {
-          const isOrig = curDish?.kitchenId === k.id;
+          const isOrig = !state.globeBrowseMode && curDish?.kitchenId === k.id;
           const isTarget = state.activeTarget?.type === 'kitchen' && state.activeTarget.id === k.id;
           return `<button class="gnav-chip ${isOrig ? 'is-origin' : ''} ${isTarget ? 'is-target' : ''}" data-nav-kitchen="${esc(k.id)}" type="button"><span>${esc(k.shortName || k.name)}</span></button>`;
         })
@@ -640,7 +732,7 @@ function renderGlobeNavBar() {
         .sort((a, b) => (b.prominence || 0) - (a.prominence || 0) || a.name.localeCompare(b.name));
       chipsHtml = list
         .map((c) => {
-          const isOrig = curPlace.countryId === c.id;
+          const isOrig = !state.globeBrowseMode && curPlace.countryId === c.id;
           const isTarget = state.activeTarget?.type === 'country' && state.activeTarget.id === c.id;
           const flagHtml = renderFlagHtml(c.flag, c.iso2, 'sm');
           const cnt = c.childIds?.length ? `<span class="gnav-count">·${c.childIds.length}</span>` : '';
@@ -746,10 +838,10 @@ function renderPalateDeltaStrip(res = null) {
 
   const mobile = window.innerWidth < 768;
   refs.headLeft.textContent = mobile
-    ? (isShifting ? 'TASTE SHIFT' : 'TASTE PROFILE')
+    ? (isShifting ? 'FLAVOR SHIFT' : 'FLAVOR VIBE')
     : isShifting
       ? `${origin.name} → ${res.primary.dish.name}`
-      : `TASTE PROFILE · ${origin.name}`;
+      : `FLAVOR VIBE · ${origin.name}`;
   refs.headRight.textContent = isShifting ? 'BEFORE → AFTER' : 'NOW';
 
   for (let i = 0; i < rows.length && i < 6; i++) {
@@ -775,6 +867,41 @@ function renderPalateDeltaStrip(res = null) {
 // ==========================================================================
 // Plane Visibility & Mode Sync (3 Numberless Modes: Globe · Palate · Craft)
 // ==========================================================================
+function syncCraftTimeReadout() {
+  if (!els.craftZoomReset || !state.canvas?.getCraftHorizonState) return;
+  const st = state.canvas.getCraftHorizonState();
+  els.craftZoomReset.textContent = st.label;
+  els.craftZoomReset.classList.toggle('is-zoomed', !st.isDefault);
+  if (els.craftPanLeft) els.craftPanLeft.disabled = !st.canPanLeft;
+  if (els.craftPanRight) els.craftPanRight.disabled = !st.canPanRight;
+  if (els.craftZoomIn) els.craftZoomIn.disabled = !st.canZoomIn;
+  if (els.craftZoomOut) els.craftZoomOut.disabled = !st.canZoomOut;
+}
+
+function setOriginPreviewDish(dish) {
+  if (!dish || !els.originNode) return;
+  const place = getDishPlace(dish);
+  els.originKicker.textContent = place.shortLabel || 'PREVIEW';
+  els.originTitle.textContent = dish.name;
+  els.originNode.classList.remove('is-dimmed');
+  els.originNode.classList.add('is-preview-result');
+}
+
+function restoreOriginNode() {
+  if (!els.originNode) return;
+  els.originNode.classList.remove('is-preview-result', 'is-dimmed');
+  const dish = getCurrentDish();
+  if (!dish) return;
+  const place = getDishPlace(dish);
+  if (state.plane === 'craft' && typeof state.engine?.getDishCraftPoint === 'function') {
+    const pt = state.engine.getDishCraftPoint(dish.id);
+    els.originKicker.textContent = `${Math.round(pt.cookMinutes)}M · ${pt.craftLabel.toUpperCase()}`;
+  } else {
+    els.originKicker.textContent = `${place.shortLabel}`;
+  }
+  els.originTitle.textContent = dish.name;
+}
+
 function syncPlaneChrome() {
   const p = state.plane;
   const isGlobe = p === 'globe';
@@ -783,6 +910,7 @@ function syncPlaneChrome() {
   els.globeNavBar.hidden = !isGlobe;
   els.globeRouteBar.hidden = !isGlobe;
   if (els.globeZoomControls) els.globeZoomControls.hidden = !isGlobe;
+  if (els.craftTimeControls) els.craftTimeControls.hidden = !isCraft;
   els.palateDeltaStrip.hidden = p !== 'palate';
 
   // Hide DOM #origin-node on Globe (Globe draws crisp 45° elbow-leader Origin Callout directly on Earth!)
@@ -795,9 +923,11 @@ function syncPlaneChrome() {
     els.constellationLayer.innerHTML = '';
     renderGlobeRouteBar();
     renderGlobeNavBar();
-    els.draftPrompt.textContent = window.innerWidth < 768
-      ? 'Drag the red dot to a country'
-      : 'Drag the red dot to another country · Tap a country to browse';
+    els.draftPrompt.textContent = state.globeBrowseMode
+      ? 'Tap any country or city to explore · Drag to spin the globe'
+      : window.innerWidth < 768
+        ? 'Drag the red dot to another country'
+        : 'Drag the red dot to any country · Tap a place to peek inside';
   } else {
     clearHoverPreview();
     renderLastMoveHud();
@@ -805,10 +935,13 @@ function syncPlaneChrome() {
       els.draftPrompt.classList.add('is-gone');
     }
     if (p === 'palate') {
-      els.draftPrompt.textContent = 'Drag toward a taste';
+      els.draftPrompt.textContent = 'Drag toward the flavor vibe you crave';
       renderPalateDeltaStrip();
     } else if (isCraft) {
-      els.draftPrompt.textContent = 'Drag or tap a cooking style & time';
+      els.draftPrompt.textContent = window.innerWidth < 768
+        ? 'Drag or tap a style · Use buttons below to stretch the clock'
+        : 'Drag or tap a method · Scroll or pinch to stretch the clock';
+      syncCraftTimeReadout();
     }
   }
   if (state.tourActive) {
@@ -827,6 +960,11 @@ function applyCurrentState({ instantGlobe = false, animateOrigin = false } = {})
   const dish = cur.dish;
   const place = getDishPlace(dish);
 
+  if (state.globeBrowseMode) {
+    state.globeBrowseMode = false;
+    state.canvas?.setGlobeOriginHidden(false);
+  }
+
   state.hoverCache.clear();
   clearHoverPreview();
 
@@ -844,6 +982,7 @@ function applyCurrentState({ instantGlobe = false, animateOrigin = false } = {})
     state.canvas.setOriginCraftPoint(pt, dish.name);
     if (state.plane === 'craft') {
       els.originKicker.textContent = `${Math.round(pt.cookMinutes)}M · ${pt.craftLabel.toUpperCase()}`;
+      syncCraftTimeReadout();
     } else {
       els.originKicker.textContent = `${place.shortLabel}`;
     }
@@ -851,6 +990,7 @@ function applyCurrentState({ instantGlobe = false, animateOrigin = false } = {})
     els.originKicker.textContent = `${place.shortLabel}`;
   }
 
+  els.originNode.classList.remove('is-preview-result', 'is-dimmed');
   els.originTitle.textContent = dish.name;
 
   // Pre-warm neural kinship cache on idle so first drag frame on Palate has 0 ms stall!
@@ -1070,21 +1210,24 @@ function clearHoverPreview() {
 function updateGlobeHover(clientX, clientY) {
   if (state.plane !== 'globe' || state.isPulling || !state.engine) return;
   const origin = getCurrentDish();
-  if (!origin) return;
+  if (!origin && !state.globeBrowseMode) return;
 
   // Show tactile grab cursor whenever hovering the red anchor dot (including docked rim/edge handle!) OR Origin Callout card!
-  const origHandle = state.canvas.globe.lastOriginHandle || state.canvas.globe.lastOriginScreen;
-  const nearOrigPin = Boolean(origHandle && Math.hypot(origHandle.x - clientX, origHandle.y - clientY) < 48);
-  const oRect = state.canvas.globe.lastOriginCardRect;
-  const inOrigCard = oRect && clientX >= oRect.left - 6 && clientX <= oRect.right + 6 && clientY >= oRect.top - 6 && clientY <= oRect.bottom + 6;
-  if (nearOrigPin || inOrigCard) {
-    els.canvas.style.cursor = 'grab';
-    clearHoverPreview();
-    return;
+  if (!state.globeBrowseMode) {
+    const origHandle = state.canvas.globe.lastOriginHandle || state.canvas.globe.lastOriginScreen;
+    const nearOrigPin = Boolean(origHandle && Math.hypot(origHandle.x - clientX, origHandle.y - clientY) < 48);
+    const oRect = state.canvas.globe.lastOriginCardRect;
+    const inOrigCard = oRect && clientX >= oRect.left - 6 && clientX <= oRect.right + 6 && clientY >= oRect.top - 6 && clientY <= oRect.bottom + 6;
+    if (nearOrigPin || inOrigCard) {
+      els.canvas.style.cursor = 'grab';
+      clearHoverPreview();
+      return;
+    }
   }
   els.canvas.style.cursor = '';
 
-  const hit = state.canvas.globe.findNearestTarget(clientX, clientY, origin.kitchenId, { maxDist: 28 });
+  const hitOriginId = state.globeBrowseMode ? null : origin?.kitchenId;
+  const hit = state.canvas.globe.findNearestTarget(clientX, clientY, hitOriginId, { maxDist: 28 });
   if (!hit || !hit.visible) {
     clearHoverPreview();
     return;
@@ -1126,7 +1269,7 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, rawDistPx = null
     const tipDistFromCenter = Math.hypot(px - geom.cx, py - geom.cy);
     // Only snap to a country/city when the vector tip is on/near the visible sphere (not pushed past the rim spinning)
     if (tipDistFromCenter <= curR + 12) {
-      const snapMax = Math.max(42, Math.min(110, 92 * state.canvas.globe.zoom));
+      const snapMax = Math.max(36, Math.min(96, 86 * Math.min(state.canvas.globe.zoom, 1.35)));
       resolvedTarget = state.canvas.globe.findNearestTarget(px, py, origin.kitchenId, {
         maxDist: snapMax,
         currentTarget: state.activeTarget,
@@ -1152,7 +1295,7 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, rawDistPx = null
     });
     state.canvas.setActiveTarget(null);
     state.canvas.setReadout({ sectorLabel: '', intensityPct: 0 });
-    if (inCancel) els.originNode.classList.remove('is-dimmed');
+    if (inCancel) restoreOriginNode();
     renderPullHud(null, inCancel);
     if (state.plane === 'palate') renderPalateDeltaStrip(null);
     if (state.plane === 'globe' && hadTarget) renderGlobeNavBar();
@@ -1206,9 +1349,10 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, rawDistPx = null
   if (state.plane === 'palate') {
     state.canvas.setReadout({ sectorLabel: res.sectorLabel, intensityPct: res.intensityPct });
     renderPalateDeltaStrip(res);
+    setOriginPreviewDish(res.primary.dish);
+  } else {
+    els.originNode.classList.add('is-dimmed');
   }
-
-  els.originNode.classList.add('is-dimmed');
   renderPullHud(res, false);
 }
 
@@ -1275,7 +1419,7 @@ function finishLivePull() {
   state.activeTarget = null;
   state.activeCraftTarget = null;
   state.canvas.setTouchFinger(false);
-  els.originNode.classList.remove('is-dimmed');
+  els.originNode.classList.remove('is-dimmed', 'is-preview-result');
 
   if (shouldCommit) {
     const activeTourStep =
@@ -1305,6 +1449,7 @@ function finishLivePull() {
     }
   } else {
     audio.tick(0.86);
+    restoreOriginNode();
     state.canvas.clearPull();
     renderGlobeNavBar();
     renderGlobeRouteBar();
@@ -1365,6 +1510,8 @@ function setPlane(planeId) {
 
   if (curDish) {
     const place = getDishPlace(curDish);
+    els.originNode.classList.remove('is-preview-result', 'is-dimmed');
+    els.originTitle.textContent = curDish.name;
     if (planeId === 'globe') {
       state.canvas.setOriginKitchen(state.engine.getKitchen(curDish.kitchenId), {
         dishName: curDish.name,
@@ -1585,8 +1732,8 @@ function openSpecSheet(dish, relation = null) {
   const bars = [
     { label: 'Richness', val: dish.flavor?.rich ?? 0.5 },
     { label: 'Heat', val: dish.flavor?.fiery ?? 0.25 },
-    { label: 'Brightness', val: dish.flavor?.bright ?? 0.45 },
-    { label: 'Spice', val: dish.flavor?.aromatic ?? 0.5 },
+    { label: 'Tang', val: dish.flavor?.bright ?? 0.45 },
+    { label: 'Aroma', val: dish.flavor?.aromatic ?? 0.5 },
   ];
 
   els.specScroll.innerHTML = `
@@ -1596,31 +1743,31 @@ function openSpecSheet(dish, relation = null) {
     ${rel && fromName ? `
       <div class="spec-bridge">
         <div class="spec-bridge-line">
-          <span class="spec-bridge-k">RELATION</span>
-          <span>${esc(rel.kinshipLabel)} from ${esc(fromName)}</span>
+          <span class="spec-bridge-k">VIBE MATCH</span>
+          <span>${esc(rel.kinshipLabel)} with ${esc(fromName)}</span>
         </div>
         ${rel.whatStays?.length ? `
           <div class="spec-bridge-line">
-            <span class="spec-bridge-k">STAYS</span>
+            <span class="spec-bridge-k">KEEPS</span>
             <span>${esc(rel.whatStays.join(' · '))}</span>
           </div>
         ` : ''}
         ${rel.leaving?.length ? `
           <div class="spec-bridge-line">
-            <span class="spec-bridge-k out">SWAPS OUT</span>
+            <span class="spec-bridge-k out">TRADES OUT</span>
             <span style="text-transform:capitalize">${esc(rel.leaving.join(', '))}</span>
           </div>
         ` : ''}
         ${rel.arriving?.length ? `
           <div class="spec-bridge-line">
-            <span class="spec-bridge-k in">STEPS IN</span>
+            <span class="spec-bridge-k in">BRINGS IN</span>
             <span style="text-transform:capitalize">${esc(rel.arriving.join(', '))}</span>
           </div>
         ` : ''}
       </div>
     ` : ''}
 
-    <div class="spec-section-lbl">Taste Profile</div>
+    <div class="spec-section-lbl">Flavor Vibe</div>
     <div class="spec-bars">
       ${bars
         .map((b) => {
@@ -1638,14 +1785,14 @@ function openSpecSheet(dish, relation = null) {
     </div>
 
     ${dish.techniques?.length ? `
-      <div class="spec-section-lbl">Cooking Method</div>
+      <div class="spec-section-lbl">How It's Cooked</div>
       <div class="tag-grid">
         ${dish.techniques.map((t) => `<span class="sharp-tag">${esc(t)}</span>`).join('')}
       </div>
     ` : ''}
 
     ${dish.ingredients?.length ? `
-      <div class="spec-section-lbl">Ingredients (${dish.ingredients.length})</div>
+      <div class="spec-section-lbl">What's Inside (${dish.ingredients.length})</div>
       <div class="tag-grid">
         ${dish.ingredients.map((i) => `<span class="sharp-tag">${esc(i)}</span>`).join('')}
       </div>
@@ -1762,8 +1909,9 @@ function renderSearchBody() {
 // Saved Drawer
 // ==========================================================================
 function syncSavedBadge() {
-  els.savedBadge.textContent = String(state.savedIds.length);
-  els.savedBadge.classList.toggle('has-items', state.savedIds.length > 0);
+  const total = state.savedIds.length + state.savedPlaces.length;
+  els.savedBadge.textContent = String(total);
+  els.savedBadge.classList.toggle('has-items', total > 0);
 }
 
 function toggleSaveDish(dishId) {
@@ -1779,6 +1927,7 @@ function toggleSaveDish(dishId) {
   syncSavedBadge();
   if (state.activeSpecDishId === dishId) openSpecSheet(state.engine.getDish(dishId));
   if (!els.savedBackdrop.hidden) renderSavedDrawer();
+  if (!els.placeBackdrop.hidden) renderPlaceDrawer();
 }
 
 function openSavedDrawer() {
@@ -1848,6 +1997,22 @@ function getPlaceDishes() {
   return { dishes: merged, totalInPlace };
 }
 
+function getActivePlaceScope() {
+  const t = placeState.target;
+  if (!t) return null;
+  if (placeState.activeSubId !== 'all') {
+    const kitchen = state.engine?.getKitchen?.(placeState.activeSubId) || t.kitchen || null;
+    const country = kitchen ? getCountryById(kitchen.countryId) : t.country || null;
+    return { type: 'kitchen', id: placeState.activeSubId, kitchen, country };
+  }
+  return {
+    type: t.type,
+    id: t.id,
+    country: t.country || (t.kitchen ? getCountryById(t.kitchen.countryId) : null),
+    kitchen: t.kitchen || null,
+  };
+}
+
 function renderPlaceDrawer() {
   const t = placeState.target;
   if (!t || !state.engine) return;
@@ -1857,6 +2022,7 @@ function renderPlaceDrawer() {
   const iso2 = country?.iso2 || t.kitchen?.iso2 || '';
   const flagHtml = renderFlagHtml(flag, iso2, 'md');
   const isMultiCountry = t.type === 'country' && country?.childIds?.length > 0;
+  const activeScope = getActivePlaceScope();
 
   const title =
     t.type === 'kitchen'
@@ -1865,6 +2031,14 @@ function renderPlaceDrawer() {
 
   els.placeKicker.innerHTML = `${flagHtml} <span>${esc(title.toUpperCase())}</span>`;
   els.placeZoomBtn.hidden = !isMultiCountry;
+
+  if (els.placeSaveBtn && activeScope) {
+    const placeSaved = isPlaceSaved(activeScope.type, activeScope.id);
+    els.placeSaveBtn.textContent = placeSaved ? '♥ SAVED' : '♡ SAVE';
+    els.placeSaveBtn.classList.toggle('is-saved', placeSaved);
+    els.placeSaveBtn.setAttribute('aria-pressed', String(placeSaved));
+    els.placeSaveBtn.title = placeSaved ? 'Remove from Saved' : 'Save this place';
+  }
 
   if (isMultiCountry) {
     const kids = country.childIds.map((id) => state.engine.getKitchen(id)).filter(Boolean);
@@ -1886,6 +2060,38 @@ function renderPlaceDrawer() {
   const activeSubKitchen = placeState.activeSubId !== 'all' ? state.engine.getKitchen(placeState.activeSubId) : null;
   const scopeLabel = activeSubKitchen ? activeSubKitchen.shortName || activeSubKitchen.name : (country?.shortName || country?.name || t.id);
 
+  // Direct "Select / Save" quick-translate bar for the active dish into this country/region
+  const originDish = getCurrentDish();
+  const originPlace = getDishPlace(originDish);
+  const sameScope =
+    state.globeBrowseMode ||
+    !originDish ||
+    !activeScope ||
+    (activeScope.type === 'kitchen' && originDish.kitchenId === activeScope.id) ||
+    (activeScope.type === 'country' && originPlace.countryId === activeScope.id);
+  const translatePreview = !sameScope ? transformToGlobeTarget(originDish.id, activeScope, { limit: 1 }) : null;
+  const matchedDish = translatePreview?.primary?.dish || null;
+
+  if (els.placeTranslateBar) {
+    if (matchedDish) {
+      const matchSaved = state.savedIds.includes(matchedDish.id);
+      els.placeTranslateBar.hidden = false;
+      els.placeTranslateBar.innerHTML = `
+        <div class="ptrans-info">
+          <div class="ptrans-kicker">CLOSEST TO ${esc(originDish.name.toUpperCase())}</div>
+          <div class="ptrans-title">${esc(matchedDish.name)}</div>
+        </div>
+        <div class="ptrans-actions">
+          <button class="ptrans-select-btn" data-place-translate-select="1" type="button">SELECT</button>
+          <button class="place-save-btn${matchSaved ? ' is-saved' : ''}" data-place-save-dish="${matchedDish.id}" type="button" aria-pressed="${matchSaved}" title="${matchSaved ? 'Unsave dish' : 'Save dish'}" aria-label="${matchSaved ? 'Unsave' : 'Save'} ${esc(matchedDish.name)}">${matchSaved ? '♥' : '♡'}</button>
+        </div>
+      `;
+    } else {
+      els.placeTranslateBar.hidden = true;
+      els.placeTranslateBar.innerHTML = '';
+    }
+  }
+
   els.placeFilterInput.placeholder = `Filter ${scopeLabel} dishes…`;
   els.placeMeta.textContent = `${totalInPlace.toLocaleString()} ${totalInPlace === 1 ? 'DISH' : 'DISHES'} · ${scopeLabel.toUpperCase()}${state.vegOnly ? ' · VEG' : ''}`;
 
@@ -1894,45 +2100,107 @@ function renderPlaceDrawer() {
     return;
   }
 
-  const curId = getCurrentDish()?.id;
+  const curId = originDish?.id;
   els.placeBody.innerHTML = dishes
     .map((d) => {
       const isCur = d.id === curId;
+      const isSaved = state.savedIds.includes(d.id);
       const metaParts = [d.shortKitchenName || d.kitchenName, d.format];
       if (d.cookMinutes) metaParts.push(`${d.cookMinutes}m`);
       return `
-        <button class="search-row${isCur ? ' is-selected' : ''}" data-place-dish-id="${d.id}" type="button">
-          <span>
-            <div class="search-row-title">${esc(d.name)}</div>
-            <div class="search-row-sub">${esc(metaParts.join(' · '))}</div>
-          </span>
-          <span class="search-row-cta">${isCur ? 'ACTIVE' : 'SELECT ↵'}</span>
-        </button>`;
+        <div class="place-row${isCur ? ' is-selected' : ''}">
+          <button class="place-row-main" data-place-dish-id="${d.id}" type="button">
+            <span class="place-row-copy">
+              <span class="search-row-title">${esc(d.name)}</span>
+              <span class="search-row-sub">${esc(metaParts.join(' · '))}</span>
+            </span>
+            <span class="search-row-cta">${isCur ? 'ACTIVE' : 'SELECT ↵'}</span>
+          </button>
+          <button class="place-save-btn${isSaved ? ' is-saved' : ''}" data-place-save-dish="${d.id}" type="button" aria-pressed="${isSaved}" title="${isSaved ? 'Unsave dish' : 'Save dish'}" aria-label="${isSaved ? 'Unsave' : 'Save'} ${esc(d.name)}">${isSaved ? '♥' : '♡'}</button>
+        </div>`;
     })
     .join('');
 }
 
 function renderSavedDrawer() {
-  els.savedClear.hidden = state.savedIds.length === 0;
-  if (!state.savedIds.length) {
-    els.savedBody.innerHTML = `<div class="spec-blurb" style="padding:18px 6px">No saved dishes yet. Tap the current dish or Spec to save any dish here.</div>`;
+  const hasPlaces = state.savedPlaces.length > 0;
+  const hasDishes = state.savedIds.length > 0;
+  els.savedClear.hidden = !hasPlaces && !hasDishes;
+  if (!hasPlaces && !hasDishes) {
+    els.savedBody.innerHTML = `<div class="spec-blurb" style="padding:18px 6px">No saved places or dishes yet. Click any country on the globe or open dish details to save them here.</div>`;
     return;
   }
-  const dishes = state.savedIds.map((id) => state.engine.getDish(id)).filter(Boolean);
-  els.savedBody.innerHTML = dishes
-    .map((d) => {
-      const place = getDishPlace(d);
-      const flagHtml = renderFlagHtml(place.flag, place.iso2, 'sm');
-      return `
-        <button class="search-row" data-saved-id="${d.id}" type="button">
-          <span>
-            <div class="search-row-title">${esc(d.name)}</div>
-            <div class="search-row-sub">${flagHtml} ${esc(d.kitchenName)} · ${esc(d.format)}</div>
-          </span>
-          <span class="search-row-cta">SELECT ↵</span>
-        </button>`;
-    })
-    .join('');
+
+  const parts = [];
+  if (hasPlaces) {
+    const placeRows = state.savedPlaces
+      .map((p) => {
+        if (p.type === 'country') {
+          const c = getCountryById(p.id);
+          if (!c) return '';
+          const flagHtml = renderFlagHtml(c.flag, c.iso2, 'sm');
+          const sub = c.childIds?.length ? `${c.childIds.length} regions · ${c.dishCount || 0} dishes` : `${c.dishCount || 0} dishes`;
+          return `
+            <div class="place-row">
+              <button class="place-row-main" data-saved-place-type="country" data-saved-place-id="${esc(c.id)}" type="button">
+                <span class="place-row-copy">
+                  <span class="search-row-title">${flagHtml} ${esc(c.name)}</span>
+                  <span class="search-row-sub">${esc(sub)}</span>
+                </span>
+                <span class="search-row-cta">OPEN ↵</span>
+              </button>
+              <button class="place-save-btn is-saved" data-unsave-place-type="country" data-unsave-place-id="${esc(c.id)}" type="button" title="Remove saved place" aria-label="Remove ${esc(c.name)}">×</button>
+            </div>`;
+        }
+        const k = state.engine.getKitchen(p.id);
+        if (!k) return '';
+        const c = getCountryById(k.countryId);
+        const flagHtml = renderFlagHtml(c?.flag || k.flag || '', c?.iso2 || k.iso2 || '', 'sm');
+        const sub = `${c?.name ? `${c.name} · ` : ''}${k.dishCount || 0} dishes`;
+        return `
+          <div class="place-row">
+            <button class="place-row-main" data-saved-place-type="kitchen" data-saved-place-id="${esc(k.id)}" type="button">
+              <span class="place-row-copy">
+                <span class="search-row-title">${flagHtml} ${esc(k.name)}</span>
+                <span class="search-row-sub">${esc(sub)}</span>
+              </span>
+              <span class="search-row-cta">OPEN ↵</span>
+            </button>
+            <button class="place-save-btn is-saved" data-unsave-place-type="kitchen" data-unsave-place-id="${esc(k.id)}" type="button" title="Remove saved region" aria-label="Remove ${esc(k.name)}">×</button>
+          </div>`;
+      })
+      .filter(Boolean)
+      .join('');
+    if (placeRows) {
+      parts.push(`<div class="saved-section-hdr">SAVED PLACES (${state.savedPlaces.length})</div>${placeRows}`);
+    }
+  }
+
+  if (hasDishes) {
+    const dishes = state.savedIds.map((id) => state.engine.getDish(id)).filter(Boolean);
+    const dishRows = dishes
+      .map((d) => {
+        const place = getDishPlace(d);
+        const flagHtml = renderFlagHtml(place.flag, place.iso2, 'sm');
+        return `
+          <div class="place-row">
+            <button class="place-row-main" data-saved-id="${d.id}" type="button">
+              <span class="place-row-copy">
+                <span class="search-row-title">${esc(d.name)}</span>
+                <span class="search-row-sub">${flagHtml} ${esc(d.kitchenName)} · ${esc(d.format)}</span>
+              </span>
+              <span class="search-row-cta">SELECT ↵</span>
+            </button>
+            <button class="place-save-btn is-saved" data-unsave-dish-id="${d.id}" type="button" title="Remove saved dish" aria-label="Remove ${esc(d.name)}">×</button>
+          </div>`;
+      })
+      .join('');
+    if (dishRows) {
+      parts.push(`<div class="saved-section-hdr">SAVED DISHES (${dishes.length})</div>${dishRows}`);
+    }
+  }
+
+  els.savedBody.innerHTML = parts.join('');
 }
 
 // ==========================================================================
@@ -2026,35 +2294,43 @@ function bindPullInteractions() {
 
     // On Globe: unified hit-test on pulsing red Origin Pin (including docked rim/edge handle!) AND Origin Callout Card!
     if (state.plane === 'globe' && !fromOrigin) {
-      const handle = state.canvas.globe.lastOriginHandle;
-      const origScreen = handle
-        ? { x: handle.x, y: handle.y, isDocked: handle.isDocked }
-        : state.canvas.globe.lastOriginScreen?.visible
-          ? { x: state.canvas.globe.lastOriginScreen.x, y: state.canvas.globe.lastOriginScreen.y, isDocked: false }
-          : null;
-      const grabR = pointerType === 'touch' ? 68 : 52;
-      const nearOrigPin = Boolean(origScreen && Math.hypot(origScreen.x - e.clientX, origScreen.y - e.clientY) < grabR);
-      const cRect = state.canvas.globe.lastOriginCardRect;
-      const pad = pointerType === 'touch' ? 12 : 8;
-      const inOrigCard = Boolean(
-        cRect &&
-          e.clientX >= cRect.left - pad &&
-          e.clientX <= cRect.right + pad &&
-          e.clientY >= cRect.top - pad &&
-          e.clientY <= cRect.bottom + pad
-      );
-
-      if (nearOrigPin || inOrigCard) {
-        mode = 'pull';
-        startedOnOrigin = true;
-        hasEnteredInterior = !origScreen?.isDocked;
-        dragOriginX = origScreen ? origScreen.x : e.clientX;
-        dragOriginY = origScreen ? origScreen.y : e.clientY;
-        els.canvas.style.cursor = 'grabbing';
-      } else {
+      if (state.globeBrowseMode) {
         mode = 'spin';
         els.canvas.style.cursor = 'grabbing';
+      } else {
+        const handle = state.canvas.globe.lastOriginHandle;
+        const origScreen = handle
+          ? { x: handle.x, y: handle.y, isDocked: handle.isDocked }
+          : state.canvas.globe.lastOriginScreen?.visible
+            ? { x: state.canvas.globe.lastOriginScreen.x, y: state.canvas.globe.lastOriginScreen.y, isDocked: false }
+            : null;
+        const grabR = pointerType === 'touch' ? 68 : 52;
+        const nearOrigPin = Boolean(origScreen && Math.hypot(origScreen.x - e.clientX, origScreen.y - e.clientY) < grabR);
+        const cRect = state.canvas.globe.lastOriginCardRect;
+        const pad = pointerType === 'touch' ? 12 : 8;
+        const inOrigCard = Boolean(
+          cRect &&
+            e.clientX >= cRect.left - pad &&
+            e.clientX <= cRect.right + pad &&
+            e.clientY >= cRect.top - pad &&
+            e.clientY <= cRect.bottom + pad
+        );
+
+        if (nearOrigPin || inOrigCard) {
+          mode = 'pull';
+          startedOnOrigin = true;
+          hasEnteredInterior = !origScreen?.isDocked;
+          dragOriginX = origScreen ? origScreen.x : e.clientX;
+          dragOriginY = origScreen ? origScreen.y : e.clientY;
+          els.canvas.style.cursor = 'grabbing';
+        } else {
+          mode = 'spin';
+          els.canvas.style.cursor = 'grabbing';
+        }
       }
+    } else if (state.plane === 'craft' && !fromOrigin && state.canvas.isPointOnCraftRuler(e.clientX, e.clientY)) {
+      mode = 'craft-pan';
+      els.canvas.style.cursor = 'grabbing';
     } else {
       mode = 'pull';
       if (fromRouteBar) {
@@ -2207,6 +2483,18 @@ function bindPullInteractions() {
       return;
     }
 
+    if (state.plane === 'craft' && mode === 'craft-pan') {
+      const dxPx = clientX - lastX;
+      lastX = clientX;
+      lastY = clientY;
+      const lay = state.canvas.getCraftLayout();
+      if (lay.gridW > 0) {
+        state.canvas.panCraftHorizon(-dxPx / lay.gridW, { immediate: true });
+        syncCraftTimeReadout();
+      }
+      return;
+    }
+
     const { tx, ty, rawFingerR, rawDistPx } = pointerToTip(clientX, clientY, pointerType);
     if (pointerType === 'touch') {
       state.canvas.setTouchFinger(true, clientX, clientY);
@@ -2239,7 +2527,7 @@ function bindPullInteractions() {
       }
     }
 
-    // Desktop idle hover preview on Globe (0ms cached destination callout!)
+    // Desktop idle hover preview on Globe & horizontal pan cursor on Method ruler
     if (activePointerId === null) {
       if (
         state.plane === 'globe' &&
@@ -2250,6 +2538,15 @@ function bindPullInteractions() {
         els.savedBackdrop.hidden
       ) {
         updateGlobeHover(e.clientX, e.clientY);
+      } else if (
+        state.plane === 'craft' &&
+        e.pointerType === 'mouse' &&
+        e.target === els.canvas &&
+        els.specBackdrop.hidden &&
+        els.searchBackdrop.hidden &&
+        els.savedBackdrop.hidden
+      ) {
+        els.canvas.style.cursor = state.canvas.isPointOnCraftRuler(e.clientX, e.clientY) ? 'ew-resize' : '';
       } else if (state.hoverTarget) {
         clearHoverPreview();
       }
@@ -2327,8 +2624,9 @@ function bindPullInteractions() {
 
     if (!moved && !startedOnOrigin) {
       const origin = getCurrentDish();
-      if (state.plane === 'globe' && origin) {
-        const hit = state.canvas.globe.findNearestTarget(e.clientX, e.clientY, origin.kitchenId, { maxDist: 52 });
+      if (state.plane === 'globe' && (origin || state.globeBrowseMode)) {
+        const hitOriginId = state.globeBrowseMode ? null : origin?.kitchenId;
+        const hit = state.canvas.globe.findNearestTarget(e.clientX, e.clientY, hitOriginId, { maxDist: 52 });
         if (hit) {
           const now = performance.now();
           const isDoubleTap = hit.type === 'country' && hit.id === lastTapCountryId && now - lastTapTs < 340;
@@ -2368,6 +2666,11 @@ function bindPullInteractions() {
     if (state.plane === 'globe' && mode === 'spin') {
       state.canvas.globe.endSpin();
       syncZoomReadout({ userGesture: true });
+      return;
+    }
+
+    if (state.plane === 'craft' && mode === 'craft-pan') {
+      syncCraftTimeReadout();
       return;
     }
 
@@ -2412,30 +2715,92 @@ function bindEvents() {
     audio.tick(state.vegOnly ? 1.12 : 0.92);
   });
 
-  // Globe Route Bar Spec click
+  // Globe Route Bar Spec / Exit / Restore click
   els.globeRouteBar.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-route-action="spec"]');
+    const btn = e.target.closest('[data-route-action]');
     if (!btn) return;
-    if (btn.classList.contains('groute-origin-btn') && performance.now() - state.lastOriginPointerOpenTs < 400) return;
-    openSpecSheet(getCurrentDish());
+    const action = btn.dataset.routeAction;
+    if (action === 'exit') {
+      setGlobeBrowseMode(true);
+      return;
+    }
+    if (action === 'restore') {
+      setGlobeBrowseMode(false);
+      return;
+    }
+    if (action === 'spec') {
+      if (btn.classList.contains('groute-origin-btn') && performance.now() - state.lastOriginPointerOpenTs < 400) return;
+      openSpecSheet(getCurrentDish());
+    }
   });
 
-  // Globe Wheel / Trackpad Pinch Zoom + Zoom Controls (+ / 1x / −)
+  // Globe & Method Wheel / Trackpad Pinch Zoom + Horizontal Scroll
   els.stage.addEventListener(
     'wheel',
     (e) => {
-      if (state.plane !== 'globe') return;
+      if (state.plane !== 'globe' && state.plane !== 'craft') return;
       if (!els.specBackdrop.hidden || !els.searchBackdrop.hidden || !els.savedBackdrop.hidden || !els.placeBackdrop.hidden) return;
       e.preventDefault();
       dismissPrompt();
-      const rawDelta = Math.max(-140, Math.min(140, e.deltaY));
-      const sensitivity = e.ctrlKey ? 0.0085 : 0.0022;
-      const factor = Math.exp(-rawDelta * sensitivity);
-      state.canvas.globe.zoomBy(factor);
-      syncZoomReadout({ userGesture: true });
+
+      if (state.plane === 'globe') {
+        const rawDelta = Math.max(-140, Math.min(140, e.deltaY));
+        const sensitivity = e.ctrlKey ? 0.0085 : 0.0022;
+        const factor = Math.exp(-rawDelta * sensitivity);
+        state.canvas.globe.zoomBy(factor);
+        syncZoomReadout({ userGesture: true });
+        return;
+      }
+
+      // Method (craft) time horizon: horizontal swipe/shift-scroll pans, vertical scroll/pinch zooms
+      const lay = state.canvas.getCraftLayout();
+      const horizontal = Math.abs(e.deltaX) > Math.abs(e.deltaY) || (e.shiftKey && !e.ctrlKey);
+      if (horizontal) {
+        const raw = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        const clamped = Math.max(-160, Math.min(160, raw));
+        state.canvas.panCraftHorizon(clamped / Math.max(260, lay.gridW));
+      } else {
+        const anchor = lay.gridW > 0 ? Math.max(0, Math.min(1, (e.clientX - lay.gridL) / lay.gridW)) : 0.5;
+        const rawDelta = Math.max(-140, Math.min(140, e.deltaY));
+        const sensitivity = e.ctrlKey ? 0.0085 : 0.0026;
+        const factor = Math.exp(rawDelta * sensitivity);
+        state.canvas.zoomCraftHorizon(factor, anchor);
+      }
+      syncCraftTimeReadout();
     },
     { passive: false }
   );
+
+  els.craftPanLeft?.addEventListener('click', () => {
+    dismissPrompt();
+    state.canvas.panCraftHorizon(-0.35);
+    syncCraftTimeReadout();
+    audio.tick(0.96);
+  });
+  els.craftPanRight?.addEventListener('click', () => {
+    dismissPrompt();
+    state.canvas.panCraftHorizon(0.35);
+    syncCraftTimeReadout();
+    audio.tick(1.04);
+  });
+  els.craftZoomOut?.addEventListener('click', () => {
+    dismissPrompt();
+    state.canvas.zoomCraftHorizon(1.48, 0.5);
+    syncCraftTimeReadout();
+    audio.tick(0.94);
+  });
+  els.craftZoomIn?.addEventListener('click', () => {
+    dismissPrompt();
+    state.canvas.zoomCraftHorizon(1 / 1.48, 0.5);
+    syncCraftTimeReadout();
+    audio.tick(1.08);
+  });
+  els.craftZoomReset?.addEventListener('click', () => {
+    dismissPrompt();
+    state.canvas.resetCraftHorizon();
+    syncCraftTimeReadout();
+    audio.tick(1.0);
+  });
 
   els.globeZoomIn?.addEventListener('click', () => {
     dismissPrompt();
@@ -2553,7 +2918,12 @@ function bindEvents() {
       state.programmaticZoomUntil = performance.now() + 750;
       state.canvas.globe.centerOnKitchen(kitchen);
       syncZoomReadout();
-      audio.tick(1.04);
+      if (state.globeBrowseMode) {
+        const country = getCountryById(kitchen.countryId);
+        openPlaceDrawer({ type: 'kitchen', id: kitchen.id, kitchen, country });
+      } else {
+        audio.tick(1.04);
+      }
     }
   });
 
@@ -2715,7 +3085,31 @@ function bindEvents() {
     placeState.query = els.placeFilterInput.value;
     renderPlaceDrawer();
   });
+  els.placeSaveBtn?.addEventListener('click', () => {
+    const scope = getActivePlaceScope();
+    if (!scope) return;
+    toggleSavePlace(scope.type, scope.id);
+  });
+  els.placeTranslateBar?.addEventListener('click', (e) => {
+    const saveBtn = e.target.closest('[data-place-save-dish]');
+    if (saveBtn) {
+      toggleSaveDish(Number(saveBtn.dataset.placeSaveDish));
+      return;
+    }
+    const selBtn = e.target.closest('[data-place-translate-select]');
+    if (!selBtn) return;
+    const scope = getActivePlaceScope();
+    closePlaceDrawer();
+    if (scope) {
+      jumpToGlobeTarget(scope);
+    }
+  });
   els.placeBody.addEventListener('click', (e) => {
+    const saveBtn = e.target.closest('[data-place-save-dish]');
+    if (saveBtn) {
+      toggleSaveDish(Number(saveBtn.dataset.placeSaveDish));
+      return;
+    }
     const row = e.target.closest('[data-place-dish-id]');
     if (!row) return;
     const dish = state.engine.getDish(Number(row.dataset.placeDishId));
@@ -2734,6 +3128,47 @@ function bindEvents() {
     if (e.target === els.savedBackdrop) closeSavedDrawer();
   });
   els.savedBody.addEventListener('click', (e) => {
+    const unsavePlace = e.target.closest('[data-unsave-place-id]');
+    if (unsavePlace) {
+      toggleSavePlace(unsavePlace.dataset.unsavePlaceType, unsavePlace.dataset.unsavePlaceId);
+      return;
+    }
+    const unsaveDish = e.target.closest('[data-unsave-dish-id]');
+    if (unsaveDish) {
+      toggleSaveDish(Number(unsaveDish.dataset.unsaveDishId));
+      return;
+    }
+    const placeBtn = e.target.closest('[data-saved-place-id]');
+    if (placeBtn) {
+      const pType = placeBtn.dataset.savedPlaceType;
+      const pId = placeBtn.dataset.savedPlaceId;
+      closeSavedDrawer();
+      if (state.plane !== 'globe') setPlane('globe');
+      if (pType === 'country') {
+        const c = getCountryById(pId);
+        if (c) {
+          state.programmaticZoomUntil = performance.now() + 850;
+          state.globeContinentId = c.continent || state.globeContinentId;
+          if (c.childIds?.length) {
+            state.globeNavLevel = 'country';
+            state.globeCountryId = c.id;
+          }
+          state.canvas.globe.focusCountry(c.id, { mobile: window.innerWidth < 768 });
+          renderGlobeNavBar();
+          syncZoomReadout();
+          openPlaceDrawer({ type: 'country', id: c.id, country: c, kitchen: c.childIds?.length ? null : state.engine.getKitchen(c.id) });
+        }
+      } else {
+        const k = state.engine.getKitchen(pId);
+        if (k) {
+          const c = getCountryById(k.countryId);
+          state.programmaticZoomUntil = performance.now() + 850;
+          state.canvas.globe.centerOnKitchen(k);
+          openPlaceDrawer({ type: 'kitchen', id: k.id, kitchen: k, country: c });
+        }
+      }
+      return;
+    }
     const row = e.target.closest('[data-saved-id]');
     if (!row) return;
     const dish = state.engine.getDish(Number(row.dataset.savedId));
@@ -2750,9 +3185,11 @@ function bindEvents() {
   });
   els.savedClear.addEventListener('click', () => {
     state.savedIds = [];
+    state.savedPlaces = [];
     persistSaved();
     syncSavedBadge();
     renderSavedDrawer();
+    if (!els.placeBackdrop.hidden) renderPlaceDrawer();
   });
 
   els.themeToggle.addEventListener('click', () => {
@@ -2810,6 +3247,7 @@ function bindEvents() {
       else if (!els.savedBackdrop.hidden) closeSavedDrawer();
       else if (!els.placeBackdrop.hidden) closePlaceDrawer();
       else if (state.tourActive) closeTour({ markDone: true, returnToGlobe: false });
+      else if (state.plane === 'globe' && !state.globeBrowseMode) setGlobeBrowseMode(true);
     }
   });
 }
@@ -2822,25 +3260,25 @@ const TOUR_STEPS = [
     kicker: '1 / 3 · GLOBE',
     plane: 'globe',
     spotlight: true,
-    title: 'Drag the red dot to another country',
-    body: "Pull it over any country to see what they'd cook instead — or tap a country to browse its dishes.",
+    title: 'Take your dish on a trip',
+    body: "Drag the red dot to any country to see what they'd cook instead, or tap a place to peek inside its kitchen.",
     nextLabel: 'Next →',
   },
   {
     kicker: '2 / 3 · FLAVOR',
     plane: 'palate',
     spotlight: true,
-    title: 'Drag the dish toward a taste',
-    body: 'Pull outward from the center dish to make it spicier, sweeter, richer, or tangier.',
+    title: 'Turn up the flavor',
+    body: 'Drag from the center dish toward spicy, sweet, rich, or tangy to watch it morph before you let go.',
     nextLabel: 'Next →',
   },
   {
     kicker: '3 / 3 · METHOD',
     plane: 'craft',
     spotlight: true,
-    title: 'Drag to a style & cook time',
-    body: 'Pull the dish to any cooking style and time — or tap a cell to jump straight there.',
-    nextLabel: 'Start exploring',
+    title: 'Remix the pan and the clock',
+    body: 'Drag or tap any cooking style and time. Scroll or zoom the timeline to reach quick 5-minute tosses or 8-hour braises.',
+    nextLabel: "Let's eat",
   },
 ];
 
@@ -2858,6 +3296,7 @@ function goToTourStep(idx) {
   state.canvas?.setTourSpotlight(useSpotlight);
   els.originNode?.classList.toggle('is-tour-spotlight', useSpotlight);
   els.palateDeltaStrip?.classList.toggle('is-tour-dimmed', useSpotlight && step.plane === 'palate');
+  els.craftTimeControls?.classList.toggle('is-tour-dimmed', useSpotlight && step.plane === 'craft');
 
   if (els.tourStepLbl) els.tourStepLbl.textContent = step.kicker;
   if (els.tourTitle) els.tourTitle.textContent = step.title;
@@ -2898,6 +3337,7 @@ function closeTour({ markDone = true, returnToGlobe = false } = {}) {
   els.tourTrigger?.classList.remove('is-active');
   els.originNode?.classList.remove('is-tour-spotlight');
   els.palateDeltaStrip?.classList.remove('is-tour-dimmed');
+  els.craftTimeControls?.classList.remove('is-tour-dimmed');
   state.canvas?.setTourSpotlight(false);
   if (markDone) {
     try { localStorage.setItem(STORAGE_TOUR, 'done'); } catch {}

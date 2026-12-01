@@ -26,20 +26,35 @@ export const DEFAULT_CRAFT_LANES = [
   { id: 'simmer',  label: 'SLOW SIMMER',       short: 'SIMMER',  hint: 'Braise · Stew · Curry' },
 ];
 
-const TIME_STOPS_DESKTOP = [10, 15, 20, 30, 45, 60, 90, 120];
-const TIME_STOPS_MOBILE = [15, 30, 60, 120];
-const MIN_LOG = Math.log(10);
-const MAX_LOG = Math.log(135);
+const ALL_TIME_STOPS = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480];
+const ABS_MIN_MIN = 5;
+const ABS_MAX_MIN = 480;
+const ABS_MIN_LOG = Math.log(ABS_MIN_MIN);
+const ABS_MAX_LOG = Math.log(ABS_MAX_MIN);
+const DEFAULT_MIN_LOG = Math.log(10);
+const DEFAULT_MAX_LOG = Math.log(135);
+const MIN_SPAN_LOG = 0.65;
+const MAX_SPAN_LOG = ABS_MAX_LOG - ABS_MIN_LOG;
 
-export function minutesToNormX(minutes) {
-  const m = Math.max(10, Math.min(135, minutes || 35));
-  return (Math.log(m) - MIN_LOG) / (MAX_LOG - MIN_LOG);
+function formatTimeStop(min) {
+  const m = Math.round(min);
+  if (m < 60) return `${m}m`;
+  if (m % 60 === 0) return `${m / 60}h`;
+  if (m === 90) return '1.5h';
+  if (m < 120) return `${m}m`;
+  return `${(m / 60).toFixed(1)}h`;
 }
 
-export function normXToMinutes(nx) {
+export function minutesToNormX(minutes, minLog = DEFAULT_MIN_LOG, maxLog = DEFAULT_MAX_LOG) {
+  const m = Math.max(ABS_MIN_MIN, Math.min(ABS_MAX_MIN, minutes || 35));
+  return (Math.log(m) - minLog) / Math.max(0.05, maxLog - minLog);
+}
+
+export function normXToMinutes(nx, minLog = DEFAULT_MIN_LOG, maxLog = DEFAULT_MAX_LOG) {
   const clamped = Math.max(0, Math.min(1, nx));
-  const raw = Math.exp(MIN_LOG + clamped * (MAX_LOG - MIN_LOG));
-  return Math.max(10, Math.min(135, Math.round(raw / 5) * 5));
+  const raw = Math.exp(minLog + clamped * (maxLog - minLog));
+  const step = raw > 180 ? 15 : 5;
+  return Math.max(ABS_MIN_MIN, Math.min(ABS_MAX_MIN, Math.round(raw / step) * step));
 }
 
 export class CraftInstrument {
@@ -57,6 +72,113 @@ export class CraftInstrument {
     this.animTime = 0;
     this.commitPulseAge = 999;
     this.lastOriginXY = { x: 400, y: 400 };
+    // Zoomable & horizontally scrollable log-time horizon (5m .. 8h)
+    this.viewMinLog = DEFAULT_MIN_LOG;
+    this.viewMaxLog = DEFAULT_MAX_LOG;
+    this.targetMinLog = DEFAULT_MIN_LOG;
+    this.targetMaxLog = DEFAULT_MAX_LOG;
+  }
+
+  zoomTimeHorizon(factor, anchorNormX = 0.5, { immediate = false } = {}) {
+    const curSpan = this.targetMaxLog - this.targetMinLog;
+    const nextSpan = Math.max(MIN_SPAN_LOG, Math.min(MAX_SPAN_LOG, curSpan * factor));
+    const anchor = Math.max(0, Math.min(1, anchorNormX));
+    const anchorLog = this.targetMinLog + anchor * curSpan;
+    let lo = anchorLog - anchor * nextSpan;
+    let hi = lo + nextSpan;
+    if (lo < ABS_MIN_LOG) {
+      lo = ABS_MIN_LOG;
+      hi = Math.min(ABS_MAX_LOG, lo + nextSpan);
+    }
+    if (hi > ABS_MAX_LOG) {
+      hi = ABS_MAX_LOG;
+      lo = Math.max(ABS_MIN_LOG, hi - nextSpan);
+    }
+    this.targetMinLog = lo;
+    this.targetMaxLog = hi;
+    if (immediate) {
+      this.viewMinLog = lo;
+      this.viewMaxLog = hi;
+    }
+    return this.getTimeHorizonState();
+  }
+
+  panTimeHorizon(deltaNormX, { immediate = false } = {}) {
+    const span = this.targetMaxLog - this.targetMinLog;
+    let lo = this.targetMinLog + deltaNormX * span;
+    let hi = lo + span;
+    if (lo < ABS_MIN_LOG) {
+      lo = ABS_MIN_LOG;
+      hi = lo + span;
+    }
+    if (hi > ABS_MAX_LOG) {
+      hi = ABS_MAX_LOG;
+      lo = hi - span;
+    }
+    this.targetMinLog = lo;
+    this.targetMaxLog = hi;
+    if (immediate) {
+      this.viewMinLog = lo;
+      this.viewMaxLog = hi;
+    }
+    return this.getTimeHorizonState();
+  }
+
+  resetTimeHorizon({ immediate = false } = {}) {
+    let lo = DEFAULT_MIN_LOG;
+    let hi = DEFAULT_MAX_LOG;
+    const origMin = this.originPoint?.cookMinutes || 35;
+    const origLog = Math.log(Math.max(ABS_MIN_MIN, Math.min(ABS_MAX_MIN, origMin)));
+    if (origLog < lo) lo = Math.max(ABS_MIN_LOG, origLog - 0.15);
+    if (origLog > hi) hi = Math.min(ABS_MAX_LOG, origLog + 0.20);
+    this.targetMinLog = lo;
+    this.targetMaxLog = hi;
+    if (immediate) {
+      this.viewMinLog = lo;
+      this.viewMaxLog = hi;
+    }
+    return this.getTimeHorizonState();
+  }
+
+  ensureOriginVisible() {
+    const origMin = Math.max(ABS_MIN_MIN, Math.min(ABS_MAX_MIN, this.originPoint?.cookMinutes || 35));
+    const origLog = Math.log(origMin);
+    const span = this.targetMaxLog - this.targetMinLog;
+    if (origLog < this.targetMinLog + 0.08) {
+      this.targetMinLog = Math.max(ABS_MIN_LOG, origLog - 0.18);
+      this.targetMaxLog = Math.min(ABS_MAX_LOG, this.targetMinLog + span);
+    } else if (origLog > this.targetMaxLog - 0.08) {
+      this.targetMaxLog = Math.min(ABS_MAX_LOG, origLog + 0.18);
+      this.targetMinLog = Math.max(ABS_MIN_LOG, this.targetMaxLog - span);
+    }
+  }
+
+  getTimeHorizonState() {
+    const minM = Math.round(Math.exp(this.targetMinLog));
+    const maxM = Math.round(Math.exp(this.targetMaxLog));
+    const isDefault =
+      Math.abs(this.targetMinLog - DEFAULT_MIN_LOG) < 0.04 &&
+      Math.abs(this.targetMaxLog - DEFAULT_MAX_LOG) < 0.04;
+    return {
+      minMinutes: minM,
+      maxMinutes: maxM,
+      label: `${formatTimeStop(minM)} → ${formatTimeStop(maxM)}`,
+      isDefault,
+      canPanLeft: this.targetMinLog > ABS_MIN_LOG + 0.02,
+      canPanRight: this.targetMaxLog < ABS_MAX_LOG - 0.02,
+      canZoomIn: this.targetMaxLog - this.targetMinLog > MIN_SPAN_LOG + 0.04,
+      canZoomOut: this.targetMaxLog - this.targetMinLog < MAX_SPAN_LOG - 0.04,
+    };
+  }
+
+  isPointOnTimeRuler(clientX, clientY, W, H, topSafeY) {
+    const lay = this.getLayout(W, H, topSafeY);
+    return (
+      clientX >= lay.gridL &&
+      clientX <= lay.gridR &&
+      clientY >= lay.gridT - lay.rulerH - 8 &&
+      clientY <= lay.gridT + 4
+    );
   }
 
   setLanes(lanes) {
@@ -80,6 +202,7 @@ export class CraftInstrument {
         craftLabel: point.craftLabel || 'Slow Simmer',
         cookMinutes: Math.max(5, Math.round(point.cookMinutes || 35)),
       };
+      this.ensureOriginVisible();
     }
     this.originDishName = dishName;
   }
@@ -118,7 +241,7 @@ export class CraftInstrument {
     const padR = mobile ? 12 : 32;
     const laneLabelW = mobile ? 84 : 186;
     const rulerH = mobile ? 28 : 34;
-    const bottomReserve = mobile ? 72 : 76;
+    const bottomReserve = mobile ? 106 : 110;
     // Reserve stable HUD clearance so the time ruler NEVER hides behind #live-hud AND never jumps mid-drag!
     const minHudClear = mobile ? 142 : 146;
     const topStart = Math.max(minHudClear, topSafeY + 4);
@@ -152,21 +275,22 @@ export class CraftInstrument {
   pointToScreen(craftId, minutes, W, H, topSafeY) {
     const lay = this.getLayout(W, H, topSafeY);
     const laneIdx = Math.max(0, this.lanes.findIndex((l) => l.id === craftId));
-    const nx = minutesToNormX(minutes);
+    const nx = minutesToNormX(minutes, this.viewMinLog, this.viewMaxLog);
     const x = lay.gridL + nx * lay.gridW;
     const y = lay.gridT + (laneIdx + 0.5) * lay.laneH;
-    return { x, y, laneIdx };
+    return { x, y, laneIdx, nx };
   }
 
   screenToMatrix(clientX, clientY, W, H, topSafeY) {
     const lay = this.getLayout(W, H, topSafeY);
     const nx = Math.max(0, Math.min(1, (clientX - lay.gridL) / lay.gridW));
-    const targetMinutes = normXToMinutes(nx);
+    const targetMinutes = normXToMinutes(nx, this.viewMinLog, this.viewMaxLog);
     const rawLane = Math.floor((clientY - lay.gridT) / lay.laneH);
     const laneIdx = Math.max(0, Math.min(this.lanes.length - 1, rawLane));
     const lane = this.lanes[laneIdx];
     const originXY = this.pointToScreen(this.originPoint.craftId, this.originPoint.cookMinutes, W, H, topSafeY);
-    const distPx = Math.hypot(clientX - originXY.x, clientY - originXY.y);
+    const pinX = Math.max(lay.gridL + 8, Math.min(lay.gridR - 8, originXY.x));
+    const distPx = Math.hypot(clientX - pinX, clientY - originXY.y);
     return {
       craftId: lane.id,
       craftLabel: lane.label,
@@ -181,6 +305,11 @@ export class CraftInstrument {
   tick(dt) {
     this.animTime += dt;
     if (this.commitPulseAge < 0.42) this.commitPulseAge += dt;
+    const f = 1 - Math.exp(-10 * dt);
+    this.viewMinLog += (this.targetMinLog - this.viewMinLog) * f;
+    this.viewMaxLog += (this.targetMaxLog - this.viewMaxLog) * f;
+    if (Math.abs(this.viewMinLog - this.targetMinLog) < 0.0005) this.viewMinLog = this.targetMinLog;
+    if (Math.abs(this.viewMaxLog - this.targetMaxLog) < 0.0005) this.viewMaxLog = this.targetMaxLog;
   }
 
   draw(ctx, W, H, pal, topSafeY) {
@@ -191,7 +320,14 @@ export class CraftInstrument {
     ctx.fillRect(0, 0, W, H);
     drawDraftingGrid(ctx, W, H, pal);
 
-    const originXY = this.pointToScreen(this.originPoint.craftId, this.originPoint.cookMinutes, W, H, topSafeY);
+    const rawOriginXY = this.pointToScreen(this.originPoint.craftId, this.originPoint.cookMinutes, W, H, topSafeY);
+    const originOffLeft = rawOriginXY.x < gridL + 6;
+    const originOffRight = rawOriginXY.x > gridR - 6;
+    const originXY = {
+      ...rawOriginXY,
+      x: Math.max(gridL + 8, Math.min(gridR - 8, rawOriginXY.x)),
+      isDocked: originOffLeft || originOffRight,
+    };
     this.lastOriginXY = originXY;
     const targetXY =
       this.targetPoint && this.isPulling
@@ -259,20 +395,22 @@ export class CraftInstrument {
     ctx.lineTo(gridL + 0.5, gridB);
     ctx.stroke();
 
-    // 2. Top Calibrated Cook-Time Ruler (10m · 20m · 30m · 45m · 60m · 90m · 120m+)
-    const stops = mobile ? TIME_STOPS_MOBILE : TIME_STOPS_DESKTOP;
+    // 2. Top Zoomable & Scrollable Cook-Time Ruler (5m .. 8h adaptive stops!)
     ctx.font = mobile ? '500 9px "JetBrains Mono", ui-monospace, monospace' : '600 10px "JetBrains Mono", ui-monospace, monospace';
     ctx.textBaseline = 'bottom';
 
     // Top-left axis legend
     ctx.textAlign = 'left';
     ctx.fillStyle = pal.ringLabel;
-    ctx.fillText(mobile ? 'METHOD ↓' : 'METHOD ↓   COOK TIME →', padL + 10, gridT - 10);
+    ctx.fillText(mobile ? 'METHOD ↓' : 'METHOD ↓   COOK TIME ↔', padL + 10, gridT - 10);
 
     const activeTargetRulerX = this.isPulling && !this.inCancelZone && targetXY ? targetXY.x : null;
+    const minLabelGap = mobile ? 48 : 42;
+    let lastLabelX = -9999;
 
-    for (const min of stops) {
-      const nx = minutesToNormX(min);
+    for (const min of ALL_TIME_STOPS) {
+      const nx = minutesToNormX(min, this.viewMinLog, this.viewMaxLog);
+      if (nx < -0.01 || nx > 1.01) continue;
       const x = gridL + nx * gridW;
 
       // Vertical blueprint time line
@@ -291,15 +429,16 @@ export class CraftInstrument {
       ctx.lineTo(x + 0.5, gridT);
       ctx.stroke();
 
-      // Suppress static stop labels within ±38px of origin or active target pill so zero stray letters peek behind badges!
+      // Suppress static stop labels within ±38px of origin/target pill or too close to previous label
       const nearOrigin = Math.abs(x - originXY.x) < 38;
       const nearTarget = activeTargetRulerX !== null && Math.abs(x - activeTargetRulerX) < 38;
-      if (nearOrigin || nearTarget) continue;
+      if (nearOrigin || nearTarget || x - lastLabelX < minLabelGap) continue;
+      lastLabelX = x;
 
       // Ruler label
-      ctx.textAlign = min === stops[0] ? 'left' : min === stops[stops.length - 1] ? 'right' : 'center';
+      ctx.textAlign = nx < 0.04 ? 'left' : nx > 0.96 ? 'right' : 'center';
       ctx.fillStyle = pal.sectorLabel;
-      ctx.fillText(min >= 120 ? '120m+' : `${min}m`, x, gridT - 9);
+      ctx.fillText(formatTimeStop(min), x, gridT - 9);
     }
 
     // Origin vertical time hairline marker
@@ -332,7 +471,7 @@ export class CraftInstrument {
     ctx.stroke();
 
     if (!mergeRulerBadges) {
-      const origTag = `${Math.round(this.originPoint.cookMinutes)}m`;
+      const origTag = `${originOffLeft ? '‹ ' : ''}${formatTimeStop(this.originPoint.cookMinutes)}${originOffRight ? ' ›' : ''}`;
       ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
       const otw = ctx.measureText(origTag).width + 10;
       const otx = Math.max(gridL, Math.min(gridR - otw, originXY.x - otw / 2));
@@ -365,7 +504,7 @@ export class CraftInstrument {
 
         const oMin = Math.round(this.originPoint.cookMinutes);
         const tMin = Math.round(this.targetPoint.targetMinutes);
-        const tTag = mergeRulerBadges ? `${oMin}m → ${tMin}m` : `${tMin}m`;
+        const tTag = mergeRulerBadges ? `${formatTimeStop(oMin)} → ${formatTimeStop(tMin)}` : formatTimeStop(tMin);
         const anchorX = mergeRulerBadges ? (originXY.x + targetXY.x) * 0.5 : targetXY.x;
         ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
         const ttw = ctx.measureText(tTag).width + 12;
@@ -441,8 +580,13 @@ export class CraftInstrument {
       if (!demoLane) {
         demoLane = this.lanes.find((l) => l.id !== this.originPoint.craftId) || this.lanes[0];
       }
-      const demoMinutes = (this.originPoint.cookMinutes || 35) >= 40 ? 20 : 60;
-      const demoXY = demoLane ? this.pointToScreen(demoLane.id, demoMinutes, W, H, topSafeY) : null;
+      const viewLoM = Math.exp(this.viewMinLog);
+      const viewHiM = Math.exp(this.viewMaxLog);
+      const midM = Math.round(Math.exp((this.viewMinLog + this.viewMaxLog) * 0.5) / 5) * 5;
+      const demoMinutes = (this.originPoint.cookMinutes || 35) >= midM
+        ? Math.max(5, Math.round(Math.exp(this.viewMinLog + (this.viewMaxLog - this.viewMinLog) * 0.25) / 5) * 5)
+        : Math.min(480, Math.round(Math.exp(this.viewMinLog + (this.viewMaxLog - this.viewMinLog) * 0.72) / 5) * 5);
+      const demoXY = demoLane ? this.pointToScreen(demoLane.id, Math.max(viewLoM, Math.min(viewHiM, demoMinutes)), W, H, topSafeY) : null;
 
       ctx.save();
       // Soft radial spotlight dimming the rest of the matrix so the origin dish & drag path pop unmistakably

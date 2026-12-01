@@ -20,6 +20,7 @@ import argparse
 import ast
 import collections
 import hashlib
+import html
 import json
 import math
 import multiprocessing as mp
@@ -27,7 +28,7 @@ import os
 import re
 import time
 from pathlib import Path
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List, Optional, Sequence, Set, Tuple
 from urllib.parse import urlparse
 
 import numpy as np
@@ -36,6 +37,7 @@ import pyarrow.parquet as pq
 
 import audit_atlas as AUDIT
 import multilingual_vocab as MV
+import origin_hygiene_rules as OHR
 import taxonomy as T
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -98,7 +100,8 @@ V9_BANNED_TITLE_RE = re.compile(
     AUDIT.SEVERE_CLICKBAIT_RE.pattern
     + "|" + AUDIT.DIET_BUZZWORD_RE.pattern
     + "|" + AUDIT.APPLIANCE_SHORTCUT_RE.pattern
-    + r"|\b(mom'?s|mom s|mama'?s|dad'?s|grandma'?s|grandpa'?s|nana'?s|grammy'?s|my way|my favorite|our favorite|mrs\.?|mr\.?)\b",
+    + r"|\b(mom'?s|mom s|mama'?s|dad'?s|grandma'?s|grandpa'?s|nana'?s|grammy'?s|my way|my favorite|our favorite|mrs\.?|mr\.?|"
+    + r"diy|drool[- ]?worthy|trendy|viral|internet[- ]famous|mouth[- ]watering|finger[- ]licking|must[- ]try)\b",
     re.IGNORECASE,
 )
 
@@ -142,7 +145,7 @@ ENCYCLOPEDIC_SOURCES = {
 
 SHORT_NATIVE_ALLOWLIST = {"pho", "dal", "ube"}
 
-POISON_KEYWORDS: Set[str] = set(AUDIT.TOO_GENERIC_KW) | {
+POISON_KEYWORDS: Set[str] = set(AUDIT.TOO_GENERIC_KW) | set(OHR.POISON_KEYWORDS_EXTRA) | {
     "non", "api", "pap", "pom", "oka", "umu", "eru", "zyr", "rio", "goa", "hue",
     "pei", "uae", "usa", "png", "uk", "tea", "pie", "bun", "ham", "cod", "yam",
     "fig", "rum", "gin", "ale", "oat", "rye", "pea", "nut", "dip", "jam", "egg",
@@ -172,7 +175,9 @@ POISON_KEYWORDS: Set[str] = set(AUDIT.TOO_GENERIC_KW) | {
     "pepper soup", "peanut soup", "peanut stew", "okra soup", "clam chowder", "lobster roll",
     "salmon chowder", "smoked salmon", "roast turkey", "shepherd", "hunter", "fisherman",
     "peasant", "farmhouse", "country", "marron",
-}
+    # Homograph keywords (ambiguous English words that cause false region matches)
+    "chile", "turkey", "brussels", "lima", "jersey", "java", "jordan", "guinea", "masa", "caesar", "dutch oven",
+} | OHR.POISON_KEYWORDS_EXTRA
 
 EXPLICIT_KEEP_KW: Set[str] = {
     "philly cheesesteak", "cheesesteak", "scrapple", "shoofly pie", "philadelphia", "pennsylvania dutch",
@@ -344,19 +349,28 @@ for c in COUNTRIES:
     slug = re.sub(r"[^a-z0-9]+", "-", c["name"].lower()).strip("-")
     if len(slug) >= 4:
         _COUNTRY_NAME_TO_ID[slug] = cid
-    for kw in (c.get("keywords") or [])[:5]:
-        k = str(kw).strip().lower()
-        if len(k) >= 4 and k not in POISON_KEYWORDS and k not in _COUNTRY_NAME_TO_ID:
-            _COUNTRY_NAME_TO_ID[k] = cid
-            _LEAF_OWN_COUNTRY_TOKENS[cid].add(k)
 for alias, cid in EXTRA_COUNTRY_ALIASES.items():
     if cid in COUNTRY_BY_ID:
         _COUNTRY_NAME_TO_ID[alias] = cid
 
+_GENERIC_DIR_WORDS = {
+    "northeast", "northwest", "southeast", "southwest",
+    "northeastern", "northwestern", "southeastern", "southwestern",
+    "northern", "southern", "eastern", "western", "central", "coastal",
+    "mountain", "island", "islands", "highlands", "lowlands", "plains",
+    "interior", "valley", "desert", "river", "delta", "north", "south", "east", "west",
+}
+
 for _i, _lf in enumerate(LEAVES):
     cid = _lf["countryId"]
     for part in re.split(r"[\s/,&()-]+", f"{_lf['countryName']} {_lf['name']} {_lf['city']}".lower()):
-        if len(part) >= 4 and part not in POISON_KEYWORDS:
+        if (
+            len(part) >= 4
+            and part not in POISON_KEYWORDS
+            and part not in AUDIT.TOO_GENERIC_KW
+            and part not in _GENERIC_DIR_WORDS
+            and part not in OHR.HOMOGRAPH_NO_EXEMPT_TOKENS
+        ):
             _LEAF_OWN_COUNTRY_TOKENS[cid].add(part)
 
     sig_set: Set[str] = set()
@@ -406,36 +420,104 @@ for _kw, _lidxs in _NONLATIN_KW_TO_LEAVES.items():
 # ---------------------------------------------------------------------------
 
 def norm_title_key(title: str) -> str:
-    s = re.sub(r"[^a-z0-9\s]", "", title.lower())
+    ck = OHR.canonical_dedup_key(title, strip_demonyms=False)
+    if ck:
+        return ck
+    s = re.sub(r"[^a-z0-9\s]", "", OHR.fold_accents(title).lower())
     s = re.sub(r"\b(with|and|in|a|the|of|style|de|al|la|el|con|au|aux|alla)\b", " ", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+_NON_LATIN_SCRIPT_RE = re.compile(
+    r"[\u0370-\u03FF\u0400-\u052F\u0530-\u058F\u0590-\u05FF\u0600-\u06FF\u0700-\u07BF"
+    r"\u0750-\u077F\u08A0-\u08FF\u0900-\u0DFF\u0E00-\u109F\u10A0-\u10FF\u1100-\u11FF"
+    r"\u1200-\u139F\u1780-\u17FF\u2D00-\u2D2F\u3040-\u30FF\u3130-\u318F\u31F0-\u31FF"
+    r"\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFB50-\uFDFF\uFE70-\uFEFF]"
+)
+_CTRL_ZW_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]")
+_HTML_TAG_RE = re.compile(r"<[^>]+>")
+_URL_RE = re.compile(r"(?:https?://|www\.)\S+", re.I)
+
+
+_MOJIBAKE_RE = re.compile(r"(?:â(?:€|™|\s+[a-zA-Z]\b)|Ã[\x80-\xbf]|Â\xa0)")
+_BLURB_ARTIFACT_RE = re.compile(
+    r"(?:\[\s*['\"]|['\"]\s*\]|\bthumb(?:nail)?\||\[\[|\]\]|\{\{|"
+    r",\s*/\d|,\s*(?:g|kg|ml|tbsp|tsp)\s*[,.]|"
+    r"\b\d+\s*(?:small|large|medium)\s+section|"
+    r"&(?:#\d+|#x[0-9a-f]+|[a-z]{2,8});)",
+    re.IGNORECASE,
+)
+
+
+def _sanitize_ascii_dashes_and_ctrl(text: str) -> str:
+    if not text:
+        return ""
+    s = html.unescape(html.unescape(str(text)))
+    s = s.replace("\xa0", " ")
+    s = (
+        s.replace("â€™", "'")
+        .replace("â€˜", "'")
+        .replace("â€œ", '"')
+        .replace("â€\x9d", '"')
+        .replace("â€”", ", ")
+        .replace("â€“", "-")
+        .replace("Â ", " ")
+    )
+    s = _HTML_TAG_RE.sub(" ", s)
+    s = _CTRL_ZW_RE.sub("", s)
+    s = s.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+    s = re.sub(r"\s*[—–]\s*", ", ", s)
     return re.sub(r"\s+", " ", s).strip()
 
 
 def _is_latin_char(ch: str) -> bool:
     cp = ord(ch)
-    return cp <= 0x024F or (0x1E00 <= cp <= 0x1EFF) or ch in "–—’‘'\"&®™·°"
+    return (32 <= cp <= 0x024F) or (0x1E00 <= cp <= 0x1EFF) or ch in "’‘'\"&®™·°"
+
+
+_TRAIL_AUTHOR_RE = re.compile(r",?\s+\bby\s+[A-Za-z0-9_.'-]+(?:\s+[A-Za-z0-9_.'-]+){0,3}\s*$", re.I)
+_RECIPE_TAIL_RE = re.compile(r"\s+\brecipes?\b(?:\s*[-–—:|].*|\s+(?:for|from|with|by)\b.*|\s+[a-z][a-z0-9_.-]{2,}(?:\s+[a-z][a-z0-9_.-]{2,})?)?\s*$", re.I)
+_ROMAN_SUFFIX_RE = re.compile(r"\s+(?:version\s+)?(?:XII|XI|IX|VIII|VII|VI|IV|III|II|I|V|X|#\d+)\s*$", re.I)
+_SERVING_TAIL_RE = re.compile(r"\s+(?:for\s+(?:two|2|one|1|a\s+crowd|kids|beginners)|from\s+scratch|on\s+the\s+stove\s*top|deluxe)\s*$", re.I)
+_WEIRD_CAMEL_RE = re.compile(r"[a-z][A-Z]")
+_OK_CAMEL_RE = re.compile(r"\b(?:Mc|Mac|De|La|Le|Di|Da|El|Al|PoBoy|SoCal|NorCal|TexMex|PadThai|PhillyCheesesteak)\b")
+_PURE_CONDIMENT_RE = re.compile(r"\b(?:curry\s+paste|chili\s+paste|chilli\s+paste|pepper\s+sauce|wiener\s+sauce|dip|spread|dressing|marinade|seasoning|spice\s+mix|rub)\s*$", re.I)
 
 
 def clean_display_title(raw: str) -> str:
     if not raw:
         return ""
-    s = re.sub(r"\s+", " ", str(raw).strip()).strip("\"'`•-* ")
+    s = html.unescape(html.unescape(str(raw))).replace("\xa0", " ")
+    s = s.replace("â€™", "'").replace("â€˜", "'").replace("â€”", "-").replace("â€“", "-")
+    s = _HTML_TAG_RE.sub(" ", s)
+    s = _CTRL_ZW_RE.sub("", s)
+    s = s.replace("’", "'").replace("‘", "'").replace("—", "-").replace("–", "-")
+    s = re.sub(r"\s+", " ", s.strip()).strip("\"'`•-* ")
+    s = re.sub(r"\s*\{[^}]*\}\s*", " ", s)
     s = STRIP_SUFFIX_RE.sub("", s).strip()
+    s = _TRAIL_AUTHOR_RE.sub("", s).strip()
+    s = _RECIPE_TAIL_RE.sub("", s).strip()
+    s = _SERVING_TAIL_RE.sub("", s).strip()
+    s = _ROMAN_SUFFIX_RE.sub("", s).strip()
     s = re.sub(r"\s+video\s*$", "", s, flags=re.I).strip()
     stripped = STRIP_PREFIX_RE.sub("", s).strip()
     if len(stripped) >= 6 and len(stripped.split()) >= 2:
         s = stripped
     s = POSSESSIVE_PERSON_RE.sub("", s).strip()
-    s = re.sub(r"\s*Recipe\s*$", "", s, flags=re.I).strip()
+    s = re.sub(r"\s*Recipes?\s*$", "", s, flags=re.I).strip()
     s = re.sub(r"\s+", " ", s).strip(" ,.-:;|/")
     if not s or s.lower() in SINGLE_WORD_JUNK:
         return ""
     if re.search(r"\b(with|and|in|of|for|the|a|stir|pan|pot|slow|deep|oven)$", s, re.IGNORECASE):
         return ""
     small = {"e", "de", "la", "el", "al", "au", "aux", "alla", "con", "en", "a", "y", "and", "with", "in", "of", "the", "on", "du", "des", "di", "da", "le"}
-    if s.isupper() or s.islower() or (len(s.split()) >= 2 and s.split()[1].islower() and s.split()[1] not in small):
+    alpha_chars = [c for c in s if c.isalpha()]
+    mostly_upper = bool(alpha_chars) and sum(c.isupper() for c in alpha_chars) > 0.65 * len(alpha_chars) and len(alpha_chars) > 5
+    if mostly_upper or s.isupper() or s.islower() or (len(s.split()) >= 2 and s.split()[1].islower() and s.split()[1] not in small):
         words = s.split()
         s = " ".join(w.capitalize() if (i == 0 or w.lower() not in small) else w.lower() for i, w in enumerate(words))
+    s = re.sub(r"'S\b", "'s", s)
+    s = OHR.apply_title_cleanup(s)
     return s
 
 
@@ -470,75 +552,56 @@ def parse_cook_minutes(raw_time: str, instructions: str) -> int:
     return 35
 
 
-def clean_blurb(raw_desc: str, title: str, fmt_label: str, tech_labels: List[str], ings: List[str], flavor: List[float]) -> str:
-    if raw_desc and str(raw_desc).lower() != "nan":
-        d = re.sub(r"\s+", " ", str(raw_desc)).strip()
-        bad = re.search(
-            r"(?:make and share|food\.com|allrecipes|my (?:mom|family|husband|wife|kids|friend)|"
-            r"i (?:made|love|found|got)|this (?:recipe|is the best|easy)|submitted by|recipe from|"
-            r"delicious!|yummy|crowd[- ]pleaser|everyone loves|try this)",
-            d,
-            re.IGNORECASE,
-        )
-        if not bad and len(d) >= 24:
-            sent = re.split(r"(?<=[.!?])\s+", d)[0].strip()
-            sent = re.sub(r"\s+", " ", re.sub(r"\([^)]*\)", "", sent)).strip()
-            if 28 <= len(sent) <= 108 and not sent.lower().startswith(("serve ", "prep ", "cook ", "note")):
-                return sent
-            if len(sent) > 108:
-                cut = sent[:105].rsplit(" ", 1)[0].rstrip(",;:") + "."
-                if len(cut) >= 35:
-                    return cut
-
-    adjs = []
-    rich, fiery, bright, savory, aromatic, sweet = flavor
-    if fiery >= 0.62:
-        adjs.append("fiery")
-    elif aromatic >= 0.68:
-        adjs.append("fragrant")
-    if rich >= 0.70 and sweet < 0.65:
-        adjs.append("velvety")
-    elif bright >= 0.65:
-        adjs.append("bright")
-    elif savory >= 0.72:
-        adjs.append("deeply savory")
-    elif sweet >= 0.65:
-        adjs.append("warmly sweet")
-    if not adjs:
-        adjs.append("classic")
-    lead = ", ".join(adjs[:2]).capitalize()
-
-    verb = tech_labels[0].lower() if tech_labels else "crafted"
-    verb_map = {
-        "simmer": "simmered", "braise": "slow-braised", "stir-fry": "wok-tossed",
-        "sear": "pan-seared", "roast": "roasted", "bake": "oven-baked",
-        "grill": "char-grilled", "crisp-fry": "crisp-fried", "steam": "steamed",
-        "poach": "gently poached", "boil": "tossed", "emulsify": "emulsified",
-        "glaze": "glossy-glazed", "velvet": "velveted", "marinate": "marinated",
-        "ferment": "ferment-kissed", "pickle": "bright-pickled", "toss fresh": "tossed fresh",
-        "fold & wrap": "hand-folded", "char & smoke": "smoke-kissed", "reduce": "reduced",
-        "bloom spices": "spice-bloomed", "whip & cream": "whipped", "slow stew": "slow-stewed",
-    }
-    v_word = verb_map.get(verb, "prepared")
-    hero = [i for i in ings if i not in {"vegetable oil", "flour", "sugar", "onion"}][:3]
-    if len(hero) < 2:
-        hero = ings[:3]
-    hero_str = ", ".join(hero[:-1]) + f", and {hero[-1]}" if len(hero) >= 2 else (hero[0] if hero else "pantry staples")
-    blurb = f"{lead} {fmt_label.lower()} {v_word} with {hero_str}."
-    if len(blurb) > 108:
-        blurb = blurb[:105].rsplit(" ", 1)[0].rstrip(",;:") + "."
-    return blurb
+def clean_blurb(
+    raw_desc: str,
+    title: str,
+    fmt_label: str,
+    tech_labels: List[str],
+    ings: List[str],
+    flavor: List[float],
+    fmt_idx: int = -1,
+    leaf_name: str = "",
+    country_name: str = "",
+) -> str:
+    if fmt_idx < 0:
+        try:
+            fmt_idx = T.FORMAT_LABELS.index(fmt_label)
+        except ValueError:
+            fmt_idx = 0
+    return OHR.generate_natural_blurb(
+        raw_desc=raw_desc,
+        title=title,
+        fmt_idx=fmt_idx,
+        tech_labels=tech_labels,
+        ings=ings,
+        flavor=flavor,
+        leaf_name=leaf_name,
+        country_name=country_name,
+    )
 
 
 def violates_muslim_pork_guard(title: str, ings: List[str], leaf_id: str, country_id: str) -> bool:
-    if leaf_id not in AUDIT.MUSLIM_MAJORITY_LEAVES and country_id not in AUDIT.MUSLIM_MAJORITY_COUNTRIES:
+    if (
+        leaf_id not in AUDIT.MUSLIM_MAJORITY_LEAVES
+        and leaf_id not in OHR.EXTRA_MUSLIM_MAJORITY_LEAVES
+        and country_id not in AUDIT.MUSLIM_MAJORITY_COUNTRIES
+    ):
         return False
     if AUDIT.PORK_RE.search(title):
         return True
     return any(i in AUDIT.PORK_INGS for i in ings)
 
 
-def has_foreign_conflict(title: str, assigned_country_id: str) -> bool:
+def has_foreign_conflict(title: str, assigned_country_id: str, assigned_leaf_id: str = "", ings: Sequence[str] = ()) -> bool:
+    if assigned_leaf_id:
+        if AUDIT.has_place_ownership_conflict(title, assigned_leaf_id, assigned_country_id):
+            return True
+        if AUDIT.has_homograph_trap(title, assigned_leaf_id, assigned_country_id):
+            return True
+        if OHR.has_extended_homograph_trap(title, ings, assigned_leaf_id, assigned_country_id):
+            return True
+        if OHR.violates_canonical_origin(title, assigned_leaf_id, assigned_country_id):
+            return True
     if PIZZA_TITLE_RE.search(title) and assigned_country_id not in PIZZA_ALLOWED_COUNTRIES:
         return True
     # Hard foreign iconic dish guard (never allow "Sushi All'italiana" into Italy!)
@@ -546,9 +609,17 @@ def has_foreign_conflict(title: str, assigned_country_id: str) -> bool:
         for _label, pat, allowed in AUDIT.FOREIGN_SIGNALS:
             if pat.search(title) and assigned_country_id not in allowed:
                 return True
+    # Only exempt non-homograph own-country/own-region place demonyms!
     t_low = title.lower()
     own_toks = _LEAF_OWN_COUNTRY_TOKENS.get(assigned_country_id, set())
-    if any(tok in t_low for tok in own_toks if len(tok) >= 5):
+    if any(
+        re.search(rf"(?<!\w){re.escape(tok)}(?!\w)", t_low)
+        for tok in own_toks
+        if len(tok) >= 5
+        and tok not in AUDIT.TOO_GENERIC_KW
+        and tok not in _GENERIC_DIR_WORDS
+        and tok not in OHR.HOMOGRAPH_NO_EXEMPT_TOKENS
+    ):
         return False
     for _label, pat, allowed in AUDIT.FOREIGN_SIGNALS:
         if pat.search(title) and assigned_country_id not in allowed:
@@ -574,9 +645,15 @@ def clean_and_validate_title(raw_title: str, allow_leading_strip: bool = False) 
         or AUDIT.has_personal_possessive(raw_title)
         or AUDIT.has_personal_possessive(t)
         or AUDIT.has_personal_possessive(t.lower())
+        or OHR.is_oddity_or_non_dish(raw_title)
+        or OHR.is_oddity_or_non_dish(t)
         or JUNK_TITLE_RE.search(t)
         or DRINK_REJECT_RE.search(t)
+        or _PURE_CONDIMENT_RE.search(t)
     ):
+        return None, False
+
+    if _WEIRD_CAMEL_RE.search(t) and not _OK_CAMEL_RE.search(t):
         return None, False
 
     if allow_leading_strip:
@@ -588,11 +665,19 @@ def clean_and_validate_title(raw_title: str, allow_leading_strip: bool = False) 
 
     if V9_BANNED_TITLE_RE.search(t):
         return None, False
+    if re.search(r"\brecipes?\b", t, re.I):
+        return None, False
     if SPICE_ONLY_RE.search(t) and len(t.split()) <= 3:
         return None, False
     if t.lower() in _COUNTRY_NAME_TO_ID and len(t.split()) <= 3:
         return None, False
-    if re.search(r"[:;/\\()\[\]\"0-9]", t):
+    if re.search(r"[:;/\\()\[\]{}\"0-9]", t):
+        return None, False
+    if _MOJIBAKE_RE.search(t) or re.match(r"^(?:and|or|but|to|of|for|with|from)\s+", t, re.I):
+        return None, False
+    if re.search(r"(?<!\bSt)(?<!\bSte)(?<!\bMt)(?<!\bDr)\.\s+", t) or re.search(
+        r"\b(what is it|how is it|history of|\bhistory$|origin of)\b", t, re.I
+    ):
         return None, False
     if not is_readable_latin_title(t):
         return None, False
@@ -656,6 +741,7 @@ def classify_and_score(
     target_countries: Optional[List[str]] = None,
     target_regions: Optional[List[str]] = None,
     is_corbt: bool = False,
+    is_local_v10: bool = False,
 ) -> Optional[Tuple[int, float]]:
     ing_set = set(ings)
     rc_low = (raw_cuisine or "").lower()
@@ -666,6 +752,26 @@ def classify_and_score(
     is_encyclopedic = (trust_tier == "encyclopedic_country_tagged") or (source in ENCYCLOPEDIC_SOURCES)
     is_regional_strict = (trust_tier == "regional_strict")
     is_lifestyle = (trust_tier == "lifestyle_guarded")
+
+    # 0a. Verified Explicit Reassignment fast-path (from all 5 consolidated audits)
+    lk_title = OHR.normalize_lookup_key(title)
+    explicit_tgt = OHR.EXPLICIT_REASSIGNMENTS.get(lk_title)
+    if explicit_tgt and explicit_tgt in LEAF_ID_TO_IDX:
+        li = LEAF_ID_TO_IDX[explicit_tgt]
+        cid = LEAF_COUNTRY_ID[li]
+        if (
+            not violates_muslim_pork_guard(title, ings, explicit_tgt, cid)
+            and not OHR.violates_canonical_origin(title, explicit_tgt, cid)
+            and not has_foreign_conflict(title, cid, explicit_tgt, ings)
+        ):
+            dist_hits = len(ing_set & _LEAF_DISTINCT_SIG_INGS[li])
+            return li, 7.2 + min(3.6, dist_hits * 1.2)
+        return None
+
+    # 0b. Canonical Dish-to-Origin Rule Constraints (all 494 verified origin rules!)
+    canon_ok_cids, canon_def_leaf = OHR.get_canonical_origin_constraints(title)
+    if canon_ok_cids is not None and len(canon_ok_cids) == 0:
+        return None  # cross-rule fusion that cannot satisfy all canonical origin rules
 
     # 0. Explicit Indian sub-cuisine fast-path (routes indian_anupam.csv across all 16 V9 Indian leaves!)
     if rc_low and ("indian" in rc_low or source == "indian_anupam"):
@@ -687,12 +793,14 @@ def classify_and_score(
             if key in rc_low and lid in LEAF_ID_TO_IDX:
                 li = LEAF_ID_TO_IDX[lid]
                 cid = LEAF_COUNTRY_ID[li]
-                if not has_foreign_conflict(title, cid) and not violates_muslim_pork_guard(title, ings, lid, cid):
+                if not has_foreign_conflict(title, cid, lid, ings) and not violates_muslim_pork_guard(title, ings, lid, cid):
                     dist_hits = len(ing_set & _LEAF_DISTINCT_SIG_INGS[li])
                     return li, 5.2 + min(3.6, dist_hits * 1.2)
 
     # 1. Score TITLE 1/2/3-gram keywords against poison-filtered leaf keyword index
     title_scores: Dict[int, float] = {}
+    if canon_def_leaf and canon_def_leaf in LEAF_ID_TO_IDX:
+        title_scores[LEAF_ID_TO_IDX[canon_def_leaf]] = 6.0
     t_words = _WORD_TOK_RE.findall(title_low)
     nt = len(t_words)
     for i in range(nt):
@@ -730,19 +838,26 @@ def classify_and_score(
         if not title_scores:
             return None
         best_li = -1
+        best_key = (-99.0, 0, 0)
         best_sc = 0.0
         for li, tsc in title_scores.items():
+            lf_c = LEAVES[li]
+            cid_c = lf_c["countryId"]
+            if canon_ok_cids is not None and cid_c not in canon_ok_cids:
+                continue
+            if has_foreign_conflict(title, cid_c, lf_c["id"], ings) or violates_muslim_pork_guard(title, ings, lf_c["id"], cid_c):
+                continue
             dist_hits = len(ing_set & _LEAF_DISTINCT_SIG_INGS[li])
             sc = tsc + min(3.6, dist_hits * 1.2)
-            if sc > best_sc:
+            key = (round(sc, 3), dist_hits, int(lf_c["prominence"]))
+            if key > best_key:
+                best_key = key
                 best_sc = sc
                 best_li = li
         if best_li < 0 or title_scores.get(best_li, 0.0) < 4.0:
             return None
         lf = LEAVES[best_li]
         cid = lf["countryId"]
-        if has_foreign_conflict(title, cid) or violates_muslim_pork_guard(title, ings, lf["id"], cid):
-            return None
         if cid not in ANGLO_COUNTRIES and AUDIT.GENERIC_WESTERN_RE.match(title) and title_scores[best_li] < 5.0:
             return None
         return best_li, best_sc
@@ -800,21 +915,33 @@ def classify_and_score(
     if (is_regional_strict or (not is_lifestyle and not is_encyclopedic)) and len(raw_tc) <= 8 and len(raw_tr) <= 8:
         narrow_target_leaves = expand_target_hints(raw_tc, raw_tr)
 
-    cand_pool: Set[int] = set(title_scores.keys()) | set(meta_scores.keys()) | meta_country_leaves | url_leaves
-    if narrow_target_leaves and not is_lifestyle:
-        cand_pool |= narrow_target_leaves
+    if is_local_v10 and explicit_leaf_targets:
+        # Pin V10 local-language dishes strictly to their verified harvested leaf_id
+        # (unless a canonical origin rule redirects to another country!)
+        cand_pool: Set[int] = set(explicit_leaf_targets)
+        if canon_def_leaf and canon_def_leaf in LEAF_ID_TO_IDX:
+            cand_pool.add(LEAF_ID_TO_IDX[canon_def_leaf])
+    else:
+        cand_pool = set(title_scores.keys()) | set(meta_scores.keys()) | meta_country_leaves | url_leaves
+        if narrow_target_leaves and not is_lifestyle:
+            cand_pool |= narrow_target_leaves
+        if canon_def_leaf and canon_def_leaf in LEAF_ID_TO_IDX:
+            cand_pool.add(LEAF_ID_TO_IDX[canon_def_leaf])
+    if canon_ok_cids is not None:
+        cand_pool = {li for li in cand_pool if LEAF_COUNTRY_ID[li] in canon_ok_cids}
     if not cand_pool:
         return None
 
     best_li = -1
     best_auth = -99.0
+    best_tie_key = (-99.0, 0, 0, 0)
     is_generic_w = bool(AUDIT.GENERIC_WESTERN_RE.match(title))
 
     for li in cand_pool:
         lf = LEAVES[li]
         cid = lf["countryId"]
 
-        if has_foreign_conflict(title, cid) or violates_muslim_pork_guard(title, ings, lf["id"], cid):
+        if has_foreign_conflict(title, cid, lf["id"], ings) or violates_muslim_pork_guard(title, ings, lf["id"], cid):
             continue
 
         t_sc = title_scores.get(li, 0.0)
@@ -849,7 +976,9 @@ def classify_and_score(
         elif in_meta_c or in_url or m_sc >= 3.0:
             auth += 3.2
 
-        if in_explicit_leaf and is_regional_strict:
+        if in_explicit_leaf and is_local_v10:
+            auth += 4.6
+        elif in_explicit_leaf and is_regional_strict:
             auth += 3.8
         elif in_narrow_t and is_regional_strict:
             auth += 3.0
@@ -857,10 +986,15 @@ def classify_and_score(
             auth += 2.0
 
         auth += min(3.8, dist_hits * 1.3)
-        if (t_sc > 0 or m_sc >= 3.0 or in_explicit_leaf) and lf["tier"] == "region":
+        # Only grant region-tier bonus when a region-specific signal matched (fixes Root Cause #5)
+        if (t_sc >= 5.0 or m_sc >= 3.0 or in_url_leaf or in_explicit_leaf) and lf["tier"] == "region":
             auth += 0.50
 
-        if auth > best_auth:
+        # Deterministic tie-breaking by explicit country/meta signal, distinct ingredients & prominence (never ascending reg_idx!)
+        has_explicit_sig = 1 if (in_explicit_leaf or in_meta_c or in_url or (canon_def_leaf and lf["id"] == canon_def_leaf)) else 0
+        tie_key = (round(auth, 3), has_explicit_sig, dist_hits, int(lf["prominence"]))
+        if tie_key > best_tie_key:
+            best_tie_key = tie_key
             best_auth = auth
             best_li = li
 
@@ -873,18 +1007,24 @@ def classify_and_score(
 # 4. Self-Contained Loaders for ALL Raw Datasets
 # ---------------------------------------------------------------------------
 
-def load_scraped_jsonl(path: Path, popularity: float = 4.2, default_tier: str = "regional_strict") -> List[Dict]:
+def load_scraped_jsonl(
+    path: Path,
+    popularity: float = 4.2,
+    default_tier: str = "regional_strict",
+    is_local_v10: bool = False,
+) -> List[Dict]:
     if not path.exists():
         return []
     out: List[Dict] = []
     dropped = 0
+    dropped_non_latin = 0
     with open(path, encoding="utf-8") as f:
         for line in f:
             try:
                 rec = json.loads(line)
             except Exception:
                 continue
-            src = str(rec.get("source") or "")
+            src = str(rec.get("source") or rec.get("source_site") or ("local_v10" if is_local_v10 else ""))
             if src in DROPPED_NOISY_SOURCES:
                 dropped += 1
                 continue
@@ -892,40 +1032,56 @@ def load_scraped_jsonl(path: Path, popularity: float = 4.2, default_tier: str = 
             ings = rec.get("ingredients") or []
             if not title or not isinstance(ings, list) or len(ings) < 3:
                 continue
-            cook_m = rec.get("cookMinutes") or rec.get("cook_mins") or 0
+            if is_local_v10 and _NON_LATIN_SCRIPT_RE.search(title):
+                dropped_non_latin += 1
+                continue
+            cook_m = rec.get("cookMinutes") or rec.get("cook_mins") or rec.get("cook_minutes") or 0
             c_hint = str(rec.get("cuisineHint") or rec.get("cuisine") or "")
             meta_parts = [
                 str(rec.get("metaTags") or ""),
                 str(rec.get("keywordsHint") or ""),
                 str(rec.get("categoryHint") or ""),
+                str(rec.get("format") or ""),
             ]
             meta_combined = ", ".join(p for p in meta_parts if p.strip())
-            # Normalize single targetRegion/targetCountry/matchedLeaf strings or lists
-            tr = list(rec.get("targetRegions") or ([] if not rec.get("targetRegion") else [rec["targetRegion"]]))
-            if isinstance(tr, str):
-                tr = [tr]
-            mlf = rec.get("matchedLeaf")
-            if mlf and mlf not in tr:
-                tr.insert(0, str(mlf))
-            tc = rec.get("targetCountries") or ([] if not rec.get("targetCountry") else [rec["targetCountry"]])
-            if isinstance(tc, str):
-                tc = [tc]
+            # Normalize single targetRegion/targetCountry/matchedLeaf/leaf_id strings or lists
+            raw_tr = rec.get("targetRegions") or ([] if not rec.get("targetRegion") else [rec["targetRegion"]])
+            tr = [raw_tr] if isinstance(raw_tr, str) else list(raw_tr)
+            for extra_leaf_key in ("matchedLeaf", "leaf_id"):
+                mlf = rec.get(extra_leaf_key)
+                if mlf and str(mlf) not in tr:
+                    tr.insert(0, str(mlf))
+            raw_tc = rec.get("targetCountries") or ([] if not rec.get("targetCountry") else [rec["targetCountry"]])
+            tc = [raw_tc] if isinstance(raw_tc, str) else list(raw_tc)
+            cid_extra = rec.get("country_id")
+            if cid_extra and str(cid_extra).lower() not in tc:
+                tc.insert(0, str(cid_extra).lower())
+
+            instr = str(rec.get("instructions") or "")[:1000]
+            tech_hint = rec.get("techniques")
+            if not instr and isinstance(tech_hint, list) and tech_hint:
+                instr = " ".join(str(x) for x in tech_hint if x)
+            desc = str(rec.get("description") or rec.get("blurb") or "")
+            url = str(rec.get("url") or rec.get("source_url") or "")
+
             out.append({
                 "title": title,
                 "raw_ings": [str(x) for x in ings[:24]],
                 "raw_cuisine": c_hint,
                 "meta_tags": meta_combined,
-                "url": str(rec.get("url") or ""),
-                "instructions": str(rec.get("instructions") or "")[:1000],
-                "total_time": f"{cook_m} minutes" if cook_m else str(rec.get("totalTime") or ""),
-                "description": str(rec.get("description") or ""),
+                "url": url,
+                "instructions": instr,
+                "total_time": f"{int(cook_m)} minutes" if isinstance(cook_m, (int, float)) and cook_m > 0 else str(rec.get("totalTime") or ""),
+                "description": desc,
                 "source": src,
                 "trust_tier": str(rec.get("trustTier") or default_tier),
                 "popularity": popularity,
                 "target_countries": tc,
                 "target_regions": tr,
+                "is_local_v10": is_local_v10,
             })
-    print(f"  Loaded {path.name:28s}: {len(out):6,d} recipes (dropped {dropped} noisy)", flush=True)
+    extra_msg = f", dropped {dropped_non_latin} non-Latin" if is_local_v10 else ""
+    print(f"  Loaded {path.name:28s}: {len(out):6,d} recipes (dropped {dropped} noisy{extra_msg})", flush=True)
     return out
 
 
@@ -1491,11 +1647,14 @@ def _parse_corbt_batch(texts: List[str]) -> List[Tuple]:
         for ri in raw_ings:
             if not has_spam_ing and CATALOG_SPAM_ING_RE.search(ri):
                 has_spam_ing = True
-            ci = MV.canonicalize_ingredient_v6(ri)
+            ri_clean = OHR.preprocess_raw_ingredient(ri)
+            if not ri_clean:
+                continue
+            ci = OHR.postclean_canonical_ingredient(MV.canonicalize_ingredient_v6(ri_clean))
             if ci and ci not in seen:
                 seen.add(ci)
                 ings.append(ci)
-        if has_spam_ing or len(ings) < 4 or MV.is_non_dish(title, ings):
+        if has_spam_ing or len(ings) < 4 or MV.is_non_dish(title, ings) or OHR.is_oddity_or_non_dish(title, ings):
             continue
 
         res = classify_and_score(title, "", "", "", ings, is_corbt=True)
@@ -1509,9 +1668,12 @@ def _parse_corbt_batch(texts: List[str]) -> List[Tuple]:
         textures = T.extract_textures(title, instr, ings)
         fmt_idx, base_idx = T.classify_format_and_base(title, ings, techs)
         course_idx, craft_idx = MV.classify_course_and_craft(title, ings, techs, fmt_idx, base_idx)
+        fmt_idx, course_idx = OHR.reclassify_savory_override(title, ings, fmt_idx, course_idx)
+        if course_idx != 3 and base_idx == 7:
+            base_idx = 5
         arch_idx = MV.classify_archetype(title, ings, techs, fmt_idx, base_idx, course_idx, craft_idx)
         flavor = T.compute_sensory_profile(ings, techs)
-        cook_mins = parse_cook_minutes("", instr)
+        cook_mins = OHR.clamp_cook_minutes(parse_cook_minutes("", instr))
         veg = T.is_vegetarian_dish(title, ings)
 
         pop = 1.2 + (0.5 if 6 <= len(ings) <= 11 else 0.0) + (0.4 if 2 <= len(title.split()) <= 4 else 0.0)
@@ -1561,14 +1723,14 @@ def load_curated_anchors() -> List[Dict]:
     raw_ancs = json.loads(ANCHORS_PATH.read_text(encoding="utf-8"))
     out: List[Dict] = []
     seen: Set[str] = set()
+    valid_leaf_ids = set(LEAF_ID_TO_IDX.keys())
     for anc in raw_ancs:
-        name = anc["name"]
-        if name.lower() in seen:
+        name = OHR.apply_title_cleanup(anc["name"])
+        if not name or name.lower() in seen or OHR.is_oddity_or_non_dish(name, anc.get("ings", [])):
             continue
         reg = anc["reg"]
         li = LEAF_ID_TO_IDX.get(reg)
         if li is None:
-            # Map renamed/split V8 leaf ID into best matching V9 leaf via title & ingredients!
             guess = classify_and_score(name, reg.replace("_", " "), "", "", anc["ings"], trust_tier="regional_strict")
             if guess is not None:
                 li = guess[0]
@@ -1579,8 +1741,17 @@ def load_curated_anchors() -> List[Dict]:
                 if prefix in COUNTRY_TO_LEAF_IDXS:
                     li = COUNTRY_TO_LEAF_IDXS[prefix][0]
         if li is not None:
+            lf = LEAVES[li]
+            canon_tgt = OHR.resolve_canonical_origin(name, lf["id"], lf["countryId"], valid_leaf_ids)
+            if canon_tgt and canon_tgt in LEAF_ID_TO_IDX:
+                li = LEAF_ID_TO_IDX[canon_tgt]
+                lf = LEAVES[li]
+            if OHR.violates_canonical_origin(name, lf["id"], lf["countryId"]):
+                continue
             a = dict(anc)
+            a["name"] = name
             a["reg_idx"] = li
+            a["cook"] = OHR.clamp_cook_minutes(anc.get("cook", 35))
             out.append(a)
             seen.add(name.lower())
     print(f"  Mapped curated anchors             : {len(out):6,d} / {len(raw_ancs)} into V9 leaves", flush=True)
@@ -1609,15 +1780,19 @@ def _parse_curated_batch(batch: List[Dict]) -> Tuple[List[Tuple], int, int]:
             s_ri = str(ri)
             if not has_spam_ing and CATALOG_SPAM_ING_RE.search(s_ri):
                 has_spam_ing = True
-            ci = MV.canonicalize_ingredient_v6(s_ri)
+            ri_clean = OHR.preprocess_raw_ingredient(s_ri)
+            if not ri_clean:
+                continue
+            ci = OHR.postclean_canonical_ingredient(MV.canonicalize_ingredient_v6(ri_clean))
             if ci and ci not in seen:
                 seen.add(ci)
                 ings.append(ci)
         if len(ings) < 3:
             continue
-        if not is_non_latin and MV.is_non_dish(title, ings):
+        if not is_non_latin and (MV.is_non_dish(title, ings) or OHR.is_oddity_or_non_dish(title, ings)):
             continue
 
+        is_local_v10 = bool(rec.get("is_local_v10", False))
         res = classify_and_score(
             title=title,
             raw_cuisine=rec.get("raw_cuisine", ""),
@@ -1629,6 +1804,7 @@ def _parse_curated_batch(batch: List[Dict]) -> Tuple[List[Tuple], int, int]:
             target_countries=rec.get("target_countries", []),
             target_regions=rec.get("target_regions", []),
             is_corbt=False,
+            is_local_v10=is_local_v10,
         )
         if res is None:
             rej_c += 1
@@ -1640,27 +1816,45 @@ def _parse_curated_batch(batch: List[Dict]) -> Tuple[List[Tuple], int, int]:
         textures = T.extract_textures(title, instr, ings)
         fmt_idx, base_idx = T.classify_format_and_base(title, ings, techs)
         course_idx, craft_idx = MV.classify_course_and_craft(title, ings, techs, fmt_idx, base_idx)
+        fmt_idx, course_idx = OHR.reclassify_savory_override(title, ings, fmt_idx, course_idx)
+        if course_idx != 3 and base_idx == 7:
+            base_idx = 5
         arch_idx = MV.classify_archetype(title, ings, techs, fmt_idx, base_idx, course_idx, craft_idx)
         flavor = T.compute_sensory_profile(ings, techs)
-        cook_mins = parse_cook_minutes(rec.get("total_time", ""), instr)
+        cook_mins = OHR.clamp_cook_minutes(parse_cook_minutes(rec.get("total_time", ""), instr))
         veg = T.is_vegetarian_dish(title, ings)
 
         has_native_t = bool(_LEAF_NATIVE_KW_REGEX[leaf_idx].search(title))
         dist_sig_hits = len(set(ings) & _LEAF_DISTINCT_SIG_INGS[leaf_idx])
         is_gen_w = bool(AUDIT.GENERIC_WESTERN_RE.match(title))
-        is_cat_clean = (
+        is_explicit_or_canon = (
+            OHR.normalize_lookup_key(title) in OHR.EXPLICIT_REASSIGNMENTS
+            or OHR.get_canonical_origin_constraints(title)[0] is not None
+        )
+        base_clean = (
             is_clean_title
             and (not is_non_latin)
+            and (not _NON_LATIN_SCRIPT_RE.search(title))
             and (not has_spam_ing)
             and (auth_score >= 4.0)
             and (len(ings) >= 4)
-            and (has_native_t or (dist_sig_hits >= 2 and not is_gen_w))
         )
-        pop = float(rec.get("popularity", 2.0)) + (0.7 if 5 <= len(ings) <= 12 else 0.0)
+        is_cat_clean = base_clean and (has_native_t or is_explicit_or_canon or (dist_sig_hits >= 2 and not is_gen_w))
+        is_v10_thin_boost = (
+            is_local_v10
+            and base_clean
+            and (not is_cat_clean)
+            and (not is_gen_w)
+            and (LEAVES[leaf_idx]["id"] in set(rec.get("target_regions") or []))
+        )
+        pop = float(rec.get("popularity", 2.0)) + (0.7 if 5 <= len(ings) <= 12 else 0.0) + (0.4 * dist_sig_hits if is_local_v10 else 0.0)
+        desc_out = rec.get("description", "")
+        if is_local_v10 and rec.get("target_regions") and LEAVES[leaf_idx]["id"] not in set(rec.get("target_regions") or []):
+            desc_out = ""
         parsed.append((
             title, norm_title_key(title), leaf_idx, ings, techs, textures,
             fmt_idx, base_idx, course_idx, craft_idx, arch_idx, flavor, cook_mins, veg,
-            is_cat_clean, pop, auth_score, rec.get("description", ""),
+            is_cat_clean, pop, auth_score, desc_out, is_v10_thin_boost,
         ))
     return parsed, rej_t, rej_c
 
@@ -1684,7 +1878,13 @@ def main() -> None:
     print(f"  Hierarchy: {HIER_PATH}", flush=True)
 
     all_curated_raw: List[Dict] = []
-    # Highest-priority V9 hyperregional harvests!
+    # Highest-priority V10 translated local-language + V9 hyperregional harvests!
+    all_curated_raw += load_scraped_jsonl(
+        RAW_DIR / "scraped_v10_local_en.jsonl",
+        popularity=5.2,
+        default_tier="regional_strict",
+        is_local_v10=True,
+    )
     all_curated_raw += load_scraped_jsonl(RAW_DIR / "scraped_v9_west.jsonl", popularity=4.9, default_tier="regional_strict")
     all_curated_raw += load_scraped_jsonl(RAW_DIR / "scraped_v9_east.jsonl", popularity=4.9, default_tier="regional_strict")
     all_curated_raw += load_scraped_jsonl(RAW_DIR / "scraped_v8_us_ru.jsonl", popularity=4.6, default_tier="regional_strict")
@@ -1749,7 +1949,7 @@ def main() -> None:
 
     selected_ings: List[str] = []
     seen_vocab: Set[str] = set()
-    ban_vocab = {"salt pepper", "salt and pepper", "pepper", "salt", "water", "oil"}
+    ban_vocab = {"salt pepper", "salt and pepper", "pepper", "salt", "water", "oil"} | OHR.BAN_VOCAB_EXTRA | OHR.BAN_VOCAB_EXTRA
 
     def _try_add(ing: str) -> None:
         if len(selected_ings) >= N_ING:
@@ -1825,6 +2025,12 @@ def main() -> None:
     print(f"\n=== Step 4: Curating V9 Catalog across ALL {N_LEAVES} leaves ({N_COUNTRIES} countries) ===", flush=True)
     catalog: List[Dict] = []
     used_keys: Set[Tuple[int, str]] = set()
+    used_global_canon: Set[str] = set()
+    used_global_audit_canon: Set[str] = set()
+    used_global_collapsed: Set[str] = set()
+    used_country_demonym: Set[Tuple[str, str]] = set()
+    used_country_sorted: Set[Tuple[str, str]] = set()
+    used_country_coll_sorted: Set[Tuple[str, str]] = set()
     used_titles_lower: Set[str] = set()
     featured_ids: List[int] = []
     FEATURED_NAMES = {
@@ -1841,23 +2047,90 @@ def main() -> None:
         "Karelian Kalitki Rye Pies", "Torzhok Pozharsky Chicken Cutlets", "Kaliningrad Konigsberger Klopse",
     }
 
+    def _is_catalog_dup(name: str, li: int, cid: str) -> bool:
+        t_low = name.lower()
+        nk = norm_title_key(name)
+        ak = AUDIT.canonical_dish_key(name)
+        ck_col = OHR.space_collapsed_dedup_key(name)
+        ck_dem = OHR.canonical_dedup_key(name, strip_demonyms=True)
+        ck_srt = OHR.sorted_token_dedup_key(name)
+        ck_ccs = OHR.country_collapsed_sorted_key(name)
+        if t_low in used_titles_lower or (li, nk) in used_keys:
+            return True
+        if len(nk) >= 4 and nk in used_global_canon:
+            return True
+        if len(ak) >= 4 and ak in used_global_audit_canon:
+            return True
+        if len(ck_col) >= 5 and ck_col in used_global_collapsed:
+            return True
+        if len(ck_dem) >= 4 and (cid, ck_dem) in used_country_demonym:
+            return True
+        if len(ck_srt) >= 5 and (cid, ck_srt) in used_country_sorted:
+            return True
+        if len(ck_ccs) >= 5 and (cid, ck_ccs) in used_country_coll_sorted:
+            return True
+        return False
+
     def add_to_catalog(entry: Dict, is_featured: bool = False) -> bool:
+        raw_n = _sanitize_ascii_dashes_and_ctrl(entry["name"]).replace("—", "-").replace("–", "-")
+        entry["name"] = OHR.apply_title_cleanup(raw_n)
+        if not entry["name"] or _NON_LATIN_SCRIPT_RE.search(entry["name"]):
+            return False
+        if OHR.is_oddity_or_non_dish(entry["name"], entry["ings"]):
+            return False
         t_low = entry["name"].lower()
         nk = norm_title_key(entry["name"])
+        ck_col = OHR.space_collapsed_dedup_key(entry["name"])
+        ck_dem = OHR.canonical_dedup_key(entry["name"], strip_demonyms=True)
+        ck_srt = OHR.sorted_token_dedup_key(entry["name"])
         li = entry["reg_idx"]
-        if t_low in used_titles_lower or (li, nk) in used_keys:
+        lf = LEAVES[li]
+        cid = lf["countryId"]
+        if has_foreign_conflict(entry["name"], cid, lf["id"], entry["ings"]):
+            return False
+        if violates_muslim_pork_guard(entry["name"], entry["ings"], lf["id"], cid):
+            return False
+        if _is_catalog_dup(entry["name"], li, cid):
             return False
         v_ings = [ing_to_idx[i] for i in entry["ings"] if i in ing_to_idx]
         if len(v_ings) < 3:
             return False
+        hero_ing_names = [selected_ings[idx] for idx in v_ings[:12]]
+        blurb_clean = clean_blurb(
+            entry.get("blurb", ""),
+            entry["name"],
+            T.FORMAT_LABELS[entry["fmt_idx"]],
+            [T.TECH_LABELS[ti] for ti in entry["techs"][:3]],
+            hero_ing_names,
+            entry["flavor"],
+            fmt_idx=entry["fmt_idx"],
+            leaf_name=lf["name"],
+            country_name=lf["countryName"],
+        )
+        entry["blurb"] = blurb_clean
+        entry["cook_mins"] = OHR.clamp_cook_minutes(entry.get("cook_mins", 35))
         dish_id = len(catalog)
         entry["id"] = dish_id
         entry["ing_ids"] = v_ings[:12]
         entry["all_ings"] = entry["ings"][:16]
-        entry["ings"] = [selected_ings[idx] for idx in v_ings[:12]]
+        entry["ings"] = hero_ing_names
         catalog.append(entry)
         used_titles_lower.add(t_low)
         used_keys.add((li, nk))
+        if len(nk) >= 4:
+            used_global_canon.add(nk)
+        ak = AUDIT.canonical_dish_key(entry["name"])
+        if len(ak) >= 4:
+            used_global_audit_canon.add(ak)
+        if len(ck_col) >= 5:
+            used_global_collapsed.add(ck_col)
+        if len(ck_dem) >= 4:
+            used_country_demonym.add((cid, ck_dem))
+        if len(ck_srt) >= 5:
+            used_country_sorted.add((cid, ck_srt))
+        ck_ccs = OHR.country_collapsed_sorted_key(entry["name"])
+        if len(ck_ccs) >= 5:
+            used_country_coll_sorted.add((cid, ck_ccs))
         if is_featured:
             featured_ids.append(dish_id)
         return True
@@ -1867,6 +2140,9 @@ def main() -> None:
         tech_idxs = [T.TECH_TO_IDX[tk] for tk in anc["techs"] if tk in T.TECH_TO_IDX]
         fmt_idx, base_idx = T.classify_format_and_base(anc["name"], anc["ings"], tech_idxs)
         course_idx, craft_idx = MV.classify_course_and_craft(anc["name"], anc["ings"], tech_idxs, fmt_idx, base_idx)
+        fmt_idx, course_idx = OHR.reclassify_savory_override(anc["name"], anc["ings"], fmt_idx, course_idx)
+        if course_idx != 3 and base_idx == 7:
+            base_idx = 5
         arch_idx = MV.classify_archetype(anc["name"], anc["ings"], tech_idxs, fmt_idx, base_idx, course_idx, craft_idx)
         textures = T.extract_textures(anc["name"], anc["blurb"], anc["ings"])
         flavor = T.compute_sensory_profile(anc["ings"], tech_idxs)
@@ -1880,22 +2156,39 @@ def main() -> None:
         }, is_featured=(anc["name"] in FEATURED_NAMES))
 
     per_leaf_cands: List[List[Tuple]] = [[] for _ in range(N_LEAVES)]
+    per_leaf_v10_boost: List[List[Tuple]] = [[] for _ in range(N_LEAVES)]
     for r in curated_parsed:
+        item_t = (r[16], r[15], r[0], r[1], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[17])
         if r[14]:
-            per_leaf_cands[r[2]].append((r[16], r[15], r[0], r[1], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[17]))
+            per_leaf_cands[r[2]].append(item_t)
+        elif len(r) > 18 and r[18]:
+            per_leaf_v10_boost[r[2]].append(item_t)
     for r in corbt_parsed:
         if r[14]:
             per_leaf_cands[r[2]].append((r[16], r[15], r[0], r[1], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], ""))
 
-    # Budget-calibrated per-leaf cap (~28k–32k dishes -> comfortably <= 12 MB raw / <= 6 MB gzip!)
-    scale_cap = 320.0 / max(320.0, float(N_LEAVES))
+    # Global winner-takes-all per canonical dish key so cross-region duplicates ALWAYS go to their single best home leaf!
+    best_leaf_for_canon: Dict[str, Tuple[float, float, int, int]] = {}
+    for li in range(N_LEAVES):
+        for item in per_leaf_cands[li]:
+            nk_c = item[3]
+            if len(nk_c) >= 4:
+                sc_triple = (round(item[0], 2), item[1], -len(item[2]))
+                prev = best_leaf_for_canon.get(nk_c)
+                if prev is None or sc_triple > (prev[0], prev[1], prev[2]):
+                    best_leaf_for_canon[nk_c] = (sc_triple[0], sc_triple[1], sc_triple[2], li)
+
+    # Budget-calibrated per-leaf cap (~20.5k–23.5k dishes -> comfortably <= 12 MB raw / <= 6 MB gzip!)
+    scale_cap = 450.0 / max(320.0, float(N_LEAVES))
+    v10_thin_added = 0
     for li in range(N_LEAVES):
         lf = LEAVES[li]
+        cid = lf["countryId"]
         prom = int(lf["prominence"])
         base_target = 135 if prom >= 5 else (110 if prom == 4 else (88 if prom == 3 else 65))
-        target = max(45, int(round(base_target * scale_cap)))
+        target = max(55, int(round(base_target * scale_cap)))
         pool = per_leaf_cands[li]
-        pool.sort(key=lambda x: (round(x[0], 2), x[1]), reverse=True)
+        pool.sort(key=lambda x: (round(x[0], 2), x[1], -len(x[2])), reverse=True)
         craft_kept: Dict[int, List[Set[str]]] = collections.defaultdict(list)
         craft_counts: collections.Counter = collections.Counter()
         added_l = sum(1 for c in catalog if c["reg_idx"] == li)
@@ -1907,7 +2200,11 @@ def main() -> None:
                 auth_s, pop, title, nk, ings, techs, textures, fmt_idx, base_idx, course_idx, craft_idx, arch_idx, flavor, cook_mins, veg, desc = item
                 if craft_counts[craft_idx] >= craft_cap:
                     continue
-                if (li, nk) in used_keys or title.lower() in used_titles_lower:
+                if len(nk) >= 4:
+                    winner = best_leaf_for_canon.get(nk)
+                    if winner is not None and winner[3] != li:
+                        continue
+                if _is_catalog_dup(title, li, cid):
                     continue
                 v_ings = [i for i in ings if i in ing_to_idx][:12]
                 if len(v_ings) < 4:
@@ -1919,7 +2216,10 @@ def main() -> None:
                 ):
                     continue
 
-                blurb = clean_blurb(desc, title, T.FORMAT_LABELS[fmt_idx], [T.TECH_LABELS[ti] for ti in techs[:3]], v_ings, flavor)
+                blurb = clean_blurb(
+                    desc, title, T.FORMAT_LABELS[fmt_idx], [T.TECH_LABELS[ti] for ti in techs[:3]],
+                    v_ings, flavor, fmt_idx=fmt_idx, leaf_name=lf["name"], country_name=lf["countryName"],
+                )
                 if add_to_catalog({
                     "name": title, "reg_idx": li, "ings": ings, "techs": techs[:3], "textures": textures,
                     "fmt_idx": fmt_idx, "base_idx": base_idx, "course_idx": course_idx, "craft_idx": craft_idx,
@@ -1930,13 +2230,81 @@ def main() -> None:
                     craft_counts[craft_idx] += 1
                     added_l += 1
 
+        # Thin-leaf boost pass: promote authentic V10 local-language translated recipes for thin leaves
+        thin_target_sig = min(target, 28)
+        thin_target_any = min(target, 14)
+        if added_l < thin_target_sig and per_leaf_v10_boost[li]:
+            boost_pool = per_leaf_v10_boost[li]
+            boost_pool.sort(key=lambda x: (len(set(x[4]) & _LEAF_DISTINCT_SIG_INGS[li]) > 0, round(x[0], 2), x[1], -len(x[2])), reverse=True)
+            for item in boost_pool:
+                if added_l >= thin_target_sig:
+                    break
+                auth_s, pop, title, nk, ings, techs, textures, fmt_idx, base_idx, course_idx, craft_idx, arch_idx, flavor, cook_mins, veg, desc = item
+                has_sig = bool(set(ings) & _LEAF_DISTINCT_SIG_INGS[li])
+                if not has_sig and added_l >= thin_target_any:
+                    continue
+                if _is_catalog_dup(title, li, cid):
+                    continue
+                v_ings = [i for i in ings if i in ing_to_idx][:12]
+                if len(v_ings) < 4:
+                    continue
+                ing_set = set(v_ings)
+                if any(
+                    (len(ing_set & prev) / max(1, len(ing_set | prev))) >= 0.80
+                    for prev in craft_kept[craft_idx][-75:]
+                ):
+                    continue
+                blurb = clean_blurb(
+                    desc, title, T.FORMAT_LABELS[fmt_idx], [T.TECH_LABELS[ti] for ti in techs[:3]],
+                    v_ings, flavor, fmt_idx=fmt_idx, leaf_name=lf["name"], country_name=lf["countryName"],
+                )
+                if add_to_catalog({
+                    "name": title, "reg_idx": li, "ings": ings, "techs": techs[:3], "textures": textures,
+                    "fmt_idx": fmt_idx, "base_idx": base_idx, "course_idx": course_idx, "craft_idx": craft_idx,
+                    "arch_idx": arch_idx, "flavor": flavor, "cook_mins": cook_mins, "veg": veg,
+                    "blurb": blurb, "popularity": pop,
+                }):
+                    craft_kept[craft_idx].append(ing_set)
+                    craft_counts[craft_idx] += 1
+                    added_l += 1
+                    v10_thin_added += 1
+
+    print(f"  V10 thin-leaf local-language booster added: {v10_thin_added:,} real dishes", flush=True)
+
     # Zero-Empty-Leaf Iconic Authentic Guarantee (min >= 6 authentic dishes per leaf!)
     cat_lc = collections.Counter(d["reg_idx"] for d in catalog)
     seeded_count = 0
     for li, lf in enumerate(LEAVES):
         if cat_lc[li] >= 6:
             continue
-        sig_ings = [MV.canonicalize_ingredient_v6(str(s)) for s in lf["signatureIngredients"]]
+        cid = lf["countryId"]
+        # First pull any clean authentic backup candidate from scraped pools (relaxing only craft/Jaccard, NEVER origin/oddity/pork/dedup!)
+        for backup_pool in (per_leaf_cands[li], per_leaf_v10_boost[li]):
+            for item in backup_pool:
+                if cat_lc[li] >= 6:
+                    break
+                auth_s, pop, title, nk, ings, techs, textures, fmt_idx, base_idx, course_idx, craft_idx, arch_idx, flavor, cook_mins, veg, desc = item
+                if _is_catalog_dup(title, li, cid):
+                    continue
+                v_ings = [i for i in ings if i in ing_to_idx][:12]
+                if len(v_ings) < 3:
+                    continue
+                blurb = clean_blurb(
+                    desc, title, T.FORMAT_LABELS[fmt_idx], [T.TECH_LABELS[ti] for ti in techs[:3]],
+                    v_ings, flavor, fmt_idx=fmt_idx, leaf_name=lf["name"], country_name=lf["countryName"],
+                )
+                if add_to_catalog({
+                    "name": title, "reg_idx": li, "ings": ings, "techs": techs[:3], "textures": textures,
+                    "fmt_idx": fmt_idx, "base_idx": base_idx, "course_idx": course_idx, "craft_idx": craft_idx,
+                    "arch_idx": arch_idx, "flavor": flavor, "cook_mins": cook_mins, "veg": veg,
+                    "blurb": blurb, "popularity": pop,
+                }):
+                    cat_lc[li] += 1
+
+        if cat_lc[li] >= 6:
+            continue
+
+        sig_ings = [OHR.postclean_canonical_ingredient(MV.canonicalize_ingredient_v6(str(s))) for s in lf["signatureIngredients"]]
         sig_ings = [s for s in dict.fromkeys(sig_ings) if s and s in ing_to_idx]
         if len(sig_ings) < 5:
             for extra in ("onion", "garlic", "tomato", "rice", "lemon", "olive oil"):
@@ -1945,12 +2313,17 @@ def main() -> None:
         for d_idx, dish_name in enumerate(lf["iconicDishes"]):
             if cat_lc[li] >= 6:
                 break
-            d_clean = clean_display_title(str(dish_name))
+            raw_dn = re.sub(r"\s*\([^)]*\)", "", str(dish_name)).replace(" & ", " and ").strip()
+            d_clean = clean_display_title(raw_dn)
             if not d_clean:
                 continue
             if V9_BANNED_TITLE_RE.search(d_clean) or AUDIT.has_personal_possessive(d_clean):
                 d_clean = re.sub(r"\b\w+'s\b", "", LEADING_FILLER_STRIP_RE.sub("", d_clean)).strip()
             if not d_clean or len(d_clean) < 3 or not is_readable_latin_title(d_clean):
+                continue
+            if OHR.is_oddity_or_non_dish(d_clean):
+                continue
+            if OHR.violates_canonical_origin(d_clean, lf["id"], cid):
                 continue
             rot = d_idx % max(1, min(3, len(sig_ings)))
             d_ings = list(dict.fromkeys(sig_ings[rot:] + sig_ings[:rot]))[:8]
@@ -1964,9 +2337,9 @@ def main() -> None:
                 ("bread", "flour"), ("cake", "flour"), ("pie", "flour"), ("dumpling", "flour"),
             ):
                 if hint_w in d_low and hint_ing in ing_to_idx and hint_ing not in d_ings:
-                    if not (hint_ing == "pork" and violates_muslim_pork_guard(d_clean, [hint_ing], lf["id"], lf["countryId"])):
+                    if not (hint_ing == "pork" and violates_muslim_pork_guard(d_clean, [hint_ing], lf["id"], cid)):
                         d_ings = [hint_ing] + d_ings[:7]
-            if violates_muslim_pork_guard(d_clean, d_ings, lf["id"], lf["countryId"]):
+            if violates_muslim_pork_guard(d_clean, d_ings, lf["id"], cid):
                 d_ings = [x for x in d_ings if x not in AUDIT.PORK_INGS]
                 if AUDIT.PORK_RE.search(d_clean) or len(d_ings) < 3:
                     continue
@@ -1975,9 +2348,15 @@ def main() -> None:
             textures = T.extract_textures(d_clean, "", d_ings)
             fmt_idx, base_idx = T.classify_format_and_base(d_clean, d_ings, techs)
             course_idx, craft_idx = MV.classify_course_and_craft(d_clean, d_ings, techs, fmt_idx, base_idx)
+            fmt_idx, course_idx = OHR.reclassify_savory_override(d_clean, d_ings, fmt_idx, course_idx)
+            if course_idx != 3 and base_idx == 7:
+                base_idx = 5
             arch_idx = MV.classify_archetype(d_clean, d_ings, techs, fmt_idx, base_idx, course_idx, craft_idx)
             flavor = T.compute_sensory_profile(d_ings, techs)
-            blurb = f"Traditional {lf['name']} {T.FORMAT_LABELS[fmt_idx].lower()} prepared with {', '.join(d_ings[:3])}."
+            blurb = clean_blurb(
+                "", d_clean, T.FORMAT_LABELS[fmt_idx], [T.TECH_LABELS[ti] for ti in techs[:3]],
+                d_ings, flavor, fmt_idx=fmt_idx, leaf_name=lf["name"], country_name=lf["countryName"],
+            )
             if add_to_catalog({
                 "name": d_clean, "reg_idx": li, "ings": d_ings, "techs": techs[:3], "textures": textures,
                 "fmt_idx": fmt_idx, "base_idx": base_idx, "course_idx": course_idx, "craft_idx": craft_idx,

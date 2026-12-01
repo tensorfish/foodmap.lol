@@ -10,6 +10,7 @@ Budget target: <= 12 MB raw / <= 6 MB gzip, cosine distortion < 0.0002.
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import os
 import re
@@ -22,6 +23,7 @@ import torch
 
 from char_hash import pack_int8_rows, unpack_int8
 import multilingual_vocab as MV
+import origin_hygiene_rules as OHR
 import taxonomy as T
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -273,12 +275,41 @@ def main() -> None:
             "kitchens": c_kitchen_ids,
         })
 
+    _NON_LATIN_RE = re.compile(
+        r"[\u0370-\u03FF\u0400-\u052F\u0530-\u058F\u0590-\u05FF\u0600-\u06FF\u0700-\u07BF"
+        r"\u0750-\u077F\u08A0-\u08FF\u0900-\u0DFF\u0E00-\u109F\u10A0-\u10FF\u1100-\u11FF"
+        r"\u1200-\u139F\u1780-\u17FF\u2D00-\u2D2F\u3040-\u30FF\u3130-\u318F\u31F0-\u31FF"
+        r"\u3400-\u4DBF\u4E00-\u9FFF\uAC00-\uD7AF\uF900-\uFAFF\uFB50-\uFDFF\uFE70-\uFEFF]"
+    )
+
+    _BLURB_BAD_RE = re.compile(
+        r"(?:\[\s*['\"]|['\"]\s*\]|\bthumb(?:nail)?\||\[\[|\]\]|\{\{|â(?:€|™|\s+[a-zA-Z]\b)|"
+        r"&(?:#\d+|#x[0-9a-f]+|[a-z]{2,8});|,\s*/\d|,\s*(?:g|kg|ml|tbsp|tsp)\s*[,.])",
+        re.IGNORECASE,
+    )
+
     def safe_blurb(d: dict) -> str:
-        b = d["blurb"]
-        if not BANNED_BLURB_RE.search(b):
+        b = html.unescape(html.unescape(str(d.get("blurb") or ""))).replace("\xa0", " ")
+        b = re.sub(r"\s*[—–]\s*", ", ", b).strip()
+        if (
+            b
+            and not BANNED_BLURB_RE.search(b)
+            and not _NON_LATIN_RE.search(b)
+            and not _BLURB_BAD_RE.search(b)
+            and not OHR.has_blurb_tautology(b)
+        ):
             return b
-        hero = ", ".join(d["ings"][:3])
-        return f"{T.FORMAT_LABELS[d['fmt_idx']]} crafted with {hero}."
+        lf = leaves[d["reg_idx"]]
+        return OHR.generate_natural_blurb(
+            raw_desc="",
+            title=d["name"],
+            fmt_idx=d["fmt_idx"],
+            tech_labels=[],
+            ings=d["ings"],
+            flavor=d.get("flavor") or [0.5] * 6,
+            leaf_name=lf["name"],
+            country_name=lf["countryName"],
+        )
 
     compact_dishes = [
         [

@@ -6,10 +6,10 @@
  * - Craft  -> CraftInstrument  (Architectural Method × Cook-Time Blueprint Matrix)
  */
 
-import { PALETTES, drawDraftingGrid } from './instruments/shared.js?v=10.9';
-import { GlobeInstrument } from './instruments/globeInstrument.js?v=10.9';
-import { PalateInstrument } from './instruments/palateInstrument.js?v=10.9';
-import { CraftInstrument } from './instruments/craftInstrument.js?v=10.9';
+import { PALETTES, drawDraftingGrid } from './instruments/shared.js?v=11.3';
+import { GlobeInstrument } from './instruments/globeInstrument.js?v=11.3';
+import { PalateInstrument } from './instruments/palateInstrument.js?v=11.3';
+import { CraftInstrument } from './instruments/craftInstrument.js?v=11.3';
 
 export class VectorInstrumentCanvas {
   constructor(canvasEl, onFrame) {
@@ -72,6 +72,10 @@ export class VectorInstrumentCanvas {
     this.globeInst.setOriginKitchen(kitchen, opts);
   }
 
+  setGlobeOriginHidden(hidden) {
+    this.globeInst.setOriginHidden(hidden);
+  }
+
   setOriginCraftPoint(point, dishName) {
     this.craftInst.setOriginPoint(point, dishName);
   }
@@ -104,6 +108,30 @@ export class VectorInstrumentCanvas {
 
   getGlobeZoom() {
     return this.globe.zoom;
+  }
+
+  zoomCraftHorizon(factor, anchorNormX = 0.5, opts) {
+    return this.craftInst.zoomTimeHorizon(factor, anchorNormX, opts);
+  }
+
+  panCraftHorizon(deltaNormX, opts) {
+    return this.craftInst.panTimeHorizon(deltaNormX, opts);
+  }
+
+  resetCraftHorizon(opts) {
+    return this.craftInst.resetTimeHorizon(opts);
+  }
+
+  getCraftHorizonState() {
+    return this.craftInst.getTimeHorizonState();
+  }
+
+  isPointOnCraftRuler(clientX, clientY) {
+    return this.craftInst.isPointOnTimeRuler(clientX, clientY, this.width, this.height, this.topSafeY);
+  }
+
+  getCraftLayout() {
+    return this.craftInst.getLayout(this.width, this.height, this.topSafeY);
   }
 
   setPlane(planeId, planeConfig) {

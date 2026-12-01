@@ -311,6 +311,133 @@ MULTILINGUAL_INGREDIENT_MAP: Dict[str, str] = {
     "cheese curds": "cheddar", "maple syrup": "maple syrup", "tourtiere": "pork", "peameal bacon": "bacon", "wild rice": "rice", "walleye": "white fish",
     "spam": "ham", "macaroni": "pasta", "shoyu": "soy sauce", "furikake": "nori", "macadamia": "macadamia", "macadamia nut": "macadamia", "taro": "sweet potato", "poi": "sweet potato",
     "kalua": "pork", "ahi tuna": "tuna", "ahi": "tuna", "lomi": "salmon", "lilikoi": "passion fruit", "guava": "mango",
+
+    # V10 Expanded Multilingual Staples (Arabic, Persian, Hebrew, Greek, Georgian, Thai, Vietnamese,
+    # Hindi/Bengali, German, Dutch, Nordic, Slavic/Balkan/Romanian, Tagalog/Swahili)
+    # Arabic
+    "دجاج": "chicken", "لحم بقر": "beef", "لحم ضأن": "lamb", "لحم غنم": "lamb", "لحم مفروم": "ground beef",
+    "سمك": "white fish", "روبيان": "shrimp", "جمبري": "shrimp", "بيض": "egg",
+    "بصل": "onion", "ثوم": "garlic", "طماطم": "tomato", "بندورة": "tomato", "معجون طماطم": "tomato paste",
+    "بطاطس": "potato", "بطاطا": "potato", "جزر": "carrot", "باذنجان": "eggplant", "كوسة": "zucchini",
+    "فلفل أخضر": "bell pepper", "فلفل أحمر": "bell pepper", "بقدونس": "parsley", "كزبرة": "cilantro",
+    "نعناع": "mint", "شبت": "dill", "سبانخ": "spinach", "بامية": "okra", "ملوخية": "spinach",
+    "أرز": "rice", "حمص": "chickpea", "عدس": "lentil", "فول": "fava bean", "برغل": "bulgur", "سميد": "semolina",
+    "دقيق": "flour", "طحين": "flour", "زيت زيتون": "olive oil", "زبدة": "butter", "سمن": "ghee",
+    "حليب": "milk", "لبن": "yogurt", "زبادي": "yogurt", "جبن": "feta", "جبنة": "feta",
+    "ليمون": "lemon", "عصير ليمون": "lemon", "رمان": "pomegranate", "دبس رمان": "pomegranate molasses",
+    "طحينة": "tahini", "سمسم": "sesame seed", "كمون": "cumin", "كركم": "turmeric", "قرفة": "cinnamon",
+    "هيل": "cardamom", "زعفران": "saffron", "سماق": "sumac", "فلفل أسود": "black pepper",
+    "زنجبيل": "ginger", "قرنفل": "cloves", "زعتر": "zaatar", "ورق غار": "bay leaf",
+    "سكر": "sugar", "عسل": "honey", "فستق": "pistachio", "جوز": "walnut", "لوز": "almond", "صنوبر": "pine nut", "تمر": "date",
+
+    # Persian / Farsi
+    "مرغ": "chicken", "گوشت گوسفند": "lamb", "گوشت چرخ کرده": "ground beef", "گوشت": "beef",
+    "ماهی": "white fish", "میگو": "shrimp", "تخم مرغ": "egg",
+    "پیاز": "onion", "سیر": "garlic", "گوجه فرنگی": "tomato", "رب گوجه": "tomato paste",
+    "سیب زمینی": "potato", "هویج": "carrot", "بادمجان": "eggplant", "کدو": "zucchini",
+    "جعفری": "parsley", "گشنیز": "cilantro", "نعنا": "mint", "شوید": "dill", "اسفناج": "spinach", "شنبلیله": "fenugreek",
+    "برنج": "rice", "نخود": "chickpea", "لپه": "lentil", "لوبیا": "kidney bean", "عدس": "lentil",
+    "زرشک": "barberry", "لیمو عمانی": "dried lime", "آلو": "plum", "گردو": "walnut", "بادام": "almond", "پسته": "pistachio",
+    "رب انار": "pomegranate molasses", "زردچوبه": "turmeric", "دارچین": "cinnamon", "هل": "cardamom",
+    "روغن زیتون": "olive oil", "کره": "butter", "ماست": "yogurt", "کشک": "yogurt", "شیر": "milk", "آرد": "flour", "شکر": "sugar",
+
+    # Hebrew
+    "עוף": "chicken", "בשר בקר": "beef", "טלה": "lamb", "דג": "white fish", "ביצים": "egg", "ביצה": "egg",
+    "בצל": "onion", "שום": "garlic", "עגבניות": "tomato", "עגבנייה": "tomato", "רסק עגבניות": "tomato paste",
+    "תפוחי אדמה": "potato", "גזר": "carrot", "חציל": "eggplant", "קישוא": "zucchini", "פלפל": "bell pepper",
+    "פטרוזיליה": "parsley", "כוסברה": "cilantro", "נענע": "mint", "שמיר": "dill", "תרד": "spinach",
+    "אורז": "rice", "חומוס": "chickpea", "עדשים": "lentil", "קמח": "flour", "טחינה": "tahini",
+    "שמן זית": "olive oil", "חמאה": "butter", "חלב": "milk", "יוגורט": "yogurt", "גבינה": "feta",
+    "לימון": "lemon", "כמון": "cumin", "כורכום": "turmeric", "פפריקה": "paprika", "קינמון": "cinnamon", "סוכר": "sugar", "דבש": "honey",
+
+    # Greek
+    "κοτόπουλο": "chicken", "μοσχάρι": "beef", "αρνί": "lamb", "χοιρινό": "pork", "ψάρι": "white fish",
+    "γαρίδες": "shrimp", "χταπόδι": "octopus", "καλαμάρι": "calamari", "αυγά": "egg", "αυγό": "egg",
+    "κρεμμύδι": "onion", "κρεμμύδια": "onion", "σκόρδο": "garlic", "ντομάτες": "tomato", "ντομάτα": "tomato",
+    "πελτές": "tomato paste", "πατάτες": "potato", "καρότο": "carrot", "μελιτζάνα": "eggplant", "μελιτζάνες": "eggplant",
+    "κολοκυθάκια": "zucchini", "πιπεριά": "bell pepper", "μαϊντανός": "parsley", "άνηθος": "dill", "δυόσμος": "mint",
+    "ρίγανη": "oregano", "σπανάκι": "spinach", "ρύζι": "rice", "ρεβίθια": "chickpea", "φακές": "lentil", "φασόλια": "white bean",
+    "ελαιόλαδο": "olive oil", "βούτυρο": "butter", "γάλα": "milk", "γιαούρτι": "yogurt", "φέτα": "feta",
+    "αλεύρι": "flour", "λεμόνι": "lemon", "κανέλα": "cinnamon", "κύμινο": "cumin", "μέλι": "honey", "ζάχαρη": "sugar", "καρύδια": "walnut",
+
+    # Georgian
+    "ქათამი": "chicken", "საქონლის ხორცი": "beef", "ღორის ხორცი": "pork", "ცხვრის ხორცი": "lamb",
+    "თევზი": "white fish", "კვერცხი": "egg", "ხახვი": "onion", "ნიორი": "garlic", "პომიდორი": "tomato",
+    "კარტოფილი": "potato", "ბადრიჯანი": "eggplant", "სტაფილო": "carrot", "ქინძი": "cilantro",
+    "ოხრახუში": "parsley", "კამა": "dill", "რეჰანი": "basil", "ტარხუნა": "tarragon", "ისპანახი": "spinach",
+    "ნიგოზი": "walnut", "ბროწეული": "pomegranate", "ლობიო": "kidney bean", "სულგუნი": "mozzarella", "ყველი": "feta",
+    "მაწონი": "yogurt", "კარაქი": "butter", "ფქვილი": "flour", "ძმარი": "vinegar", "ხმელი სუნელი": "khmeli suneli",
+
+    # Thai
+    "เนื้อไก่": "chicken", "ไก่": "chicken", "เนื้อหมู": "pork", "หมู": "pork", "เนื้อวัว": "beef",
+    "กุ้ง": "shrimp", "ปลาหมึก": "calamari", "ปลา": "white fish", "ไข่ไก่": "egg", "ไข่": "egg",
+    "น้ำปลา": "fish sauce", "กะทิ": "coconut milk", "น้ำตาลปี๊บ": "palm sugar", "น้ำมะขามเปียก": "tamarind",
+    "น้ำมะนาว": "lime", "มะนาว": "lime", "ตะไคร้": "lemongrass", "ข่า": "galangal", "ใบมะกรูด": "kaffir lime leaf",
+    "ใบโหระพา": "thai basil", "ใบกะเพรา": "thai basil", "ผักชี": "cilantro", "ต้นหอม": "scallion",
+    "กระเทียม": "garlic", "หอมแดง": "shallot", "พริกขี้หนู": "bird eye chili", "พริกแห้ง": "dried chili", "พริก": "chili",
+    "ขมิ้น": "turmeric", "ขิง": "ginger", "กะปิ": "shrimp paste", "ซีอิ๊วขาว": "soy sauce", "ซอสหอยนางรม": "oyster sauce",
+    "ข้าวสวย": "rice", "ข้าวเหนียว": "glutinous rice", "เส้นเล็ก": "rice noodle", "วุ้นเส้น": "glass noodle",
+    "ถั่วงอก": "bean sprout", "ถั่วลิสง": "peanut", "มะเขือเทศ": "tomato", "มะเขือเปราะ": "eggplant", "เต้าหู้": "tofu",
+
+    # Vietnamese
+    "thịt gà": "chicken", "thịt bò": "beef", "thịt heo": "pork", "thịt lợn": "pork", "ba chỉ": "pork belly",
+    "tôm": "shrimp", "mực": "calamari", "cá": "white fish", "trứng": "egg", "đậu phụ": "tofu", "đậu hũ": "tofu",
+    "nước mắm": "fish sauce", "mắm tôm": "shrimp paste", "nước cốt dừa": "coconut milk", "nước tương": "soy sauce",
+    "sả": "lemongrass", "riềng": "galangal", "gừng": "ginger", "nghệ": "turmeric", "tỏi": "garlic",
+    "hành tím": "shallot", "hành tây": "onion", "hành lá": "scallion", "rau mùi": "cilantro", "ngò rí": "cilantro",
+    "húng quế": "thai basil", "bạc hà": "mint", "thì là": "dill", "ớt": "bird eye chili", "chanh": "lime", "me": "tamarind",
+    "bánh phở": "rice noodle", "bún tươi": "rice noodle", "miến": "glass noodle", "gạo nếp": "glutinous rice",
+    "giá đỗ": "bean sprout", "đậu phộng": "peanut", "lạc": "peanut", "cà chua": "tomato", "hoa hồi": "star anise", "quế": "cinnamon",
+
+    # Hindi & Bengali
+    "चिकन": "chicken", "मटन": "lamb", "मछली": "white fish", "पनीर": "paneer", "अंडा": "egg",
+    "प्याज": "onion", "प्याज़": "onion", "लहसुन": "garlic", "अदरक": "ginger", "टमाटर": "tomato",
+    "आलू": "potato", "गोभी": "cauliflower", "बैंगन": "eggplant", "भिंडी": "okra", "पालक": "spinach", "मटर": "peas",
+    "दाल": "lentil", "चना": "chickpea", "राजमा": "kidney bean", "चावल": "rice", "आटा": "whole wheat flour", "बेसन": "chickpea flour",
+    "घी": "ghee", "दही": "yogurt", "दूध": "milk", "सरसों का तेल": "mustard oil", "नारियल": "coconut",
+    "हल्दी": "turmeric", "जीरा": "cumin", "धनिया": "cilantro", "गरम मसाला": "garam masala", "लाल मिर्च": "chili",
+    "हरी मिर्च": "green chili", "इमली": "tamarind", "नींबू": "lemon", "इलायची": "cardamom", "दालचीनी": "cinnamon", "लौंग": "cloves",
+    "পেঁয়াজ": "onion", "রসুন": "garlic", "আদা": "ginger", "টমেটো": "tomato", "আলু": "potato",
+    "হলুদ": "turmeric", "জিরা": "cumin", "সরিষার তেল": "mustard oil", "মুরগি": "chicken", "মাছ": "white fish", "চিংড়ি": "shrimp", "ডাল": "lentil",
+
+    # German / Austrian / Swiss
+    "hähnchen": "chicken", "hühnerfleisch": "chicken", "rindfleisch": "beef", "kalbfleisch": "beef",
+    "schweinefleisch": "pork", "hackfleisch": "ground beef", "lammfleisch": "lamb", "speck": "bacon", "wurst": "sausage",
+    "lachs": "salmon", "fisch": "white fish", "garnelen": "shrimp", "eier": "egg",
+    "zwiebel": "onion", "zwiebeln": "onion", "knoblauch": "garlic", "kartoffeln": "potato", "kartoffel": "potato",
+    "karotten": "carrot", "möhren": "carrot", "tomaten": "tomato", "paprika": "bell pepper", "pilze": "mushroom",
+    "champignons": "mushroom", "spinat": "spinach", "lauch": "leek", "kohl": "cabbage", "sauerkraut": "sauerkraut",
+    "gurke": "cucumber", "petersilie": "parsley", "schnittlauch": "chive", "dill": "dill", "kümmel": "caraway seed",
+    "sahne": "heavy cream", "schlagsahne": "heavy cream", "schmand": "sour cream", "milch": "milk", "käse": "cheddar",
+    "mehl": "flour", "zucker": "sugar", "honig": "honey", "essig": "vinegar", "senf": "dijon mustard",
+    "weißwein": "white wine", "rotwein": "red wine", "äpfel": "apple", "apfel": "apple", "zimt": "cinnamon", "muskat": "nutmeg",
+
+    # Dutch / Flemish
+    "kipfilet": "chicken", "rundvlees": "beef", "varkensvlees": "pork", "gehakt": "ground beef", "spekjes": "bacon",
+    "uien": "onion", "knoflook": "garlic", "aardappelen": "potato", "wortel": "carrot", "tomaten": "tomato",
+    "prei": "leek", "bloemkool": "cauliflower", "boerenkool": "kale", "boter": "butter", "slagroom": "heavy cream",
+    "melk": "milk", "kaas": "cheddar", "bloem": "flour", "suiker": "sugar", "azijn": "vinegar", "mosterd": "dijon mustard",
+
+    # Nordic (Swedish, Norwegian, Danish, Finnish, Icelandic)
+    "kyckling": "chicken", "kylling": "chicken", "nötkött": "beef", "fläsk": "pork", "lax": "salmon", "laks": "salmon",
+    "torsk": "white fish", "sill": "white fish", "räkor": "shrimp", "reker": "shrimp", "ägg": "egg", "egg": "egg",
+    "potatis": "potato", "poteter": "potato", "kartofler": "potato", "peruna": "potato", "lök": "onion", "løk": "onion",
+    "sipuli": "onion", "vitlök": "garlic", "hvitløk": "garlic", "valkosipuli": "garlic", "morot": "carrot", "gulrot": "carrot",
+    "grädde": "heavy cream", "fløte": "heavy cream", "kerma": "heavy cream", "smör": "butter", "smør": "butter", "voi": "butter",
+    "mjölk": "milk", "melk": "milk", "maito": "milk", "mjöl": "flour", "jauho": "flour", "socker": "sugar",
+    "lingon": "cranberry", "tyttebær": "cranberry", "kardemumma": "cardamom", "kanel": "cinnamon", "persilja": "parsley", "lohi": "salmon",
+
+    # Ukrainian / Czech / Slovak / Romanian / Bulgarian / Croatian / Hungarian
+    "курка": "chicken", "яловичина": "beef", "цибуля": "onion", "часник": "garlic", "картопля": "potato", "морква": "carrot",
+    "борошно": "flour", "вершкове масло": "butter", "кріп": "dill",
+    "kuřecí": "chicken", "hovězí": "beef", "vepřové": "pork", "brambory": "potato", "cibule": "onion", "česnek": "garlic",
+    "mrkev": "carrot", "smetana": "heavy cream", "máslo": "butter", "mouka": "flour", "vejce": "egg", "kmín": "caraway seed",
+    "pui": "chicken", "vită": "beef", "porc": "pork", "ceapă": "onion", "usturoi": "garlic", "roșii": "tomato",
+    "cartofi": "potato", "morcovi": "carrot", "smântână": "sour cream", "brânză": "feta", "mărar": "dill", "pătrunjel": "parsley", "mălai": "cornmeal",
+    "csirke": "chicken", "marhahús": "beef", "sertéshús": "pork", "hagyma": "onion", "fokhagyma": "garlic",
+    "burgonya": "potato", "paradicsom": "tomato", "liszt": "flour", "tojás": "egg", "vaj": "butter",
+    "пилешко": "chicken", "телешко": "beef", "свинско": "pork", "лук": "onion", "чесън": "garlic", "домати": "tomato",
+    "картофи": "potato", "чушки": "bell pepper", "сирене": "feta", "кисело мляко": "yogurt", "магданоз": "parsley", "чубрица": "thyme",
 }
 
 _NON_ASCII_KEYS_SORTED: List[Tuple[str, str]] = sorted(

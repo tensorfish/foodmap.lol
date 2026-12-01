@@ -17,7 +17,7 @@ import { drawFlagCanvas } from './js/flags.js?v=9.4';
 
 const DEG = Math.PI / 180;
 const MIN_ZOOM = 0.25;
-const MAX_ZOOM = 4.2;
+const MAX_ZOOM = 12.0;
 
 const LAND_COUNT = GLOBE_LAND_DOTS.length / 2;
 const LAND_XYZ = new Float32Array(LAND_COUNT * 3);
@@ -493,8 +493,8 @@ export class OrthographicGlobe {
    *   falling back to single-node Countries!
    */
   findNearestTarget(px, py, originKitchenId, { maxDist = Infinity, currentTarget = null } = {}) {
-    const originK = this.kitchenMap.get(originKitchenId);
-    const originCountryId = originK?.countryId || originKitchenId;
+    const originK = originKitchenId ? this.kitchenMap.get(originKitchenId) : null;
+    const originCountryId = originK?.countryId || originKitchenId || null;
     const isCityTier = this.zoom >= 1.55;
 
     let best = null;
@@ -504,7 +504,7 @@ export class OrthographicGlobe {
       // Tier 1: Country View (front hemisphere; strongly favor currently displayed LOD pins!)
       const hasShown = this.shownCountryIds && this.shownCountryIds.size > 0;
       for (const item of this.projectedCountries) {
-        if (item.country.id === originCountryId) continue;
+        if (originCountryId && item.country.id === originCountryId) continue;
         if (!item.visible) continue;
         const isCurrent = currentTarget?.type === 'country' && currentTarget.id === item.country.id;
         if (hasShown && !isCurrent && !this.shownCountryIds.has(item.country.id)) continue;
@@ -533,7 +533,7 @@ export class OrthographicGlobe {
 
     // Tier 2+: States/Regions/Cities + single-node Countries (front hemisphere only!)
     for (const item of this.projectedKitchens) {
-      if (item.kitchen.id === originKitchenId) continue;
+      if (originKitchenId && item.kitchen.id === originKitchenId) continue;
       if (!item.visible) continue;
       const d = Math.hypot(item.sx - px, item.sy - py);
       if (d > maxDist) continue;
@@ -962,8 +962,8 @@ export class OrthographicGlobe {
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Architectural Graticule (20° -> 15° -> 10° as you zoom into states & cities)
-    const gridDeg = this.zoom >= 2.45 ? 10 : this.zoom >= 1.45 ? 15 : 20;
+    // 2. Architectural Graticule (20° -> 15° -> 10° -> 5° as you zoom deep into states & cities)
+    const gridDeg = this.zoom >= 5.5 ? 5 : this.zoom >= 2.45 ? 10 : this.zoom >= 1.45 ? 15 : 20;
     ctx.strokeStyle = pal.globeGrid;
     ctx.lineWidth = 0.75;
 
@@ -1038,7 +1038,7 @@ export class OrthographicGlobe {
       ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
       ctx.clip();
       ctx.strokeStyle = `rgba(${pal.globeDotRGB}, ${borderAlpha.toFixed(3)})`;
-      ctx.lineWidth = this.zoom < 0.65 ? 0.55 : this.zoom >= 1.85 ? 1.15 : 0.85;
+      ctx.lineWidth = this.zoom < 0.65 ? 0.55 : this.zoom >= 4.5 ? 1.35 : this.zoom >= 1.85 ? 1.15 : 0.85;
       ctx.lineJoin = 'round';
       ctx.beginPath();
       for (let p = 0; p < BORDER_POLYLINES.length; p++) {
@@ -1155,8 +1155,8 @@ export class OrthographicGlobe {
     // 5. Progressive Disclosure LOD Pins & Labels (rendered BEFORE Callouts, reserving Callout boxes!)
     const regionFade = clamp((this.zoom - 1.45) / 0.45, 0, 1);
     const parentDim = this.zoom >= 1.75 ? 0.34 : 1 - regionFade * 0.62;
-    const padXBox = this.zoom >= 2.45 ? 2 : this.zoom >= 1.55 ? 3 : 6;
-    const padYBox = this.zoom >= 2.45 ? 1 : this.zoom >= 1.55 ? 2 : 4;
+    const padXBox = this.zoom >= 4.5 ? 1 : this.zoom >= 2.45 ? 2 : this.zoom >= 1.55 ? 3 : 6;
+    const padYBox = this.zoom >= 4.5 ? 0 : this.zoom >= 2.45 ? 1 : this.zoom >= 1.55 ? 2 : 4;
 
     const labelBoxes = [];
     this._draggingTargetAlpha = isDragging ? 0.28 : 1.0;
@@ -1209,7 +1209,8 @@ export class OrthographicGlobe {
       : this.zoom < 0.65 ? 26
       : this.zoom < 0.95 ? 18
       : this.zoom < 1.35 ? 12
-      : 6;
+      : this.zoom < 2.5 ? 6
+      : 2;
     const minPinDistSq = minPinDist * minPinDist;
     const placedPins = [];
     if (origNode?.visible) placedPins.push({ x: origNode.sx, y: origNode.sy });

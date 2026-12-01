@@ -1415,11 +1415,11 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
 
   function kinshipFromScore(score, sameFmt, sameBase, sameArch) {
     if (score >= 0.70 || (score >= 0.62 && (sameArch || (sameFmt && sameBase)))) {
-      return { kinshipTier: 1, kinshipLabel: 'Direct Kin' };
+      return { kinshipTier: 1, kinshipLabel: 'Soulmates' };
     }
     if (score >= 0.54) return { kinshipTier: 2, kinshipLabel: 'Close Cousin' };
-    if (score >= 0.42) return { kinshipTier: 3, kinshipLabel: 'Kindred Spirit' };
-    return { kinshipTier: 4, kinshipLabel: 'Fresh Departure' };
+    if (score >= 0.42) return { kinshipTier: 3, kinshipLabel: 'Same Wavelength' };
+    return { kinshipTier: 4, kinshipLabel: 'Wild Plot Twist' };
   }
 
   function computeFlavorDeltas(originId, targetId) {
@@ -2267,8 +2267,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         const arriveStr = rel.arriving.slice(0, 2).join(' & ');
         const transformationSummary =
           leaveStr && arriveStr
-            ? `Reimagining ${origin.name} in a ${displayPlace} kitchen — trading ${leaveStr} for ${arriveStr}`
-            : `Reimagining ${origin.name} in a ${displayPlace} kitchen`;
+            ? `Taking ${origin.name} to ${displayPlace}, trading ${leaveStr} for ${arriveStr}`
+            : `What ${displayPlace} cooks in the spirit of ${origin.name}`;
 
         return {
           plane: 'globe',
@@ -2440,8 +2440,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         const sectorLabel = w2 > 0.28 ? `${s1.shortLabel} & ${s2.shortLabel}` : s1.label;
         const cueText = w2 > 0.28 ? `${s1.cue} with ${s2.cue}` : s1.cue;
         const transformationSummary = r < 0.12
-          ? `Centered on ${origin.name} — drag outward to steer flavor`
-          : `Dialing up ${cueText} while keeping ${origin.format.toLowerCase()} character`;
+          ? `Starting from ${origin.name}. Drag outward to chase a craving`
+          : `Dialing up ${cueText} while keeping that ${origin.format.toLowerCase()} magic`;
 
         return {
           plane: 'palate',
@@ -2489,8 +2489,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         intensityPct,
         sectorLabel: s1.label,
         transformationSummary: r < 0.12
-          ? `Centered on ${origin.name} — drag outward to shift cooking craft`
-          : `Shifting ${origin.name} toward ${s1.cue} while preserving its flavor spirit`,
+          ? `Starting from ${origin.name}. Drag to switch up the cooking style`
+          : `Switching ${origin.name} toward ${s1.cue} while keeping its vibe`,
         whatStays: craftRes.whatStays,
         leaving: craftRes.leaving,
         arriving: craftRes.arriving,

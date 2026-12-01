@@ -6,8 +6,8 @@
  * - Desktop hover preview arc + Destination Callout card before dragging!
  */
 
-import { OrthographicGlobe } from '../globe.js?v=10.9';
-import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=10.9';
+import { OrthographicGlobe } from '../globe.js?v=11.3';
+import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=11.3';
 
 export class GlobeInstrument {
   constructor() {
@@ -17,6 +17,7 @@ export class GlobeInstrument {
     this.originFlag = '';
     this.originIso2 = '';
     this.originPlaceLabel = '';
+    this.originHidden = false;
 
     this.activeTarget = null; // { type, id, label, flag, iso2, dishName, isHoverPreview }
     this.hoveredTarget = null; // { type, id }
@@ -49,6 +50,15 @@ export class GlobeInstrument {
     if (!kitchen) return;
     this.originKitchenId = kitchen.id;
     this.globe.centerOnKitchen(kitchen, { instant });
+  }
+
+  setOriginHidden(hidden) {
+    this.originHidden = Boolean(hidden);
+    if (this.originHidden) {
+      this.globe.lastOriginHandle = null;
+      this.globe.lastOriginScreen = null;
+      this.globe.lastOriginCardRect = null;
+    }
   }
 
   setActiveTarget(target) {
@@ -142,8 +152,8 @@ export class GlobeInstrument {
     ctx.restore();
 
     this.globe.draw(ctx, cx, cy, R, pal, {
-      originKitchenId: this.originKitchenId,
-      originDishName: this.originDishName,
+      originKitchenId: this.originHidden ? null : this.originKitchenId,
+      originDishName: this.originHidden ? '' : this.originDishName,
       originFlag: this.originFlag,
       originIso2: this.originIso2,
       originPlaceLabel: this.originPlaceLabel,
