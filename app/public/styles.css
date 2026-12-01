@@ -20,7 +20,7 @@
   color-scheme: dark;
 
   --bg: #09090B;
-  --bg-panel: rgba(9, 9, 11, 0.90);
+  --bg-panel: rgba(9, 9, 11, 0.94);
   --bg-solid: #0D0D10;
   --bg-elevated: #141418;
   --bg-hover: rgba(255, 255, 255, 0.06);
@@ -45,7 +45,7 @@
   color-scheme: light;
 
   --bg: #FAFAFA;
-  --bg-panel: rgba(250, 250, 250, 0.92);
+  --bg-panel: rgba(250, 250, 250, 0.96);
   --bg-solid: #FFFFFF;
   --bg-elevated: #F4F4F5;
   --bg-hover: rgba(9, 9, 11, 0.05);
@@ -154,8 +154,7 @@ input:focus-visible {
   padding: 0 16px;
   background: var(--bg-panel);
   border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  contain: layout style;
 }
 
 .header-left {
@@ -420,6 +419,7 @@ input:focus-visible {
   border: 1px solid var(--border-strong);
   border-radius: var(--r-sharp);
   background: var(--bg-solid);
+  contain: layout style;
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: 9.5px;
@@ -489,6 +489,7 @@ input:focus-visible {
   border: 1px solid var(--border-strong);
   border-radius: var(--r-sharp);
   background: var(--bg-solid);
+  contain: layout style;
   text-align: center;
   max-width: 218px;
   pointer-events: auto;
@@ -697,9 +698,8 @@ input:focus-visible {
   border: 1px solid var(--border);
   border-radius: var(--r-sharp);
   background: var(--bg-panel);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   overflow: hidden;
+  contain: layout style paint;
 }
 
 .zoom-btn {
@@ -751,6 +751,7 @@ input:focus-visible {
   background: var(--bg-solid);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
   overflow: hidden;
+  contain: layout style paint;
   animation: hud-in 150ms var(--ease-snappy);
 }
 
@@ -1291,11 +1292,10 @@ input:focus-visible {
   border: 1px solid var(--border-strong);
   border-radius: var(--r-sharp);
   background: var(--bg-panel);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   max-width: calc(100dvw - 20px);
   overflow: hidden;
   touch-action: manipulation;
+  contain: layout style paint;
 }
 
 .plane-btn {
@@ -1378,6 +1378,7 @@ input:focus-visible {
   border: 1px solid var(--border-strong);
   border-radius: var(--r-sharp);
   background: var(--bg-solid);
+  contain: layout style;
   box-shadow: var(--shadow);
   overflow: hidden;
   animation: card-snap 180ms var(--ease-snappy);
@@ -1912,9 +1913,8 @@ input:focus-visible {
   border: 1px solid var(--border);
   border-radius: var(--r-sharp);
   background: var(--bg-panel);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   overflow: hidden;
+  contain: layout style paint;
 }
 
 .gnav-back {
@@ -2036,6 +2036,7 @@ input:focus-visible {
   border: 1px solid var(--border);
   border-radius: var(--r-sharp);
   background: var(--bg-solid);
+  contain: layout style paint;
 }
 
 .palate-delta-strip.is-shifting {

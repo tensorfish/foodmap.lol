@@ -1795,12 +1795,66 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     return { coords, axis: V2_AXIS_BY_ID.get(effAxis) };
   }
 
+  // Lazy single-kitchen conditional decoder cache (avoids running 294 neural decoders on 1st drag!)
+  const singleDecCache = new Map();
+  function getSingleKitchenDecProbs(anchorId, kIdx) {
+    let byKit = singleDecCache.get(anchorId);
+    if (!byKit) {
+      byKit = new Map();
+      singleDecCache.set(anchorId, byKit);
+      if (singleDecCache.size > 16) {
+        singleDecCache.delete(singleDecCache.keys().next().value);
+      }
+    }
+    let probs = byKit.get(kIdx);
+    if (!probs) {
+      const zOrig = D.zSoul.subarray(anchorId * W.dSoul, (anchorId + 1) * W.dSoul);
+      probs = runConditionalDecoder(zOrig, kIdx);
+      byKit.set(kIdx, probs);
+    }
+    return probs;
+  }
+
   function buildV2Relation(anchorId, targetId) {
     const origRec = rawDishes[anchorId];
     const destRec = rawDishes[targetId];
-    const aData = getAnchorData(anchorId);
-    const score = aData.kinshipRaw[targetId];
-    const decProbs = aData.decProbsByKit[destRec[1]];
+    const kIdx = destRec[1];
+    const decProbs = anchorCache.has(anchorId)
+      ? anchorCache.get(anchorId).decProbsByKit[kIdx]
+      : getSingleKitchenDecProbs(anchorId, kIdx);
+
+    let score;
+    if (anchorCache.has(anchorId)) {
+      score = anchorCache.get(anchorId).kinshipRaw[targetId];
+    } else if (anchorId === targetId) {
+      score = 1.0;
+    } else {
+      const zOrig = D.zSoul.subarray(anchorId * W.dSoul, (anchorId + 1) * W.dSoul);
+      const dOff = targetId * W.dSoul;
+      let dot = 0;
+      for (let j = 0; j < W.dSoul; j++) dot += zOrig[j] * D.zSoul[dOff + j];
+      const dIngs = destRec[7];
+      let decSum = 0;
+      let ksSum = 0;
+      for (let j = 0; j < dIngs.length; j++) {
+        const iid = dIngs[j];
+        decSum += decProbs[iid];
+        ksSum += kitSpecScore(kIdx, iid);
+      }
+      const decOverlap = dIngs.length ? decSum / dIngs.length : 0;
+      const kitTypicality = dIngs.length ? sigmoid((ksSum / dIngs.length) * 1.4) : 0.5;
+      const fAff = formatAffinity(origRec[2], destRec[2]);
+      const bAff = baseAffinity(origRec[3], destRec[3]);
+      const oF = anchorId * 6;
+      const dF = targetId * 6;
+      let flavDiff = 0;
+      for (let a = 0; a < 6; a++) flavDiff += Math.abs(D.flavors[oF + a] - D.flavors[dF + a]);
+      const flavSim = 1.0 - flavDiff / 6.0;
+      const sweetGuard = dishIsDessert(origRec) !== dishIsDessert(destRec) ? -0.65 : 0.0;
+      const condimentPenalty = (origRec[2] !== 12 && destRec[2] === 12) ? -0.15 : 0.0;
+      score = 0.42 * dot + 0.24 * decOverlap + 0.14 * fAff + 0.09 * bAff + 0.07 * flavSim + 0.04 * kitTypicality + sweetGuard + condimentPenalty;
+    }
+
     const sameFmt = origRec[2] === destRec[2];
     const sameBase = origRec[3] === destRec[3];
 
@@ -3151,7 +3205,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           picked = pickTopKDiverse(bufSteerScores, originId, skipOrigin, limit, suppressOrigName);
         }
         const priId = picked[0]?.did ?? originId;
-        const priRel = buildV2Relation(originId, priId);
+        // On live 120fps drag (limit === 1), skip relation/swap decoder completely — Flavor HUD only uses flavorDeltas!
+        const priRel = limit === 1 ? null : buildV2Relation(originId, priId);
         const { flavorDeltas, addedProperties, reducedProperties } = computeFlavorDeltas(originId, priId);
         const blendLabels = w2 > 0.28 ? `${s1.s.shortLabel.toLowerCase()} & ${s2.s.shortLabel.toLowerCase()}` : s1.s.label.toLowerCase();
         const sectorLabel = w2 > 0.28 ? `${s1.s.shortLabel} & ${s2.s.shortLabel}` : s1.s.label;
@@ -3164,7 +3219,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           plane: 'palate',
           origin,
           primary: { dish: getDish(priId), relation: priRel },
-          alternates: picked.slice(1).map((c) => ({ dish: getDish(c.did), relation: buildV2Relation(originId, c.did) })),
+          alternates: limit === 1 ? [] : picked.slice(1).map((c) => ({ dish: getDish(c.did), relation: buildV2Relation(originId, c.did) })),
           readoutTag: `palate: ${blendLabels}`,
           intensityPct,
           sectorLabel,
@@ -3180,10 +3235,10 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           addedProperties: addedProperties.length ? addedProperties : [`+${s1.s.shortLabel}`],
           reducedProperties,
           transformationSummary,
-          whatStays: priRel.whatStays,
-          leaving: priRel.leaving,
-          arriving: priRel.arriving,
-          kept: priRel.kept,
+          whatStays: priRel?.whatStays || [],
+          leaving: priRel?.leaving || [],
+          arriving: priRel?.arriving || [],
+          kept: priRel?.kept || [],
           relation: priRel,
         };
       }
@@ -3243,7 +3298,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           whatStays: priRel.whatStays,
           leaving: priRel.leaving,
           arriving: priRel.arriving,
-          kept: priRel.kept,
+          kept: priRel?.kept || [],
           relation: priRel,
         };
       }

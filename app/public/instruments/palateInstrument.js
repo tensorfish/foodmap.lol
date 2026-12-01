@@ -40,10 +40,15 @@ export class PalateInstrument {
     this.commitPulseAge = 999;
     this.constellationCount = 0;
     this.constellationAngle = -Math.PI * 0.25;
+    this._dialCache = null;
+    this._dialCacheKey = '';
   }
 
   setConfig(cfg) {
-    if (cfg?.sectors?.length) this.sectors = cfg.sectors;
+    if (cfg?.sectors?.length) {
+      this.sectors = cfg.sectors;
+      this._dialCacheKey = '';
+    }
   }
 
   setPull(dx, dy, { pulling = false, inCancelZone = false } = {}) {
@@ -53,6 +58,11 @@ export class PalateInstrument {
     this.targetDy = dy * clamped;
     this.isPulling = pulling;
     this.inCancelZone = inCancelZone;
+    // Lock 1:1 to cursor/finger while dragging (zero rubber-band spring lag!)
+    if (pulling) {
+      this.currDx = this.targetDx;
+      this.currDy = this.targetDy;
+    }
   }
 
   setReadout({ sectorLabel = '', intensityPct = 0 } = {}) {
@@ -117,30 +127,102 @@ export class PalateInstrument {
 
   tick(dt) {
     this.animTime += dt;
-    const spring = 1 - Math.exp(-26 * dt);
-    this.currDx += (this.targetDx - this.currDx) * spring;
-    this.currDy += (this.targetDy - this.currDy) * spring;
-    if (Math.abs(this.currDx) < 0.001 && !this.isPulling) this.currDx = 0;
-    if (Math.abs(this.currDy) < 0.001 && !this.isPulling) this.currDy = 0;
+    if (this.isPulling) {
+      this.currDx = this.targetDx;
+      this.currDy = this.targetDy;
+    } else {
+      const spring = 1 - Math.exp(-28 * dt);
+      this.currDx += (this.targetDx - this.currDx) * spring;
+      this.currDy += (this.targetDy - this.currDy) * spring;
+      if (Math.abs(this.currDx) < 0.001) this.currDx = 0;
+      if (Math.abs(this.currDy) < 0.001) this.currDy = 0;
+    }
     if (this.commitPulseAge < 0.42) this.commitPulseAge += dt;
+  }
+
+  #ensureDialCache(W, H, pal, geom) {
+    const { cx, cy, maxR } = geom;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const key = `${W}x${H}x${dpr}x${Math.round(cy)}x${Math.round(maxR)}x${pal.bg}`;
+    if (this._dialCache && this._dialCacheKey === key) return this._dialCache;
+
+    if (typeof document === 'undefined') return null;
+    const c = this._dialCache || document.createElement('canvas');
+    c.width = Math.round(W * dpr);
+    c.height = Math.round(H * dpr);
+    const g = c.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    g.fillStyle = pal.bg;
+    g.fillRect(0, 0, W, H);
+    drawDraftingGrid(g, W, H, pal);
+
+    // Static concentric magnitude rings + 25/50/75/100 indices
+    const rings = [0.25, 0.5, 0.75, 1.0];
+    g.font = '500 9px "JetBrains Mono", ui-monospace, monospace';
+    g.textAlign = 'right';
+    g.textBaseline = 'middle';
+    for (const frac of rings) {
+      const r = maxR * frac;
+      g.strokeStyle = frac === 1 ? pal.ringOuter : pal.ring;
+      g.lineWidth = frac === 1 ? 1.15 : 0.85;
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.stroke();
+
+      const lx = cx + Math.cos(-Math.PI * 0.72) * (r + 3);
+      const ly = cy + Math.sin(-Math.PI * 0.72) * (r + 3);
+      g.fillStyle = pal.ringLabel;
+      g.fillText(String(Math.round(frac * 100)), lx - 3, ly);
+    }
+
+    // Static radial spokes + outer rim ticks
+    for (const sec of this.sectors) {
+      const rad = (sec.angleDeg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+
+      g.strokeStyle = pal.axis;
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.moveTo(cx + cos * (maxR * 0.22), cy + sin * (maxR * 0.22));
+      g.lineTo(cx + cos * maxR, cy + sin * maxR);
+      g.stroke();
+
+      g.strokeStyle = pal.ringOuter;
+      g.lineWidth = 1.25;
+      g.beginPath();
+      g.moveTo(cx + cos * (maxR - 4), cy + sin * (maxR - 4));
+      g.lineTo(cx + cos * (maxR + 4), cy + sin * (maxR + 4));
+      g.stroke();
+    }
+
+    this._dialCache = c;
+    this._dialCacheKey = key;
+    return c;
   }
 
   draw(ctx, W, H, pal, topSafeY) {
     const geom = this.getGeometry(W, H, topSafeY);
     const { cx, cy, maxR, mobile } = geom;
 
-    ctx.fillStyle = pal.bg;
-    ctx.fillRect(0, 0, W, H);
-    drawDraftingGrid(ctx, W, H, pal);
+    // 1. Single fast GPU blit of cached background + grid + concentric rings + spokes!
+    const dial = this.#ensureDialCache(W, H, pal, geom);
+    if (dial) {
+      ctx.drawImage(dial, 0, 0, W, H);
+    } else {
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, W, H);
+      drawDraftingGrid(ctx, W, H, pal);
+    }
 
     const mag = Math.hypot(this.currDx, this.currDy);
     const hasPull = mag > 0.025;
     const pullAngle = Math.atan2(this.currDy, this.currDx);
 
-    // 1. Concentric magnitude rings (25 / 50 / 75 / 100) + subtle active sector wedge
+    // 2. Soft illuminated active sector wedge + permanent 6 outer compass labels
     ctx.save();
     if (hasPull && !this.inCancelZone) {
-      // Soft illuminated crimson wedge showing active direction slice
       ctx.fillStyle = pal.signalSoft;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
@@ -149,46 +231,12 @@ export class PalateInstrument {
       ctx.fill();
     }
 
-    const rings = [0.25, 0.5, 0.75, 1.0];
-    for (const frac of rings) {
-      const r = maxR * frac;
-      ctx.strokeStyle = frac === 1 ? pal.ringOuter : pal.ring;
-      ctx.lineWidth = frac === 1 ? 1.15 : 0.85;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.stroke();
-
-      const lx = cx + Math.cos(-Math.PI * 0.72) * (r + 3);
-      const ly = cy + Math.sin(-Math.PI * 0.72) * (r + 3);
-      ctx.font = '500 9px "JetBrains Mono", ui-monospace, monospace';
-      ctx.fillStyle = pal.ringLabel;
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(Math.round(frac * 100)), lx - 3, ly);
-    }
-
-    // 2. 6 Radial taste spokes + clear sector labels
     const labelFont = mobile ? '600 9.5px "JetBrains Mono", ui-monospace, monospace' : '600 10.5px "JetBrains Mono", ui-monospace, monospace';
-    ctx.font = labelFont;
 
     for (const sec of this.sectors) {
       const rad = (sec.angleDeg * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
-
-      ctx.strokeStyle = pal.axis;
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(cx + cos * (maxR * 0.22), cy + sin * (maxR * 0.22));
-      ctx.lineTo(cx + cos * maxR, cy + sin * maxR);
-      ctx.stroke();
-
-      ctx.strokeStyle = pal.ringOuter;
-      ctx.lineWidth = 1.25;
-      ctx.beginPath();
-      ctx.moveTo(cx + cos * (maxR - 4), cy + sin * (maxR - 4));
-      ctx.lineTo(cx + cos * (maxR + 4), cy + sin * (maxR + 4));
-      ctx.stroke();
 
       const labelDist = maxR + (mobile ? 17 : 22);
       let lx = cx + cos * labelDist;

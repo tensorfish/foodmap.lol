@@ -1,7 +1,7 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.0';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.0';
-import { audio } from '/js/audio.js?v=10.0';
-import { renderFlagHtml } from '/js/flags.js?v=10.0';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.1';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.1';
+import { audio } from '/js/audio.js?v=10.1';
+import { renderFlagHtml } from '/js/flags.js?v=10.1';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
@@ -649,9 +649,49 @@ function renderGlobeNavBar() {
 }
 
 // ==========================================================================
-// PALATE: Live Taste Property Delta Bar Strip (V7.2 key-memoized)
+// PALATE: Live Taste Property Delta Bar Strip (V10.1 zero-allocation DOM refs!)
 // ==========================================================================
 let _lastPalateStripKey = '';
+let _pdeltaRefs = null;
+
+function ensurePalateDeltaStripDom() {
+  if (_pdeltaRefs) return _pdeltaRefs;
+  const labels = ['Spicy', 'Rich', 'Savory', 'Sweet', 'Tangy', 'Aromatic'];
+  els.palateDeltaStrip.innerHTML = `
+    <div class="pdelta-head">
+      <span data-pd-left style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      <span data-pd-right></span>
+    </div>
+    <div class="pdelta-grid">
+      ${labels
+        .map(
+          (lbl, i) => `
+          <div class="pdelta-item">
+            <div class="pdelta-row">
+              <span class="pdelta-lbl" data-pd-lbl="${i}">${lbl}</span>
+              <span class="pdelta-val" data-pd-val="${i}">0%</span>
+            </div>
+            <div class="pdelta-track">
+              <div class="pdelta-base" data-pd-base="${i}" style="width:0%"></div>
+              <div class="pdelta-next" data-pd-next="${i}" style="width:0%"></div>
+              <div class="pdelta-marker" data-pd-mark="${i}" hidden style="left:0%"></div>
+            </div>
+          </div>`
+        )
+        .join('')}
+    </div>
+  `;
+  _pdeltaRefs = {
+    headLeft: els.palateDeltaStrip.querySelector('[data-pd-left]'),
+    headRight: els.palateDeltaStrip.querySelector('[data-pd-right]'),
+    lbls: labels.map((_, i) => els.palateDeltaStrip.querySelector(`[data-pd-lbl="${i}"]`)),
+    vals: labels.map((_, i) => els.palateDeltaStrip.querySelector(`[data-pd-val="${i}"]`)),
+    bases: labels.map((_, i) => els.palateDeltaStrip.querySelector(`[data-pd-base="${i}"]`)),
+    nexts: labels.map((_, i) => els.palateDeltaStrip.querySelector(`[data-pd-next="${i}"]`)),
+    marks: labels.map((_, i) => els.palateDeltaStrip.querySelector(`[data-pd-mark="${i}"]`)),
+  };
+  return _pdeltaRefs;
+}
 
 function renderPalateDeltaStrip(res = null) {
   const origin = getCurrentDish();
@@ -662,6 +702,7 @@ function renderPalateDeltaStrip(res = null) {
   if (stripKey === _lastPalateStripKey) return;
   _lastPalateStripKey = stripKey;
 
+  const refs = ensurePalateDeltaStripDom();
   els.palateDeltaStrip.classList.toggle('is-shifting', isShifting);
 
   let rows;
@@ -681,41 +722,31 @@ function renderPalateDeltaStrip(res = null) {
   }
 
   const mobile = window.innerWidth < 768;
-  const headerLeft = mobile
+  refs.headLeft.textContent = mobile
     ? (isShifting ? 'TASTE DELTA' : 'TASTE PROFILE')
     : isShifting
-      ? `LIVE TASTE DELTA · ${esc(origin.name)} → ${esc(res.primary.dish.name)}`
-      : `TASTE PROFILE · ${esc(origin.name)} (DRAG OUTWARD TO SHIFT)`;
+      ? `LIVE TASTE DELTA · ${origin.name} → ${res.primary.dish.name}`
+      : `TASTE PROFILE · ${origin.name} (DRAG OUTWARD TO SHIFT)`;
+  refs.headRight.textContent = isShifting ? 'BEFORE → AFTER' : 'CURRENT ORIGIN';
 
-  els.palateDeltaStrip.innerHTML = `
-    <div class="pdelta-head">
-      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${headerLeft}</span>
-      <span>${isShifting ? 'BEFORE → AFTER' : 'CURRENT ORIGIN'}</span>
-    </div>
-    <div class="pdelta-grid">
-      ${rows
-        .map((r) => {
-          const isUp = r.deltaPct > 2;
-          const isDown = r.deltaPct < -2;
-          const valStr = isShifting && Math.abs(r.deltaPct) >= 2
-            ? `${r.deltaPct > 0 ? '+' : '−'}${Math.abs(r.deltaPct)}%`
-            : `${r.toPct}%`;
-          return `
-            <div class="pdelta-item">
-              <div class="pdelta-row">
-                <span class="pdelta-lbl">${esc(r.label)}</span>
-                <span class="pdelta-val ${isUp ? 'is-up' : isDown ? 'is-down' : ''}">${valStr}</span>
-              </div>
-              <div class="pdelta-track">
-                <div class="pdelta-base" style="width:${Math.max(4, Math.min(100, r.fromPct))}%"></div>
-                <div class="pdelta-next ${isUp ? 'is-up' : ''}" style="width:${Math.max(4, Math.min(100, r.toPct))}%"></div>
-                ${isShifting ? `<div class="pdelta-marker" style="left:${Math.max(2, Math.min(98, r.fromPct))}%"></div>` : ''}
-              </div>
-            </div>`;
-        })
-        .join('')}
-    </div>
-  `;
+  for (let i = 0; i < rows.length && i < 6; i++) {
+    const r = rows[i];
+    const isUp = r.deltaPct > 2;
+    const isDown = r.deltaPct < -2;
+    const valStr = isShifting && Math.abs(r.deltaPct) >= 2
+      ? `${r.deltaPct > 0 ? '+' : '−'}${Math.abs(r.deltaPct)}%`
+      : `${r.toPct}%`;
+    refs.lbls[i].textContent = r.label;
+    refs.vals[i].textContent = valStr;
+    refs.vals[i].className = `pdelta-val${isUp ? ' is-up' : isDown ? ' is-down' : ''}`;
+    refs.bases[i].style.width = `${Math.max(4, Math.min(100, r.fromPct))}%`;
+    refs.nexts[i].style.width = `${Math.max(4, Math.min(100, r.toPct))}%`;
+    refs.nexts[i].className = `pdelta-next${isUp ? ' is-up' : ''}`;
+    refs.marks[i].hidden = !isShifting;
+    if (isShifting) {
+      refs.marks[i].style.left = `${Math.max(2, Math.min(98, r.fromPct))}%`;
+    }
+  }
 }
 
 // ==========================================================================
@@ -1158,14 +1189,14 @@ function evaluateCraftPull(clientX, clientY, { rawDistPx = null } = {}) {
           craftId: cell.craftId,
           targetMinutes: cell.targetMinutes,
           vegOnly: state.vegOnly,
-          limit: 4,
+          limit: 1,
         })
       : state.engine.transformFromOrigin(origin.id, {
           plane: 'craft',
           dx: 0.5,
           dy: -0.5,
           vegOnly: state.vegOnly,
-          limit: 4,
+          limit: 1,
         });
 
   state.liveResult = res;
@@ -1292,15 +1323,25 @@ function setPlane(planeId) {
   audio.tick(1.06);
 }
 
+let _lastOriginHidden = null;
+let _lastOriginX = -9999;
+let _lastOriginY = -9999;
+
 function handleCanvasFrame({ cx, cy }) {
-  if (state.plane === 'globe') {
-    els.originNode.hidden = true;
-    state.canvas.setOriginRect(null);
-  } else {
-    els.originNode.hidden = false;
-    els.originNode.style.left = `${cx.toFixed(1)}px`;
-    els.originNode.style.top = `${cy.toFixed(1)}px`;
-    state.canvas.setOriginRect(els.originNode.getBoundingClientRect());
+  const hide = state.plane === 'globe';
+  if (hide !== _lastOriginHidden) {
+    els.originNode.hidden = hide;
+    _lastOriginHidden = hide;
+  }
+  if (!hide) {
+    const rx = Math.round(cx * 2) / 2;
+    const ry = Math.round(cy * 2) / 2;
+    if (rx !== _lastOriginX || ry !== _lastOriginY) {
+      els.originNode.style.left = `${rx}px`;
+      els.originNode.style.top = `${ry}px`;
+      _lastOriginX = rx;
+      _lastOriginY = ry;
+    }
   }
 }
 
@@ -1930,6 +1971,16 @@ function bindPullInteractions() {
       dismissPrompt();
     }
     if (!moved) return;
+
+    // On Flavor (palate), lock the visual vector arrow 1:1 on the exact pointermove tick (0-frame visual lag!),
+    // while coalescing neural dish scoring & DOM updates cleanly once per rAF!
+    if (state.plane === 'palate') {
+      const { tx, ty, rawFingerR } = pointerToTip(e.clientX, e.clientY, pointerType);
+      const { dx, dy } = state.canvas.screenToPull(tx, ty);
+      const effR = rawFingerR !== null ? rawFingerR : Math.hypot(dx, dy);
+      state.canvas.setPull(dx, dy, { pulling: true, inCancelZone: effR < CANCEL_THRESHOLD });
+      if (pointerType === 'touch') state.canvas.setTouchFinger(true, e.clientX, e.clientY);
+    }
 
     pendingMove = { clientX: e.clientX, clientY: e.clientY };
     if (!moveRafId) {
