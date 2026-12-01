@@ -6,10 +6,10 @@
  * - Craft  -> CraftInstrument  (Architectural Method × Cook-Time Blueprint Matrix)
  */
 
-import { PALETTES, drawDraftingGrid } from './instruments/shared.js?v=10.3';
-import { GlobeInstrument } from './instruments/globeInstrument.js?v=10.3';
-import { PalateInstrument } from './instruments/palateInstrument.js?v=10.3';
-import { CraftInstrument } from './instruments/craftInstrument.js?v=10.3';
+import { PALETTES, drawDraftingGrid } from './instruments/shared.js?v=10.7';
+import { GlobeInstrument } from './instruments/globeInstrument.js?v=10.7';
+import { PalateInstrument } from './instruments/palateInstrument.js?v=10.7';
+import { CraftInstrument } from './instruments/craftInstrument.js?v=10.7';
 
 export class VectorInstrumentCanvas {
   constructor(canvasEl, onFrame) {
@@ -86,6 +86,10 @@ export class VectorInstrumentCanvas {
 
   setHoveredTarget(target) {
     this.globeInst.setHoveredTarget(target);
+  }
+
+  setTourSpotlight(on) {
+    this.globeInst.setTourSpotlight(on);
   }
 
   zoomGlobeBy(factor, opts) {

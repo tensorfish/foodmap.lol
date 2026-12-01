@@ -857,6 +857,7 @@ export class OrthographicGlobe {
       isDragging = false,
       dragTip = null, // { x, y } live screen pointer tip while dragging vector
       rimPushAngle = null, // radians around globe rim when pushing past sphere to rotate
+      tourSpotlight = false, // first-time walkthrough: dim other countries & show animated drag hint!
       touchPoint = null,
       viewW = 1440,
       viewH = 900,
@@ -1179,8 +1180,9 @@ export class OrthographicGlobe {
       }
 
       const baseAlpha = hasChildren ? parentDim : (inContinent ? 1 : 0.55);
-      const alpha = baseAlpha * lodFade;
-      if (alpha < 0.08 && !isHovered) continue;
+      const tourDimMult = tourSpotlight && !isDragging && !isHovered ? 0.24 : 1.0;
+      const alpha = baseAlpha * lodFade * tourDimMult;
+      if (alpha < 0.05 && !isHovered) continue;
 
       placedPins.push({ x: node.sx, y: node.sy });
       this.shownCountryIds.add(c.id);
@@ -1372,6 +1374,88 @@ export class OrthographicGlobe {
       ctx.beginPath();
       ctx.arc(cx, cy, R + 2, rimPushAngle - 0.34, rimPushAngle + 0.34);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5d. First-time show-don't-tell spotlight & animated ghost drag hint on Globe!
+    if (tourSpotlight && !isDragging && origNode?.visible) {
+      // Soft radial spotlight dimming the rest of the globe so the red dot pops unmistakably
+      ctx.save();
+      const spotGrad = ctx.createRadialGradient(origNode.sx, origNode.sy, 26, origNode.sx, origNode.sy, Math.max(190, R * 0.72));
+      const isDark = pal.bg === '#09090B';
+      spotGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      spotGrad.addColorStop(1, isDark ? 'rgba(9, 9, 11, 0.54)' : 'rgba(250, 250, 250, 0.52)');
+      ctx.fillStyle = spotGrad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R + 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pick a clean visible nearby country to demonstrate dragging from the red dot -> neighbor
+      let demoNode = null;
+      let bestDemoScore = Infinity;
+      for (const item of projCountries) {
+        if (!item.visible || item.country.id === origCountryId) continue;
+        if (this.shownCountryIds.size > 0 && !this.shownCountryIds.has(item.country.id)) continue;
+        const d = Math.hypot(item.sx - origNode.sx, item.sy - origNode.sy);
+        if (d < 70 || d > Math.min(260, R * 0.78)) continue;
+        const sc = Math.abs(d - 140) - (item.country.prominence || 3) * 14;
+        if (sc < bestDemoScore) {
+          bestDemoScore = sc;
+          demoNode = item;
+        }
+      }
+
+      if (demoNode) {
+        const cycle = (this.animTime % 2.4) / 2.4;
+        // 0..0.62 glide out, 0.62..0.82 hold at target, 0.82..1.0 fade out
+        const glide = cycle < 0.62 ? cycle / 0.62 : 1;
+        const eased = glide < 0.5 ? 2 * glide * glide : 1 - Math.pow(-2 * glide + 2, 2) / 2;
+        const fadeOut = cycle > 0.80 ? Math.max(0, 1 - (cycle - 0.80) / 0.20) : Math.min(1, cycle / 0.12);
+
+        const midX = (origNode.sx + demoNode.sx) * 0.5;
+        const midY = (origNode.sy + demoNode.sy) * 0.5 - 24;
+        const steps = 28;
+        const maxStep = Math.max(1, Math.round(eased * steps));
+
+        ctx.globalAlpha = 0.88 * fadeOut;
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        let tipX = origNode.sx;
+        let tipY = origNode.sy;
+        for (let s = 0; s <= maxStep; s++) {
+          const t = s / steps;
+          const u = 1 - t;
+          const px = u * u * origNode.sx + 2 * u * t * midX + t * t * demoNode.sx;
+          const py = u * u * origNode.sy + 2 * u * t * midY + t * t * demoNode.sy;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+          tipX = px;
+          tipY = py;
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Animated gliding cursor dot + subtle destination highlight ring
+        ctx.fillStyle = pal.signal;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Subtle target pulse on the demo country when glide reaches it
+        if (cycle >= 0.52) {
+          ctx.globalAlpha = 0.72 * fadeOut;
+          ctx.strokeStyle = pal.signal;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(demoNode.sx, demoNode.sy, 10 + (cycle - 0.52) * 14, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
       ctx.restore();
     }
 

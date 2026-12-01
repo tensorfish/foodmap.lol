@@ -6,8 +6,8 @@
  * - Desktop hover preview arc + Destination Callout card before dragging!
  */
 
-import { OrthographicGlobe } from '../globe.js?v=10.3';
-import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=10.3';
+import { OrthographicGlobe } from '../globe.js?v=10.7';
+import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=10.7';
 
 export class GlobeInstrument {
   constructor() {
@@ -26,6 +26,7 @@ export class GlobeInstrument {
     this.inCancelZone = false;
     this.dragTip = null;
     this.rimPushAngle = null;
+    this.tourSpotlight = false;
     this.touchActive = false;
     this.fingerX = 0;
     this.fingerY = 0;
@@ -81,6 +82,10 @@ export class GlobeInstrument {
     this.touchActive = active;
     this.fingerX = x;
     this.fingerY = y;
+  }
+
+  setTourSpotlight(on) {
+    this.tourSpotlight = Boolean(on);
   }
 
   setConstellation() {}
@@ -148,6 +153,7 @@ export class GlobeInstrument {
       isDragging: this.isPulling,
       dragTip: this.dragTip,
       rimPushAngle: this.rimPushAngle,
+      tourSpotlight: this.tourSpotlight,
       touchPoint: this.touchActive && this.isPulling ? { x: this.fingerX, y: this.fingerY } : null,
       viewW: W,
       viewH: H,

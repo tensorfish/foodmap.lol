@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>foodmap.lol — World Culinary Steering Instrument</title>
+  <title>foodmap.lol — Explore world dishes</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2309090B'/%3E%3Cpolygon points='16,6 26,24 6,24' fill='%23FFFFFF'/%3E%3Ccircle cx='16' cy='18' r='2.5' fill='%23FF3B30'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=10.6" />
+  <link rel="stylesheet" href="/styles.css?v=10.7" />
 </head>
 <body>
   <!-- Full-Viewport High-DPI Culinary Steering Canvas -->
@@ -24,7 +24,7 @@
         <span class="brand-slash" aria-hidden="true">/</span>
         <span class="brand-name-text">foodmap.lol</span>
       </div>
-      <button id="current-dish-btn" class="current-dish-btn" type="button" title="Inspect dish spec" aria-label="Inspect current dish">
+      <button id="current-dish-btn" class="current-dish-btn" type="button" title="Dish details" aria-label="Dish details">
         <span id="current-dish-flag" class="current-dish-flag" aria-hidden="true"></span>
         <span id="current-dish-name" class="current-dish-name">Loading…</span>
       </button>
@@ -88,6 +88,8 @@
       </button>
 
       <!-- Tactile Audio (Desktop) -->
+      <button id="tour-trigger" class="hdr-btn hdr-help-btn" type="button" title="Quick guide" aria-label="Quick guide">?</button>
+
       <button id="sound-toggle" class="hdr-btn" type="button" title="Toggle tactile audio" aria-label="Toggle tactile audio">
         <svg id="sound-icon-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
           <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -119,9 +121,9 @@
   <!-- Live Transformation Telemetry HUD / Last-Move Bar (Palate & Craft) -->
   <section id="live-hud" class="live-hud" hidden aria-live="polite"></section>
 
-  <!-- Center Origin Dish Anchor (Palate & Craft) -->
-  <button id="origin-node" class="origin-node" type="button" title="Inspect dish spec">
-    <span id="origin-kicker" class="origin-kicker">ORIGIN</span>
+  <!-- Center Dish Anchor (Flavor & Method) -->
+  <button id="origin-node" class="origin-node" type="button" title="Dish details">
+    <span id="origin-kicker" class="origin-kicker"></span>
     <span id="origin-title" class="origin-title">Loading…</span>
   </button>
 
@@ -141,8 +143,26 @@
   <!-- PALATE: Live Taste Property Delta Bar Panel (Richness / Heat / Brightness / Spice) -->
   <section id="palate-delta-strip" class="palate-delta-strip" hidden aria-label="Live taste property deltas"></section>
 
-  <!-- Cold-Open Minimal Drafting Prompt -->
-  <div id="draft-prompt" class="draft-prompt">DRAG ARROW FROM ORIGIN TO TRANSLATE · PUSH PAST RIM TO ROTATE</div>
+  <!-- Quiet Hint -->
+  <div id="draft-prompt" class="draft-prompt">Drag the red dot to another country</div>
+
+  <!-- First-Time 3-Step Show-Don't-Tell Walkthrough Card -->
+  <aside id="tour-card" class="tour-card" hidden role="dialog" aria-label="Quick guide">
+    <div class="tour-top">
+      <span id="tour-step-lbl" class="tour-step-lbl">1 / 3 · GLOBE</span>
+      <div id="tour-dots" class="tour-dots" aria-hidden="true">
+        <span class="tour-dot is-active"></span>
+        <span class="tour-dot"></span>
+        <span class="tour-dot"></span>
+      </div>
+    </div>
+    <div id="tour-title" class="tour-title">Drag the red dot to another country</div>
+    <p id="tour-body" class="tour-body">Pull it over any country to see what they'd cook instead — or click a country to browse its dishes.</p>
+    <div class="tour-actions">
+      <button id="tour-skip" class="tour-btn-skip" type="button">Skip</button>
+      <button id="tour-next" class="tour-btn-next" type="button">Next →</button>
+    </div>
+  </aside>
 
   <!-- Bottom Numberless 3-Tab Mode Switcher (Globe · Palate · Craft) -->
   <nav id="plane-rail" class="plane-rail" aria-label="Exploration modes">
@@ -174,7 +194,7 @@
   <div id="spec-backdrop" class="modal-backdrop" hidden>
     <article class="spec-modal" role="dialog" aria-modal="true" aria-label="Dish specification">
       <div class="modal-head">
-        <span id="spec-kicker" class="modal-kicker">DISH SPEC</span>
+        <span id="spec-kicker" class="modal-kicker">DISH DETAILS</span>
         <button id="spec-close" class="modal-close modal-close-x" type="button" aria-label="Close">
           <span class="close-lbl-desktop">ESC</span>
           <span class="close-lbl-mobile" aria-hidden="true">×</span>
@@ -263,12 +283,12 @@
         <div id="boot-fill" class="boot-fill"></div>
       </div>
       <div class="boot-status">
-        <span id="boot-label">LOADING FOODMAP…</span>
+        <span id="boot-label">LOADING…</span>
         <span id="boot-bytes">0.0 MB</span>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=10.6"></script>
+  <script type="module" src="/app.js?v=10.7"></script>
 </body>
 </html>

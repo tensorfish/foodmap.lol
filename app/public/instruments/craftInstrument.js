@@ -262,7 +262,7 @@ export class CraftInstrument {
     // Top-left axis legend
     ctx.textAlign = 'left';
     ctx.fillStyle = pal.ringLabel;
-    ctx.fillText(mobile ? 'CRAFT ↓' : 'CRAFT LANE ↓   COOK TIME →', padL + 10, gridT - 10);
+    ctx.fillText(mobile ? 'METHOD ↓' : 'METHOD ↓   COOK TIME →', padL + 10, gridT - 10);
 
     const activeTargetRulerX = this.isPulling && !this.inCancelZone && targetXY ? targetXY.x : null;
 

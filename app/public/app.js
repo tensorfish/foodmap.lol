@@ -1,10 +1,11 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.4';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.4';
-import { audio } from '/js/audio.js?v=10.4';
-import { renderFlagHtml } from '/js/flags.js?v=10.4';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.7';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.7';
+import { audio } from '/js/audio.js?v=10.7';
+import { renderFlagHtml } from '/js/flags.js?v=10.7';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
+const STORAGE_TOUR = 'foodmap-tour-v1';
 
 const COMMIT_THRESHOLD = 0.20;
 const CANCEL_THRESHOLD = 0.15;
@@ -97,6 +98,8 @@ const state = {
   searchResults: [],
   searchIdx: 0,
   activeSpecDishId: null,
+  tourActive: false,
+  tourStep: 0,
 };
 
 // ==========================================================================
@@ -127,6 +130,15 @@ const els = {
   constellationLayer: document.getElementById('constellation-layer'),
   palateDeltaStrip: document.getElementById('palate-delta-strip'),
   draftPrompt: document.getElementById('draft-prompt'),
+
+  tourTrigger: document.getElementById('tour-trigger'),
+  tourCard: document.getElementById('tour-card'),
+  tourStepLbl: document.getElementById('tour-step-lbl'),
+  tourDots: [...document.querySelectorAll('#tour-dots .tour-dot')],
+  tourTitle: document.getElementById('tour-title'),
+  tourBody: document.getElementById('tour-body'),
+  tourSkip: document.getElementById('tour-skip'),
+  tourNext: document.getElementById('tour-next'),
 
   planeBtns: [...document.querySelectorAll('.plane-btn[data-plane]')],
   vegBtn: document.getElementById('veg-btn'),
@@ -552,24 +564,24 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
         <div class="groute-flow">
           <span class="groute-origin-btn is-muted">${pFlag}<span class="groute-origin-name">${esc(prevDish.name)}</span></span>
           <span class="groute-arrow" aria-hidden="true">→</span>
-          <button class="groute-origin-btn" data-route-action="spec" type="button" title="Inspect ${esc(origin.name)}">
+          <button class="groute-origin-btn" data-route-action="spec" type="button" title="Details for ${esc(origin.name)}">
             ${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
           </button>
         </div>
-        <button class="groute-spec-btn" data-route-action="spec" type="button">Spec</button>
+        <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
       </div>
     `;
   } else {
     els.globeRouteBar.innerHTML = `
       <div class="groute-main">
         <div class="groute-flow">
-          <button class="groute-origin-btn" data-route-action="spec" type="button" title="Inspect ${esc(origin.name)}">
+          <button class="groute-origin-btn" data-route-action="spec" type="button" title="Details for ${esc(origin.name)}">
             ${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
           </button>
           <span class="groute-arrow" aria-hidden="true">→</span>
-          <span class="groute-prompt">${window.innerWidth < 768 ? 'Drag arrow from origin' : 'Drag arrow from origin to translate'}</span>
+          <span class="groute-prompt">${window.innerWidth < 768 ? 'Drag the red dot to a country' : 'Drag the red dot to another country'}</span>
         </div>
-        <button class="groute-spec-btn" data-route-action="spec" type="button">Spec</button>
+        <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
       </div>
     `;
   }
@@ -733,11 +745,11 @@ function renderPalateDeltaStrip(res = null) {
 
   const mobile = window.innerWidth < 768;
   refs.headLeft.textContent = mobile
-    ? (isShifting ? 'TASTE DELTA' : 'TASTE PROFILE')
+    ? (isShifting ? 'TASTE SHIFT' : 'TASTE PROFILE')
     : isShifting
-      ? `LIVE TASTE DELTA · ${origin.name} → ${res.primary.dish.name}`
-      : `TASTE PROFILE · ${origin.name} (DRAG OUTWARD TO SHIFT)`;
-  refs.headRight.textContent = isShifting ? 'BEFORE → AFTER' : 'CURRENT ORIGIN';
+      ? `${origin.name} → ${res.primary.dish.name}`
+      : `TASTE PROFILE · ${origin.name}`;
+  refs.headRight.textContent = isShifting ? 'BEFORE → AFTER' : 'NOW';
 
   for (let i = 0; i < rows.length && i < 6; i++) {
     const r = rows[i];
@@ -783,8 +795,8 @@ function syncPlaneChrome() {
     renderGlobeRouteBar();
     renderGlobeNavBar();
     els.draftPrompt.textContent = window.innerWidth < 768
-      ? 'DRAG ARROW FROM ORIGIN · PUSH RIM TO ROTATE'
-      : 'DRAG ARROW FROM ORIGIN TO TRANSLATE · PUSH PAST RIM TO ROTATE';
+      ? 'Drag the red dot to a country'
+      : 'Drag the red dot to another country · Tap a country to browse';
   } else {
     clearHoverPreview();
     renderLastMoveHud();
@@ -792,11 +804,14 @@ function syncPlaneChrome() {
       els.draftPrompt.classList.add('is-gone');
     }
     if (p === 'palate') {
-      els.draftPrompt.textContent = 'DRAG OUTWARD TO SHIFT FLAVOR';
+      els.draftPrompt.textContent = 'Drag toward a taste';
       renderPalateDeltaStrip();
     } else if (isCraft) {
-      els.draftPrompt.textContent = 'DRAG OR TAP ANY (TIME, METHOD) CELL';
+      els.draftPrompt.textContent = 'Drag or tap a cooking style & time';
     }
+  }
+  if (state.tourActive) {
+    els.draftPrompt.classList.add('is-gone');
   }
 
   syncTopSafeZone();
@@ -829,10 +844,10 @@ function applyCurrentState({ instantGlobe = false, animateOrigin = false } = {})
     if (state.plane === 'craft') {
       els.originKicker.textContent = `${Math.round(pt.cookMinutes)}M · ${pt.craftLabel.toUpperCase()}`;
     } else {
-      els.originKicker.textContent = `ORIGIN · ${place.shortLabel}`;
+      els.originKicker.textContent = `${place.shortLabel}`;
     }
   } else {
-    els.originKicker.textContent = `ORIGIN · ${place.shortLabel}`;
+    els.originKicker.textContent = `${place.shortLabel}`;
   }
 
   els.originTitle.textContent = dish.name;
@@ -1029,7 +1044,7 @@ function renderLastMoveHud() {
         ${sectionDeltas}
       </div>
       <div class="hud-actions">
-        <button class="hud-btn" data-hud-action="spec" type="button">SPEC</button>
+        <button class="hud-btn" data-hud-action="spec" type="button">INFO</button>
         <button class="hud-btn is-ghost" data-hud-action="dismiss" type="button" aria-label="Dismiss">×</button>
       </div>
     </div>
@@ -1245,6 +1260,7 @@ function finishLivePull() {
   els.originNode.classList.remove('is-dimmed');
 
   if (shouldCommit) {
+    const wasGlobeTourStep = state.tourActive && state.tourStep === 0 && state.plane === 'globe';
     const labels = formatForceLabels(res);
     commitTransition(res.primary.dish, {
       viaPlane: state.plane,
@@ -1257,6 +1273,13 @@ function finishLivePull() {
       showLastMove: true,
       animateOrigin: true,
     });
+    if (wasGlobeTourStep) {
+      setTimeout(() => {
+        if (state.tourActive && state.tourStep === 0) {
+          goToTourStep(1);
+        }
+      }, 650);
+    }
   } else {
     audio.tick(0.86);
     state.canvas.clearPull();
@@ -1331,7 +1354,7 @@ function setPlane(planeId) {
       state.canvas.setOriginCraftPoint(pt, curDish.name);
       els.originKicker.textContent = `${Math.round(pt.cookMinutes)}M · ${pt.craftLabel.toUpperCase()}`;
     } else {
-      els.originKicker.textContent = `ORIGIN · ${place.shortLabel}`;
+      els.originKicker.textContent = `${place.shortLabel}`;
     }
   }
 
@@ -1592,7 +1615,7 @@ function openSpecSheet(dish, relation = null) {
     </div>
 
     ${dish.techniques?.length ? `
-      <div class="spec-section-lbl">Craft</div>
+      <div class="spec-section-lbl">Cooking Method</div>
       <div class="tag-grid">
         ${dish.techniques.map((t) => `<span class="sharp-tag">${esc(t)}</span>`).join('')}
       </div>
@@ -1607,7 +1630,7 @@ function openSpecSheet(dish, relation = null) {
 
     <div class="spec-actions">
       <button class="btn-land ${isOrigin ? 'is-disabled' : ''}" data-action="spec-set-origin" data-dish-id="${dish.id}" type="button" ${isOrigin ? 'disabled' : ''}>
-        <span>${isOrigin ? 'CENTERED AT ORIGIN' : 'SET AS ORIGIN ↵'}</span>
+        <span>${isOrigin ? 'CURRENT DISH' : 'START WITH THIS DISH ↵'}</span>
       </button>
       <button class="btn-spec ${isOrigin ? 'is-promoted' : ''}" data-action="spec-toggle-save" data-dish-id="${dish.id}" type="button">
         ${isSaved ? 'SAVED ✓' : 'SAVE'}
@@ -2309,7 +2332,17 @@ function bindEvents() {
   els.luckyBtn.addEventListener('click', triggerRandomDishRoll);
 
   for (const btn of els.planeBtns) {
-    btn.addEventListener('click', () => setPlane(btn.dataset.plane));
+    btn.addEventListener('click', () => {
+      const targetPlane = btn.dataset.plane;
+      if (state.tourActive) {
+        const idx = TOUR_STEPS.findIndex((s) => s.plane === targetPlane);
+        if (idx >= 0) {
+          goToTourStep(idx);
+          return;
+        }
+      }
+      setPlane(targetPlane);
+    });
   }
 
   els.vegBtn.addEventListener('click', () => {
@@ -2673,6 +2706,23 @@ function bindEvents() {
     syncSoundUI();
   });
 
+  // First-time / replayable 3-step walkthrough
+  if (els.tourTrigger) {
+    els.tourTrigger.addEventListener('click', () => {
+      if (state.tourActive) {
+        closeTour({ markDone: true, returnToGlobe: false });
+      } else {
+        startTour(0);
+      }
+    });
+  }
+  if (els.tourSkip) {
+    els.tourSkip.addEventListener('click', () => closeTour({ markDone: true, returnToGlobe: false }));
+  }
+  if (els.tourNext) {
+    els.tourNext.addEventListener('click', advanceTour);
+  }
+
   window.addEventListener('resize', () => {
     syncTopSafeZone();
     if (state.plane === 'globe') renderGlobeNavBar();
@@ -2700,8 +2750,105 @@ function bindEvents() {
       else if (!els.searchBackdrop.hidden) closeSearch();
       else if (!els.savedBackdrop.hidden) closeSavedDrawer();
       else if (!els.placeBackdrop.hidden) closePlaceDrawer();
+      else if (state.tourActive) closeTour({ markDone: true, returnToGlobe: false });
     }
   });
+}
+
+// ==========================================================================
+// Quick 3-Step Show-Don't-Tell First-Time Guide
+// ==========================================================================
+const TOUR_STEPS = [
+  {
+    kicker: '1 / 3 · GLOBE',
+    plane: 'globe',
+    spotlight: true,
+    title: 'Drag the red dot to another country',
+    body: "Pull it over any country to see what they'd cook instead — or tap a country to browse its dishes.",
+    nextLabel: 'Next →',
+  },
+  {
+    kicker: '2 / 3 · FLAVOR',
+    plane: 'palate',
+    spotlight: false,
+    title: 'Pull toward a taste',
+    body: 'Want it spicier, sweeter, richer, or tangier? Drag out from the center dish to shift its flavor.',
+    nextLabel: 'Next →',
+  },
+  {
+    kicker: '3 / 3 · METHOD',
+    plane: 'craft',
+    spotlight: false,
+    title: 'Pick a style & cook time',
+    body: 'Short on time or craving something grilled? Tap or drag to any cooking style and time.',
+    nextLabel: 'Start exploring',
+  },
+];
+
+function goToTourStep(idx) {
+  if (!els.tourCard || !state.engine) return;
+  const clamped = Math.max(0, Math.min(TOUR_STEPS.length - 1, idx));
+  const step = TOUR_STEPS[clamped];
+  state.tourActive = true;
+  state.tourStep = clamped;
+
+  if (state.plane !== step.plane) {
+    setPlane(step.plane);
+  }
+  state.canvas?.setTourSpotlight(Boolean(step.spotlight));
+
+  if (els.tourStepLbl) els.tourStepLbl.textContent = step.kicker;
+  if (els.tourTitle) els.tourTitle.textContent = step.title;
+  if (els.tourBody) els.tourBody.textContent = step.body;
+  if (els.tourNext) els.tourNext.textContent = step.nextLabel;
+  if (els.tourDots?.length) {
+    els.tourDots.forEach((dot, i) => dot.classList.toggle('is-active', i === clamped));
+  }
+
+  els.tourCard.hidden = false;
+  els.draftPrompt.classList.add('is-gone');
+  els.tourTrigger?.classList.add('is-active');
+}
+
+function startTour(stepIdx = 0) {
+  if (!els.tourCard || !state.engine) return;
+  closeSpecSheet();
+  closeSearch();
+  closeSavedDrawer();
+  closePlaceDrawer();
+  goToTourStep(stepIdx);
+  audio.tick(1.06);
+}
+
+function advanceTour() {
+  if (!state.tourActive) return;
+  if (state.tourStep < TOUR_STEPS.length - 1) {
+    goToTourStep(state.tourStep + 1);
+    audio.tick(1.08);
+  } else {
+    closeTour({ markDone: true, returnToGlobe: true });
+  }
+}
+
+function closeTour({ markDone = true, returnToGlobe = false } = {}) {
+  state.tourActive = false;
+  if (els.tourCard) els.tourCard.hidden = true;
+  els.tourTrigger?.classList.remove('is-active');
+  state.canvas?.setTourSpotlight(false);
+  if (markDone) {
+    try { localStorage.setItem(STORAGE_TOUR, 'done'); } catch {}
+  }
+  if (returnToGlobe && state.plane !== 'globe') {
+    setPlane('globe');
+  }
+  audio.tick(0.96);
+}
+
+function maybeLaunchFirstTimeTour() {
+  let seen = null;
+  try { seen = localStorage.getItem(STORAGE_TOUR); } catch {}
+  if (seen === 'done') return;
+  startTour(0);
 }
 
 // ==========================================================================
@@ -2775,7 +2922,8 @@ async function init() {
     els.bootVeil.classList.add('is-gone');
     setTimeout(() => {
       els.bootVeil.hidden = true;
-    }, 260);
+      maybeLaunchFirstTimeTour();
+    }, 280);
   } catch (err) {
     console.error('Failed to load foodmap.lol:', err);
     els.bootLabel.textContent = 'UNABLE TO LOAD FOODMAP';
