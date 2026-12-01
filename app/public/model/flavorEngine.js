@@ -3362,10 +3362,21 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         }
         const hasV3Craft = dRec.length > 10 && dRec[10] != null;
         const exactLane = hasV3Craft
-          ? (dRec[10] === targetLaneIdx ? 0.64 : -0.18)
+          ? (dRec[10] === targetLaneIdx ? 0.64 : -0.45)
           : fmtMask[dRec[2]];
+        const dishMin = dRec[4] || 30;
+        const absMinDiff = Math.abs(dishMin - targetMinutes);
         const dtLog = Math.abs(dishLogCook[i] - logTargetMin);
-        const timeFit = 1.0 / (1.0 + dtLog * 1.85);
+        // Tight cook-time accuracy: dragging to 15m MUST deliver a ~15m dish, not a 40m dish!
+        const tolMin = Math.max(4, targetMinutes * 0.16);
+        const timeFit = absMinDiff <= 3
+          ? 1.0
+          : absMinDiff <= tolMin
+            ? 0.85 + 0.15 * (1.0 - (absMinDiff - 3) / Math.max(1, tolMin - 3))
+            : Math.exp(-dtLog * 3.4) * 0.72;
+        const timeOutPen = absMinDiff > tolMin
+          ? -0.95 * Math.min(2.2, (absMinDiff - tolMin) / Math.max(8, targetMinutes * 0.35))
+          : 0.0;
         const fOff = i * 6;
         const fDiff =
           Math.abs(D.flavors[origFOff] - D.flavors[fOff]) +
@@ -3377,15 +3388,15 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         const flavKeep = 1.0 - fDiff * 0.1666667;
         const kin = 0.52 * steer.soulDots[i] + 0.24 * flavKeep + 0.24 * steer.baseAff[i];
 
-        // Regional craft continuity: shifting craft of Butter Chicken (North Indian) -> Charred 20m favors Tandoori Chicken / Chicken Tikka!
+        // Regional continuity tie-breaker (bounded so it never overrides target cook time or method!)
         const dKit = dRec[1];
         const regionBonus =
           dKit === origKitIdx
-            ? 0.22
-            : (origMacroIdx >= 0 && kitchenMacroIdx[dKit] === origMacroIdx ? 0.10 : 0.0);
-        const condPen = (origRec[2] !== 12 && dRec[2] === 12) ? -0.25 : 0.0;
+            ? 0.14
+            : (origMacroIdx >= 0 && kitchenMacroIdx[dKit] === origMacroIdx ? 0.06 : 0.0);
+        const condPen = (origRec[2] !== 12 && dRec[2] === 12) ? -0.28 : 0.0;
 
-        bufSteerScores[i] = 0.34 * kin + 0.42 * (0.50 * laneTbl[i] + exactLane) + 0.24 * timeFit + regionBonus + condPen;
+        bufSteerScores[i] = 0.28 * kin + 0.44 * (0.45 * laneTbl[i] + exactLane) + 0.58 * timeFit + timeOutPen + regionBonus + condPen;
       }
 
       const sameCell = originPoint.craftId === lane.id && Math.abs(originPoint.cookMinutes - targetMinutes) <= 5;

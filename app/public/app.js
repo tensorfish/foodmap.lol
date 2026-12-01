@@ -1,7 +1,7 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=9.3';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=9.3';
-import { audio } from '/js/audio.js?v=9.3';
-import { renderFlagHtml } from '/js/flags.js?v=9.3';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=9.4';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=9.4';
+import { audio } from '/js/audio.js?v=9.4';
+import { renderFlagHtml } from '/js/flags.js?v=9.4';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
@@ -28,16 +28,16 @@ const SPARK_TEMPLATES = [
     plane: 'palate',
     dx: 0.45,
     dy: -0.78,
-    kicker: 'PALATE · FLAVOR SHIFT',
-    title: 'Push Cacio e Pepe fiery & bold',
-    sub: 'Dialing up chili heat & aromatic spice',
+    kicker: 'FLAVOR · TASTE SHIFT',
+    title: 'Push Cacio e Pepe spicy & bold',
+    sub: 'Dialing up chili heat & savory depth',
   },
   {
     query: 'Butter Chicken',
     plane: 'craft',
     craftId: 'charred',
     targetMinutes: 20,
-    kicker: 'CRAFT · BLUEPRINT MATRIX',
+    kicker: 'METHOD · TIME & TECHNIQUE',
     title: 'Char & grill Butter Chicken in 20 min',
     sub: '45m Slow Simmer → 20m Charred & Grilled',
   },
@@ -368,7 +368,7 @@ function formatForceLabels(res) {
     const tMin = Math.round(res.targetPoint?.targetMinutes || res.primary?.dish?.cookMinutes || 30);
     return {
       hudForce: `${oMin}m → ${tMin}m`,
-      viaShort: `Craft Shift (${oMin}m → ${tMin}m)`,
+      viaShort: `Method Shift (${oMin}m → ${tMin}m)`,
     };
   }
   return { hudForce: res.sectorLabel || 'Shift', viaShort: res.sectorLabel || 'Shift' };
@@ -751,10 +751,10 @@ function syncPlaneChrome() {
       els.draftPrompt.classList.add('is-gone');
     }
     if (p === 'palate') {
-      els.draftPrompt.textContent = 'DRAG OUTWARD TO SHIFT TASTE PROPERTIES';
+      els.draftPrompt.textContent = 'DRAG OUTWARD TO SHIFT FLAVOR';
       renderPalateDeltaStrip();
     } else if (isCraft) {
-      els.draftPrompt.textContent = 'DRAG OR TAP ANY (TIME, CRAFT) CELL';
+      els.draftPrompt.textContent = 'DRAG OR TAP ANY (TIME, METHOD) CELL';
     }
   }
 
@@ -1346,6 +1346,11 @@ function sampleDiverseDishes(count = 8, excludeId = null) {
 
 function triggerRandomDishRoll() {
   if (!state.engine) return;
+  if (els.luckyBtn) {
+    els.luckyBtn.classList.remove('is-rolling');
+    void els.luckyBtn.offsetWidth;
+    els.luckyBtn.classList.add('is-rolling');
+  }
   dismissPrompt();
   const cur = getCurrentDish();
   const kitchens = state.engine.getKitchens().filter((k) => k.id !== cur?.kitchenId);

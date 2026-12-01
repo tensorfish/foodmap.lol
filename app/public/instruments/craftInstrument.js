@@ -14,7 +14,7 @@ import {
   drawBoldVectorArrow,
   drawTouchFingerRing,
   drawCommitSonar,
-} from './shared.js?v=9.0';
+} from './shared.js?v=9.4';
 
 export const DEFAULT_CRAFT_LANES = [
   { id: 'fresh',   label: 'FRESH & RAW',       short: 'FRESH',   hint: 'Raw · Toss · Cure' },
@@ -26,7 +26,7 @@ export const DEFAULT_CRAFT_LANES = [
   { id: 'simmer',  label: 'SLOW SIMMER',       short: 'SIMMER',  hint: 'Braise · Stew · Curry' },
 ];
 
-const TIME_STOPS_DESKTOP = [10, 20, 30, 45, 60, 90, 120];
+const TIME_STOPS_DESKTOP = [10, 15, 20, 30, 45, 60, 90, 120];
 const TIME_STOPS_MOBILE = [15, 30, 60, 120];
 const MIN_LOG = Math.log(10);
 const MAX_LOG = Math.log(135);

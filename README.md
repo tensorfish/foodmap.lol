@@ -4,9 +4,9 @@ An interactive world culinary steering instrument covering **33,780 dishes** acr
 
 ## Instruments
 
-- **Globe** — Full-screen 3D dot-matrix Earth with progressive zoom disclosure (countries when zoomed out, states & major culinary cities when zoomed in), country flags, unmistakable origin/destination dish callouts, and single-row `World → Continent → Country` drill-down navigation.
-- **Palate** — Live 60fps polar taste steering across richness, heat, brightness, and aromatic spice.
-- **Craft** — 7-lane culinary technique × cook-time blueprint matrix.
+- **Globe** — Full-screen 3D dot-matrix Earth with vector coastlines & country borders, progressive zoom disclosure (countries when zoomed out, states & major culinary cities when zoomed in), country flags, unmistakable origin/destination dish callouts, and single-row `World → Continent → Country` drill-down navigation.
+- **Flavor** — Live 60fps polar taste compass with true culinary opposites (`Spicy ↔ Sweet`, `Rich ↔ Tangy`, `Savory ↔ Aromatic`).
+- **Method** — 7-lane preparation technique × cook-time blueprint matrix.
 
 ## Run Locally
 

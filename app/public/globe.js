@@ -11,8 +11,9 @@
  * - Canvas Flag Restraint: flags rendered ONLY on Origin Callout, Destination Callout, and hovered country pin
  */
 
-import { GLOBE_LAND_DOTS } from './js/globeDots.js?v=9.0';
-import { drawFlagCanvas } from './js/flags.js?v=9.0';
+import { GLOBE_LAND_DOTS } from './js/globeDots.js?v=9.4';
+import { GLOBE_BORDER_ARCS } from './js/globeBorders.js?v=9.4';
+import { drawFlagCanvas } from './js/flags.js?v=9.4';
 
 const DEG = Math.PI / 180;
 const MIN_ZOOM = 0.85;
@@ -27,6 +28,29 @@ for (let i = 0; i < LAND_COUNT; i++) {
   LAND_XYZ[i * 3] = cosLat * Math.sin(lon);
   LAND_XYZ[i * 3 + 1] = Math.sin(lat);
   LAND_XYZ[i * 3 + 2] = cosLat * Math.cos(lon);
+}
+
+// Precompute Natural Earth 110m vector coastlines & country borders on unit sphere (zero per-frame trig!)
+const BORDER_POLYLINES = [];
+{
+  let cur = [];
+  let i = 0;
+  const n = GLOBE_BORDER_ARCS.length;
+  while (i < n) {
+    const v = GLOBE_BORDER_ARCS[i];
+    if (v === -32768) {
+      if (cur.length >= 6) BORDER_POLYLINES.push(new Float32Array(cur));
+      cur = [];
+      i += 1;
+      continue;
+    }
+    const lat = (v / 10) * DEG;
+    const lon = (GLOBE_BORDER_ARCS[i + 1] / 10) * DEG;
+    const cosLat = Math.cos(lat);
+    cur.push(cosLat * Math.sin(lon), Math.sin(lat), cosLat * Math.cos(lon));
+    i += 2;
+  }
+  if (cur.length >= 6) BORDER_POLYLINES.push(new Float32Array(cur));
 }
 
 function latLonToXYZ(latDeg, lonDeg) {
@@ -905,10 +929,60 @@ export class OrthographicGlobe {
       const sx = cx + x1 * R;
       const sy = cy - y2 * R;
       if (sx < -4 || sx > viewW + 4 || sy < -4 || sy > viewH + 4) continue;
-      const alpha = Math.min(0.80, (dotBase + z2 * dotGain) * (this.zoom > 1.35 ? 0.80 : 0.96));
+      const alpha = Math.min(0.80, (dotBase + z2 * dotGain) * (this.zoom > 1.35 ? 0.62 : 0.94));
       const sz = (1.15 + z2 * 1.15) * scaleBoost;
       ctx.fillStyle = `rgba(${pal.globeDotRGB}, ${alpha.toFixed(3)})`;
       ctx.fillRect(sx - sz * 0.5, sy - sz * 0.5, sz, sz);
+    }
+
+    // 3b. Crisp 3D Vector Coastlines & Country Borders (brighten smoothly as you zoom in so regions are unmistakable!)
+    {
+      const borderAlpha = clamp(0.16 + (this.zoom - 1.0) * 0.16, 0.16, 0.48);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.strokeStyle = `rgba(${pal.globeDotRGB}, ${borderAlpha.toFixed(3)})`;
+      ctx.lineWidth = this.zoom >= 1.85 ? 1.15 : 0.85;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (let p = 0; p < BORDER_POLYLINES.length; p++) {
+        const arr = BORDER_POLYLINES[p];
+        const len = arr.length;
+        let drawing = false;
+        let prevX = 0;
+        let prevY = 0;
+        for (let j = 0; j < len; j += 3) {
+          const x = arr[j];
+          const y = arr[j + 1];
+          const z = arr[j + 2];
+          const x1 = x * cosL + z * sinL;
+          const z1 = -x * sinL + z * cosL;
+          const y2 = y * cosP - z1 * sinP;
+          const z2 = y * sinP + z1 * cosP;
+          if (z2 > 0.01) {
+            const sx = cx + x1 * R;
+            const sy = cy - y2 * R;
+            if (!drawing) {
+              ctx.moveTo(sx, sy);
+              drawing = true;
+            } else {
+              // Guard against long jump across horizon edge
+              if (Math.abs(sx - prevX) + Math.abs(sy - prevY) < R * 0.45) {
+                ctx.lineTo(sx, sy);
+              } else {
+                ctx.moveTo(sx, sy);
+              }
+            }
+            prevX = sx;
+            prevY = sy;
+          } else {
+            drawing = false;
+          }
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 4. Crisp 1px architectural sphere perimeter rim + degree ticks
@@ -1138,26 +1212,40 @@ export class OrthographicGlobe {
 
         const isHovered = hoveredTarget?.type === 'kitchen' && hoveredTarget.id === node.kitchen.id;
         const inSelCountry = !this.activeCountryId || node.countryId === this.activeCountryId;
-        const alpha = isHovered ? 1 : regionFade * (inSelCountry ? 1 : 0.72);
+        const alpha = isHovered ? 1 : regionFade * (inSelCountry ? 1 : 0.78);
+        const isDark = pal.bg === '#09090B';
 
-        // 3.5px rotated 45° diamond marker (instantly distinct from country squares!)
+        // Crisp 4.8px rotated 45° diamond + subtle halo ring (instantly distinct & scannable when zoomed in!)
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.fillStyle = isHovered ? pal.signal : pal.nodeVis;
-        this.#drawDiamond(ctx, node.sx, node.sy, isHovered ? 4.5 : 3.5);
+        const dr = isHovered ? 5.8 : inSelCountry ? 4.8 : 4.0;
+        if (isHovered || inSelCountry) {
+          ctx.strokeStyle = isHovered ? pal.signal : pal.ringOuter;
+          ctx.lineWidth = isHovered ? 1.4 : 0.9;
+          ctx.beginPath();
+          ctx.moveTo(node.sx, node.sy - (dr + 3.2));
+          ctx.lineTo(node.sx + (dr + 3.2), node.sy);
+          ctx.lineTo(node.sx, node.sy + (dr + 3.2));
+          ctx.lineTo(node.sx - (dr + 3.2), node.sy);
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.fillStyle = isHovered ? pal.signal : pal.ink;
+        this.#drawDiamond(ctx, node.sx, node.sy, dr);
         ctx.restore();
 
         const cityLbl = toTitleCase(node.kitchen.shortName || node.kitchen.name);
-        ctx.font = '500 9px "JetBrains Mono", ui-monospace, monospace';
+        ctx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
         const tw = ctx.measureText(cityLbl).width;
-        const bw = tw + 6;
-        const bh = 12;
+        const padPX = 6;
+        const bw = tw + padPX * 2;
+        const bh = 18;
 
         const candidates = [
-          { lx: node.sx + 8, ly: node.sy, align: 'left' },
-          { lx: node.sx - 8, ly: node.sy, align: 'right' },
-          { lx: node.sx, ly: node.sy - 11, align: 'center' },
-          { lx: node.sx, ly: node.sy + 11, align: 'center' },
+          { lx: node.sx + 10, ly: node.sy, align: 'left' },
+          { lx: node.sx - 10, ly: node.sy, align: 'right' },
+          { lx: node.sx, ly: node.sy - 14, align: 'center' },
+          { lx: node.sx, ly: node.sy + 14, align: 'center' },
         ];
         let chosen = null;
         for (const cand of candidates) {
@@ -1173,16 +1261,28 @@ export class OrthographicGlobe {
         if (!chosen) continue;
 
         labelBoxes.push(chosen.box);
-        this.#drawHaloText(
-          ctx,
-          cityLbl,
-          chosen.box.l + 2,
-          chosen.cy,
-          isHovered ? pal.ink : pal.labelVis,
-          pal.bg,
-          'left',
-          alpha
-        );
+        // High-contrast crisp micro-pill plate behind zoomed-in region/city names so they NEVER look vague!
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = isHovered
+          ? pal.signal
+          : isDark
+            ? 'rgba(15, 15, 19, 0.86)'
+            : 'rgba(255, 255, 255, 0.92)';
+        ctx.fillRect(chosen.box.l, chosen.box.t, bw, bh);
+        ctx.strokeStyle = isHovered
+          ? pal.signal
+          : inSelCountry
+            ? pal.ringOuter
+            : pal.axis;
+        ctx.lineWidth = isHovered ? 1.2 : 0.85;
+        ctx.strokeRect(chosen.box.l + 0.5, chosen.box.t + 0.5, bw - 1, bh - 1);
+        ctx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
+        ctx.fillStyle = isHovered ? '#FFFFFF' : pal.ink;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(cityLbl, chosen.box.l + padPX, chosen.cy + 0.5);
+        ctx.restore();
       }
     }
 
