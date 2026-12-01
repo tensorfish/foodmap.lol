@@ -36,6 +36,7 @@ export class PalateInstrument {
     this.touchActive = false;
     this.fingerX = 0;
     this.fingerY = 0;
+    this.tourSpotlight = false;
     this.animTime = 0;
     this.commitPulseAge = 999;
     this.constellationCount = 0;
@@ -74,6 +75,10 @@ export class PalateInstrument {
     this.touchActive = active;
     this.fingerX = x;
     this.fingerY = y;
+  }
+
+  setTourSpotlight(on) {
+    this.tourSpotlight = Boolean(on);
   }
 
   setConstellation() {
@@ -397,6 +402,114 @@ export class PalateInstrument {
     // Commit sonar pulse
     if (this.commitPulseAge < 0.40) {
       drawCommitSonar(ctx, cx, cy, maxR, this.commitPulseAge / 0.40, pal);
+    }
+
+    // 4. First-time show-don't-tell spotlight & animated ghost drag hint on Flavor (consistent with Globe!)
+    if (this.tourSpotlight && !this.isPulling && !hasPull) {
+      const isDark = pal.bg === '#09090B';
+      // Pick an upper-right taste sector (e.g. -30° RICH) so the ghost drag stays completely clear of #tour-card!
+      const demoSec =
+        this.sectors.find((s) => Math.abs(s.angleDeg - -30) < 20) ||
+        this.sectors.find((s) => s.angleDeg < 0 && s.angleDeg > -160) ||
+        this.sectors[0];
+
+      ctx.save();
+      // Soft radial spotlight dimming the rest of the compass so the center dish & drag path pop unmistakably
+      const spotGrad = ctx.createRadialGradient(cx, cy, Math.max(42, maxR * 0.24), cx, cy, Math.max(200, maxR * 1.18));
+      spotGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      spotGrad.addColorStop(1, isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(250, 250, 250, 0.54)');
+      ctx.fillStyle = spotGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      if (demoSec) {
+        const rad = (demoSec.angleDeg * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const targetR = maxR * 0.80;
+        const endX = cx + cos * targetR;
+        const endY = cy + sin * targetR;
+
+        const cycle = (this.animTime % 2.4) / 2.4;
+        // 0..0.62 glide out, 0.62..0.82 hold at target, 0.80..1.0 fade out (identical rhythm to Globe!)
+        const glide = cycle < 0.62 ? cycle / 0.62 : 1;
+        const eased = glide < 0.5 ? 2 * glide * glide : 1 - Math.pow(-2 * glide + 2, 2) / 2;
+        const fadeOut = cycle > 0.80 ? Math.max(0, 1 - (cycle - 0.80) / 0.20) : Math.min(1, cycle / 0.12);
+
+        // Re-brighten the demo sector tick & label above the dim veil so the target taste reads crisply
+        const arrived = cycle >= 0.52;
+        const labelDist = maxR + (mobile ? 17 : 22);
+        let lx = cx + cos * labelDist;
+        let ly = cy + sin * labelDist;
+        const txt = (mobile ? (demoSec.shortLabel || demoSec.label) : demoSec.label).toUpperCase();
+        ctx.font = arrived
+          ? (mobile ? '700 10px "JetBrains Mono", ui-monospace, monospace' : '700 11px "JetBrains Mono", ui-monospace, monospace')
+          : labelFont;
+        if (Math.abs(cos) < 0.22) {
+          ctx.textAlign = 'center';
+          ctx.textBaseline = sin < 0 ? 'bottom' : 'top';
+          ly = sin < 0 ? Math.max(geom.topSafeY + 12, cy - maxR - (mobile ? 11 : 15)) : cy + maxR + (mobile ? 11 : 15);
+        } else {
+          ctx.textAlign = cos > 0 ? 'left' : 'right';
+          ctx.textBaseline = 'middle';
+          const tw = ctx.measureText(txt).width;
+          if (cos > 0 && lx + tw > W - 8) lx = W - 8 - tw;
+          if (cos < 0 && lx - tw < 8) lx = 8 + tw;
+        }
+        ctx.strokeStyle = arrived ? pal.signal : pal.ringOuter;
+        ctx.lineWidth = arrived ? 2.2 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(cx + cos * (maxR - 5), cy + sin * (maxR - 5));
+        ctx.lineTo(cx + cos * (maxR + 5), cy + sin * (maxR + 5));
+        ctx.stroke();
+        ctx.fillStyle = arrived ? pal.signal : pal.ink;
+        ctx.fillText(txt, lx, ly);
+
+        // Curved dashed crimson ghost drag path emerging from the center dish
+        const midX = (cx + endX) * 0.5 - sin * 18;
+        const midY = (cy + endY) * 0.5 + cos * 18;
+        const steps = 28;
+        const maxStep = Math.max(1, Math.round(eased * steps));
+
+        ctx.globalAlpha = 0.88 * fadeOut;
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        let tipX = cx;
+        let tipY = cy;
+        for (let s = 0; s <= maxStep; s++) {
+          const t = s / steps;
+          const u = 1 - t;
+          const px = u * u * cx + 2 * u * t * midX + t * t * endX;
+          const py = u * u * cy + 2 * u * t * midY + t * t * endY;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+          tipX = px;
+          tipY = py;
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Animated gliding cursor dot
+        ctx.fillStyle = pal.signal;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Subtle target pulse when glide reaches the taste direction
+        if (arrived) {
+          ctx.globalAlpha = 0.72 * fadeOut;
+          ctx.strokeStyle = pal.signal;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(endX, endY, 10 + (cycle - 0.52) * 14, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
 
     // Spotless post-commit canvas (no dashed radial constellation lines or angle artefacts)

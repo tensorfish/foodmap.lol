@@ -6,8 +6,8 @@
  * - Desktop hover preview arc + Destination Callout card before dragging!
  */
 
-import { OrthographicGlobe } from '../globe.js?v=10.7';
-import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=10.7';
+import { OrthographicGlobe } from '../globe.js?v=10.9';
+import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=10.9';
 
 export class GlobeInstrument {
   constructor() {
@@ -161,7 +161,7 @@ export class GlobeInstrument {
       bottomSafeY,
     });
 
-    const pulseOrigin = this.globe.lastOriginScreen || { x: cx, y: cy };
+    const pulseOrigin = this.globe.lastOriginHandle || this.globe.lastOriginScreen || { x: cx, y: cy };
     if (this.commitPulseAge < 0.40) {
       drawCommitSonar(ctx, pulseOrigin.x, pulseOrigin.y, R * 0.62, this.commitPulseAge / 0.40, pal);
     }

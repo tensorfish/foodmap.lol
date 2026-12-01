@@ -1,7 +1,7 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.7';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.7';
-import { audio } from '/js/audio.js?v=10.7';
-import { renderFlagHtml } from '/js/flags.js?v=10.7';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=10.9';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=10.9';
+import { audio } from '/js/audio.js?v=10.9';
+import { renderFlagHtml } from '/js/flags.js?v=10.9';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
@@ -98,6 +98,7 @@ const state = {
   searchResults: [],
   searchIdx: 0,
   activeSpecDishId: null,
+  lastOriginPointerOpenTs: 0,
   tourActive: false,
   tourStep: 0,
 };
@@ -564,8 +565,8 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
         <div class="groute-flow">
           <span class="groute-origin-btn is-muted">${pFlag}<span class="groute-origin-name">${esc(prevDish.name)}</span></span>
           <span class="groute-arrow" aria-hidden="true">→</span>
-          <button class="groute-origin-btn" data-route-action="spec" type="button" title="Details for ${esc(origin.name)}">
-            ${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
+          <button class="groute-origin-btn is-draggable" data-route-action="spec" type="button" title="Drag onto any country or click for details">
+            <span class="groute-drag-dot" aria-hidden="true"></span>${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
           </button>
         </div>
         <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
@@ -575,8 +576,8 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
     els.globeRouteBar.innerHTML = `
       <div class="groute-main">
         <div class="groute-flow">
-          <button class="groute-origin-btn" data-route-action="spec" type="button" title="Details for ${esc(origin.name)}">
-            ${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
+          <button class="groute-origin-btn is-draggable" data-route-action="spec" type="button" title="Drag onto any country or click for details">
+            <span class="groute-drag-dot" aria-hidden="true"></span>${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
           </button>
           <span class="groute-arrow" aria-hidden="true">→</span>
           <span class="groute-prompt">${window.innerWidth < 768 ? 'Drag the red dot to a country' : 'Drag the red dot to another country'}</span>
@@ -1071,9 +1072,9 @@ function updateGlobeHover(clientX, clientY) {
   const origin = getCurrentDish();
   if (!origin) return;
 
-  // Show tactile grab cursor whenever hovering the red anchor dot OR Origin Callout card!
-  const origPin = state.canvas.globe.lastOriginScreen;
-  const nearOrigPin = origPin && origPin.visible && Math.hypot(origPin.x - clientX, origPin.y - clientY) < 48;
+  // Show tactile grab cursor whenever hovering the red anchor dot (including docked rim/edge handle!) OR Origin Callout card!
+  const origHandle = state.canvas.globe.lastOriginHandle || state.canvas.globe.lastOriginScreen;
+  const nearOrigPin = Boolean(origHandle && Math.hypot(origHandle.x - clientX, origHandle.y - clientY) < 48);
   const oRect = state.canvas.globe.lastOriginCardRect;
   const inOrigCard = oRect && clientX >= oRect.left - 6 && clientX <= oRect.right + 6 && clientY >= oRect.top - 6 && clientY <= oRect.bottom + 6;
   if (nearOrigPin || inOrigCard) {
@@ -1117,16 +1118,19 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, rawDistPx = null
   const isRimPushing = state.plane === 'globe' && Number.isFinite(rimPushAngle);
   const globePastDeadzone = rawDistPx !== null ? rawDistPx >= GLOBE_CANCEL_PX : effectiveR >= CANCEL_THRESHOLD;
 
-  if (state.plane === 'globe' && (globePastDeadzone || isRimPushing)) {
+  if (state.plane === 'globe' && globePastDeadzone && !isRimPushing) {
     const geom = state.canvas.getGeometry();
     const px = tipX !== null ? tipX : geom.cx + dx * geom.maxR;
     const py = tipY !== null ? tipY : geom.cy + dy * geom.maxR;
     const curR = geom.R * state.canvas.globe.zoom;
     const tipDistFromCenter = Math.hypot(px - geom.cx, py - geom.cy);
-    // Only snap to a country/city when the vector tip is on/near the visible sphere (not way out past the rim spinning)
-    if (tipDistFromCenter <= curR + 36) {
+    // Only snap to a country/city when the vector tip is on/near the visible sphere (not pushed past the rim spinning)
+    if (tipDistFromCenter <= curR + 12) {
       const snapMax = Math.max(42, Math.min(110, 92 * state.canvas.globe.zoom));
-      resolvedTarget = state.canvas.globe.findNearestTarget(px, py, origin.kitchenId, { maxDist: snapMax });
+      resolvedTarget = state.canvas.globe.findNearestTarget(px, py, origin.kitchenId, {
+        maxDist: snapMax,
+        currentTarget: state.activeTarget,
+      });
     }
   }
 
@@ -1136,6 +1140,7 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, rawDistPx = null
   state.inCancelZone = inCancel;
 
   if (inCancel || (state.plane === 'globe' && !resolvedTarget)) {
+    const hadTarget = Boolean(state.activeTarget || state.liveResult);
     state.liveResult = null;
     state.activeTarget = null;
     state.canvas.setPull(dx, dy, {
@@ -1150,7 +1155,20 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, rawDistPx = null
     if (inCancel) els.originNode.classList.remove('is-dimmed');
     renderPullHud(null, inCancel);
     if (state.plane === 'palate') renderPalateDeltaStrip(null);
-    if (state.plane === 'globe') renderGlobeNavBar();
+    if (state.plane === 'globe' && hadTarget) renderGlobeNavBar();
+    return;
+  }
+
+  // Same locked globe target -> keep arrow & HUD rock-solid without redundant recompute or DOM churn
+  if (
+    state.plane === 'globe' &&
+    resolvedTarget &&
+    state.activeTarget &&
+    state.activeTarget.type === resolvedTarget.type &&
+    state.activeTarget.id === resolvedTarget.id &&
+    state.liveResult?.origin?.id === origin.id
+  ) {
+    state.canvas.setPull(dx, dy, { pulling: true, inCancelZone: false, tipX, tipY, rimPushAngle });
     return;
   }
 
@@ -1260,7 +1278,8 @@ function finishLivePull() {
   els.originNode.classList.remove('is-dimmed');
 
   if (shouldCommit) {
-    const wasGlobeTourStep = state.tourActive && state.tourStep === 0 && state.plane === 'globe';
+    const activeTourStep =
+      state.tourActive && TOUR_STEPS[state.tourStep]?.plane === state.plane ? state.tourStep : -1;
     const labels = formatForceLabels(res);
     commitTransition(res.primary.dish, {
       viaPlane: state.plane,
@@ -1273,10 +1292,14 @@ function finishLivePull() {
       showLastMove: true,
       animateOrigin: true,
     });
-    if (wasGlobeTourStep) {
+    if (activeTourStep >= 0) {
       setTimeout(() => {
-        if (state.tourActive && state.tourStep === 0) {
-          goToTourStep(1);
+        if (state.tourActive && state.tourStep === activeTourStep) {
+          if (activeTourStep < TOUR_STEPS.length - 1) {
+            goToTourStep(activeTourStep + 1);
+          } else {
+            closeTour({ markDone: true, returnToGlobe: false });
+          }
         }
       }, 650);
     }
@@ -1931,8 +1954,8 @@ function bindPullInteractions() {
   let lastY = 0;
   let moved = false;
   let startedOnOrigin = false;
+  let hasEnteredInterior = true;
   let mode = 'pull'; // 'pull' | 'spin' | 'pinch'
-  let lastOriginPointerOpenTs = 0;
   let lastTapCountryId = null;
   let lastTapTs = 0;
 
@@ -1965,7 +1988,7 @@ function bindPullInteractions() {
     return { tx: clientX, ty, rawFingerR, rawDistPx };
   };
 
-  const startDrag = (e, fromOrigin = false) => {
+  const startDrag = (e, fromOrigin = false, { fromRouteBar = false } = {}) => {
     if (e.button && e.button !== 0) return;
 
     if (e.pointerType === 'touch') {
@@ -1999,15 +2022,15 @@ function bindPullInteractions() {
     lastY = e.clientY;
     moved = false;
     startedOnOrigin = fromOrigin;
+    hasEnteredInterior = !fromRouteBar;
 
-    // On Globe: unified hit-test on BOTH pulsing red Origin Anchor Pin AND Origin Callout Card!
+    // On Globe: unified hit-test on pulsing red Origin Pin (including docked rim/edge handle!) AND Origin Callout Card!
     if (state.plane === 'globe' && !fromOrigin) {
-      const origin = getCurrentDish();
-      const origPin = state.canvas.globe.projectedKitchens.find((p) => p.kitchen.id === origin?.kitchenId);
-      const origScreen = origPin?.visible
-        ? { x: origPin.sx, y: origPin.sy }
+      const handle = state.canvas.globe.lastOriginHandle;
+      const origScreen = handle
+        ? { x: handle.x, y: handle.y, isDocked: handle.isDocked }
         : state.canvas.globe.lastOriginScreen?.visible
-          ? { x: state.canvas.globe.lastOriginScreen.x, y: state.canvas.globe.lastOriginScreen.y }
+          ? { x: state.canvas.globe.lastOriginScreen.x, y: state.canvas.globe.lastOriginScreen.y, isDocked: false }
           : null;
       const grabR = pointerType === 'touch' ? 68 : 52;
       const nearOrigPin = Boolean(origScreen && Math.hypot(origScreen.x - e.clientX, origScreen.y - e.clientY) < grabR);
@@ -2024,6 +2047,7 @@ function bindPullInteractions() {
       if (nearOrigPin || inOrigCard) {
         mode = 'pull';
         startedOnOrigin = true;
+        hasEnteredInterior = !origScreen?.isDocked;
         dragOriginX = origScreen ? origScreen.x : e.clientX;
         dragOriginY = origScreen ? origScreen.y : e.clientY;
         els.canvas.style.cursor = 'grabbing';
@@ -2033,10 +2057,14 @@ function bindPullInteractions() {
       }
     } else {
       mode = 'pull';
+      if (fromRouteBar) {
+        els.canvas.style.cursor = 'grabbing';
+      }
     }
 
     try {
-      e.currentTarget?.setPointerCapture?.(e.pointerId);
+      const captureTarget = fromRouteBar ? els.stage : e.currentTarget;
+      captureTarget?.setPointerCapture?.(e.pointerId);
     } catch {}
   };
 
@@ -2050,8 +2078,15 @@ function bindPullInteractions() {
   });
 
   els.originNode.addEventListener('click', () => {
-    if (performance.now() - lastOriginPointerOpenTs < 400) return;
+    if (performance.now() - state.lastOriginPointerOpenTs < 400) return;
     openSpecSheet(getCurrentDish());
+  });
+
+  els.globeRouteBar.addEventListener('pointerdown', (e) => {
+    if (state.plane !== 'globe') return;
+    const btn = e.target.closest('.groute-origin-btn[data-route-action="spec"]');
+    if (!btn) return;
+    startDrag(e, true, { fromRouteBar: true });
   });
 
   let pendingMove = null;
@@ -2073,24 +2108,24 @@ function bindPullInteractions() {
     let pushY = 0;
     let rimAngle = null;
 
-    // 1. Pointer exceeds or presses against the 3D globe perimeter rim
-    const rimStart = curR * 0.86;
+    // 1. Pointer pushed cleanly to/past the 3D globe perimeter rim (leave interior pins 100% still!)
+    const rimStart = curR * 0.96;
     if (dist > rimStart && dist > 1) {
-      const excess = Math.min(1.8, (dist - rimStart) / Math.max(36, curR * 0.28));
-      const strength = 0.28 + excess;
+      const excess = Math.min(1.8, (dist - rimStart) / Math.max(36, curR * 0.24));
+      const strength = 0.24 + excess;
       pushX += (dx / dist) * strength;
       pushY += (dy / dist) * strength;
       rimAngle = Math.atan2(dy, dx);
     }
 
-    // 2. When zoomed in (globe extends beyond screen), pushing near viewport edges rotates smoothly too
-    const edgePadX = W < 768 ? 44 : 58;
-    const topEdge = geom.topSafeY + 34;
-    const botEdge = geom.bottomSafeY - 34;
-    if (tx < edgePadX) pushX -= (edgePadX - tx) / edgePadX;
-    else if (tx > W - edgePadX) pushX += (tx - (W - edgePadX)) / edgePadX;
-    if (ty < topEdge) pushY -= (topEdge - ty) / 48;
-    else if (ty > botEdge) pushY += (ty - botEdge) / 48;
+    // 2. Only when the globe overflows a viewport edge (e.g. zoomed in), pushing into that edge pans smoothly
+    const edgePadX = W < 768 ? 26 : 34;
+    const topEdge = geom.topSafeY + 18;
+    const botEdge = geom.bottomSafeY - 18;
+    if (geom.cx - curR < edgePadX && tx < edgePadX) pushX -= (edgePadX - tx) / edgePadX;
+    else if (geom.cx + curR > W - edgePadX && tx > W - edgePadX) pushX += (tx - (W - edgePadX)) / edgePadX;
+    if (geom.cy - curR < topEdge && ty < topEdge) pushY -= (topEdge - ty) / 36;
+    else if (geom.cy + curR > botEdge && ty > botEdge) pushY += (ty - botEdge) / 36;
 
     const mag = Math.hypot(pushX, pushY);
     if (mag < 0.04) return null;
@@ -2120,6 +2155,17 @@ function bindPullInteractions() {
     if (!push) return;
 
     state.canvas.globe.autoRotateStep(push.dLonPerSec * dt, push.dLatPerSec * dt);
+    const geom = state.canvas.getGeometry();
+    const curOrigin = getCurrentDish();
+    state.canvas.globe.updateProjections(
+      geom.cx,
+      geom.cy,
+      geom.R * state.canvas.globe.zoom,
+      curOrigin?.kitchenId,
+      window.innerWidth,
+      geom.topSafeY,
+      geom.bottomSafeY
+    );
     const { dx, dy } = state.canvas.screenToPull(tx, ty);
     evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, rawDistPx, tipX: tx, tipY: ty, rimPushAngle: push.rimAngle });
     edgeSpinRafId = requestAnimationFrame(runEdgeSpinTick);
@@ -2127,15 +2173,21 @@ function bindPullInteractions() {
 
   const ensureEdgeSpinLoop = (tx, ty) => {
     const push = computeGlobeRimPush(tx, ty);
-    if (push) {
-      if (!edgeSpinRafId) {
-        edgeSpinLastTs = performance.now();
-        edgeSpinRafId = requestAnimationFrame(runEdgeSpinTick);
-      }
-      return push.rimAngle;
+    if (!push) {
+      hasEnteredInterior = true;
+      stopEdgeSpin();
+      return null;
     }
-    stopEdgeSpin();
-    return null;
+    // Wait until a drag started on a docked rim/edge handle or route bar has pulled inward into the globe first
+    if (!hasEnteredInterior) {
+      stopEdgeSpin();
+      return null;
+    }
+    if (!edgeSpinRafId) {
+      edgeSpinLastTs = performance.now();
+      edgeSpinRafId = requestAnimationFrame(runEdgeSpinTick);
+    }
+    return push.rimAngle;
   };
 
   const flushPendingMove = () => {
@@ -2223,7 +2275,13 @@ function bindPullInteractions() {
     } else if (state.plane === 'globe' && mode === 'pull') {
       const { tx, ty, rawDistPx } = pointerToTip(e.clientX, e.clientY, pointerType);
       const { dx, dy } = state.canvas.screenToPull(tx, ty);
-      state.canvas.setPull(dx, dy, { pulling: true, inCancelZone: rawDistPx < GLOBE_CANCEL_PX, tipX: tx, tipY: ty });
+      state.canvas.setPull(dx, dy, {
+        pulling: true,
+        inCancelZone: rawDistPx < GLOBE_CANCEL_PX,
+        tipX: tx,
+        tipY: ty,
+        rimPushAngle: state.canvas.globeInst.rimPushAngle,
+      });
       if (pointerType === 'touch') state.canvas.setTouchFinger(true, e.clientX, e.clientY);
     }
 
@@ -2259,7 +2317,7 @@ function bindPullInteractions() {
     activePointerId = null;
 
     if (startedOnOrigin) {
-      lastOriginPointerOpenTs = performance.now();
+      state.lastOriginPointerOpenTs = performance.now();
     }
 
     if (!moved && startedOnOrigin) {
@@ -2358,6 +2416,7 @@ function bindEvents() {
   els.globeRouteBar.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-route-action="spec"]');
     if (!btn) return;
+    if (btn.classList.contains('groute-origin-btn') && performance.now() - state.lastOriginPointerOpenTs < 400) return;
     openSpecSheet(getCurrentDish());
   });
 
@@ -2770,17 +2829,17 @@ const TOUR_STEPS = [
   {
     kicker: '2 / 3 · FLAVOR',
     plane: 'palate',
-    spotlight: false,
-    title: 'Pull toward a taste',
-    body: 'Want it spicier, sweeter, richer, or tangier? Drag out from the center dish to shift its flavor.',
+    spotlight: true,
+    title: 'Drag the dish toward a taste',
+    body: 'Pull outward from the center dish to make it spicier, sweeter, richer, or tangier.',
     nextLabel: 'Next →',
   },
   {
     kicker: '3 / 3 · METHOD',
     plane: 'craft',
-    spotlight: false,
-    title: 'Pick a style & cook time',
-    body: 'Short on time or craving something grilled? Tap or drag to any cooking style and time.',
+    spotlight: true,
+    title: 'Drag to a style & cook time',
+    body: 'Pull the dish to any cooking style and time — or tap a cell to jump straight there.',
     nextLabel: 'Start exploring',
   },
 ];
@@ -2795,7 +2854,10 @@ function goToTourStep(idx) {
   if (state.plane !== step.plane) {
     setPlane(step.plane);
   }
-  state.canvas?.setTourSpotlight(Boolean(step.spotlight));
+  const useSpotlight = Boolean(step.spotlight);
+  state.canvas?.setTourSpotlight(useSpotlight);
+  els.originNode?.classList.toggle('is-tour-spotlight', useSpotlight);
+  els.palateDeltaStrip?.classList.toggle('is-tour-dimmed', useSpotlight && step.plane === 'palate');
 
   if (els.tourStepLbl) els.tourStepLbl.textContent = step.kicker;
   if (els.tourTitle) els.tourTitle.textContent = step.title;
@@ -2834,6 +2896,8 @@ function closeTour({ markDone = true, returnToGlobe = false } = {}) {
   state.tourActive = false;
   if (els.tourCard) els.tourCard.hidden = true;
   els.tourTrigger?.classList.remove('is-active');
+  els.originNode?.classList.remove('is-tour-spotlight');
+  els.palateDeltaStrip?.classList.remove('is-tour-dimmed');
   state.canvas?.setTourSpotlight(false);
   if (markDone) {
     try { localStorage.setItem(STORAGE_TOUR, 'done'); } catch {}

@@ -121,6 +121,7 @@ export class OrthographicGlobe {
     this.projectedKitchens = [];
     this.shownCountryIds = new Set();
     this.lastOriginScreen = null;
+    this.lastOriginHandle = null;
     this.lastOriginCardRect = null;
     this.originCardAlpha = 1.0;
     this._draggingTargetAlpha = 1.0;
@@ -375,9 +376,9 @@ export class OrthographicGlobe {
     if (!visible) {
       onRim = true;
       const padX = viewW < 768 ? 16 : 24;
-      const mag = Math.hypot(p.x, p.y) || 1;
-      const rx = p.x / mag;
-      const ry = -p.y / mag;
+      const rawMag = Math.hypot(p.x, p.y);
+      const rx = rawMag > 1e-4 ? p.x / rawMag : -1;
+      const ry = rawMag > 1e-4 ? -p.y / rawMag : 0;
       let dist = R * 1.015;
       const maxDx = rx > 0 ? (viewW - padX - cx) / Math.max(0.05, rx) : (padX - cx) / Math.min(-0.05, rx);
       const maxDy = ry > 0 ? (bottomSafeY - cy) / Math.max(0.05, ry) : (topSafeY - cy) / Math.min(-0.05, ry);
@@ -385,7 +386,70 @@ export class OrthographicGlobe {
       sx = cx + rx * dist;
       sy = cy + ry * dist;
     }
-    return { sx, sy, z: p.z, visible, onRim };
+    return { sx, sy, x: p.x, y: p.y, z: p.z, visible, onRim };
+  }
+
+  /**
+   * Compute an always-visible, always-grabbable screen position for the Origin red dot:
+   * - On-screen front hemisphere -> true projected pin coordinate (isDocked: false)
+   * - Far side of Earth OR panned off-screen when zoomed in -> docked cleanly on the
+   *   globe rim / viewport safe boundary in the exact direction of the hidden origin!
+   */
+  #computeOriginHandle(origNode, cx, cy, R, viewW, topSafeY, bottomSafeY) {
+    if (!origNode) return null;
+    const padX = viewW < 768 ? 22 : 28;
+    const minX = padX;
+    const maxX = viewW - padX;
+    const minY = topSafeY + 20;
+    const maxY = bottomSafeY - 20;
+
+    const inSafeView =
+      origNode.visible &&
+      origNode.sx >= minX &&
+      origNode.sx <= maxX &&
+      origNode.sy >= minY &&
+      origNode.sy <= maxY;
+
+    if (inSafeView) {
+      return {
+        x: origNode.sx,
+        y: origNode.sy,
+        isDocked: false,
+        onBackSide: false,
+        dockAngle: 0,
+      };
+    }
+
+    // Unit direction from globe center toward the hidden/off-screen origin
+    let dx;
+    let dy;
+    if (!origNode.visible) {
+      dx = origNode.x || 0;
+      dy = -(origNode.y || 0);
+    } else {
+      dx = origNode.sx - cx;
+      dy = origNode.sy - cy;
+    }
+    const mag = Math.hypot(dx, dy);
+    const rx = mag > 1e-4 ? dx / mag : -1;
+    const ry = mag > 1e-4 ? dy / mag : 0;
+
+    const anchorCx = clamp(cx, minX + 1, maxX - 1);
+    const anchorCy = clamp(cy, minY + 1, maxY - 1);
+    let maxT = Infinity;
+    if (rx > 1e-4) maxT = Math.min(maxT, (maxX - anchorCx) / rx);
+    else if (rx < -1e-4) maxT = Math.min(maxT, (minX - anchorCx) / rx);
+    if (ry > 1e-4) maxT = Math.min(maxT, (maxY - anchorCy) / ry);
+    else if (ry < -1e-4) maxT = Math.min(maxT, (minY - anchorCy) / ry);
+
+    const dist = Math.min(R, Math.max(0, maxT));
+    return {
+      x: anchorCx + rx * dist,
+      y: anchorCy + ry * dist,
+      isDocked: true,
+      onBackSide: !origNode.visible,
+      dockAngle: Math.atan2(ry, rx),
+    };
   }
 
   updateProjections(cx, cy, R, originKitchenId, viewW = 1440, topSafeY = 104, bottomSafeY = 790) {
@@ -428,7 +492,7 @@ export class OrthographicGlobe {
    * - zoom >= 1.55x -> prioritizes visible States/Regions/Cities (returns { type: 'kitchen', kitchen, country, sx, sy }),
    *   falling back to single-node Countries!
    */
-  findNearestTarget(px, py, originKitchenId, { maxDist = Infinity } = {}) {
+  findNearestTarget(px, py, originKitchenId, { maxDist = Infinity, currentTarget = null } = {}) {
     const originK = this.kitchenMap.get(originKitchenId);
     const originCountryId = originK?.countryId || originKitchenId;
     const isCityTier = this.zoom >= 1.55;
@@ -442,11 +506,14 @@ export class OrthographicGlobe {
       for (const item of this.projectedCountries) {
         if (item.country.id === originCountryId) continue;
         if (!item.visible) continue;
-        if (hasShown && !this.shownCountryIds.has(item.country.id)) continue;
+        const isCurrent = currentTarget?.type === 'country' && currentTarget.id === item.country.id;
+        if (hasShown && !isCurrent && !this.shownCountryIds.has(item.country.id)) continue;
         const d = Math.hypot(item.sx - px, item.sy - py);
         if (d > maxDist) continue;
         const contPenalty = this.activeContinentId && item.country.continent !== this.activeContinentId ? 24 : 0;
-        const score = d + contPenalty;
+        // Small hysteresis bonus for the locked target so a static/micro-jittering cursor never oscillates at boundaries
+        const stickBonus = isCurrent ? -8 : 0;
+        const score = d + contPenalty + stickBonus;
         if (score < bestScore) {
           bestScore = score;
           best = {
@@ -470,7 +537,8 @@ export class OrthographicGlobe {
       if (!item.visible) continue;
       const d = Math.hypot(item.sx - px, item.sy - py);
       if (d > maxDist) continue;
-      const score = d;
+      const isCurrent = currentTarget?.type === 'kitchen' && currentTarget.id === item.kitchen.id;
+      const score = d + (isCurrent ? -8 : 0);
       if (score < bestScore) {
         bestScore = score;
         const parentCountry = this.countryMap.get(item.countryId) || null;
@@ -731,7 +799,7 @@ export class OrthographicGlobe {
   /**
    * Step 2 of 2: Paint pre-laid-out Elbow-Leader Architectural Dish Callout Card on TOP layer
    */
-  #paintDishCallout(ctx, layout, pal, { dimmed = false, alpha = 1.0 } = {}) {
+  #paintDishCallout(ctx, layout, pal, { dimmed = false, alpha = 1.0, docked = false } = {}) {
     const {
       rect, ex, ey, q, pinX, pinY, variant, dishLines, arrW, lineH,
       shortPlace, flag, iso2, padX, dishFont, kickerFont, cardW, cardH, headerH, mobile,
@@ -807,11 +875,11 @@ export class OrthographicGlobe {
         ctx.fillText(dishLines[i], rect.left + padX + arrW, firstLineY + i * lineH);
       }
     } else {
-      ctx.strokeStyle = dimmed ? pal.axis : pal.ringOuter;
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = dimmed ? pal.axis : docked ? pal.signal : pal.ringOuter;
+      ctx.lineWidth = docked && !dimmed ? 1.2 : 1;
       ctx.strokeRect(rect.left + 0.5, rect.top + 0.5, cardW - 1, cardH - 1);
 
-      ctx.fillStyle = dimmed ? pal.axis : pal.ink;
+      ctx.fillStyle = dimmed ? pal.axis : docked ? pal.signal : pal.ink;
       ctx.fillRect(rect.left, rect.top, 2.5, cardH);
 
       let kx = rect.left + padX + 2;
@@ -1034,6 +1102,8 @@ export class OrthographicGlobe {
     // Resolve Origin & Active Destination nodes on screen
     const origNode = projKitchens.find((p) => p.kitchen.id === originKitchenId) || null;
     const origCountryId = origNode?.countryId || null;
+    const originHandle = this.#computeOriginHandle(origNode, cx, cy, R, viewW, topSafeY, bottomSafeY);
+    this.lastOriginHandle = originHandle;
 
     let destNode = null;
     if (activeTarget) {
@@ -1048,22 +1118,19 @@ export class OrthographicGlobe {
 
     // Pre-layout Origin & Destination Callouts BEFORE Step 5 so idle labels NEVER peek behind either card!
     let originLayout = null;
-    if (origNode && originDishName) {
-      const inView = origNode.sx >= 10 && origNode.sx <= viewW - 10 && origNode.sy >= topSafeY + 10 && origNode.sy <= bottomSafeY - 10;
-      if (inView) {
-        originLayout = this.#layoutDishCallout(ctx, {
-          pinX: origNode.sx,
-          pinY: origNode.sy,
-          variant: 'origin',
-          dishName: originDishName,
-          placeLabel: originPlaceLabel || origNode.kitchen.shortName || origNode.kitchen.name,
-          flag: originFlag || origNode.kitchen.flag || '',
-          iso2: originIso2 || origNode.kitchen.iso2 || '',
-          viewW,
-          topSafeY,
-          bottomSafeY,
-        });
-      }
+    if (origNode && originHandle && originDishName) {
+      originLayout = this.#layoutDishCallout(ctx, {
+        pinX: originHandle.x,
+        pinY: originHandle.y,
+        variant: 'origin',
+        dishName: originDishName,
+        placeLabel: originPlaceLabel || origNode.kitchen.shortName || origNode.kitchen.name,
+        flag: originFlag || origNode.kitchen.flag || '',
+        iso2: originIso2 || origNode.kitchen.iso2 || '',
+        viewW,
+        topSafeY,
+        bottomSafeY,
+      });
     }
     this.lastOriginCardRect = originLayout?.rect || null;
 
@@ -1095,8 +1162,8 @@ export class OrthographicGlobe {
     this._draggingTargetAlpha = isDragging ? 0.28 : 1.0;
 
     // Pre-reserve origin & destination pin cores AND callout card rectangles so idle labels steer cleanly around them!
-    if (origNode?.visible) {
-      labelBoxes.push({ l: origNode.sx - 12, r: origNode.sx + 12, t: origNode.sy - 12, b: origNode.sy + 12, ownerId: '__origin__' });
+    if (originHandle) {
+      labelBoxes.push({ l: originHandle.x - 12, r: originHandle.x + 12, t: originHandle.y - 12, b: originHandle.y + 12, ownerId: '__origin__' });
     }
     if (originLayout?.rect && !isDragging) {
       const r = originLayout.rect;
@@ -1159,6 +1226,9 @@ export class OrthographicGlobe {
       const isOrigParent = hasChildren && c.id === origCountryId;
       const isHovered = hoveredTarget?.type === 'country' && hoveredTarget.id === c.id;
       const inView = node.sx >= 10 && node.sx <= viewW - 10 && node.sy >= topSafeY + 4 && node.sy <= bottomSafeY - 4;
+      if (isDestC && inView) {
+        this.shownCountryIds.add(c.id);
+      }
       if (!inView || isDestC || isOrigSingle) continue;
 
       const inContinent = !this.activeContinentId || c.continent === this.activeContinentId;
@@ -1493,6 +1563,29 @@ export class OrthographicGlobe {
         }
       }
 
+      // Fallback curved screen-space arc from docked handle if 3D limb projection yields < 2 points
+      if (pts.length < 2 && originHandle) {
+        const sx0 = originHandle.x;
+        const sy0 = originHandle.y;
+        const dx = destNode.sx - sx0;
+        const dy = destNode.sy - sy0;
+        const dist = Math.hypot(dx, dy) || 1;
+        const bow = Math.min(44, dist * 0.16);
+        const mx = (sx0 + destNode.sx) * 0.5 - (dy / dist) * bow;
+        const my = (sy0 + destNode.sy) * 0.5 + (dx / dist) * bow;
+        const steps = 28;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          const u = 1 - t;
+          pts.push({
+            sx: u * u * sx0 + 2 * u * t * mx + t * t * destNode.sx,
+            sy: u * u * sy0 + 2 * u * t * my + t * t * destNode.sy,
+          });
+        }
+        const prev = pts[Math.max(0, pts.length - 3)];
+        endAng = Math.atan2(destNode.sy - prev.sy, destNode.sx - prev.sx);
+      }
+
       if (pts.length >= 2) {
         // Stop arrowhead cleanly at the 12px target reticle rim!
         const tipX = destNode.sx - Math.cos(endAng) * 12;
@@ -1538,18 +1631,10 @@ export class OrthographicGlobe {
         ctx.fill();
         ctx.restore();
       }
-    } else if (origNode && isDragging && dragTip) {
-      // Live free-pull vector arrow when dragging over open ocean or pushing beyond the globe rim to rotate!
-      let startX = origNode.sx;
-      let startY = origNode.sy;
-      if (!origNode.visible) {
-        // Anchor seamlessly on the horizon limb in the direction of the hidden origin!
-        const ox = origNode.sx - cx;
-        const oy = origNode.sy - cy;
-        const od = Math.hypot(ox, oy) || 1;
-        startX = cx + (ox / od) * R;
-        startY = cy + (oy / od) * R;
-      }
+    } else if (origNode && originHandle && isDragging && dragTip) {
+      // Live free-pull vector arrow from origin pin (or docked rim/edge handle!) when dragging over open ocean or rim-spinning
+      const startX = originHandle.x;
+      const startY = originHandle.y;
       const dx = dragTip.x - startX;
       const dy = dragTip.y - startY;
       const len = Math.hypot(dx, dy);
@@ -1587,33 +1672,52 @@ export class OrthographicGlobe {
       }
     }
 
-    // 7. TOP LAYER: Unmistakable Architectural Origin & Destination Dish Callouts!
-    if (origNode) {
-      const ox = origNode.sx;
-      const oy = origNode.sy;
-      const inView = ox >= 10 && ox <= viewW - 10 && oy >= topSafeY + 10 && oy <= bottomSafeY - 10;
-      if (inView) {
-        const pulseR = 10 + ((this.animTime * 15) % 13);
-        const pulseAlpha = Math.max(0, 0.56 * (1 - (pulseR - 10) / 13));
-        ctx.strokeStyle = `rgba(255, 59, 48, ${pulseAlpha.toFixed(3)})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(ox, oy, pulseR, 0, Math.PI * 2);
-        ctx.stroke();
+    // 7. TOP LAYER: Unmistakable Architectural Origin (always reachable — docked on rim/edge when hidden!) & Destination Dish Callouts
+    if (origNode && originHandle) {
+      const ox = originHandle.x;
+      const oy = originHandle.y;
+      const pulseR = 10 + ((this.animTime * 15) % 13);
+      const pulseAlpha = Math.max(0, 0.56 * (1 - (pulseR - 10) / 13));
+      ctx.strokeStyle = `rgba(255, 59, 48, ${pulseAlpha.toFixed(3)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(ox, oy, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
 
-        ctx.fillStyle = pal.signal;
-        ctx.beginPath();
-        ctx.arc(ox, oy, 5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = pal.ink;
+      ctx.fillStyle = pal.signal;
+      ctx.beginPath();
+      ctx.arc(ox, oy, originHandle.isDocked ? 5.5 : 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(ox, oy, originHandle.isDocked ? 9 : 8.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Subtle off-horizon directional chevron when origin is docked to the rim/edge
+      if (originHandle.isDocked) {
+        const chx = ox + Math.cos(originHandle.dockAngle) * 14.5;
+        const chy = oy + Math.sin(originHandle.dockAngle) * 14.5;
+        ctx.save();
+        ctx.translate(chx, chy);
+        ctx.rotate(originHandle.dockAngle);
+        ctx.strokeStyle = pal.signal;
         ctx.lineWidth = 1.8;
+        ctx.lineCap = 'square';
         ctx.beginPath();
-        ctx.arc(ox, oy, 8.5, 0, Math.PI * 2);
+        ctx.moveTo(-3.2, -3.8);
+        ctx.lineTo(1.8, 0);
+        ctx.lineTo(-3.2, 3.8);
         ctx.stroke();
+        ctx.restore();
+      }
 
-        if (originLayout) {
-          this.#paintDishCallout(ctx, originLayout, pal, { dimmed: isDragging, alpha: this.originCardAlpha });
-        }
+      if (originLayout) {
+        this.#paintDishCallout(ctx, originLayout, pal, {
+          dimmed: isDragging,
+          alpha: this.originCardAlpha,
+          docked: originHandle.isDocked,
+        });
       }
     }
 

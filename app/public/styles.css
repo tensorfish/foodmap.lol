@@ -550,6 +550,18 @@ input:focus-visible {
   color: var(--ink-muted);
 }
 
+.origin-node.is-tour-spotlight:not(.is-dimmed) {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-soft);
+  cursor: grab;
+  animation: origin-tour-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes origin-tour-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px var(--signal-soft); }
+  50%      { box-shadow: 0 0 0 7px rgba(255, 59, 48, 0.22); }
+}
+
 .origin-node.is-committed {
   animation: origin-commit 340ms var(--ease-snappy);
 }
@@ -624,6 +636,25 @@ input:focus-visible {
 
 .groute-origin-btn:hover {
   opacity: 0.78;
+}
+
+.groute-origin-btn.is-draggable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.groute-origin-btn.is-draggable:active {
+  cursor: grabbing;
+}
+
+.groute-drag-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--signal);
+  box-shadow: 0 0 0 2px var(--signal-soft);
+  flex-shrink: 0;
 }
 
 .groute-origin-btn.is-muted {
@@ -2247,6 +2278,11 @@ input:focus-visible {
   border-radius: var(--r-sharp);
   background: var(--bg-solid);
   contain: layout style paint;
+  transition: opacity var(--dur-med) ease;
+}
+
+.palate-delta-strip.is-tour-dimmed:not(.is-shifting) {
+  opacity: 0.28;
 }
 
 .palate-delta-strip.is-shifting {

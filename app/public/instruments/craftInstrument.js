@@ -53,6 +53,7 @@ export class CraftInstrument {
     this.touchActive = false;
     this.fingerX = 0;
     this.fingerY = 0;
+    this.tourSpotlight = false;
     this.animTime = 0;
     this.commitPulseAge = 999;
     this.lastOriginXY = { x: 400, y: 400 };
@@ -100,6 +101,10 @@ export class CraftInstrument {
     this.touchActive = active;
     this.fingerX = x;
     this.fingerY = y;
+  }
+
+  setTourSpotlight(on) {
+    this.tourSpotlight = Boolean(on);
   }
 
   triggerCommitPulse() {
@@ -417,6 +422,129 @@ export class CraftInstrument {
     // Commit sonar pulse right at the newly pinned blueprint coordinate!
     if (this.commitPulseAge < 0.40) {
       drawCommitSonar(ctx, originXY.x, originXY.y, 120, this.commitPulseAge / 0.40, pal);
+    }
+
+    // 5. First-time show-don't-tell spotlight & animated ghost drag hint on Method (consistent with Globe!)
+    if (this.tourSpotlight && !this.isPulling) {
+      const isDark = pal.bg === '#09090B';
+      // Pick a clearly visible upper/mid lane distinct from origin so the ghost drag avoids #tour-card!
+      const preferredOrder = ['charred', 'skillet', 'crisp', 'fresh', 'baked', 'brothy', 'simmer'];
+      let demoLane = null;
+      for (const pid of preferredOrder) {
+        if (pid === this.originPoint.craftId) continue;
+        const found = this.lanes.find((l) => l.id === pid);
+        if (found) {
+          demoLane = found;
+          break;
+        }
+      }
+      if (!demoLane) {
+        demoLane = this.lanes.find((l) => l.id !== this.originPoint.craftId) || this.lanes[0];
+      }
+      const demoMinutes = (this.originPoint.cookMinutes || 35) >= 40 ? 20 : 60;
+      const demoXY = demoLane ? this.pointToScreen(demoLane.id, demoMinutes, W, H, topSafeY) : null;
+
+      ctx.save();
+      // Soft radial spotlight dimming the rest of the matrix so the origin dish & drag path pop unmistakably
+      const spotGrad = ctx.createRadialGradient(
+        originXY.x,
+        originXY.y,
+        36,
+        originXY.x,
+        originXY.y,
+        Math.max(210, Math.min(W, H) * 0.48)
+      );
+      spotGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      spotGrad.addColorStop(1, isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(250, 250, 250, 0.54)');
+      ctx.fillStyle = spotGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Re-draw crisp pulsing crimson origin pin above the dim veil (matches Globe's red dot!)
+      const pulseR = 10 + ((this.animTime * 15) % 13);
+      const pulseAlpha = Math.max(0, 0.56 * (1 - (pulseR - 10) / 13));
+      ctx.strokeStyle = `rgba(255, 59, 48, ${pulseAlpha.toFixed(3)})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(originXY.x, originXY.y, pulseR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = pal.signal;
+      ctx.beginPath();
+      ctx.arc(originXY.x, originXY.y, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = pal.ink;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(originXY.x, originXY.y, 8.5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (demoXY) {
+        const cycle = (this.animTime % 2.4) / 2.4;
+        // 0..0.62 glide out, 0.62..0.82 hold at target, 0.80..1.0 fade out (identical rhythm to Globe!)
+        const glide = cycle < 0.62 ? cycle / 0.62 : 1;
+        const eased = glide < 0.5 ? 2 * glide * glide : 1 - Math.pow(-2 * glide + 2, 2) / 2;
+        const fadeOut = cycle > 0.80 ? Math.max(0, 1 - (cycle - 0.80) / 0.20) : Math.min(1, cycle / 0.12);
+        const arrived = cycle >= 0.52;
+
+        // Re-brighten the demo lane label on the left when the glide reaches it
+        const demoLaneY0 = gridT + demoXY.laneIdx * laneH;
+        const demoLabelY = mobile ? demoLaneY0 + laneH * 0.5 : demoLaneY0 + laneH * 0.42;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.font = mobile ? '600 9.5px "JetBrains Mono", ui-monospace, monospace' : '600 10.5px "JetBrains Mono", ui-monospace, monospace';
+        ctx.fillStyle = arrived ? pal.signal : pal.ink;
+        ctx.fillText(mobile ? demoLane.short : demoLane.label, padL + 10, demoLabelY);
+
+        const ddx = demoXY.x - originXY.x;
+        const ddy = demoXY.y - originXY.y;
+        const dist = Math.hypot(ddx, ddy) || 1;
+        const bow = Math.min(30, dist * 0.16) * (ddx >= 0 ? -1 : 1);
+        const midX = (originXY.x + demoXY.x) * 0.5 + (-ddy / dist) * bow;
+        const midY = (originXY.y + demoXY.y) * 0.5 + (ddx / dist) * bow;
+
+        const steps = 28;
+        const maxStep = Math.max(1, Math.round(eased * steps));
+        ctx.globalAlpha = 0.88 * fadeOut;
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        let tipX = originXY.x;
+        let tipY = originXY.y;
+        for (let s = 0; s <= maxStep; s++) {
+          const t = s / steps;
+          const u = 1 - t;
+          const px = u * u * originXY.x + 2 * u * t * midX + t * t * demoXY.x;
+          const py = u * u * originXY.y + 2 * u * t * midY + t * t * demoXY.y;
+          if (s === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+          tipX = px;
+          tipY = py;
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Animated gliding cursor dot
+        ctx.fillStyle = pal.signal;
+        ctx.beginPath();
+        ctx.arc(tipX, tipY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Target cell reticle & expanding pulse when glide reaches it
+        if (arrived) {
+          ctx.globalAlpha = 0.72 * fadeOut;
+          ctx.strokeStyle = pal.signal;
+          ctx.lineWidth = 1.6;
+          ctx.strokeRect(demoXY.x - 8, demoXY.y - 8, 16, 16);
+          ctx.beginPath();
+          ctx.arc(demoXY.x, demoXY.y, 10 + (cycle - 0.52) * 14, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
 
     // Anchor #origin-node neatly near the origin pin (clamped cleanly inside the blueprint grid!)
