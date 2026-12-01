@@ -1,0 +1,1433 @@
+{
+  "schemaVersion": 9,
+  "scope": "east",
+  "description": "Live-verified authoritative culinary sources for V9 Eastern hyperregional harvest (Asia, Middle East, Caucasus, Central Asia, Indian Ocean/East Islands)",
+  "politenessRules": {
+    "userAgent": "Mozilla/5.0 (compatible; FoodmapLolHarvester/9.0; +open-culinary-research)",
+    "perHostDelaySec": 0.12,
+    "timeoutSec": [4, 7],
+    "skipStatusCodes": [401, 403, 404, 429, 503],
+    "neverBypassAuthOrCaptcha": true
+  },
+  "specialistSites": [
+    {
+      "id": "woks_of_life",
+      "name": "The Woks of Life",
+      "baseUrl": "https://thewoksoflife.com",
+      "sitemap": "https://thewoksoflife.com/sitemap_index.xml",
+      "countries": ["cn", "hk", "mo", "tw"],
+      "quota": 260,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "made_with_lau",
+      "name": "Made With Lau (Cantonese, HK, Macau)",
+      "baseUrl": "https://www.madewithlau.com",
+      "sitemap": "https://www.madewithlau.com/sitemap.xml",
+      "countries": ["hk", "cn", "mo"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "red_house_spice",
+      "name": "Red House Spice (Regional China: Shanxi, Dongbei, Sichuan, Guizhou, Guangxi)",
+      "baseUrl": "https://redhousespice.com",
+      "sitemap": "https://redhousespice.com/sitemap_index.xml",
+      "countries": ["cn", "hk", "tw"],
+      "quota": 240,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "omnivores_cookbook",
+      "name": "Omnivore's Cookbook (Regional China)",
+      "baseUrl": "https://omnivorescookbook.com",
+      "sitemap": "https://omnivorescookbook.com/sitemap_index.xml",
+      "countries": ["cn", "hk", "tw"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "china_sichuan_food",
+      "name": "China Sichuan Food",
+      "baseUrl": "https://www.chinasichuanfood.com",
+      "sitemap": "https://www.chinasichuanfood.com/sitemap_index.xml",
+      "countries": ["cn", "hk", "tw"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "the_missing_lokness",
+      "name": "The Missing Lokness (Hong Kong & Cantonese)",
+      "baseUrl": "https://www.themissinglokness.com",
+      "sitemap": "https://www.themissinglokness.com/sitemap_index.xml",
+      "countries": ["hk", "mo", "cn"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "wok_and_kin",
+      "name": "Wok & Kin (HK, Cantonese, Teochew, Macau, Vietnamese)",
+      "baseUrl": "https://www.wokandkin.com",
+      "sitemap": "https://www.wokandkin.com/sitemap_index.xml",
+      "countries": ["hk", "mo", "cn", "vn"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "angel_wongs_kitchen",
+      "name": "Angel Wong's Kitchen (Taiwanese)",
+      "baseUrl": "https://www.angelwongskitchen.com",
+      "sitemap": "https://www.angelwongskitchen.com/sitemap.xml",
+      "countries": ["tw", "cn"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "cooking_in_chinglish",
+      "name": "Cooking in Chinglish (Taiwanese)",
+      "baseUrl": "https://cookinginchinglish.com",
+      "sitemap": "https://cookinginchinglish.com/sitemap_index.xml",
+      "countries": ["tw", "cn"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "taiwan_eats",
+      "name": "Taiwan Eats",
+      "baseUrl": "https://taiwaneats.com",
+      "sitemap": "https://taiwaneats.com/sitemap.xml",
+      "countries": ["tw"],
+      "quota": 120,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "bear_naked_food",
+      "name": "Bear Naked Food (Taiwanese & Regional Chinese)",
+      "baseUrl": "https://www.bearnakedfood.com",
+      "sitemap": "https://www.bearnakedfood.com/sitemap_index.xml",
+      "countries": ["tw", "cn", "hk"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "what_to_cook_today",
+      "name": "What To Cook Today (Hakka, Fujian, Teochew, HK, Indonesia, Malaysia)",
+      "baseUrl": "https://whattocooktoday.com",
+      "sitemap": "https://whattocooktoday.com/sitemap_index.xml",
+      "countries": ["cn", "hk", "mo", "tw", "id", "my", "sg"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "huang_kitchen",
+      "name": "Huang Kitchen (Hakka, Fujian, Teochew, Malaysian Chinese)",
+      "baseUrl": "https://www.huangkitchen.com",
+      "sitemap": "https://www.huangkitchen.com/sitemap_index.xml",
+      "countries": ["cn", "hk", "tw", "my", "sg"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "malaysian_chinese_kitchen",
+      "name": "Malaysian Chinese Kitchen (Hakka, Teochew, Hokkien, Hainan)",
+      "baseUrl": "https://www.malaysianchinesekitchen.com",
+      "sitemap": "https://www.malaysianchinesekitchen.com/sitemap_index.xml",
+      "countries": ["cn", "my", "sg", "hk", "tw"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "christie_at_home",
+      "name": "Christie at Home (HK, Taiwanese, East Asian)",
+      "baseUrl": "https://christieathome.com",
+      "sitemap": "https://christieathome.com/sitemap_index.xml",
+      "countries": ["hk", "tw", "cn", "jp", "kr"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "tiffy_cooks",
+      "name": "Tiffy Cooks (Taiwanese & Asian)",
+      "baseUrl": "https://tiffycooks.com",
+      "sitemap": "https://tiffycooks.com/sitemap_index.xml",
+      "countries": ["tw", "cn", "hk", "jp", "kr"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "rotinrice",
+      "name": "Roti n Rice (Fujian, Hakka, Teochew, Malaysian)",
+      "baseUrl": "https://www.rotinrice.com",
+      "sitemap": "https://www.rotinrice.com/sitemap_index.xml",
+      "countries": ["cn", "my", "sg", "hk", "tw"],
+      "quota": 150,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "noobcook",
+      "name": "Noob Cook (Teochew, Hokkien, Cantonese, Singapore)",
+      "baseUrl": "https://www.noobcook.com",
+      "sitemap": "https://www.noobcook.com/sitemap_index.xml",
+      "countries": ["sg", "cn", "hk", "my"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "healthynibblesandbits",
+      "name": "Healthy Nibbles (Cantonese, HK, Dim Sum, Regional China)",
+      "baseUrl": "https://healthynibblesandbits.com",
+      "sitemap": "https://healthynibblesandbits.com/sitemap_index.xml",
+      "countries": ["hk", "cn", "tw"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "themeatmen",
+      "name": "The MeatMen (Teochew, Hokkien, Hakka, HK, Singapore)",
+      "baseUrl": "https://themeatmen.sg",
+      "sitemap": "https://themeatmen.sg/wp-sitemap.xml",
+      "countries": ["sg", "my", "cn", "hk"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "greedygirlgourmet",
+      "name": "Greedy Girl Gourmet (HK, Macau, Singapore, Regional Chinese)",
+      "baseUrl": "https://www.greedygirlgourmet.com",
+      "sitemap": "https://www.greedygirlgourmet.com/sitemap_index.xml",
+      "countries": ["hk", "mo", "cn", "sg", "my", "tw"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "taste_of_asian_food",
+      "name": "Taste of Asian Food (HK, Cantonese, Regional China, Malaysia)",
+      "baseUrl": "https://tasteasianfood.com",
+      "sitemap": "https://tasteasianfood.com/sitemap_index.xml",
+      "countries": ["hk", "cn", "my", "tw", "mo"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "just_one_cookbook",
+      "name": "Just One Cookbook (Hyperregional Japan)",
+      "baseUrl": "https://www.justonecookbook.com",
+      "sitemap": "https://www.justonecookbook.com/sitemap_index.xml",
+      "countries": ["jp"],
+      "quota": 260,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "sudachi_recipes",
+      "name": "Sudachi Recipes (Nagoya, Hokkaido, Okinawa, Hiroshima, Kansai)",
+      "baseUrl": "https://sudachirecipes.com",
+      "sitemap": "https://sudachirecipes.com/sitemap_index.xml",
+      "countries": ["jp"],
+      "quota": 240,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "chopstick_chronicles",
+      "name": "Chopstick Chronicles (Osaka, Hiroshima, Okinawa, Hokkaido, Nagoya)",
+      "baseUrl": "https://www.chopstickchronicles.com",
+      "sitemap": "https://www.chopstickchronicles.com/sitemap_index.xml",
+      "countries": ["jp"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "japan_recipetineats",
+      "name": "RecipeTin Japan",
+      "baseUrl": "https://japan.recipetineats.com",
+      "sitemap": "https://japan.recipetineats.com/sitemap_index.xml",
+      "countries": ["jp"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "norecipes",
+      "name": "No Recipes (Regional Japanese & Asian)",
+      "baseUrl": "https://norecipes.com",
+      "sitemap": "https://norecipes.com/sitemap_index.xml",
+      "countries": ["jp", "cn", "kr"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "just_hungry",
+      "name": "Just Hungry (Regional Japanese)",
+      "baseUrl": "https://justhungry.com",
+      "sitemap": "https://justhungry.com/sitemap.xml",
+      "countries": ["jp"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "okonomi_kitchen",
+      "name": "Okonomi Kitchen (Japanese)",
+      "baseUrl": "https://www.okonomikitchen.com",
+      "sitemap": "https://www.okonomikitchen.com/sitemap_index.xml",
+      "countries": ["jp"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "korean_bapsang",
+      "name": "Korean Bapsang (Seoul, Jeolla, Busan, Jeju, Gangwon)",
+      "baseUrl": "https://www.koreanbapsang.com",
+      "sitemap": "https://www.koreanbapsang.com/sitemap_index.xml",
+      "countries": ["kr"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "my_korean_kitchen",
+      "name": "My Korean Kitchen",
+      "baseUrl": "https://mykoreankitchen.com",
+      "sitemap": "https://mykoreankitchen.com/sitemap_index.xml",
+      "countries": ["kr"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "kimchimari",
+      "name": "Kimchimari (Regional Korean)",
+      "baseUrl": "https://kimchimari.com",
+      "sitemap": "https://kimchimari.com/sitemap_index.xml",
+      "countries": ["kr"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "beyond_kimchee",
+      "name": "Beyond Kimchee (Regional Korean)",
+      "baseUrl": "https://www.beyondkimchee.com",
+      "sitemap": "https://www.beyondkimchee.com/sitemap_index.xml",
+      "countries": ["kr"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "seonkyoung_longest",
+      "name": "Seonkyoung Longest (Korean & East Asian)",
+      "baseUrl": "https://seonkyounglongest.com",
+      "sitemap": "https://seonkyounglongest.com/sitemap_index.xml",
+      "countries": ["kr", "jp", "cn"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "panlasang_pinoy",
+      "name": "Panlasang Pinoy (Hyperregional Philippines)",
+      "baseUrl": "https://panlasangpinoy.com",
+      "sitemap": "https://panlasangpinoy.com/sitemap_index.xml",
+      "countries": ["ph"],
+      "quota": 260,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "kawaling_pinoy",
+      "name": "Kawaling Pinoy (Ilocos, Pampanga, Bicol, Visayas, Mindanao, Luzon)",
+      "baseUrl": "https://www.kawalingpinoy.com",
+      "sitemap": "https://www.kawalingpinoy.com/sitemap_index.xml",
+      "countries": ["ph"],
+      "quota": 260,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "foxy_folksy",
+      "name": "Foxy Folksy (Filipino Regional)",
+      "baseUrl": "https://www.foxyfolksy.com",
+      "sitemap": "https://www.foxyfolksy.com/sitemap_index.xml",
+      "countries": ["ph"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "pinoy_cooking_recipes",
+      "name": "Pinoy Cooking Recipes",
+      "baseUrl": "https://www.pinoycookingrecipes.com",
+      "sitemap": "https://www.pinoycookingrecipes.com/sitemap.xml",
+      "countries": ["ph"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "amiable_foods",
+      "name": "Amiable Foods (Filipino Regional)",
+      "baseUrl": "https://amiablefoods.com",
+      "sitemap": "https://amiablefoods.com/sitemap_index.xml",
+      "countries": ["ph"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "riverten_kitchen",
+      "name": "Riverten Kitchen (Filipino Regional)",
+      "baseUrl": "https://www.rivertenkitchen.com",
+      "sitemap": "https://www.rivertenkitchen.com/sitemap_index.xml",
+      "countries": ["ph"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "the_peach_kitchen",
+      "name": "The Peach Kitchen (Filipino)",
+      "baseUrl": "https://www.thepeachkitchen.com",
+      "sitemap": "https://www.thepeachkitchen.com/sitemap_index.xml",
+      "countries": ["ph"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "vicky_pham",
+      "name": "Vicky Pham (Hue, Hoi An, Hanoi, Saigon, Mekong)",
+      "baseUrl": "https://vickypham.com",
+      "sitemap": "https://vickypham.com/sitemap_index.xml",
+      "countries": ["vn"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "delightful_plate",
+      "name": "Delightful Plate (Hanoi, Central/Hue, Saigon)",
+      "baseUrl": "https://www.delightfulplate.com",
+      "sitemap": "https://www.delightfulplate.com/sitemap_index.xml",
+      "countries": ["vn"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "hungry_huy",
+      "name": "Hungry Huy (Vietnamese Regional)",
+      "baseUrl": "https://www.hungryhuy.com",
+      "sitemap": "https://www.hungryhuy.com/sitemap_index.xml",
+      "countries": ["vn"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "runaway_rice",
+      "name": "RunAwayRice (Vietnamese)",
+      "baseUrl": "https://runawayrice.com",
+      "sitemap": "https://runawayrice.com/sitemap_index.xml",
+      "countries": ["vn"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "viet_world_kitchen",
+      "name": "Viet World Kitchen (Andrea Nguyen)",
+      "baseUrl": "https://www.vietworldkitchen.com",
+      "sitemap": "https://www.vietworldkitchen.com/sitemap_index.xml",
+      "countries": ["vn"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "bun_bo_bae",
+      "name": "Bun Bo Bae (Vietnamese Regional)",
+      "baseUrl": "https://bunbobae.com",
+      "sitemap": "https://bunbobae.com/sitemap_index.xml",
+      "countries": ["vn"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "veg_recipes_of_india",
+      "name": "Veg Recipes of India (Pan-India Hyperregional)",
+      "baseUrl": "https://www.vegrecipesofindia.com",
+      "sitemap": "https://www.vegrecipesofindia.com/sitemap_index.xml",
+      "countries": ["in"],
+      "quota": 260,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "sailus_food",
+      "name": "Sailu's Food (Andhra, Telangana, South India)",
+      "baseUrl": "https://www.sailusfood.com",
+      "sitemap": "https://www.sailusfood.com/sitemap.xml",
+      "countries": ["in"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "vismai_food",
+      "name": "Vismai Food (Andhra & Telangana Specialist)",
+      "baseUrl": "https://vismaifood.com",
+      "sitemap": "https://vismaifood.com/sitemap.xml",
+      "countries": ["in"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "hebbars_kitchen",
+      "name": "Hebbars Kitchen (Mangalore, Udupi, Karnataka, Pan-India)",
+      "baseUrl": "https://hebbarskitchen.com",
+      "sitemap": "https://hebbarskitchen.com/sitemap_index.xml",
+      "countries": ["in"],
+      "quota": 240,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "smithakalluraya",
+      "name": "Cook with Smile (Mangalore, Coorg, Udupi, Karnataka)",
+      "baseUrl": "https://www.smithakalluraya.com",
+      "sitemap": "https://www.smithakalluraya.com/sitemap_index.xml",
+      "countries": ["in"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "whiskaffair",
+      "name": "WhiskAffair (Awadhi, Bihar, Assam, Mangalore, Pan-India)",
+      "baseUrl": "https://www.whiskaffair.com",
+      "sitemap": "https://www.whiskaffair.com/sitemap_index.xml",
+      "countries": ["in"],
+      "quota": 240,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "indian_healthy_recipes",
+      "name": "Swasthi's Recipes (Andhra, South & North India)",
+      "baseUrl": "https://www.indianhealthyrecipes.com",
+      "sitemap": "https://www.indianhealthyrecipes.com/sitemap_index.xml",
+      "countries": ["in"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "rumis_kitchen_assam",
+      "name": "Rumi's Kitchen (Assam & Northeast India)",
+      "baseUrl": "https://www.rumiskitchen.com",
+      "sitemap": "https://www.rumiskitchen.com/sitemap.xml",
+      "countries": ["in"],
+      "quota": 90,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "at_my_kitchen_ne",
+      "name": "At My Kitchen (Assam, Nagaland, Northeast India)",
+      "baseUrl": "https://atmykitchen.net",
+      "sitemap": "https://atmykitchen.net/sitemaps.xml",
+      "countries": ["in"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "pikturenama",
+      "name": "Pikturenama (Bengal, Assam, Bihar, Eastern India)",
+      "baseUrl": "https://pikturenama.com",
+      "sitemap": "https://pikturenama.com/sitemap_index.xml",
+      "countries": ["in", "bd"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "playful_cooking",
+      "name": "Playful Cooking (Eastern India, Bihar, Bengal, Assam)",
+      "baseUrl": "https://www.playfulcooking.com",
+      "sitemap": "https://www.playfulcooking.com/sitemap_index.xml",
+      "countries": ["in", "bd"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "mygingergarlickitchen",
+      "name": "My Ginger Garlic Kitchen (Bihar, Rajasthan, Awadhi, Pan-India)",
+      "baseUrl": "https://www.mygingergarlickitchen.com",
+      "sitemap": "https://www.mygingergarlickitchen.com/sitemap.xml",
+      "countries": ["in"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "sinfullyspicy",
+      "name": "Sinfully Spicy (Old Delhi, Awadhi, Lucknow, Bihar, Pan-India)",
+      "baseUrl": "https://www.sinfullyspicy.com",
+      "sitemap": "https://www.sinfullyspicy.com/sitemap_index.xml",
+      "countries": ["in", "pk"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "sharmispassions",
+      "name": "Sharmis Passions (Tamil, Andhra, Kerala, Karnataka)",
+      "baseUrl": "https://www.sharmispassions.com",
+      "sitemap": "https://www.sharmispassions.com/post-sitemap.xml",
+      "countries": ["in"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "yummytummyaarthi",
+      "name": "Yummy Tummy (Tamil, Kerala, Andhra, Pan-India)",
+      "baseUrl": "https://www.yummytummyaarthi.com",
+      "sitemap": "https://www.yummytummyaarthi.com/sitemap_index.xml",
+      "countries": ["in"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "mariasmenu",
+      "name": "Maria's Menu (Kerala, Mangalore, Coorg, South India)",
+      "baseUrl": "https://mariasmenu.com",
+      "sitemap": "https://mariasmenu.com/sitemap_index.xml",
+      "countries": ["in"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "island_smile",
+      "name": "Island Smile (Sri Lanka: Colombo, Kandy, Jaffna)",
+      "baseUrl": "https://www.islandsmile.org",
+      "sitemap": "https://www.islandsmile.org/sitemap_index.xml",
+      "countries": ["lk"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "hungry_lankan",
+      "name": "Hungry Lankan (Sri Lanka Hyperregional)",
+      "baseUrl": "https://www.hungrylankan.com",
+      "sitemap": "https://www.hungrylankan.com/sitemap_index.xml",
+      "countries": ["lk"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "top_srilankan_recipe",
+      "name": "Top Sri Lankan Recipe (Jaffna & Southern Sri Lanka)",
+      "baseUrl": "https://www.topsrilankanrecipe.com",
+      "sitemap": "https://www.topsrilankanrecipe.com/sitemap_index.xml",
+      "countries": ["lk"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "savory_spin",
+      "name": "Savory Spin (Sri Lankan)",
+      "baseUrl": "https://savoryspin.com",
+      "sitemap": "https://savoryspin.com/sitemap_index.xml",
+      "countries": ["lk"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "the_flavor_bender",
+      "name": "The Flavor Bender (Sri Lankan & Asian)",
+      "baseUrl": "https://www.theflavorbender.com",
+      "sitemap": "https://www.theflavorbender.com/sitemap_index.xml",
+      "countries": ["lk"],
+      "quota": 120,
+      "trustTier": "lifestyle_guarded"
+    },
+    {
+      "id": "tea_for_turmeric",
+      "name": "Tea for Turmeric (Pakistani: Punjab, Sindh, KPK, Balochistan)",
+      "baseUrl": "https://www.teaforturmeric.com",
+      "sitemap": "https://www.teaforturmeric.com/sitemap_index.xml",
+      "countries": ["pk"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "fatima_cooks",
+      "name": "Fatima Cooks (Pakistani Regional)",
+      "baseUrl": "https://fatimacooks.net",
+      "sitemap": "https://fatimacooks.net/sitemap_index.xml",
+      "countries": ["pk"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "flour_and_spice",
+      "name": "Flour & Spice (Pakistani Regional)",
+      "baseUrl": "https://www.flourandspiceblog.com",
+      "sitemap": "https://www.flourandspiceblog.com/sitemap_index.xml",
+      "countries": ["pk"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "chili_to_choc",
+      "name": "Chili to Choc (Pakistani Regional)",
+      "baseUrl": "https://chilitochoc.com",
+      "sitemap": "https://chilitochoc.com/sitemap_index.xml",
+      "countries": ["pk"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "shanaz_rafiq",
+      "name": "Shanaz Rafiq (Pakistani: Karachi, Lahore, Peshawar, Baloch)",
+      "baseUrl": "https://www.shanazrafiq.com",
+      "sitemap": "https://www.shanazrafiq.com/sitemap_index.xml",
+      "countries": ["pk"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "fauzias_kitchen_fun",
+      "name": "Fauzia's Kitchen Fun (Pakistani & South Asian)",
+      "baseUrl": "https://fauziaskitchenfun.com",
+      "sitemap": "https://fauziaskitchenfun.com/wp-sitemap.xml",
+      "countries": ["pk"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "rookie_with_a_cookie",
+      "name": "Rookie With A Cookie (Pakistani)",
+      "baseUrl": "https://rookiewithacookie.com",
+      "sitemap": "https://rookiewithacookie.com/sitemap_index.xml",
+      "countries": ["pk"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "the_delicious_crescent",
+      "name": "The Delicious Crescent (Iranian Hyperregional)",
+      "baseUrl": "https://www.thedeliciouscrescent.com",
+      "sitemap": "https://www.thedeliciouscrescent.com/sitemap_index.xml",
+      "countries": ["ir", "af", "az"],
+      "quota": 240,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "unicorns_in_the_kitchen",
+      "name": "Unicorns in the Kitchen (Iranian & Middle Eastern)",
+      "baseUrl": "https://www.unicornsinthekitchen.com",
+      "sitemap": "https://www.unicornsinthekitchen.com/sitemap_index.xml",
+      "countries": ["ir", "tr", "lb", "sa", "sy"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "family_spice",
+      "name": "Family Spice (Persian Regional)",
+      "baseUrl": "https://familyspice.com",
+      "sitemap": "https://familyspice.com/sitemap_index.xml",
+      "countries": ["ir"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "cooking_gorgeous",
+      "name": "Cooking Gorgeous (Iranian Hyperregional: Gilan, Shiraz, Tabriz, Isfahan)",
+      "baseUrl": "https://cookingorgeous.com",
+      "sitemap": "https://cookingorgeous.com/sitemap_index.xml",
+      "countries": ["ir"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "persian_good",
+      "name": "Persian Good (Iranian Regional)",
+      "baseUrl": "https://persiangood.com",
+      "sitemap": "https://persiangood.com/sitemap_index.xml",
+      "countries": ["ir"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "labnoon",
+      "name": "Lab Noon (Iranian Regional)",
+      "baseUrl": "https://www.labnoon.com",
+      "sitemap": "https://www.labnoon.com/sitemap.xml",
+      "countries": ["ir"],
+      "quota": 120,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "fig_and_quince",
+      "name": "Fig & Quince (Iranian Regional)",
+      "baseUrl": "https://figandquince.com",
+      "sitemap": "https://figandquince.com/sitemap_index.xml",
+      "countries": ["ir"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "yummynotes_ir",
+      "name": "Yummy Notes (Iranian Regional)",
+      "baseUrl": "https://www.yummynotes.net",
+      "sitemap": "https://www.yummynotes.net/sitemap_index.xml",
+      "countries": ["ir"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "ozlems_turkish_table",
+      "name": "Ozlem's Turkish Table (Hatay/Antakya, Gaziantep, Istanbul, Aegean, Black Sea)",
+      "baseUrl": "https://ozlemsturkishtable.com",
+      "sitemap": "https://ozlemsturkishtable.com/wp-sitemap.xml",
+      "countries": ["tr"],
+      "quota": 240,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "turkish_style_cooking",
+      "name": "Turkish Style Cooking (Hyperregional Turkey)",
+      "baseUrl": "https://turkishstylecooking.com",
+      "sitemap": "https://turkishstylecooking.com/sitemap_index.xml",
+      "countries": ["tr"],
+      "quota": 260,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "turkish_food_travel",
+      "name": "Turkish Food Travel (Gaziantep, Black Sea, Aegean, Hatay, Kayseri)",
+      "baseUrl": "https://www.turkishfoodtravel.com",
+      "sitemap": "https://www.turkishfoodtravel.com/sitemap_index.xml",
+      "countries": ["tr"],
+      "quota": 220,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "aegean_delight",
+      "name": "Aegean Delight (Aegean/Izmir & Turkish Regional)",
+      "baseUrl": "https://aegeandelight.com",
+      "sitemap": "https://aegeandelight.com/sitemap_index.xml",
+      "countries": ["tr"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "almost_turkish",
+      "name": "Almost Turkish Recipes (Anatolian & Regional Turkish)",
+      "baseUrl": "https://almostturkish.blogspot.com",
+      "sitemap": "https://almostturkish.blogspot.com/sitemap.xml",
+      "countries": ["tr"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "give_recipe",
+      "name": "Give Recipe (Turkish)",
+      "baseUrl": "https://www.giverecipe.com",
+      "sitemap": "https://www.giverecipe.com/sitemap_index.xml",
+      "countries": ["tr"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "foolproof_living",
+      "name": "Foolproof Living (Turkish)",
+      "baseUrl": "https://foolproofliving.com",
+      "sitemap": "https://foolproofliving.com/sitemap_index.xml",
+      "countries": ["tr"],
+      "quota": 140,
+      "trustTier": "lifestyle_guarded"
+    },
+    {
+      "id": "georgian_recipes",
+      "name": "Georgian Recipes (Tbilisi, Kakheti, Imereti, Adjara, Samegrelo, Svaneti)",
+      "baseUrl": "https://georgianrecipes.net",
+      "sitemap": "https://georgianrecipes.net/sitemap.xml",
+      "countries": ["ge"],
+      "quota": 250,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "no_frills_kitchen",
+      "name": "No Frills Kitchen (Georgian Hyperregional)",
+      "baseUrl": "https://nofrillskitchen.com",
+      "sitemap": "https://nofrillskitchen.com/sitemap_index.xml",
+      "countries": ["ge"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "azcookbook",
+      "name": "AZ Cookbook (Azerbaijan, Georgia, Caucasus)",
+      "baseUrl": "https://azcookbook.com",
+      "sitemap": "https://azcookbook.com/sitemap_index.xml",
+      "countries": ["az", "ge", "am"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "heghineh",
+      "name": "Heghineh (Armenian & Georgian Caucasus)",
+      "baseUrl": "https://heghineh.com",
+      "sitemap": "https://heghineh.com/sitemap_index.xml",
+      "countries": ["am", "ge", "az"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "the_armenian_kitchen",
+      "name": "The Armenian Kitchen",
+      "baseUrl": "https://thearmeniankitchen.com",
+      "sitemap": "https://thearmeniankitchen.com/wp-sitemap.xml",
+      "countries": ["am", "ge", "az"],
+      "quota": 120,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "munaty_cooking",
+      "name": "Munaty Cooking (Saudi Najd/Hejaz/Gulf, Yemeni, Omani, Arab)",
+      "baseUrl": "https://www.munatycooking.com",
+      "sitemap": "https://www.munatycooking.com/sitemap_index.xml",
+      "countries": ["sa", "ye", "om", "ae", "kw", "bh", "qa", "iq", "jo", "ps", "lb", "sy"],
+      "quota": 240,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "the_matbakh",
+      "name": "The Matbakh (Saudi, Gulf, Arab Peninsula)",
+      "baseUrl": "https://thematbakh.com",
+      "sitemap": "https://thematbakh.com/sitemap_index.xml",
+      "countries": ["sa", "kw", "bh", "qa", "om", "ye", "ae", "iq", "ps", "jo"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "middle_eats",
+      "name": "Middle Eats (Saudi, Gulf, Levant, Iraq, Yemen)",
+      "baseUrl": "https://middleeats.co.uk",
+      "sitemap": "https://middleeats.co.uk/sitemap_index.xml",
+      "countries": ["sa", "ye", "om", "iq", "sy", "lb", "ps", "jo", "ae"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "falastine_foodie",
+      "name": "Falasteeni Foodie (Levantine & Arab)",
+      "baseUrl": "https://falasteenifoodie.com",
+      "sitemap": "https://falasteenifoodie.com/sitemap_index.xml",
+      "countries": ["ps", "jo", "sy", "lb", "sa", "ye"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "hungry_paprikas",
+      "name": "Hungry Paprikas (Iraqi, Gulf, Saudi, Levantine)",
+      "baseUrl": "https://www.hungrypaprikas.com",
+      "sitemap": "https://www.hungrypaprikas.com/sitemap_index.xml",
+      "countries": ["iq", "sa", "ae", "kw", "lb", "sy", "jo", "ps"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "amiras_pantry",
+      "name": "Amira's Pantry (Saudi, Gulf, Levantine)",
+      "baseUrl": "https://amiraspantry.com",
+      "sitemap": "https://amiraspantry.com/sitemap_index.xml",
+      "countries": ["sa", "ye", "om", "ae", "kw", "iq", "jo", "ps", "lb", "sy"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "cardamom_and_tea",
+      "name": "Cardamom and Tea (Iraqi, Gulf, Persian, Levantine)",
+      "baseUrl": "https://cardamomandtea.com",
+      "sitemap": "https://cardamomandtea.com/sitemap_index.xml",
+      "countries": ["iq", "sa", "kw", "bh", "qa", "ir", "lb", "sy"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "chef_in_disguise",
+      "name": "Chef in Disguise (Jordanian, Palestinian, Saudi, Gulf)",
+      "baseUrl": "https://chefindisguise.com",
+      "sitemap": "https://chefindisguise.com/sitemap.xml",
+      "countries": ["jo", "ps", "sa", "sy", "lb", "iq"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "zaatar_and_zaytoun",
+      "name": "Zaatar & Zaytoun (Levantine & Arab)",
+      "baseUrl": "https://zaatarandzaytoun.com",
+      "sitemap": "https://zaatarandzaytoun.com/sitemap_index.xml",
+      "countries": ["lb", "sy", "ps", "jo", "sa"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "taste_of_beirut",
+      "name": "Taste of Beirut (Lebanese & Syrian)",
+      "baseUrl": "https://tasteofbeirut.com",
+      "sitemap": "https://tasteofbeirut.com/sitemap.xml",
+      "countries": ["lb", "sy", "ps", "jo"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "silk_road_recipes",
+      "name": "Silk Road Recipes (Central Asia, Caucasus, Xinjiang, Afghanistan)",
+      "baseUrl": "https://silkroadrecipes.com",
+      "sitemap": "https://silkroadrecipes.com/sitemap_index.xml",
+      "countries": ["uz", "kz", "kg", "tj", "tm", "af", "ge", "az", "cn", "mn"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "hot_thai_kitchen",
+      "name": "Hot Thai Kitchen",
+      "baseUrl": "https://hot-thai-kitchen.com",
+      "sitemap": "https://hot-thai-kitchen.com/sitemap_index.xml",
+      "countries": ["th", "la"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "daily_cooking_quest",
+      "name": "Daily Cooking Quest (Indonesia, Chinese, SEA)",
+      "baseUrl": "https://dailycookingquest.com",
+      "sitemap": "https://dailycookingquest.com/sitemap.xml",
+      "countries": ["id", "my", "sg", "cn", "hk", "tw"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "nyonya_cooking",
+      "name": "Nyonya Cooking (Malaysia, Singapore, Hokkien, Hakka, Teochew)",
+      "baseUrl": "https://www.nyonyacooking.com",
+      "sitemap": "https://www.nyonyacooking.com/sitemap.xml",
+      "countries": ["my", "sg", "id", "cn", "hk"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "saengs_kitchen",
+      "name": "Saeng's Kitchen (Laos, Isan, Cambodia)",
+      "baseUrl": "https://www.saengskitchen.com",
+      "sitemap": "https://www.saengskitchen.com/sitemap.xml",
+      "countries": ["la", "kh", "th"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "hsaba_burmese",
+      "name": "Hsaba (Burmese / Myanmar)",
+      "baseUrl": "https://hsaba.com",
+      "sitemap": "https://hsaba.com/sitemap_index.xml",
+      "countries": ["mm"],
+      "quota": 120,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "cooking_with_dog_web",
+      "name": "Cooking with Dog (Japanese Regional)",
+      "baseUrl": "https://cookingwithdog.com",
+      "sitemap": "https://cookingwithdog.com/sitemaps.xml",
+      "countries": ["jp"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "spice_bangla_web",
+      "name": "Spice Bangla (Bangladesh & Bengal)",
+      "baseUrl": "https://www.spicebangla.com",
+      "sitemap": "https://www.spicebangla.com/sitemap_index.xml",
+      "countries": ["bd", "in"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "banglar_rannaghor",
+      "name": "Banglar Rannaghor (Bangladesh & Bengal)",
+      "baseUrl": "https://www.banglarrannaghor.com",
+      "sitemap": "https://www.banglarrannaghor.com/sitemap.xml",
+      "countries": ["bd", "in"],
+      "quota": 120,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "yowangdu_tibet",
+      "name": "YoWangdu (Tibetan & Himalayan)",
+      "baseUrl": "https://www.yowangdu.com",
+      "sitemap": "https://www.yowangdu.com/sitemap_index.xml",
+      "countries": ["cn", "np", "bt"],
+      "quota": 100,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "arbuz_uzbek",
+      "name": "Arbuz (Uzbek & Central Asian)",
+      "baseUrl": "https://arbuz.com",
+      "sitemap": "https://arbuz.com/sitemap_index.xml",
+      "countries": ["uz", "kz", "kg", "tj", "tm", "az", "ge"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "cooking_with_lane",
+      "name": "Cooking With Lane (Laos, Hmong, Isan, SEA)",
+      "baseUrl": "https://cookingwithlane.com",
+      "sitemap": "https://cookingwithlane.com/sitemap_index.xml",
+      "countries": ["la", "th", "kh", "vn"],
+      "quota": 120,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "cuizine_maurice",
+      "name": "Cuizine Maurice (Mauritius & Indian Ocean)",
+      "baseUrl": "https://www.cuizinemaurice.com",
+      "sitemap": "https://www.cuizinemaurice.com/sitemap_index.xml",
+      "countries": ["mu", "sc", "mv", "re"],
+      "quota": 120,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "xantilicious_goa",
+      "name": "Xantilicious (Goan & Konkani Specialist)",
+      "baseUrl": "https://www.xantilicious.com",
+      "sitemap": "https://www.xantilicious.com/sitemap.xml",
+      "countries": ["in"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "ruchik_randhap_goa",
+      "name": "Ruchik Randhap (Mangalore & Goan Konkani Specialist)",
+      "baseUrl": "https://www.ruchikrandhap.com",
+      "sitemap": "https://www.ruchikrandhap.com/sitemap_index.xml",
+      "countries": ["in"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "goan_food_recipes",
+      "name": "Goan Food Recipes",
+      "baseUrl": "https://goanfoodrecipes.com",
+      "sitemap": "https://goanfoodrecipes.com/wp-sitemap.xml",
+      "countries": ["in"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "pups_with_chopsticks",
+      "name": "Pups with Chopsticks (HK, Macau, China, Vietnam, Japan, Korea)",
+      "baseUrl": "https://pupswithchopsticks.com",
+      "sitemap": "https://pupswithchopsticks.com/sitemap_index.xml",
+      "countries": ["cn", "hk", "mo", "tw", "vn", "jp", "kr"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "takes_two_eggs",
+      "name": "Takes Two Eggs (Vietnam Hue/Hoi An/Mekong, Taiwan, HK, Japan, Korea)",
+      "baseUrl": "https://takestwoeggs.com",
+      "sitemap": "https://takestwoeggs.com/sitemap_index.xml",
+      "countries": ["vn", "tw", "hk", "mo", "cn", "jp", "kr"],
+      "quota": 200,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "drive_me_hungry",
+      "name": "Drive Me Hungry (Japan, Korea, Vietnam, China, Taiwan)",
+      "baseUrl": "https://drivemehungry.com",
+      "sitemap": "https://drivemehungry.com/sitemap_index.xml",
+      "countries": ["jp", "kr", "vn", "cn", "tw", "hk"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "pickled_plum",
+      "name": "Pickled Plum (Japan Hokkaido/Tohoku/Okinawa, China, Korea, Vietnam)",
+      "baseUrl": "https://pickledplum.com",
+      "sitemap": "https://pickledplum.com/sitemap_index.xml",
+      "countries": ["jp", "cn", "kr", "vn", "tw"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "aaron_and_claire",
+      "name": "Aaron and Claire (Korean Regional)",
+      "baseUrl": "https://aaronandclaire.com",
+      "sitemap": "https://aaronandclaire.com/sitemap_index.xml",
+      "countries": ["kr"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "the_foodie_takes_flight",
+      "name": "The Foodie Takes Flight (Philippines, China, Taiwan, Japan, Korea, Vietnam)",
+      "baseUrl": "https://www.thefoodietakesflight.com",
+      "sitemap": "https://www.thefoodietakesflight.com/sitemap_index.xml",
+      "countries": ["ph", "cn", "tw", "jp", "kr", "vn"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "casabaluarte_ph",
+      "name": "Casa Baluarte (Filipino Hyperregional)",
+      "baseUrl": "https://www.casabaluartefilipinorecipes.com",
+      "sitemap": "https://www.casabaluartefilipinorecipes.com/sitemap.xml",
+      "countries": ["ph"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "marions_kitchen",
+      "name": "Marion's Kitchen (Pan-Asian)",
+      "baseUrl": "https://www.marionskitchen.com",
+      "sitemap": "https://www.marionskitchen.com/sitemap_index.xml",
+      "countries": ["ALL_EAST"],
+      "quota": 180,
+      "trustTier": "encyclopedic_country_tagged"
+    },
+    {
+      "id": "everylittlecrumb",
+      "name": "Every Little Crumb (Middle East, Gulf, Saudi, Levant)",
+      "baseUrl": "https://everylittlecrumb.com",
+      "sitemap": "https://everylittlecrumb.com/sitemap_index.xml",
+      "countries": ["sa", "ir", "tr", "lb", "sy", "ps", "jo", "iq", "ye", "om"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "simply_leb",
+      "name": "Simply Lebanese & Arab Regional",
+      "baseUrl": "https://www.simplyleb.com",
+      "sitemap": "https://www.simplyleb.com/sitemap_index.xml",
+      "countries": ["sa", "lb", "sy", "ps", "jo", "ye", "om", "iq"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "macaneserecipes_org",
+      "name": "Macanese Recipes Archive (Macau Specialist)",
+      "baseUrl": "https://macaneserecipes.org",
+      "sitemap": "https://macaneserecipes.org/wp-sitemap.xml",
+      "countries": ["mo", "hk"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "thehongkongcookery",
+      "name": "The Hong Kong Cookery (HK & Macau Specialist)",
+      "baseUrl": "https://www.thehongkongcookery.com",
+      "sitemap": "https://www.thehongkongcookery.com/sitemap.xml",
+      "countries": ["hk", "mo", "cn"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "simplytibetan",
+      "name": "Simply Tibetan (Tibet Specialist)",
+      "baseUrl": "https://simplytibetan.com",
+      "sitemap": "https://simplytibetan.com/sitemap.xml",
+      "countries": ["cn"],
+      "quota": 80,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "themalamarket",
+      "name": "The Mala Market (Shanxi, Shaanxi, Guizhou, Guangxi, Sichuan)",
+      "baseUrl": "https://blog.themalamarket.com",
+      "sitemap": "https://blog.themalamarket.com/sitemap_index.xml",
+      "countries": ["cn"],
+      "quota": 160,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "bettysliu",
+      "name": "Betty Liu (Shanxi & Regional China)",
+      "baseUrl": "https://www.bettysliu.com",
+      "sitemap": "https://www.bettysliu.com/sitemap_index.xml",
+      "countries": ["cn", "tw"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "cookingandcooking",
+      "name": "Cooking and Cooking (Persian & Southern Iranian)",
+      "baseUrl": "https://www.cookingandcooking.com",
+      "sitemap": "https://www.cookingandcooking.com/sitemap.xml",
+      "countries": ["ir"],
+      "quota": 180,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "stellanspice",
+      "name": "Stellan Spice (Korean Regional: Jeju, Gangwon, Busan)",
+      "baseUrl": "https://stellanspice.com",
+      "sitemap": "https://stellanspice.com/sitemap_index.xml",
+      "countries": ["kr"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "cafemaddy",
+      "name": "Cafe Maddy (Korean Regional)",
+      "baseUrl": "https://www.cafemaddy.com",
+      "sitemap": "https://www.cafemaddy.com/sitemap.xml",
+      "countries": ["kr"],
+      "quota": 100,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "theodehlicious",
+      "name": "The Odehlicious (Mindanao & Regional Filipino)",
+      "baseUrl": "https://www.theodehlicious.com",
+      "sitemap": "https://www.theodehlicious.com/sitemap_index.xml",
+      "countries": ["ph"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "expphblog",
+      "name": "ExpPH Blog (Mindanao & Filipino Regional)",
+      "baseUrl": "https://expphblog.com",
+      "sitemap": "https://expphblog.com/sitemap_index.xml",
+      "countries": ["ph"],
+      "quota": 120,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "storminmykitchen",
+      "name": "Storm in My Kitchen (Mindanao & Asian Regional)",
+      "baseUrl": "https://storminmykitchen.com",
+      "sitemap": "https://storminmykitchen.com/sitemap.xml",
+      "countries": ["ph", "jp", "cn", "vn"],
+      "quota": 120,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "foodiebaker",
+      "name": "Foodie Baker (Macau, HK, Taiwan, Asian)",
+      "baseUrl": "https://foodiebaker.com",
+      "sitemap": "https://foodiebaker.com/sitemap_index.xml",
+      "countries": ["mo", "hk", "tw", "cn", "jp"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "eggwansfoododyssey",
+      "name": "Egg Wan's Food Odyssey (Tainan, Taiwan, HK, Macau, China)",
+      "baseUrl": "https://eggwansfoododyssey.com",
+      "sitemap": "https://eggwansfoododyssey.com/wp-sitemap.xml",
+      "countries": ["tw", "mo", "hk", "cn"],
+      "quota": 140,
+      "trustTier": "regional_strict"
+    },
+    {
+      "id": "asian_inspirations",
+      "name": "Asian Inspirations (Pan-Asian Hyperregional)",
+      "baseUrl": "https://asianinspirations.com.au",
+      "sitemap": "https://asianinspirations.com.au/sitemap_index.xml",
+      "countries": ["ALL_EAST"],
+      "quota": 240,
+      "trustTier": "encyclopedic_country_tagged"
+    }
+  ],
+  "encyclopedicSites": [
+    {
+      "id": "196_flavors",
+      "name": "196 Flavors",
+      "baseUrl": "https://www.196flavors.com",
+      "sitemap": "https://www.196flavors.com/sitemap_index.xml",
+      "countries": ["ALL_EAST"],
+      "quota": 260,
+      "trustTier": "encyclopedic_country_tagged"
+    },
+    {
+      "id": "tasteatlas",
+      "name": "TasteAtlas",
+      "baseUrl": "https://www.tasteatlas.com",
+      "sitemap": "https://www.tasteatlas.com/sitemaps/dish-recipes.xml",
+      "countries": ["ALL_EAST"],
+      "quota": 280,
+      "trustTier": "encyclopedic_country_tagged"
+    },
+    {
+      "id": "international_cuisine",
+      "name": "International Cuisine",
+      "baseUrl": "https://www.internationalcuisine.com",
+      "sitemap": "https://www.internationalcuisine.com/sitemap_index.xml",
+      "countries": ["ALL_EAST"],
+      "quota": 200,
+      "trustTier": "encyclopedic_country_tagged"
+    },
+    {
+      "id": "global_kitchen_travels",
+      "name": "Global Kitchen Travels",
+      "baseUrl": "https://globalkitchentravels.com",
+      "sitemap": "https://globalkitchentravels.com/sitemap_index.xml",
+      "countries": ["ALL_EAST"],
+      "quota": 200,
+      "trustTier": "encyclopedic_country_tagged"
+    },
+    {
+      "id": "taras_multicultural_table",
+      "name": "Tara's Multicultural Table",
+      "baseUrl": "https://tarasmulticulturaltable.com",
+      "sitemap": "https://tarasmulticulturaltable.com/sitemap_index.xml",
+      "countries": ["ALL_EAST"],
+      "quota": 220,
+      "trustTier": "encyclopedic_country_tagged"
+    },
+    {
+      "id": "travel_food_atlas",
+      "name": "Travel Food Atlas",
+      "baseUrl": "https://travelfoodatlas.com",
+      "sitemap": "https://travelfoodatlas.com/sitemap_index.xml",
+      "countries": ["ALL_EAST"],
+      "quota": 200,
+      "trustTier": "encyclopedic_country_tagged"
+    },
+    {
+      "id": "curious_cuisiniere",
+      "name": "Curious Cuisiniere",
+      "baseUrl": "https://www.curiouscuisiniere.com",
+      "sitemap": "https://www.curiouscuisiniere.com/sitemap_index.xml",
+      "countries": ["ALL_EAST"],
+      "quota": 180,
+      "trustTier": "encyclopedic_country_tagged"
+    },
+    {
+      "id": "mission_food",
+      "name": "Mission: Food",
+      "baseUrl": "https://mission-food.com",
+      "sitemap": "https://mission-food.com/sitemap_index.xml",
+      "countries": ["ALL_EAST"],
+      "quota": 160,
+      "trustTier": "encyclopedic_country_tagged"
+    }
+  ],
+  "youtubeChannels": [
+    {"id": "souped_up_recipes", "channelId": "UC3HjB3X8jeENm46HCkI0Inw", "countries": ["cn", "hk", "tw", "mo"]},
+    {"id": "made_with_lau", "channelId": "UCsIF9vk-I_PV1P-ShDFA84A", "countries": ["hk", "cn", "mo"]},
+    {"id": "chinese_cooking_demystified", "channelId": "UC54SLBnD5k5U3Q6N__UjbAw", "countries": ["cn", "hk", "tw", "mo"]},
+    {"id": "vismai_food", "channelId": "UCBSwcEOp0PMwhvE6FVjgITw", "countries": ["in"]},
+    {"id": "spice_bangla", "channelId": "UC2FrqldzfmxVaOzOqSqIZYg", "countries": ["bd", "in"]},
+    {"id": "food_fusion_pk", "channelId": "UCuqBZWK9Wrol_4Y22DzisFQ", "countries": ["pk"]},
+    {"id": "kun_foods", "channelId": "UCJEGvNxXunjqrcd2Xg9ntMQ", "countries": ["pk"]},
+    {"id": "refikas_kitchen", "channelId": "UCONn3cHs5mqgCMqf_a4fcSg", "countries": ["tr"]},
+    {"id": "middle_eats", "channelId": "UCWj_rUMGYCP0DjffybE2nbg", "countries": ["sa", "ye", "om", "iq", "lb", "sy", "ps", "jo", "ae"]},
+    {"id": "cooking_with_dog", "channelId": "UCpprBWvibvmOlI8yJOEAAjA", "countries": ["jp"]},
+    {"id": "aaron_and_claire", "channelId": "UC5qRAYQmCLx8hFGIiTWSQvA", "countries": ["kr"]},
+    {"id": "panlasang_pinoy", "channelId": "UCIjw46txjW6oD4NU6FHaj_w", "countries": ["ph"]},
+    {"id": "pailins_kitchen", "channelId": "UC27C_HWo-UmKkdWGsRJZ8EA", "countries": ["th", "la"]},
+    {"id": "ape_amma", "channelId": "UC4UaWbUUwVvCxWNqhb4f16Q", "countries": ["lk"]}
+  ],
+  "wikibooksCategories": [
+    {"category": "Category:Chinese recipes", "countries": ["cn", "hk", "mo", "tw"]},
+    {"category": "Category:Japanese recipes", "countries": ["jp"]},
+    {"category": "Category:Korean recipes", "countries": ["kr"]},
+    {"category": "Category:Filipino recipes", "countries": ["ph"]},
+    {"category": "Category:Vietnamese recipes", "countries": ["vn"]},
+    {"category": "Category:Thai recipes", "countries": ["th"]},
+    {"category": "Category:Indonesian recipes", "countries": ["id"]},
+    {"category": "Category:Malaysian recipes", "countries": ["my", "sg"]},
+    {"category": "Category:Indian recipes", "countries": ["in"]},
+    {"category": "Category:South Indian recipes", "countries": ["in"]},
+    {"category": "Category:Bengali recipes", "countries": ["in", "bd"]},
+    {"category": "Category:Punjabi recipes", "countries": ["in", "pk"]},
+    {"category": "Category:Pakistani recipes", "countries": ["pk"]},
+    {"category": "Category:Sri Lankan recipes", "countries": ["lk"]},
+    {"category": "Category:Iranian recipes", "countries": ["ir"]},
+    {"category": "Category:Turkish recipes", "countries": ["tr"]},
+    {"category": "Category:Georgian recipes", "countries": ["ge"]},
+    {"category": "Category:Armenian recipes", "countries": ["am"]},
+    {"category": "Category:Lebanese recipes", "countries": ["lb"]},
+    {"category": "Category:Middle Eastern recipes", "countries": ["sa", "ye", "om", "iq", "sy", "lb", "ps", "jo", "ae"]},
+    {"category": "Category:Afghan recipes", "countries": ["af"]},
+    {"category": "Category:Mongolian recipes", "countries": ["mn"]}
+  ]
+}

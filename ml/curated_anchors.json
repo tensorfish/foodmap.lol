@@ -1,0 +1,7414 @@
+[
+  {
+    "name": "Philly Cheesesteak",
+    "reg": "us_philadelphia_pa",
+    "ings": [
+      "beef",
+      "provolone",
+      "onion",
+      "bell pepper",
+      "bread",
+      "butter",
+      "olive oil",
+      "black pepper"
+    ],
+    "techs": [
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Griddle-seared thinly shaved Philadelphia ribeye folded with sweet caramelized onions and molten cheese in a crusty roll."
+  },
+  {
+    "name": "Pennsylvania Dutch Shoofly Pie",
+    "reg": "us_philadelphia_pa",
+    "ings": [
+      "molasses",
+      "brown sugar",
+      "flour",
+      "butter",
+      "egg",
+      "cinnamon",
+      "nutmeg",
+      "baking soda"
+    ],
+    "techs": [
+      "bake"
+    ],
+    "cook": 55,
+    "blurb": "Lancaster County rich dark-molasses hearth pie crowned with a sweet golden brown-sugar crumb topping."
+  },
+  {
+    "name": "Philadelphia Roast Pork with Broccoli Rabe",
+    "reg": "us_philadelphia_pa",
+    "ings": [
+      "pork",
+      "broccoli",
+      "provolone",
+      "garlic",
+      "rosemary",
+      "fennel seed",
+      "olive oil",
+      "bread"
+    ],
+    "techs": [
+      "roast",
+      "braise"
+    ],
+    "cook": 120,
+    "blurb": "South Philly herb-roasted pork sliced juicy into a seeded roll with garlicky bitter greens and sharp aged provolone."
+  },
+  {
+    "name": "Maryland Lump Crab Cakes",
+    "reg": "us_chesapeake_baltimore",
+    "ings": [
+      "crab",
+      "mayonnaise",
+      "dijon mustard",
+      "worcestershire",
+      "egg",
+      "bread crumbs",
+      "parsley",
+      "lemon",
+      "paprika",
+      "cayenne"
+    ],
+    "techs": [
+      "sear",
+      "bake"
+    ],
+    "cook": 25,
+    "blurb": "Chesapeake Bay jumbo lump crab cakes seasoned with savory celery-paprika spice and seared golden crisp."
+  },
+  {
+    "name": "Baltimore Pit Beef Sandwich",
+    "reg": "us_chesapeake_baltimore",
+    "ings": [
+      "beef",
+      "horseradish",
+      "mayonnaise",
+      "onion",
+      "garlic",
+      "paprika",
+      "black pepper",
+      "bread"
+    ],
+    "techs": [
+      "grill",
+      "smoke"
+    ],
+    "cook": 45,
+    "blurb": "Charcoal-seared Baltimore beef sliced paper-thin onto a Kaiser roll with crisp raw onion and pungent tiger sauce."
+  },
+  {
+    "name": "Maryland Smith Island Layer Cake",
+    "reg": "us_chesapeake_baltimore",
+    "ings": [
+      "flour",
+      "butter",
+      "sugar",
+      "egg",
+      "milk",
+      "cocoa",
+      "chocolate",
+      "vanilla"
+    ],
+    "techs": [
+      "bake"
+    ],
+    "cook": 75,
+    "blurb": "Chesapeake Island signature multi-layer golden sponge cake stacked high with glossy cooked chocolate fudge."
+  },
+  {
+    "name": "Buffalo Chicken Wings",
+    "reg": "us_buffalo_upstate_ny",
+    "ings": [
+      "chicken wing",
+      "hot sauce",
+      "butter",
+      "vinegar",
+      "garlic",
+      "cayenne",
+      "celery",
+      "blue cheese"
+    ],
+    "techs": [
+      "deep_fry",
+      "glaze"
+    ],
+    "cook": 30,
+    "blurb": "Crisp golden Buffalo-born chicken wings tossed fiery in tangy cayenne-butter glaze with cool blue cheese."
+  },
+  {
+    "name": "Buffalo Beef on Weck",
+    "reg": "us_buffalo_upstate_ny",
+    "ings": [
+      "beef",
+      "caraway",
+      "horseradish",
+      "beef stock",
+      "garlic",
+      "black pepper",
+      "bread"
+    ],
+    "techs": [
+      "roast"
+    ],
+    "cook": 75,
+    "blurb": "Western New York slow-roasted rare beef piled on a warm caraway-and-coarse-salt kummelweck roll with horseradish."
+  },
+  {
+    "name": "Utica Greens",
+    "reg": "us_buffalo_upstate_ny",
+    "ings": [
+      "escarole",
+      "prosciutto",
+      "garlic",
+      "red pepper flakes",
+      "parmesan",
+      "bread crumbs",
+      "olive oil",
+      "chicken stock"
+    ],
+    "techs": [
+      "sear",
+      "bake"
+    ],
+    "cook": 25,
+    "blurb": "Upstate New York garlicky braised escarole baked bubbling with crisp prosciutto, hot cherry peppers, and parmesan crumbs."
+  },
+  {
+    "name": "Charleston Shrimp and Grits",
+    "reg": "us_lowcountry_charleston",
+    "ings": [
+      "shrimp",
+      "cornmeal",
+      "bacon",
+      "cheddar",
+      "butter",
+      "garlic",
+      "scallion",
+      "lemon",
+      "cayenne",
+      "chicken stock"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 30,
+    "blurb": "Lowcountry plump coastal shrimp seared in smoky bacon-garlic gravy over velvety stone-ground cheddar grits."
+  },
+  {
+    "name": "Charleston She-Crab Soup",
+    "reg": "us_lowcountry_charleston",
+    "ings": [
+      "crab",
+      "heavy cream",
+      "butter",
+      "onion",
+      "celery",
+      "white wine",
+      "nutmeg",
+      "paprika",
+      "worcestershire",
+      "chive"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Silky Lowcountry bisque enriched with sweet blue crab, dry sherry warmth, gentle mace, and cream."
+  },
+  {
+    "name": "Lowcountry Frogmore Stew",
+    "reg": "us_lowcountry_charleston",
+    "ings": [
+      "shrimp",
+      "sausage",
+      "corn",
+      "potato",
+      "onion",
+      "lemon",
+      "garlic",
+      "bay leaf",
+      "paprika",
+      "cayenne"
+    ],
+    "techs": [
+      "boil"
+    ],
+    "cook": 35,
+    "blurb": "Festive Sea Islands coastal boil of sweet shrimp, smoky sausage, sweet corn, and tender red potatoes in spiced broth."
+  },
+  {
+    "name": "Eastern North Carolina Pulled Pork",
+    "reg": "us_carolinas_bbq",
+    "ings": [
+      "pork",
+      "vinegar",
+      "red pepper flakes",
+      "brown sugar",
+      "cayenne",
+      "black pepper",
+      "cabbage"
+    ],
+    "techs": [
+      "smoke",
+      "slow_simmer"
+    ],
+    "cook": 180,
+    "blurb": "Hickory-smoked Carolina chopped pork shoulder splashed bright with tangy peppery cider vinegar mop sauce."
+  },
+  {
+    "name": "South Carolina Mustard BBQ Pork",
+    "reg": "us_carolinas_bbq",
+    "ings": [
+      "pork",
+      "mustard",
+      "honey",
+      "vinegar",
+      "brown sugar",
+      "worcestershire",
+      "garlic",
+      "paprika",
+      "cayenne"
+    ],
+    "techs": [
+      "smoke",
+      "braise"
+    ],
+    "cook": 150,
+    "blurb": "Midlands South Carolina slow-smoked pork lacquered in tangy golden yellow-mustard and warm spice barbecue sauce."
+  },
+  {
+    "name": "Carolina Crispy Hushpuppies",
+    "reg": "us_carolinas_bbq",
+    "ings": [
+      "cornmeal",
+      "flour",
+      "onion",
+      "buttermilk",
+      "egg",
+      "baking powder",
+      "cayenne",
+      "butter"
+    ],
+    "techs": [
+      "deep_fry"
+    ],
+    "cook": 20,
+    "blurb": "Golden fried Carolina sweet-onion buttermilk cornmeal fritters served piping hot alongside smoky barbecue."
+  },
+  {
+    "name": "Miami Cubano Sandwich",
+    "reg": "us_miami_florida",
+    "ings": [
+      "pork",
+      "ham",
+      "swiss cheese",
+      "cucumber",
+      "mustard",
+      "butter",
+      "bread",
+      "garlic",
+      "orange",
+      "lime"
+    ],
+    "techs": [
+      "roast",
+      "sear"
+    ],
+    "cook": 25,
+    "blurb": "Crisp pressed Little Havana Cuban bread layered with citrus-mojo roast pork, glazed ham, tangy pickles, mustard, and Swiss."
+  },
+  {
+    "name": "Florida Key Lime Pie",
+    "reg": "us_miami_florida",
+    "ings": [
+      "lime",
+      "egg yolk",
+      "condensed milk",
+      "butter",
+      "sugar",
+      "heavy cream",
+      "flour"
+    ],
+    "techs": [
+      "bake"
+    ],
+    "cook": 35,
+    "blurb": "Tart, silky Florida Keys custard pie bursting with aromatic lime zest inside a crisp toasted graham crust."
+  },
+  {
+    "name": "Key West Conch Fritters",
+    "reg": "us_miami_florida",
+    "ings": [
+      "white fish",
+      "bell pepper",
+      "onion",
+      "celery",
+      "garlic",
+      "lime",
+      "flour",
+      "egg",
+      "cayenne",
+      "cilantro"
+    ],
+    "techs": [
+      "deep_fry"
+    ],
+    "cook": 25,
+    "blurb": "Crisp golden South Florida island seafood fritters speckled with sweet peppers, bright lime, and warm chili."
+  },
+  {
+    "name": "Detroit-Style Square Pizza",
+    "reg": "us_detroit_michigan",
+    "ings": [
+      "flour",
+      "yeast",
+      "mozzarella",
+      "cheddar",
+      "tomato",
+      "pepperoni",
+      "garlic",
+      "oregano",
+      "olive oil"
+    ],
+    "techs": [
+      "ferment",
+      "bake"
+    ],
+    "cook": 45,
+    "blurb": "Airy Motor City pan pizza with caramelized crispy frico cheese edges, brick cheese, and racing stripes of rich tomato sauce."
+  },
+  {
+    "name": "Michigan Upper Peninsula Pasty",
+    "reg": "us_detroit_michigan",
+    "ings": [
+      "beef",
+      "potato",
+      "rutabaga",
+      "carrot",
+      "onion",
+      "butter",
+      "flour",
+      "black pepper",
+      "thyme"
+    ],
+    "techs": [
+      "fold",
+      "bake"
+    ],
+    "cook": 65,
+    "blurb": "Flaky golden Yooper miners' hand pie packed hearty with diced beef, sweet rutabaga, potato, and onion."
+  },
+  {
+    "name": "Detroit Coney Dog",
+    "reg": "us_detroit_michigan",
+    "ings": [
+      "sausage",
+      "ground beef",
+      "onion",
+      "tomato paste",
+      "cumin",
+      "paprika",
+      "chili powder",
+      "mustard",
+      "bread"
+    ],
+    "techs": [
+      "simmer",
+      "grill"
+    ],
+    "cook": 30,
+    "blurb": "Snap-casing Detroit frankfurter topped with savory spiced all-beef chili sauce, diced white onion, and yellow mustard."
+  },
+  {
+    "name": "Kansas City Burnt Ends",
+    "reg": "us_st_louis_kc",
+    "ings": [
+      "beef",
+      "brown sugar",
+      "molasses",
+      "paprika",
+      "garlic",
+      "onion",
+      "tomato sauce",
+      "vinegar",
+      "black pepper"
+    ],
+    "techs": [
+      "smoke",
+      "glaze"
+    ],
+    "cook": 180,
+    "blurb": "Oak-smoked Kansas City brisket point cubes double-glazed sticky and caramelized in sweet smoky molasses sauce."
+  },
+  {
+    "name": "St. Louis Toasted Ravioli",
+    "reg": "us_st_louis_kc",
+    "ings": [
+      "pasta",
+      "ground beef",
+      "parmesan",
+      "ricotta",
+      "bread crumbs",
+      "egg",
+      "tomato",
+      "garlic",
+      "basil",
+      "oregano"
+    ],
+    "techs": [
+      "deep_fry"
+    ],
+    "cook": 25,
+    "blurb": "The Hill's iconic golden breaded beef ravioli fried crisp, dusted with parmesan, and dipped in warm marinara."
+  },
+  {
+    "name": "St. Louis Gooey Butter Cake",
+    "reg": "us_st_louis_kc",
+    "ings": [
+      "butter",
+      "cream cheese",
+      "sugar",
+      "powdered sugar",
+      "flour",
+      "egg",
+      "vanilla",
+      "milk"
+    ],
+    "techs": [
+      "bake"
+    ],
+    "cook": 45,
+    "blurb": "Beloved Gateway City bakery classic: tender golden cake base beneath a rich, custard-soft cream cheese top."
+  },
+  {
+    "name": "Cincinnati Five-Way Chili",
+    "reg": "us_cincinnati_appalachia",
+    "ings": [
+      "ground beef",
+      "pasta",
+      "cheddar",
+      "kidney bean",
+      "onion",
+      "cinnamon",
+      "allspice",
+      "cloves",
+      "cocoa",
+      "tomato paste",
+      "chili powder"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 75,
+    "blurb": "Queen City warm cinnamon-and-cocoa spiced chili ladled over spaghetti with beans, onions, and a mountain of cheddar."
+  },
+  {
+    "name": "Kentucky Hot Brown",
+    "reg": "us_cincinnati_appalachia",
+    "ings": [
+      "turkey",
+      "bacon",
+      "tomato",
+      "bread",
+      "butter",
+      "flour",
+      "milk",
+      "parmesan",
+      "cheddar",
+      "nutmeg"
+    ],
+    "techs": [
+      "bake",
+      "emulsify"
+    ],
+    "cook": 25,
+    "blurb": "Louisville's open-faced roasted turkey toast broiled bubbling under velvety Mornay sauce with crisp bacon and tomato."
+  },
+  {
+    "name": "West Virginia Pepperoni Roll",
+    "reg": "us_cincinnati_appalachia",
+    "ings": [
+      "flour",
+      "yeast",
+      "pepperoni",
+      "mozzarella",
+      "butter",
+      "milk",
+      "sugar",
+      "egg"
+    ],
+    "techs": [
+      "ferment",
+      "bake"
+    ],
+    "cook": 45,
+    "blurb": "Pillowy Appalachian coal-country soft yeast rolls baked golden around spiced pepperoni and melted provolone."
+  },
+  {
+    "name": "Minneapolis Juicy Lucy Burger",
+    "reg": "us_minnesota_wisconsin",
+    "ings": [
+      "ground beef",
+      "cheddar",
+      "onion",
+      "butter",
+      "cucumber",
+      "bread",
+      "black pepper",
+      "worcestershire"
+    ],
+    "techs": [
+      "sear",
+      "grill"
+    ],
+    "cook": 20,
+    "blurb": "Twin Cities icon: seared beef patty stuffed inside with a molten core of sharp cheddar and caramelized onions."
+  },
+  {
+    "name": "Minnesota Wild Rice Soup",
+    "reg": "us_minnesota_wisconsin",
+    "ings": [
+      "wild rice",
+      "chicken",
+      "mushroom",
+      "carrot",
+      "celery",
+      "onion",
+      "heavy cream",
+      "butter",
+      "chicken stock",
+      "thyme"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 55,
+    "blurb": "Northwoods nutty Minnesota wild rice simmered velvety with tender chicken, woodsy mushrooms, and sweet cream."
+  },
+  {
+    "name": "Wisconsin Beer-Battered Cheese Curds",
+    "reg": "us_minnesota_wisconsin",
+    "ings": [
+      "cheddar",
+      "beer",
+      "flour",
+      "egg",
+      "garlic",
+      "paprika",
+      "baking powder"
+    ],
+    "techs": [
+      "deep_fry"
+    ],
+    "cook": 20,
+    "blurb": "Squeaky Wisconsin dairy curds dipped in crisp golden lager batter and fried molten hot."
+  },
+  {
+    "name": "New Mexico Hatch Green Chile Stew",
+    "reg": "us_new_mexico_arizona",
+    "ings": [
+      "pork",
+      "green chili",
+      "potato",
+      "tomato",
+      "onion",
+      "garlic",
+      "cumin",
+      "oregano",
+      "chicken stock"
+    ],
+    "techs": [
+      "braise",
+      "simmer"
+    ],
+    "cook": 75,
+    "blurb": "Fire-roasted Hatch green chiles slow-simmered with tender pork, potatoes, and earthy oregano in Santa Fe broth."
+  },
+  {
+    "name": "New Mexican Carne Adovada",
+    "reg": "us_new_mexico_arizona",
+    "ings": [
+      "pork",
+      "ancho chili",
+      "guajillo chili",
+      "garlic",
+      "onion",
+      "oregano",
+      "cumin",
+      "vinegar",
+      "honey"
+    ],
+    "techs": [
+      "marinate",
+      "braise"
+    ],
+    "cook": 150,
+    "blurb": "High-desert pork shoulder braised falling-apart tender in velvety sun-dried crimson New Mexico chile sauce."
+  },
+  {
+    "name": "Navajo Frybread Tacos",
+    "reg": "us_new_mexico_arizona",
+    "ings": [
+      "flour",
+      "baking powder",
+      "milk",
+      "ground beef",
+      "pinto bean",
+      "cheddar",
+      "lettuce",
+      "tomato",
+      "green chili",
+      "onion"
+    ],
+    "techs": [
+      "deep_fry",
+      "sear"
+    ],
+    "cook": 35,
+    "blurb": "Puffy golden Southwest frybread piled warm with seasoned beef, pinto beans, green chile, cheddar, and crisp greens."
+  },
+  {
+    "name": "San Francisco Cioppino",
+    "reg": "us_san_francisco_norcal",
+    "ings": [
+      "crab",
+      "shrimp",
+      "clam",
+      "mussel",
+      "white fish",
+      "tomato",
+      "white wine",
+      "fennel",
+      "garlic",
+      "onion",
+      "red pepper flakes",
+      "parsley"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "North Beach fishermen's stew of sweet Dungeness crab, clams, prawns, and fish in garlicky white-wine tomato broth."
+  },
+  {
+    "name": "San Francisco Mission Burrito",
+    "reg": "us_san_francisco_norcal",
+    "ings": [
+      "flour tortilla",
+      "beef",
+      "black bean",
+      "rice",
+      "avocado",
+      "sour cream",
+      "cheddar",
+      "tomato",
+      "cilantro",
+      "lime",
+      "jalapeno"
+    ],
+    "techs": [
+      "grill",
+      "fold"
+    ],
+    "cook": 30,
+    "blurb": "Steamed giant Mission District tortilla packed generously with charred carne asada, cilantro-lime rice, beans, and salsa."
+  },
+  {
+    "name": "San Francisco Sourdough Clam Chowder",
+    "reg": "us_san_francisco_norcal",
+    "ings": [
+      "clam",
+      "potato",
+      "bacon",
+      "heavy cream",
+      "celery",
+      "onion",
+      "butter",
+      "thyme",
+      "bread"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 40,
+    "blurb": "Fisherman's Wharf velvety clam and smoky bacon chowder ladled steaming into a tangy crusty sourdough bowl."
+  },
+  {
+    "name": "Los Angeles French Dip Sandwich",
+    "reg": "us_los_angeles_socal",
+    "ings": [
+      "beef",
+      "beef stock",
+      "onion",
+      "garlic",
+      "thyme",
+      "worcestershire",
+      "provolone",
+      "bread",
+      "butter"
+    ],
+    "techs": [
+      "roast",
+      "simmer"
+    ],
+    "cook": 90,
+    "blurb": "Downtown LA classic: thinly sliced roast beef on a crisp French roll dipped generously in rich herb-infused au jus."
+  },
+  {
+    "name": "Santa Maria Tri-Tip",
+    "reg": "us_los_angeles_socal",
+    "ings": [
+      "beef",
+      "garlic",
+      "black pepper",
+      "rosemary",
+      "oregano",
+      "olive oil",
+      "pinto bean",
+      "tomato"
+    ],
+    "techs": [
+      "grill",
+      "smoke"
+    ],
+    "cook": 40,
+    "blurb": "Central Coast red-oak grilled tri-tip steak crusted bold in coarse cracked pepper, garlic, and herbs, carved juicy."
+  },
+  {
+    "name": "SoCal Baja Fish Tacos",
+    "reg": "us_los_angeles_socal",
+    "ings": [
+      "white fish",
+      "corn tortilla",
+      "cabbage",
+      "lime",
+      "sour cream",
+      "mayonnaise",
+      "beer",
+      "flour",
+      "cilantro",
+      "jalapeno"
+    ],
+    "techs": [
+      "deep_fry"
+    ],
+    "cook": 25,
+    "blurb": "Crisp beer-battered Pacific fish tucked into warm corn tortillas with crunchy slaw, bright lime, and tangy crema."
+  },
+  {
+    "name": "Colorado Pork Green Chili",
+    "reg": "us_mountain_west",
+    "ings": [
+      "pork",
+      "green chili",
+      "tomatillo",
+      "tomato",
+      "onion",
+      "garlic",
+      "cumin",
+      "oregano",
+      "chicken stock",
+      "lime"
+    ],
+    "techs": [
+      "braise",
+      "simmer"
+    ],
+    "cook": 75,
+    "blurb": "Denver's thick, smoky roasted Pueblo green chile and tender pork stew seasoned with cumin, oregano, and lime."
+  },
+  {
+    "name": "Pan-Seared Rocky Mountain Trout",
+    "reg": "us_mountain_west",
+    "ings": [
+      "white fish",
+      "butter",
+      "almond",
+      "lemon",
+      "garlic",
+      "thyme",
+      "parsley",
+      "flour"
+    ],
+    "techs": [
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Crisp-skinned mountain-stream rainbow trout pan-fried in browned almond-lemon butter and fresh herbs."
+  },
+  {
+    "name": "Montana Bison Burger",
+    "reg": "us_mountain_west",
+    "ings": [
+      "beef",
+      "cheddar",
+      "onion",
+      "bacon",
+      "garlic",
+      "worcestershire",
+      "bread",
+      "black pepper"
+    ],
+    "techs": [
+      "grill",
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Big Sky lean seared bison burger stacked with smoky caramelized onions, sharp cheddar, and toasted brioche."
+  },
+  {
+    "name": "Karelian Kalitki Rye Pies",
+    "reg": "ru_karelia_pomor",
+    "ings": [
+      "rye flour",
+      "flour",
+      "potato",
+      "butter",
+      "sour cream",
+      "milk",
+      "egg"
+    ],
+    "techs": [
+      "fold",
+      "bake"
+    ],
+    "cook": 45,
+    "blurb": "Open-faced Karelian crimped rye-crust boats filled with velvety mashed potato and brushed warm with melted butter."
+  },
+  {
+    "name": "Pomor Creamy Salmon Lohikeitto",
+    "reg": "ru_karelia_pomor",
+    "ings": [
+      "salmon",
+      "potato",
+      "leek",
+      "carrot",
+      "heavy cream",
+      "butter",
+      "dill",
+      "allspice",
+      "bay leaf"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Northern Karelian silky wild salmon and tender potato soup scented with sweet leek, allspice, cream, and fresh dill."
+  },
+  {
+    "name": "Northern Russian Rybnik Fish Pie",
+    "reg": "ru_karelia_pomor",
+    "ings": [
+      "white fish",
+      "salmon",
+      "flour",
+      "yeast",
+      "onion",
+      "butter",
+      "dill",
+      "bay leaf",
+      "black pepper"
+    ],
+    "techs": [
+      "ferment",
+      "bake"
+    ],
+    "cook": 65,
+    "blurb": "Arkhangelsk golden yeast-crusted whole-fillet fish pie steamed tender inside its aromatic buttery dough."
+  },
+  {
+    "name": "Torzhok Pozharsky Chicken Cutlets",
+    "reg": "ru_golden_ring_tula",
+    "ings": [
+      "chicken",
+      "butter",
+      "heavy cream",
+      "bread",
+      "onion",
+      "egg",
+      "black pepper",
+      "nutmeg"
+    ],
+    "techs": [
+      "sear",
+      "bake"
+    ],
+    "cook": 35,
+    "blurb": "Golden Ring's famed minced-chicken and cold-butter cutlets crusted in crisp golden toasted bread cubes."
+  },
+  {
+    "name": "Tula Spiced Honey Pryanik",
+    "reg": "ru_golden_ring_tula",
+    "ings": [
+      "flour",
+      "honey",
+      "butter",
+      "sugar",
+      "egg",
+      "cinnamon",
+      "cloves",
+      "nutmeg",
+      "ginger",
+      "apricot"
+    ],
+    "techs": [
+      "bake"
+    ],
+    "cook": 45,
+    "blurb": "Stamped Tula aromatic honey gingerbread filled with tart orchard jam and brushed with glossy sugar glaze."
+  },
+  {
+    "name": "Suzdal Cucumber and Herb Okroshka",
+    "reg": "ru_golden_ring_tula",
+    "ings": [
+      "cucumber",
+      "potato",
+      "egg",
+      "radish",
+      "scallion",
+      "dill",
+      "sour cream",
+      "horseradish",
+      "dijon mustard"
+    ],
+    "techs": [
+      "raw_toss"
+    ],
+    "cook": 20,
+    "blurb": "Chilled Golden Ring summer soup brimming with crisp Suzdal garden cucumbers, fresh dill, radish, and tangy smetana."
+  },
+  {
+    "name": "Don Cossack Tomato Fish Ukha",
+    "reg": "ru_don_kuban_south",
+    "ings": [
+      "white fish",
+      "tomato",
+      "potato",
+      "onion",
+      "bell pepper",
+      "carrot",
+      "dill",
+      "parsley",
+      "bay leaf",
+      "black pepper"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Rostov-on-Don bright ruby river-fish soup simmered with sweet southern tomatoes, garden herbs, and cracked pepper."
+  },
+  {
+    "name": "Kuban Red Borscht",
+    "reg": "ru_don_kuban_south",
+    "ings": [
+      "beef",
+      "beet",
+      "cabbage",
+      "potato",
+      "tomato",
+      "bell pepper",
+      "carrot",
+      "onion",
+      "garlic",
+      "dill",
+      "sour cream"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 85,
+    "blurb": "Southern Kuban ruby-sweet striped beet and sweet pepper borscht served steaming with garlic and thick smetana."
+  },
+  {
+    "name": "Cossack Millet Kulesh",
+    "reg": "ru_don_kuban_south",
+    "ings": [
+      "millet",
+      "bacon",
+      "potato",
+      "onion",
+      "garlic",
+      "egg",
+      "dill",
+      "parsley",
+      "black pepper"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 40,
+    "blurb": "Hearty steppe-fire creamy millet porridge enriched with crisp rendered pork fat, sweet caramelized onions, and herbs."
+  },
+  {
+    "name": "Astrakhan Royal Sturgeon Ukha",
+    "reg": "ru_astrakhan_kalmykia",
+    "ings": [
+      "white fish",
+      "potato",
+      "carrot",
+      "onion",
+      "bay leaf",
+      "dill",
+      "parsley",
+      "lemon",
+      "black pepper"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 50,
+    "blurb": "Crystal-clear Volga Delta double-simmered sturgeon broth brightened with fresh dill, black peppercorns, and lemon."
+  },
+  {
+    "name": "Kalmyk Berigi Boiled Dumplings",
+    "reg": "ru_astrakhan_kalmykia",
+    "ings": [
+      "flour",
+      "lamb",
+      "ground beef",
+      "onion",
+      "garlic",
+      "black pepper",
+      "butter",
+      "egg"
+    ],
+    "techs": [
+      "fold",
+      "boil"
+    ],
+    "cook": 45,
+    "blurb": "Large pleated Kalmyk steppe dumplings filled with juicy chopped mutton and sweet onion, brushed with butter."
+  },
+  {
+    "name": "Kalmyk Golden Bortsoki Pastries",
+    "reg": "ru_astrakhan_kalmykia",
+    "ings": [
+      "flour",
+      "yogurt",
+      "butter",
+      "egg",
+      "sugar",
+      "baking soda"
+    ],
+    "techs": [
+      "deep_fry"
+    ],
+    "cook": 30,
+    "blurb": "Pillowy golden fried steppe dough pillows served warm alongside savory mutton dishes or salted milk tea."
+  },
+  {
+    "name": "Bashkir Elesh Meat and Potato Pies",
+    "reg": "ru_bashkortostan",
+    "ings": [
+      "flour",
+      "butter",
+      "sour cream",
+      "chicken",
+      "potato",
+      "onion",
+      "black pepper",
+      "chicken stock"
+    ],
+    "techs": [
+      "fold",
+      "bake"
+    ],
+    "cook": 60,
+    "blurb": "Ufa's domed golden individual meat pies cradling juicy diced chicken, sweet onion, and tender potato."
+  },
+  {
+    "name": "Bashkir Linden Honey Chak-Chak",
+    "reg": "ru_bashkortostan",
+    "ings": [
+      "flour",
+      "egg",
+      "honey",
+      "sugar",
+      "butter",
+      "walnut"
+    ],
+    "techs": [
+      "deep_fry",
+      "glaze"
+    ],
+    "cook": 40,
+    "blurb": "Celebratory pyramid of crisp golden fried dough pearls glazed glossy in fragrant Bashkir wild linden honey."
+  },
+  {
+    "name": "Bashkir Beshbarmak with Lamb",
+    "reg": "ru_bashkortostan",
+    "ings": [
+      "lamb",
+      "flour",
+      "egg",
+      "onion",
+      "potato",
+      "dill",
+      "parsley",
+      "bay leaf",
+      "black pepper"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 110,
+    "blurb": "Southern Ural slow-simmered tender lamb laid over silky wide home-cut noodles drenched in sweet onion broth."
+  },
+  {
+    "name": "Altai Braised Venison with Pine Nuts",
+    "reg": "ru_altai_tuva",
+    "ings": [
+      "venison",
+      "pine nut",
+      "onion",
+      "carrot",
+      "garlic",
+      "juniper berry",
+      "bay leaf",
+      "thyme",
+      "red wine"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 115,
+    "blurb": "Mountain Altai wild venison slow-braised fragrant with taiga juniper berries, toasted pine nuts, and root vegetables."
+  },
+  {
+    "name": "Tuvan Crispy Khuushuur Meat Pies",
+    "reg": "ru_altai_tuva",
+    "ings": [
+      "flour",
+      "lamb",
+      "ground beef",
+      "onion",
+      "garlic",
+      "black pepper",
+      "cumin"
+    ],
+    "techs": [
+      "fold",
+      "deep_fry"
+    ],
+    "cook": 35,
+    "blurb": "Golden blistered Kyzyl crescent hand pies fried crisp around hand-chopped juicy mutton and fragrant onion."
+  },
+  {
+    "name": "Tuvan Kara-Mun Spiced Mutton Broth",
+    "reg": "ru_altai_tuva",
+    "ings": [
+      "lamb",
+      "onion",
+      "garlic",
+      "potato",
+      "carrot",
+      "bay leaf",
+      "black pepper",
+      "dill"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 95,
+    "blurb": "Deeply restorative clear Tuvan steppe mutton broth enriched with sweet root vegetables and aromatic wild herbs."
+  },
+  {
+    "name": "Kaliningrad Konigsberger Klopse",
+    "reg": "ru_kaliningrad_baltic",
+    "ings": [
+      "ground beef",
+      "ground pork",
+      "caper",
+      "lemon",
+      "heavy cream",
+      "butter",
+      "flour",
+      "onion",
+      "egg",
+      "parsley"
+    ],
+    "techs": [
+      "poach",
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Historic Kaliningrad tender poached meatballs cloaked in velvety tangy lemon-and-caper white sauce."
+  },
+  {
+    "name": "Kaliningrad Pelamida Stroganina",
+    "reg": "ru_kaliningrad_baltic",
+    "ings": [
+      "white fish",
+      "red onion",
+      "lemon",
+      "olive oil",
+      "black pepper",
+      "bread",
+      "dill"
+    ],
+    "techs": [
+      "raw_toss"
+    ],
+    "cook": 15,
+    "blurb": "Baltic port signature: paper-thin ribbons of chilled cured mackerel dressed bright with lemon, red onion, and cracked pepper."
+  },
+  {
+    "name": "Baltic Smoked Fish Chowder",
+    "reg": "ru_kaliningrad_baltic",
+    "ings": [
+      "white fish",
+      "potato",
+      "carrot",
+      "onion",
+      "heavy cream",
+      "butter",
+      "dill",
+      "bay leaf",
+      "black pepper"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Aromatic Curonian coast creamy smoked-fish soup finished with sweet root vegetables and feathery fresh dill."
+  },
+  {
+    "name": "Sakhalin Koryo-Saram Kuksi Cold Noodles",
+    "reg": "ru_sakhalin_kurils",
+    "ings": [
+      "noodle",
+      "beef",
+      "cucumber",
+      "cabbage",
+      "egg",
+      "tomato",
+      "soy sauce",
+      "rice vinegar",
+      "garlic",
+      "coriander spice",
+      "sesame oil",
+      "cilantro"
+    ],
+    "techs": [
+      "boil",
+      "raw_toss"
+    ],
+    "cook": 35,
+    "blurb": "Iconic Sakhalin chilled sweet-tart noodle bowl crowned with savory spiced beef, crisp pickled salads, and egg ribbons."
+  },
+  {
+    "name": "Sakhalin Heh Spicy Marinated Fish",
+    "reg": "ru_sakhalin_kurils",
+    "ings": [
+      "white fish",
+      "carrot",
+      "onion",
+      "garlic",
+      "rice vinegar",
+      "soy sauce",
+      "coriander spice",
+      "red pepper flakes",
+      "sesame oil",
+      "cilantro"
+    ],
+    "techs": [
+      "pickle",
+      "raw_toss"
+    ],
+    "cook": 30,
+    "blurb": "Zesty island raw fish cured bright in vinegar, toasted coriander, red chili, and crisp julienned vegetables."
+  },
+  {
+    "name": "Sakhalin Stir-Fried Pork and Fern",
+    "reg": "ru_sakhalin_kurils",
+    "ings": [
+      "pork",
+      "green bean",
+      "garlic",
+      "onion",
+      "soy sauce",
+      "sesame oil",
+      "red pepper flakes",
+      "coriander spice"
+    ],
+    "techs": [
+      "stir_fry"
+    ],
+    "cook": 25,
+    "blurb": "Savory Far Eastern island skillet of seared pork and tender bracken greens perfumed with garlic, soy, and sesame."
+  },
+  {
+    "name": "Kuwaiti Chicken Machboos",
+    "reg": "kw",
+    "ings": [
+      "basmati rice",
+      "chicken",
+      "cardamom",
+      "cinnamon",
+      "cloves",
+      "turmeric",
+      "saffron",
+      "dried lime",
+      "onion",
+      "garlic",
+      "raisin"
+    ],
+    "techs": [
+      "braise",
+      "steam"
+    ],
+    "cook": 75,
+    "blurb": "Kuwait's fragrant national feast of spiced roasted chicken over golden saffron-and-loomi basmati rice."
+  },
+  {
+    "name": "Kuwaiti Mutabbaq Samak",
+    "reg": "kw",
+    "ings": [
+      "white fish",
+      "basmati rice",
+      "dried lime",
+      "turmeric",
+      "cardamom",
+      "cumin",
+      "coriander spice",
+      "onion",
+      "garlic",
+      "cilantro"
+    ],
+    "techs": [
+      "sear",
+      "steam"
+    ],
+    "cook": 55,
+    "blurb": "Crisp spiced Gulf fish nestled into caramelized-onion and warm loomi fragrant basmati rice."
+  },
+  {
+    "name": "Kuwaiti Gers Ogaily Saffron Cake",
+    "reg": "kw",
+    "ings": [
+      "flour",
+      "egg",
+      "sugar",
+      "cardamom",
+      "saffron",
+      "sesame seed",
+      "rose water",
+      "milk",
+      "butter"
+    ],
+    "techs": [
+      "bake"
+    ],
+    "cook": 45,
+    "blurb": "Golden aromatic Kuwaiti tea cake perfumed with crushed green cardamom, saffron threads, rose water, and toasted sesame."
+  },
+  {
+    "name": "Bruneian Nasi Katok",
+    "reg": "bn",
+    "ings": [
+      "chicken",
+      "rice",
+      "shallot",
+      "garlic",
+      "bird eye chili",
+      "shrimp paste",
+      "lime",
+      "turmeric",
+      "lemongrass"
+    ],
+    "techs": [
+      "deep_fry",
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Bandar Seri Begawan's beloved crisp spiced fried chicken served warm with fragrant rice and fiery sambal."
+  },
+  {
+    "name": "Bruneian Ambuyat with Cacah Tempoyak",
+    "reg": "bn",
+    "ings": [
+      "tapioca",
+      "bird eye chili",
+      "shallot",
+      "lime",
+      "shrimp paste",
+      "white fish",
+      "garlic",
+      "lemongrass"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 30,
+    "blurb": "Brunei's traditional glossy sago-starch delicacy dipped into bright tangy chili-lime and grilled-fish sauces."
+  },
+  {
+    "name": "Greenlandic Suaasat Soup",
+    "reg": "gl",
+    "ings": [
+      "lamb",
+      "potato",
+      "onion",
+      "carrot",
+      "rice",
+      "bay leaf",
+      "black pepper",
+      "thyme"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 75,
+    "blurb": "Traditional Greenlandic slow-simmered coastal meat and barley-root broth perfumed with bay leaf."
+  },
+  {
+    "name": "Alaskan Cedar-Plank King Salmon",
+    "reg": "us_alaska",
+    "ings": [
+      "salmon",
+      "maple syrup",
+      "lemon",
+      "garlic",
+      "dill",
+      "butter",
+      "black pepper",
+      "dijon mustard"
+    ],
+    "techs": [
+      "smoke",
+      "roast"
+    ],
+    "cook": 25,
+    "blurb": "Wild Pacific king salmon roasted aromatic on smoldering cedar with lemon, dill, and maple glaze."
+  },
+  {
+    "name": "Yukon Pan-Fried Arctic Whitefish",
+    "reg": "ca_yukon_nwt",
+    "ings": [
+      "white fish",
+      "butter",
+      "flour",
+      "lemon",
+      "dill",
+      "garlic",
+      "black pepper",
+      "parsley"
+    ],
+    "techs": [
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Crisp golden Great Slave Lake whitefish seared in sweet butter with wild herbs and bright lemon."
+  },
+  {
+    "name": "Nunavut Pan-Seared Arctic Char",
+    "reg": "ca_nunavut_arctic",
+    "ings": [
+      "salmon",
+      "butter",
+      "lemon",
+      "garlic",
+      "thyme",
+      "black pepper",
+      "onion",
+      "potato"
+    ],
+    "techs": [
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Silky Iqaluit cold-water Arctic char pan-seared crisp-skinned with thyme butter and roasted roots."
+  },
+  {
+    "name": "Yakutian Indigirka Frozen Fish Salad",
+    "reg": "ru_yakutia_sakha",
+    "ings": [
+      "white fish",
+      "red onion",
+      "olive oil",
+      "black pepper",
+      "lemon",
+      "dill"
+    ],
+    "techs": [
+      "raw_toss"
+    ],
+    "cook": 15,
+    "blurb": "Sub-Arctic Sakha chilled cubed Arctic whitefish tossed simply with crisp red onion, oil, and cracked pepper."
+  },
+  {
+    "name": "Ural Triple-Meat Pelmeni",
+    "reg": "ru_ural_west_siberia",
+    "ings": [
+      "flour",
+      "ground beef",
+      "ground pork",
+      "lamb",
+      "onion",
+      "garlic",
+      "butter",
+      "sour cream",
+      "dill"
+    ],
+    "techs": [
+      "fold",
+      "boil"
+    ],
+    "cook": 50,
+    "blurb": "Hand-pinched Ural dumplings filled with savory beef, pork, and lamb, served steaming with smetana."
+  },
+  {
+    "name": "Yenisei Grayling Sugudai",
+    "reg": "ru_central_siberia",
+    "ings": [
+      "white fish",
+      "onion",
+      "vinegar",
+      "olive oil",
+      "black pepper",
+      "bay leaf",
+      "dill",
+      "lemon"
+    ],
+    "techs": [
+      "pickle",
+      "raw_toss"
+    ],
+    "cook": 20,
+    "blurb": "Central Siberian cured cold-river fish marinated crisp with sweet onion rings, vinegar, and bay leaf."
+  },
+  {
+    "name": "Kamchatka King Crab with Melted Butter",
+    "reg": "ru_kamchatka_chukotka",
+    "ings": [
+      "crab",
+      "butter",
+      "lemon",
+      "garlic",
+      "dill",
+      "black pepper"
+    ],
+    "techs": [
+      "steam",
+      "boil"
+    ],
+    "cook": 20,
+    "blurb": "Sweet Pacific Kamchatka king crab legs steamed tender and dipped in warm lemon-dill butter."
+  },
+  {
+    "name": "Vladivostok Pyan-Se Steamed Buns",
+    "reg": "ru_primorye_far_east",
+    "ings": [
+      "flour",
+      "yeast",
+      "ground pork",
+      "cabbage",
+      "onion",
+      "garlic",
+      "soy sauce",
+      "coriander spice",
+      "red pepper flakes"
+    ],
+    "techs": [
+      "ferment",
+      "steam"
+    ],
+    "cook": 55,
+    "blurb": "Fluffy Primorye street-market steamed buns stuffed with garlicky spiced pork and tender cabbage."
+  },
+  {
+    "name": "Tibetan Beef Momos",
+    "reg": "cn_tibet",
+    "ings": [
+      "flour",
+      "ground beef",
+      "onion",
+      "garlic",
+      "ginger",
+      "scallion",
+      "cilantro",
+      "soy sauce",
+      "sichuan peppercorn"
+    ],
+    "techs": [
+      "fold",
+      "steam"
+    ],
+    "cook": 45,
+    "blurb": "Pleated Lhasa steamed dumplings brimming with juicy ginger-scallion beef and fiery tomato-chili achar."
+  },
+  {
+    "name": "Lhasa Thenthuk Hand-Pulled Noodle Soup",
+    "reg": "cn_tibet",
+    "ings": [
+      "flour",
+      "beef",
+      "radish",
+      "spinach",
+      "tomato",
+      "ginger",
+      "garlic",
+      "scallion",
+      "beef stock"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 40,
+    "blurb": "Warming Himalayan hearth soup of hand-torn flat wheat noodles simmered with tender beef and greens."
+  },
+  {
+    "name": "Xinjiang Dapanji Big Plate Chicken",
+    "reg": "cn_xinjiang",
+    "ings": [
+      "chicken",
+      "potato",
+      "bell pepper",
+      "dried chili",
+      "star anise",
+      "sichuan peppercorn",
+      "ginger",
+      "garlic",
+      "soy sauce",
+      "beer",
+      "noodle"
+    ],
+    "techs": [
+      "braise",
+      "stir_fry"
+    ],
+    "cook": 55,
+    "blurb": "Aromatic Silk Road braised chicken with velvety potatoes, warm star anise, and wide belt noodles."
+  },
+  {
+    "name": "Uyghur Hand-Pulled Laghman",
+    "reg": "cn_xinjiang",
+    "ings": [
+      "noodle",
+      "lamb",
+      "bell pepper",
+      "tomato",
+      "onion",
+      "garlic",
+      "cumin",
+      "soy sauce",
+      "cilantro"
+    ],
+    "techs": [
+      "stir_fry",
+      "boil"
+    ],
+    "cook": 40,
+    "blurb": "Springy hand-pulled Kashgar wheat noodles crowned with cumin-seared lamb and blistered peppers."
+  },
+  {
+    "name": "Inner Mongolian Shouba Rou Mutton",
+    "reg": "cn_inner_mongolia",
+    "ings": [
+      "lamb",
+      "ginger",
+      "scallion",
+      "sichuan peppercorn",
+      "garlic",
+      "chive",
+      "coriander spice"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 90,
+    "blurb": "Pasture-raised steppe mutton gently simmered on the bone and served with fragrant wild chive sauce."
+  },
+  {
+    "name": "Harbin Guo Bao Rou Crispy Pork",
+    "reg": "cn_manchuria_harbin",
+    "ings": [
+      "pork",
+      "cornstarch",
+      "rice vinegar",
+      "sugar",
+      "ginger",
+      "carrot",
+      "scallion",
+      "garlic",
+      "cilantro"
+    ],
+    "techs": [
+      "deep_fry",
+      "glaze"
+    ],
+    "cook": 35,
+    "blurb": "Shatteringly crisp Manchurian double-fried pork slices lacquered in tangy amber ginger-vinegar glaze."
+  },
+  {
+    "name": "Mongolian Steamed Buuz Dumplings",
+    "reg": "mn",
+    "ings": [
+      "flour",
+      "lamb",
+      "ground beef",
+      "onion",
+      "garlic",
+      "black pepper",
+      "cumin"
+    ],
+    "techs": [
+      "fold",
+      "steam"
+    ],
+    "cook": 45,
+    "blurb": "Celebratory steppe steamed dumplings packed with hand-minced juicy mutton, onion, and cracked pepper."
+  },
+  {
+    "name": "Mongolian Khuushuur Fried Meat Pies",
+    "reg": "mn",
+    "ings": [
+      "flour",
+      "ground beef",
+      "lamb",
+      "onion",
+      "garlic",
+      "caraway",
+      "black pepper"
+    ],
+    "techs": [
+      "fold",
+      "deep_fry"
+    ],
+    "cook": 35,
+    "blurb": "Golden blistered Mongolian crescent hand pies fried crisp around savory spiced beef and onion."
+  },
+  {
+    "name": "Kyrgyz Beshbarmak Noodle Platter",
+    "reg": "kg",
+    "ings": [
+      "lamb",
+      "flour",
+      "egg",
+      "onion",
+      "black pepper",
+      "bay leaf",
+      "dill",
+      "parsley"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 110,
+    "blurb": "Nomadic Tian Shan slow-simmered tender lamb served over silky flat noodles drenched in sweet onion broth."
+  },
+  {
+    "name": "Bhutanese Ema Datshi",
+    "reg": "bt",
+    "ings": [
+      "green chili",
+      "feta",
+      "cheddar",
+      "garlic",
+      "tomato",
+      "onion",
+      "butter",
+      "cilantro"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 25,
+    "blurb": "Bhutan's fiery national stew of blistered chilies simmered in molten tangy farmhouse cheese and butter."
+  },
+  {
+    "name": "Perth Grilled Western Rock Lobster",
+    "reg": "au_perth_wa",
+    "ings": [
+      "lobster",
+      "butter",
+      "garlic",
+      "lemon",
+      "parsley",
+      "chive",
+      "olive oil"
+    ],
+    "techs": [
+      "grill"
+    ],
+    "cook": 20,
+    "blurb": "Sweet Indian Ocean Western rock lobster flame-grilled in melted garlic-parsley butter and bright lemon."
+  },
+  {
+    "name": "Mindil Beach Darwin Laksa",
+    "reg": "au_darwin_nt",
+    "ings": [
+      "rice noodle",
+      "shrimp",
+      "chicken",
+      "coconut milk",
+      "lemongrass",
+      "galangal",
+      "laksa leaf",
+      "dried chili",
+      "bean sprout",
+      "lime"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Top End sunset-market coconut curry laksa fragrant with lemongrass, bright lime, and plump prawns."
+  },
+  {
+    "name": "Adelaide Pie Floater",
+    "reg": "au_adelaide_sa",
+    "ings": [
+      "ground beef",
+      "pea",
+      "onion",
+      "beef stock",
+      "worcestershire",
+      "flour",
+      "butter",
+      "mint",
+      "ketchup"
+    ],
+    "techs": [
+      "simmer",
+      "bake"
+    ],
+    "cook": 65,
+    "blurb": "South Australia's late-night comfort classic: flaky savory beef pie floating in velvety green pea soup."
+  },
+  {
+    "name": "Outback Saltbush Roast Lamb",
+    "reg": "au_red_centre_outback",
+    "ings": [
+      "lamb",
+      "rosemary",
+      "thyme",
+      "garlic",
+      "olive oil",
+      "potato",
+      "black pepper",
+      "lemon"
+    ],
+    "techs": [
+      "roast"
+    ],
+    "cook": 80,
+    "blurb": "Aromatic Red Centre roast lamb crusted with wild desert herbs, cracked pepper, and blistered garlic."
+  },
+  {
+    "name": "Tahitian Poisson Cru",
+    "reg": "pf",
+    "ings": [
+      "tuna",
+      "coconut milk",
+      "lime",
+      "cucumber",
+      "tomato",
+      "carrot",
+      "scallion",
+      "garlic"
+    ],
+    "techs": [
+      "raw_toss",
+      "pickle"
+    ],
+    "cook": 20,
+    "blurb": "French Polynesia's iconic chilled yellowfin tuna cured bright in island lime juice and fresh coconut cream."
+  },
+  {
+    "name": "Guam Chamorro Chicken Kelaguen",
+    "reg": "gu",
+    "ings": [
+      "chicken",
+      "lemon",
+      "coconut",
+      "scallion",
+      "bird eye chili",
+      "onion",
+      "soy sauce"
+    ],
+    "techs": [
+      "grill",
+      "raw_toss"
+    ],
+    "cook": 30,
+    "blurb": "Char-grilled Chamorro chicken finely diced and tossed lively with tart lemon, grated coconut, and chili."
+  },
+  {
+    "name": "Namibian Kapana Grilled Beef",
+    "reg": "na",
+    "ings": [
+      "beef",
+      "tomato",
+      "onion",
+      "green chili",
+      "paprika",
+      "coriander spice",
+      "cumin",
+      "olive oil"
+    ],
+    "techs": [
+      "grill",
+      "smoke"
+    ],
+    "cook": 25,
+    "blurb": "Windhoek open-fire sizzled beef strips dusted with warm spice and served alongside crisp tomato-chili salsa."
+  },
+  {
+    "name": "Botswana Seswaa Pounded Beef",
+    "reg": "bw",
+    "ings": [
+      "beef",
+      "onion",
+      "bay leaf",
+      "black pepper",
+      "cornmeal",
+      "butter"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 150,
+    "blurb": "Celebratory Tswana slow-simmered beef hand-pounded tender in its savory juices and served over warm pap."
+  },
+  {
+    "name": "Somali Suqaar Spiced Beef",
+    "reg": "so",
+    "ings": [
+      "beef",
+      "cumin",
+      "coriander spice",
+      "cardamom",
+      "turmeric",
+      "cinnamon",
+      "garlic",
+      "onion",
+      "bell pepper",
+      "cilantro",
+      "lime"
+    ],
+    "techs": [
+      "sear",
+      "stir_fry"
+    ],
+    "cook": 30,
+    "blurb": "Fragrant Mogadishu seared beef cubes perfumed with xawaash warm spices, peppers, and bright lime."
+  },
+  {
+    "name": "Somali Bariis Iskukaris Spiced Rice",
+    "reg": "so",
+    "ings": [
+      "basmati rice",
+      "lamb",
+      "cardamom",
+      "cinnamon",
+      "cloves",
+      "cumin",
+      "onion",
+      "garlic",
+      "raisin",
+      "tomato paste"
+    ],
+    "techs": [
+      "braise",
+      "steam"
+    ],
+    "cook": 55,
+    "blurb": "Aromatic golden Horn-of-Africa basmati pilaf steamed fragrant with warm xawaash spices and caramelized raisins."
+  },
+  {
+    "name": "Belizean Rice and Beans with Stew Chicken",
+    "reg": "bz",
+    "ings": [
+      "chicken",
+      "red bean",
+      "rice",
+      "coconut milk",
+      "thyme",
+      "garlic",
+      "onion",
+      "allspice",
+      "annatto",
+      "vinegar"
+    ],
+    "techs": [
+      "braise",
+      "simmer"
+    ],
+    "cook": 65,
+    "blurb": "Belize's beloved coconut-simmered red kidney beans and rice paired with rich recado-spiced braised chicken."
+  },
+  {
+    "name": "Surinamese Pom Casserole",
+    "reg": "sr",
+    "ings": [
+      "chicken",
+      "taro",
+      "orange",
+      "tomato",
+      "onion",
+      "garlic",
+      "nutmeg",
+      "allspice",
+      "butter",
+      "celery"
+    ],
+    "techs": [
+      "bake",
+      "braise"
+    ],
+    "cook": 90,
+    "blurb": "Paramaribo's festive golden baked root casserole layered with citrus-braised spiced chicken."
+  },
+  {
+    "name": "Manado Ayam Rica-Rica",
+    "reg": "id_sulawesi_maluku",
+    "ings": [
+      "chicken",
+      "bird eye chili",
+      "shallot",
+      "garlic",
+      "ginger",
+      "lemongrass",
+      "kaffir lime leaf",
+      "lime",
+      "basil",
+      "tomato"
+    ],
+    "techs": [
+      "stir_fry",
+      "braise"
+    ],
+    "cook": 40,
+    "blurb": "Fiery North Sulawesi chicken braised lively in crushed red chilies, fragrant lemongrass, and citrus leaves."
+  },
+  {
+    "name": "Canarian Papas Arrugadas con Mojo Rojo",
+    "reg": "es_canary_islands",
+    "ings": [
+      "potato",
+      "paprika",
+      "cumin",
+      "garlic",
+      "red pepper flakes",
+      "olive oil",
+      "vinegar",
+      "bread"
+    ],
+    "techs": [
+      "boil",
+      "emulsify"
+    ],
+    "cook": 30,
+    "blurb": "Salt-crusted wrinkled Canary Island baby potatoes served with smoky garlicky cumin mojo rojo."
+  },
+  {
+    "name": "Portuguese Bacalhau a Bras",
+    "reg": "pt_mainland",
+    "ings": [
+      "cod",
+      "potato",
+      "egg",
+      "onion",
+      "garlic",
+      "olive oil",
+      "olive",
+      "parsley",
+      "black pepper"
+    ],
+    "techs": [
+      "sear",
+      "deep_fry"
+    ],
+    "cook": 35,
+    "blurb": "Lisbon's beloved silky tangle of flaked salted cod, crisp matchstick potatoes, sweet onions, and soft eggs."
+  },
+  {
+    "name": "Azorean Cozido das Furnas",
+    "reg": "pt_azores_madeira",
+    "ings": [
+      "beef",
+      "pork",
+      "chicken",
+      "sausage",
+      "cabbage",
+      "potato",
+      "sweet potato",
+      "carrot",
+      "onion",
+      "garlic"
+    ],
+    "techs": [
+      "slow_simmer",
+      "steam"
+    ],
+    "cook": 180,
+    "blurb": "Volcanic Sao Miguel slow-cooked feast of tender meats, sweet root vegetables, and smoky chorizo."
+  },
+  {
+    "name": "Amazonian Tambaqui Assado",
+    "reg": "br_amazonas_manaus",
+    "ings": [
+      "white fish",
+      "lime",
+      "garlic",
+      "cilantro",
+      "onion",
+      "olive oil",
+      "bird eye chili",
+      "cassava"
+    ],
+    "techs": [
+      "grill",
+      "roast"
+    ],
+    "cook": 45,
+    "blurb": "Manaus charcoal-roasted river fish marinated bright in lime, crushed garlic, and Amazonian chili."
+  },
+  {
+    "name": "Empanadas Saltenas",
+    "reg": "ar_norte_salta",
+    "ings": [
+      "flour",
+      "beef",
+      "potato",
+      "onion",
+      "scallion",
+      "egg",
+      "paprika",
+      "cumin",
+      "butter"
+    ],
+    "techs": [
+      "fold",
+      "bake"
+    ],
+    "cook": 55,
+    "blurb": "Northern Argentine braided golden pastries filled with juicy cumin-spiced hand-cut beef and tender potato."
+  },
+  {
+    "name": "Fuegian Centolla King Crab Gratin",
+    "reg": "ar_tierra_del_fuego",
+    "ings": [
+      "crab",
+      "heavy cream",
+      "butter",
+      "white wine",
+      "garlic",
+      "onion",
+      "parmesan",
+      "lemon"
+    ],
+    "techs": [
+      "bake",
+      "simmer"
+    ],
+    "cook": 30,
+    "blurb": "Ushuaia sweet southern king crab baked bubbling in velvety white-wine cream and golden cheese."
+  },
+  {
+    "name": "Australian Beef Meat Pie",
+    "reg": "au_sydney_nsw",
+    "ings": [
+      "ground beef",
+      "onion",
+      "beef stock",
+      "worcestershire",
+      "tomato paste",
+      "flour",
+      "butter",
+      "garlic"
+    ],
+    "techs": [
+      "braise",
+      "bake"
+    ],
+    "cook": 65,
+    "blurb": "Flaky golden Sydney pub pastry brimming with rich slow-braised peppered beef and onion gravy."
+  },
+  {
+    "name": "Crispy Skin Barramundi",
+    "reg": "au_queensland",
+    "ings": [
+      "white fish",
+      "lemon",
+      "butter",
+      "garlic",
+      "ginger",
+      "cilantro",
+      "olive oil",
+      "lime"
+    ],
+    "techs": [
+      "sear",
+      "roast"
+    ],
+    "cook": 20,
+    "blurb": "Pan-seared tropical Queensland barramundi blistered crisp-skinned with bright citrus herb butter."
+  },
+  {
+    "name": "Melbourne Smashed Avo Toast",
+    "reg": "au_melbourne_vic",
+    "ings": [
+      "avocado",
+      "bread",
+      "feta",
+      "egg",
+      "lemon",
+      "red pepper flakes",
+      "olive oil",
+      "mint"
+    ],
+    "techs": [
+      "poach",
+      "raw_toss"
+    ],
+    "cook": 15,
+    "blurb": "Laneway Melbourne sourdough piled with smashed avocado, tangy feta, poached egg, and chili flakes."
+  },
+  {
+    "name": "Tasmanian Pepperberry Roast Lamb",
+    "reg": "au_tasmania_outback",
+    "ings": [
+      "lamb",
+      "black pepper",
+      "rosemary",
+      "garlic",
+      "olive oil",
+      "potato",
+      "red wine",
+      "thyme"
+    ],
+    "techs": [
+      "roast"
+    ],
+    "cook": 75,
+    "blurb": "Herb-crusted Tasmanian roast lamb perfumed with aromatic pepper, rosemary, and roasted garlic."
+  },
+  {
+    "name": "New Zealand Pavlova",
+    "reg": "nz",
+    "ings": [
+      "egg white",
+      "sugar",
+      "heavy cream",
+      "vanilla",
+      "vinegar",
+      "cornstarch",
+      "kiwi",
+      "strawberry"
+    ],
+    "techs": [
+      "bake"
+    ],
+    "cook": 90,
+    "blurb": "Crisp-shelled marshmallow-soft Kiwi meringue crowned with whipped cream, bright kiwifruit, and berries."
+  },
+  {
+    "name": "New Zealand Roast Lamb with Mint",
+    "reg": "nz",
+    "ings": [
+      "lamb",
+      "mint",
+      "rosemary",
+      "garlic",
+      "potato",
+      "olive oil",
+      "vinegar",
+      "butter"
+    ],
+    "techs": [
+      "roast"
+    ],
+    "cook": 80,
+    "blurb": "Pasture-raised Canterbury roast lamb served juicy with crisp roast kumara and bright mint sauce."
+  },
+  {
+    "name": "Fijian Kokoda",
+    "reg": "fj",
+    "ings": [
+      "white fish",
+      "coconut milk",
+      "lime",
+      "tomato",
+      "red onion",
+      "green chili",
+      "cilantro",
+      "cucumber"
+    ],
+    "techs": [
+      "raw_toss",
+      "pickle"
+    ],
+    "cook": 25,
+    "blurb": "Chilled Fijian reef fish cured in bright island lime juice and folded into silky rich coconut cream."
+  },
+  {
+    "name": "Samoan Oka I'a",
+    "reg": "ws",
+    "ings": [
+      "tuna",
+      "coconut milk",
+      "lime",
+      "cucumber",
+      "red onion",
+      "tomato",
+      "scallion",
+      "bird eye chili"
+    ],
+    "techs": [
+      "raw_toss",
+      "pickle"
+    ],
+    "cook": 20,
+    "blurb": "Silky diced Polynesian yellowfin tuna bathed in freshly pressed coconut cream, lime, and crisp vegetables."
+  },
+  {
+    "name": "Papua New Guinea Mumu Pork",
+    "reg": "pg",
+    "ings": [
+      "pork",
+      "sweet potato",
+      "coconut milk",
+      "ginger",
+      "garlic",
+      "spinach",
+      "banana",
+      "scallion"
+    ],
+    "techs": [
+      "braise",
+      "steam"
+    ],
+    "cook": 95,
+    "blurb": "Earth-oven inspired Melanesian tender pork and sweet potato steamed fragrant in creamy coconut milk."
+  },
+  {
+    "name": "Siberian Stroganina & Pelmeni",
+    "reg": "ru_siberia_far_east",
+    "ings": [
+      "flour",
+      "ground beef",
+      "ground pork",
+      "onion",
+      "garlic",
+      "butter",
+      "sour cream",
+      "dill",
+      "black pepper"
+    ],
+    "techs": [
+      "fold",
+      "boil"
+    ],
+    "cook": 45,
+    "blurb": "Hand-pinched Siberian meat dumplings simmered steaming and tossed with sweet butter, dill, and smetana."
+  },
+  {
+    "name": "Buryat Buuzy Dumplings",
+    "reg": "ru_siberia_far_east",
+    "ings": [
+      "flour",
+      "ground beef",
+      "lamb",
+      "onion",
+      "garlic",
+      "black pepper",
+      "beef stock"
+    ],
+    "techs": [
+      "fold",
+      "steam"
+    ],
+    "cook": 45,
+    "blurb": "Open-topped Lake Baikal steamed dumplings brimming with juicy spiced beef-and-lamb broth."
+  },
+  {
+    "name": "Tatar Echpochmak Triangles",
+    "reg": "ru_tatarstan_volga",
+    "ings": [
+      "flour",
+      "beef",
+      "potato",
+      "onion",
+      "butter",
+      "yogurt",
+      "black pepper",
+      "beef stock"
+    ],
+    "techs": [
+      "fold",
+      "bake"
+    ],
+    "cook": 55,
+    "blurb": "Golden baked Volga-Tatar triangular hand pies filled with diced beef, tender potato, and savory broth."
+  },
+  {
+    "name": "St. Petersburg Beef Stroganoff",
+    "reg": "ru_st_petersburg",
+    "ings": [
+      "beef",
+      "mushroom",
+      "sour cream",
+      "onion",
+      "butter",
+      "dijon mustard",
+      "beef stock",
+      "dill",
+      "garlic"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Imperial St. Petersburg tender seared beef ribbons enveloped in velvety mushroom and smetana cream."
+  },
+  {
+    "name": "Moscow Solyanka Soup",
+    "reg": "ru_moscow_central",
+    "ings": [
+      "beef",
+      "sausage",
+      "bacon",
+      "cucumber",
+      "olive",
+      "caper",
+      "tomato paste",
+      "onion",
+      "lemon",
+      "sour cream",
+      "dill"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 60,
+    "blurb": "Bold, tangy Moscow smoked-meat soup sparkling with briny pickles, olives, capers, and fresh lemon."
+  },
+  {
+    "name": "Caucasus Ossetian Cheese Pie",
+    "reg": "ru_caucasus_black_sea",
+    "ings": [
+      "flour",
+      "feta",
+      "mozzarella",
+      "butter",
+      "milk",
+      "yeast",
+      "potato",
+      "dill"
+    ],
+    "techs": [
+      "ferment",
+      "bake"
+    ],
+    "cook": 45,
+    "blurb": "Thin golden North Caucasus hearth flatbread stuffed generously with molten tangy cheese and herbs."
+  },
+  {
+    "name": "Maritime Buttered Lobster Roll",
+    "reg": "ca_maritimes",
+    "ings": [
+      "lobster",
+      "butter",
+      "lemon",
+      "celery",
+      "chive",
+      "mayonnaise",
+      "bread"
+    ],
+    "techs": [
+      "poach",
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Sweet Atlantic Canadian cold-water lobster warmed in lemon butter inside a griddled split-top roll."
+  },
+  {
+    "name": "BC Wild Salmon Chowder",
+    "reg": "ca_bc_vancouver",
+    "ings": [
+      "salmon",
+      "potato",
+      "bacon",
+      "heavy cream",
+      "corn",
+      "celery",
+      "onion",
+      "dill",
+      "white wine"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 40,
+    "blurb": "Velvety British Columbia coastal chowder brimming with wild Pacific salmon, sweet corn, and fresh dill."
+  },
+  {
+    "name": "Ontario Peameal Bacon Sandwich",
+    "reg": "ca_ontario",
+    "ings": [
+      "pork",
+      "cornmeal",
+      "maple syrup",
+      "dijon mustard",
+      "bread",
+      "butter"
+    ],
+    "techs": [
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Toronto's iconic cornmeal-crusted peameal bacon seared crisp and stacked warm with tangy mustard."
+  },
+  {
+    "name": "Prairie Saskatoon Berry Pie",
+    "reg": "ca_prairies",
+    "ings": [
+      "blueberry",
+      "flour",
+      "butter",
+      "sugar",
+      "lemon",
+      "cinnamon",
+      "almond"
+    ],
+    "techs": [
+      "bake"
+    ],
+    "cook": 65,
+    "blurb": "Flaky golden Canadian Prairie orchard pie bursting with sweet-almond wild purple berries."
+  },
+  {
+    "name": "Amazonian Moqueca de Tucunare",
+    "reg": "br_amazon_para",
+    "ings": [
+      "white fish",
+      "shrimp",
+      "coconut milk",
+      "lime",
+      "cilantro",
+      "tomato",
+      "bell pepper",
+      "garlic",
+      "bird eye chili",
+      "cassava"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Fragrant Para river fish simmered in bright Amazonian herbs, chili, lime, and creamy coconut."
+  },
+  {
+    "name": "Sao Paulo Virado a Paulista",
+    "reg": "br_sao_paulo",
+    "ings": [
+      "pork",
+      "black bean",
+      "cassava",
+      "kale",
+      "egg",
+      "plantain",
+      "rice",
+      "garlic",
+      "onion",
+      "bacon"
+    ],
+    "techs": [
+      "sear",
+      "braise",
+      "deep_fry"
+    ],
+    "cook": 60,
+    "blurb": "Classic Paulista comfort platter of seared pork chop, toasted bean farofa, braised greens, and fried egg."
+  },
+  {
+    "name": "Gaucho Picanha Churrasco",
+    "reg": "br_gaucho_south",
+    "ings": [
+      "beef",
+      "garlic",
+      "olive oil",
+      "parsley",
+      "lime",
+      "black pepper",
+      "onion"
+    ],
+    "techs": [
+      "grill",
+      "smoke"
+    ],
+    "cook": 30,
+    "blurb": "Southern Brazilian charcoal-seared picanha steak crusted in coarse sea salt and carved juicy."
+  },
+  {
+    "name": "Patagonian Roast Lamb Asado",
+    "reg": "ar_patagonia_andean",
+    "ings": [
+      "lamb",
+      "garlic",
+      "rosemary",
+      "oregano",
+      "red wine",
+      "olive oil",
+      "paprika",
+      "lemon"
+    ],
+    "techs": [
+      "grill",
+      "roast",
+      "smoke"
+    ],
+    "cook": 120,
+    "blurb": "Slow open-fire Patagonian lamb basted with mountain herbs, garlic, and smoky paprika salmuera."
+  },
+  {
+    "name": "Cusco Quinotto Andean Risotto",
+    "reg": "pe_cusco_andean",
+    "ings": [
+      "quinoa",
+      "aji amarillo",
+      "parmesan",
+      "butter",
+      "onion",
+      "garlic",
+      "white wine",
+      "chicken stock",
+      "mushroom"
+    ],
+    "techs": [
+      "simmer",
+      "emulsify"
+    ],
+    "cook": 35,
+    "blurb": "Velvety Sacred Valley quinoa cooked risotto-style with golden aji amarillo, white wine, and cheese."
+  },
+  {
+    "name": "Jalisco Birria de Res",
+    "reg": "mx_jalisco_west",
+    "ings": [
+      "beef",
+      "guajillo chili",
+      "ancho chili",
+      "tomato",
+      "onion",
+      "garlic",
+      "cinnamon",
+      "cloves",
+      "oregano",
+      "cumin",
+      "vinegar",
+      "corn tortilla"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 150,
+    "blurb": "Guadalajara's celebratory crimson-chili braised beef served dripping tender in rich spiced consome."
+  },
+  {
+    "name": "Northern Nigerian Beef Suya",
+    "reg": "ng_north_hausa",
+    "ings": [
+      "beef",
+      "peanut",
+      "ginger",
+      "garlic",
+      "paprika",
+      "cayenne",
+      "onion",
+      "cloves"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 25,
+    "blurb": "Charcoal-grilled Hausa beef skewers crusted in smoky toasted peanut yaji spice and warm ginger."
+  },
+  {
+    "name": "Igbo Ofe Nsala White Soup",
+    "reg": "ng_igbo_southeast",
+    "ings": [
+      "white fish",
+      "sweet potato",
+      "dried shrimp",
+      "habanero",
+      "onion",
+      "garlic",
+      "ginger"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Aromatic Eastern Nigerian palm-oil-free peppery catfish broth thickened silky with pounded yam."
+  },
+  {
+    "name": "South African Boerewors Braai",
+    "reg": "za_joburg_braai",
+    "ings": [
+      "sausage",
+      "coriander spice",
+      "cloves",
+      "nutmeg",
+      "vinegar",
+      "tomato",
+      "onion",
+      "cornmeal"
+    ],
+    "techs": [
+      "grill",
+      "smoke"
+    ],
+    "cook": 30,
+    "blurb": "Coiled coriander-and-clove spiced Joburg sausage grilled smoky over hardwood coals with pap and chakalaka."
+  },
+  {
+    "name": "Ghanaian Red-Red Bean Stew",
+    "reg": "gh",
+    "ings": [
+      "black-eyed pea",
+      "palm oil",
+      "plantain",
+      "tomato",
+      "onion",
+      "ginger",
+      "garlic",
+      "habanero"
+    ],
+    "techs": [
+      "simmer",
+      "deep_fry"
+    ],
+    "cook": 50,
+    "blurb": "Accra's beloved velvety red-palm-oil black-eyed pea stew paired with caramelized sweet fried plantains."
+  },
+  {
+    "name": "Mozambican Piri Piri Prawns",
+    "reg": "mz",
+    "ings": [
+      "shrimp",
+      "bird eye chili",
+      "garlic",
+      "lemon",
+      "paprika",
+      "olive oil",
+      "butter",
+      "cilantro"
+    ],
+    "techs": [
+      "marinate",
+      "grill"
+    ],
+    "cook": 20,
+    "blurb": "Maputo flame-charred giant prawns basted in fiery bird's-eye piri-piri chili, roasted garlic, and lemon."
+  },
+  {
+    "name": "Angolan Muamba de Galinha",
+    "reg": "ao",
+    "ings": [
+      "chicken",
+      "palm oil",
+      "okra",
+      "butternut squash",
+      "garlic",
+      "onion",
+      "habanero",
+      "lime"
+    ],
+    "techs": [
+      "braise",
+      "simmer"
+    ],
+    "cook": 65,
+    "blurb": "Luanda's soulful chicken braised rich in golden palm oil with tender okra, sweet squash, and chili."
+  },
+  {
+    "name": "UK Scottish Cullen Skink",
+    "reg": "uk_scotland",
+    "ings": [
+      "white fish",
+      "potato",
+      "onion",
+      "milk",
+      "heavy cream",
+      "butter",
+      "chive",
+      "black pepper"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Silky Highland smoked haddock, sweet onion, and tender potato chowder finished with rich cream."
+  },
+  {
+    "name": "Welsh Rarebit",
+    "reg": "uk_wales",
+    "ings": [
+      "cheddar",
+      "beer",
+      "dijon mustard",
+      "worcestershire",
+      "butter",
+      "flour",
+      "egg yolk",
+      "bread"
+    ],
+    "techs": [
+      "bake",
+      "emulsify"
+    ],
+    "cook": 20,
+    "blurb": "Bubbling toasted farmhouse bread cloaked in sharp aged Welsh cheddar, dark ale, and tangy mustard."
+  },
+  {
+    "name": "Butter Chicken",
+    "reg": "punjabi_delhi",
+    "ings": [
+      "chicken",
+      "butter",
+      "heavy cream",
+      "tomato",
+      "garam masala",
+      "ginger",
+      "garlic",
+      "yogurt",
+      "fenugreek",
+      "kashmiri chili"
+    ],
+    "techs": [
+      "marinate",
+      "sear",
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Tandoor-charred chicken simmered in a velvety spiced tomato, butter, and fenugreek gravy."
+  },
+  {
+    "name": "Tandoori Chicken",
+    "reg": "punjabi_delhi",
+    "ings": [
+      "chicken",
+      "yogurt",
+      "garam masala",
+      "kashmiri chili",
+      "ginger",
+      "garlic",
+      "lemon",
+      "cumin",
+      "coriander spice",
+      "ghee"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 25,
+    "blurb": "Yogurt and Kashmiri chili marinated chicken blistered smoky over glowing charcoal."
+  },
+  {
+    "name": "Chicken Tikka",
+    "reg": "punjabi_delhi",
+    "ings": [
+      "chicken",
+      "yogurt",
+      "garam masala",
+      "kashmiri chili",
+      "ginger",
+      "garlic",
+      "lemon",
+      "fenugreek",
+      "ghee",
+      "cumin"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 20,
+    "blurb": "Spiced yogurt-marinated chicken morsels threaded onto skewers and charred golden."
+  },
+  {
+    "name": "Kadai Chicken",
+    "reg": "punjabi_delhi",
+    "ings": [
+      "chicken",
+      "tomato",
+      "bell pepper",
+      "onion",
+      "coriander spice",
+      "dried chili",
+      "garam masala",
+      "ginger",
+      "garlic",
+      "fenugreek"
+    ],
+    "techs": [
+      "stir_fry",
+      "sear",
+      "temper"
+    ],
+    "cook": 25,
+    "blurb": "Wok-seared Punjabi chicken tossed with crushed coriander, peppers, and bright tomato."
+  },
+  {
+    "name": "Lucknowi Dum Biryani",
+    "reg": "awadhi_mughlai",
+    "ings": [
+      "basmati rice",
+      "lamb",
+      "saffron",
+      "cardamom",
+      "yogurt",
+      "ghee",
+      "onion",
+      "rose water",
+      "cloves",
+      "cinnamon"
+    ],
+    "techs": [
+      "marinate",
+      "braise",
+      "steam"
+    ],
+    "cook": 75,
+    "blurb": "Delicate Awadhi saffron-perfumed lamb and aged basmati slow-steamed under a sealed lid."
+  },
+  {
+    "name": "Chicken Korma",
+    "reg": "awadhi_mughlai",
+    "ings": [
+      "chicken",
+      "yogurt",
+      "cashew",
+      "almond",
+      "ghee",
+      "cardamom",
+      "saffron",
+      "onion",
+      "ginger",
+      "garlic"
+    ],
+    "techs": [
+      "braise",
+      "simmer"
+    ],
+    "cook": 50,
+    "blurb": "Silky royal Mughlai chicken simmered in toasted cashew, caramelized onion, and saffron yogurt."
+  },
+  {
+    "name": "Kashmiri Rogan Josh",
+    "reg": "kashmiri",
+    "ings": [
+      "lamb",
+      "kashmiri chili",
+      "yogurt",
+      "fennel seed",
+      "ginger",
+      "mustard oil",
+      "cardamom",
+      "cloves",
+      "saffron",
+      "asafoetida"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 90,
+    "blurb": "Crimson Kashmiri braised lamb perfumed with Kashmiri chili, sweet fennel, and dried ginger."
+  },
+  {
+    "name": "Kashmiri Dum Aloo",
+    "reg": "kashmiri",
+    "ings": [
+      "potato",
+      "yogurt",
+      "kashmiri chili",
+      "fennel seed",
+      "ginger",
+      "mustard oil",
+      "cardamom",
+      "cloves",
+      "asafoetida"
+    ],
+    "techs": [
+      "deep_fry",
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Crisp baby potatoes slow-simmered in a vivid, fennel-scented Kashmiri spiced yogurt gravy."
+  },
+  {
+    "name": "Dal Baati Churma",
+    "reg": "rajasthani_gujarati",
+    "ings": [
+      "lentil",
+      "whole wheat flour",
+      "ghee",
+      "cumin",
+      "mustard seed",
+      "asafoetida",
+      "dried chili",
+      "jaggery",
+      "turmeric"
+    ],
+    "techs": [
+      "bake",
+      "temper",
+      "simmer"
+    ],
+    "cook": 65,
+    "blurb": "Char-baked Rajasthani wheat dough spheres drenched in ghee alongside spiced five-lentil dal."
+  },
+  {
+    "name": "Dhokla",
+    "reg": "rajasthani_gujarati",
+    "ings": [
+      "chickpea flour",
+      "yogurt",
+      "mustard seed",
+      "curry leaf",
+      "green chili",
+      "ginger",
+      "lemon",
+      "sugar",
+      "turmeric"
+    ],
+    "techs": [
+      "ferment",
+      "steam",
+      "temper"
+    ],
+    "cook": 30,
+    "blurb": "Feather-light steamed Gujarati chickpea cake finished with sizzling mustard-seed and curry-leaf tadka."
+  },
+  {
+    "name": "Shorshe Ilish",
+    "reg": "bengali_odia",
+    "ings": [
+      "white fish",
+      "mustard seed",
+      "mustard oil",
+      "turmeric",
+      "green chili",
+      "nigella seed"
+    ],
+    "techs": [
+      "simmer",
+      "steam"
+    ],
+    "cook": 25,
+    "blurb": "Iconic Bengali river fish simmered in pungent ground mustard paste, green chili, and mustard oil."
+  },
+  {
+    "name": "Kosha Mangsho",
+    "reg": "bengali_odia",
+    "ings": [
+      "lamb",
+      "mustard oil",
+      "onion",
+      "yogurt",
+      "ginger",
+      "garlic",
+      "garam masala",
+      "bay leaf",
+      "cardamom",
+      "cinnamon",
+      "kashmiri chili"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 90,
+    "blurb": "Slow-caramelized Kolkata goat curry braised in pungent mustard oil, yogurt, and warm spices."
+  },
+  {
+    "name": "Pork Vindaloo",
+    "reg": "goan_konkani",
+    "ings": [
+      "pork",
+      "coconut vinegar",
+      "kashmiri chili",
+      "garlic",
+      "ginger",
+      "cinnamon",
+      "cloves",
+      "cumin",
+      "tamarind",
+      "onion",
+      "palm sugar"
+    ],
+    "techs": [
+      "marinate",
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 75,
+    "blurb": "Fiery, tangy Goan pork braised in palm vinegar, Kashmiri chilies, garlic, and warm spices."
+  },
+  {
+    "name": "Goan Fish Curry",
+    "reg": "goan_konkani",
+    "ings": [
+      "white fish",
+      "coconut",
+      "kokum",
+      "kashmiri chili",
+      "tamarind",
+      "coriander spice",
+      "turmeric",
+      "onion",
+      "garlic",
+      "green chili"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 30,
+    "blurb": "Vibrant crimson coconut fish curry soured with coastal kokum and aromatic red chilies."
+  },
+  {
+    "name": "Malvani Chicken Curry",
+    "reg": "maharashtrian_malvani",
+    "ings": [
+      "chicken",
+      "coconut",
+      "dried chili",
+      "coriander spice",
+      "fennel seed",
+      "cloves",
+      "onion",
+      "garlic",
+      "ginger",
+      "turmeric"
+    ],
+    "techs": [
+      "temper",
+      "simmer"
+    ],
+    "cook": 50,
+    "blurb": "Fiery Konkan-coast Maharashtrian chicken curry enriched with roasted coconut and aromatic spices."
+  },
+  {
+    "name": "Misal Pav",
+    "reg": "maharashtrian_malvani",
+    "ings": [
+      "lentil",
+      "onion",
+      "tomato",
+      "garlic",
+      "ginger",
+      "coconut",
+      "dried chili",
+      "mustard seed",
+      "curry leaf",
+      "bread"
+    ],
+    "techs": [
+      "simmer",
+      "temper"
+    ],
+    "cook": 45,
+    "blurb": "Spiced Maharashtrian sprouted-moth curry topped with crunchy sev and served with buttered pav."
+  },
+  {
+    "name": "Hyderabadi Dum Biryani",
+    "reg": "hyderabadi_deccan",
+    "ings": [
+      "basmati rice",
+      "chicken",
+      "yogurt",
+      "saffron",
+      "mint",
+      "cilantro",
+      "onion",
+      "ghee",
+      "cardamom",
+      "green chili",
+      "garam masala"
+    ],
+    "techs": [
+      "marinate",
+      "steam",
+      "braise"
+    ],
+    "cook": 75,
+    "blurb": "Layered Deccan spiced chicken, fried onions, fresh mint, and saffron basmati slow-cooked on dum."
+  },
+  {
+    "name": "Mirchi Ka Salan",
+    "reg": "hyderabadi_deccan",
+    "ings": [
+      "green chili",
+      "peanut",
+      "sesame seed",
+      "coconut",
+      "tamarind",
+      "curry leaf",
+      "mustard seed",
+      "cumin",
+      "turmeric"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Velvety Hyderabadi toasted-peanut, sesame, and tamarind gravy cradling blistered green chilies."
+  },
+  {
+    "name": "Chettinad Chicken Curry",
+    "reg": "chettinad_tamil",
+    "ings": [
+      "chicken",
+      "black pepper",
+      "curry leaf",
+      "fennel seed",
+      "star anise",
+      "coconut",
+      "shallot",
+      "tomato",
+      "garlic",
+      "ginger",
+      "dried chili"
+    ],
+    "techs": [
+      "temper",
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Fiery Tamil peppercorn and star-anise chicken simmered with toasted coconut and curry leaves."
+  },
+  {
+    "name": "Masala Dosa",
+    "reg": "chettinad_tamil",
+    "ings": [
+      "rice",
+      "urad dal",
+      "potato",
+      "onion",
+      "curry leaf",
+      "mustard seed",
+      "turmeric",
+      "green chili",
+      "ginger",
+      "coconut"
+    ],
+    "techs": [
+      "ferment",
+      "sear"
+    ],
+    "cook": 30,
+    "blurb": "Fermented rice-and-lentil crepe griddled lacy crisp around spiced mustard-seed potato."
+  },
+  {
+    "name": "Kerala Fish Moilee",
+    "reg": "kerala_malabar",
+    "ings": [
+      "white fish",
+      "coconut milk",
+      "curry leaf",
+      "ginger",
+      "garlic",
+      "shallot",
+      "turmeric",
+      "green chili",
+      "coconut oil",
+      "tomato"
+    ],
+    "techs": [
+      "simmer",
+      "temper"
+    ],
+    "cook": 25,
+    "blurb": "Delicate coastal fish poached in fragrant Kerala coconut milk with curry leaves and ginger."
+  },
+  {
+    "name": "Malabar Beef Fry",
+    "reg": "kerala_malabar",
+    "ings": [
+      "beef",
+      "coconut oil",
+      "coconut",
+      "curry leaf",
+      "black pepper",
+      "shallot",
+      "fennel seed",
+      "ginger",
+      "garlic",
+      "garam masala"
+    ],
+    "techs": [
+      "braise",
+      "stir_fry",
+      "sear"
+    ],
+    "cook": 75,
+    "blurb": "Dark, peppery Kerala slow-roasted beef tossed crisp with coconut slivers and fried curry leaves."
+  },
+  {
+    "name": "Sri Lankan Black Pork Curry",
+    "reg": "lk",
+    "ings": [
+      "pork",
+      "curry leaf",
+      "pandan",
+      "cinnamon",
+      "black pepper",
+      "tamarind",
+      "coconut milk",
+      "garlic",
+      "shallot",
+      "coriander spice"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 70,
+    "blurb": "Deeply roasted Ceylon curry-powder pork braised dark with pandan, goraka-tamarind, and pepper."
+  },
+  {
+    "name": "Sri Lankan Parippu Dal",
+    "reg": "lk",
+    "ings": [
+      "lentil",
+      "coconut milk",
+      "curry leaf",
+      "pandan",
+      "mustard seed",
+      "turmeric",
+      "onion",
+      "garlic",
+      "dried chili"
+    ],
+    "techs": [
+      "simmer",
+      "temper"
+    ],
+    "cook": 25,
+    "blurb": "Creamy red-lentil Sri Lankan curry perfumed with pandan leaf, coconut milk, and mustard seeds."
+  },
+  {
+    "name": "Nepali Chicken Momo",
+    "reg": "np",
+    "ings": [
+      "chicken",
+      "flour",
+      "onion",
+      "garlic",
+      "ginger",
+      "cilantro",
+      "cumin",
+      "turmeric",
+      "sichuan peppercorn",
+      "tomato"
+    ],
+    "techs": [
+      "fold",
+      "steam"
+    ],
+    "cook": 40,
+    "blurb": "Pleated Himalayan dumplings steamed juicy and served with fiery timur-tomato achar."
+  },
+  {
+    "name": "Dal Bhat Tarkari",
+    "reg": "np",
+    "ings": [
+      "lentil",
+      "rice",
+      "ghee",
+      "cumin",
+      "turmeric",
+      "garlic",
+      "ginger",
+      "dried chili",
+      "potato",
+      "spinach"
+    ],
+    "techs": [
+      "simmer",
+      "temper"
+    ],
+    "cook": 45,
+    "blurb": "Comforting Himalayan jimbu-tempered black lentil dal paired with spiced seasonal greens and rice."
+  },
+  {
+    "name": "Penang Asam Laksa",
+    "reg": "penang_north_malay",
+    "ings": [
+      "rice noodle",
+      "white fish",
+      "tamarind",
+      "belacan",
+      "laksa leaf",
+      "torch ginger",
+      "lemongrass",
+      "galangal",
+      "pineapple",
+      "cucumber",
+      "mint",
+      "bird eye chili"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 45,
+    "blurb": "Tangy, electric Penang mackerel-and-tamarind broth crowned with laksa leaf and torch ginger."
+  },
+  {
+    "name": "Penang Char Kway Teow",
+    "reg": "penang_north_malay",
+    "ings": [
+      "rice noodle",
+      "shrimp",
+      "chinese sausage",
+      "egg",
+      "bean sprout",
+      "soy sauce",
+      "dark soy sauce",
+      "garlic",
+      "chive",
+      "chili paste"
+    ],
+    "techs": [
+      "stir_fry",
+      "sear"
+    ],
+    "cook": 15,
+    "blurb": "Smoky wok-hei flat rice noodles seared fast with prawns, lap cheong, bean sprouts, and dark soy."
+  },
+  {
+    "name": "Nyonya Curry Kapitan",
+    "reg": "penang_north_malay",
+    "ings": [
+      "chicken",
+      "coconut milk",
+      "candlenut",
+      "lemongrass",
+      "galangal",
+      "belacan",
+      "kaffir lime leaf",
+      "turmeric",
+      "shallot",
+      "lime",
+      "dried chili"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Rich, aromatic Penang Peranakan chicken curry thickened with candlenuts, lime leaf, and coconut."
+  },
+  {
+    "name": "Ayam Buah Keluak",
+    "reg": "melaka_nyonya",
+    "ings": [
+      "chicken",
+      "buah keluak",
+      "candlenut",
+      "lemongrass",
+      "galangal",
+      "belacan",
+      "tamarind",
+      "shallot",
+      "turmeric",
+      "dried chili"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 75,
+    "blurb": "Earthy, smoky Melaka Nyonya heirloom chicken stewed with black keluak nuts and fragrant rempah."
+  },
+  {
+    "name": "Ayam Pongteh",
+    "reg": "melaka_nyonya",
+    "ings": [
+      "chicken",
+      "fermented bean paste",
+      "shiitake",
+      "potato",
+      "shallot",
+      "garlic",
+      "dark soy sauce",
+      "palm sugar"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 50,
+    "blurb": "Savory Melaka Peranakan chicken and potato braised gently in taucheo soybean paste and gula melaka."
+  },
+  {
+    "name": "Nasi Kerabu",
+    "reg": "kelantan_east_coast",
+    "ings": [
+      "rice",
+      "coconut",
+      "lemongrass",
+      "galangal",
+      "fish sauce",
+      "laksa leaf",
+      "torch ginger",
+      "bean sprout",
+      "cucumber",
+      "lime",
+      "kerisik",
+      "bird eye chili"
+    ],
+    "techs": [
+      "steam",
+      "raw_toss"
+    ],
+    "cook": 45,
+    "blurb": "Kelantan blue-herb rice served with fresh ulam herbs, toasted coconut serunding, and budu."
+  },
+  {
+    "name": "Ayam Percik",
+    "reg": "kelantan_east_coast",
+    "ings": [
+      "chicken",
+      "coconut milk",
+      "lemongrass",
+      "galangal",
+      "shallot",
+      "ginger",
+      "garlic",
+      "tamarind",
+      "palm sugar",
+      "dried chili"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "glaze"
+    ],
+    "cook": 40,
+    "blurb": "East Coast Malay charcoal-grilled chicken basted repeatedly in spiced, smoky coconut percik sauce."
+  },
+  {
+    "name": "Masak Lemak Cili Api",
+    "reg": "negeri_sembilan_minang",
+    "ings": [
+      "chicken",
+      "coconut milk",
+      "bird eye chili",
+      "turmeric",
+      "lemongrass",
+      "turmeric leaf",
+      "asam gelugor",
+      "shallot"
+    ],
+    "techs": [
+      "simmer",
+      "slow_simmer"
+    ],
+    "cook": 40,
+    "blurb": "Fiery Negeri Sembilan golden turmeric-coconut gravy ignited with pounded bird's eye chilies."
+  },
+  {
+    "name": "Daging Salai Masak Lemak",
+    "reg": "negeri_sembilan_minang",
+    "ings": [
+      "beef",
+      "coconut milk",
+      "bird eye chili",
+      "turmeric",
+      "lemongrass",
+      "turmeric leaf",
+      "asam gelugor"
+    ],
+    "techs": [
+      "smoke",
+      "simmer"
+    ],
+    "cook": 60,
+    "blurb": "Smoked Negeri Sembilan beef simmered velvety in vivid turmeric, lemongrass, and fiery coconut milk."
+  },
+  {
+    "name": "Laksa Johor",
+    "reg": "johor_south_malay",
+    "ings": [
+      "pasta",
+      "white fish",
+      "coconut milk",
+      "kerisik",
+      "lemongrass",
+      "galangal",
+      "belacan",
+      "curry powder",
+      "laksa leaf",
+      "lime"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 55,
+    "blurb": "Rich Johorean thick spiced-mackerel and toasted-coconut gravy ladled over spaghetti and fresh herbs."
+  },
+  {
+    "name": "Mee Bandung Muar",
+    "reg": "johor_south_malay",
+    "ings": [
+      "egg noodle",
+      "dried shrimp",
+      "shrimp",
+      "beef",
+      "peanut",
+      "shallot",
+      "garlic",
+      "dried chili",
+      "egg",
+      "bok choy"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 35,
+    "blurb": "Savory Johor noodles bathed in rich dried-shrimp, toasted peanut, and chili-tomato gravy."
+  },
+  {
+    "name": "Sarawak Laksa",
+    "reg": "sarawak_sabah_borneo",
+    "ings": [
+      "rice noodle",
+      "shrimp",
+      "chicken",
+      "coconut milk",
+      "belacan",
+      "lemongrass",
+      "galangal",
+      "coriander spice",
+      "cumin",
+      "egg",
+      "bean sprout",
+      "lime",
+      "cilantro"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 45,
+    "blurb": "Kuching's beloved spiced prawn-and-coconut broth over vermicelli with shredded chicken and lime."
+  },
+  {
+    "name": "Kolo Mee",
+    "reg": "sarawak_sabah_borneo",
+    "ings": [
+      "egg noodle",
+      "ground pork",
+      "pork",
+      "shallot",
+      "garlic",
+      "soy sauce",
+      "rice vinegar",
+      "scallion",
+      "lard"
+    ],
+    "techs": [
+      "boil",
+      "sear"
+    ],
+    "cook": 15,
+    "blurb": "Springy Kuching curly noodles tossed in fragrant fried shallot oil, vinegar, and savory pork."
+  },
+  {
+    "name": "Manok Pansoh",
+    "reg": "sarawak_sabah_borneo",
+    "ings": [
+      "chicken",
+      "lemongrass",
+      "ginger",
+      "galangal",
+      "garlic",
+      "tapioca starch",
+      "shallot",
+      "torch ginger"
+    ],
+    "techs": [
+      "steam",
+      "slow_simmer"
+    ],
+    "cook": 60,
+    "blurb": "Iban bamboo-cooked chicken steamed in its own fragrant broth with lemongrass and young ginger."
+  },
+  {
+    "name": "Hainanese Chicken Rice",
+    "reg": "sg",
+    "ings": [
+      "chicken",
+      "jasmine rice",
+      "ginger",
+      "garlic",
+      "scallion",
+      "pandan",
+      "sesame oil",
+      "soy sauce",
+      "bird eye chili",
+      "lime",
+      "cucumber"
+    ],
+    "techs": [
+      "poach",
+      "steam"
+    ],
+    "cook": 50,
+    "blurb": "Silky poached chicken served over aromatic pandan-ginger chicken rice with fiery chili-lime dip."
+  },
+  {
+    "name": "Singapore Chili Crab",
+    "reg": "sg",
+    "ings": [
+      "crab",
+      "tomato sauce",
+      "chili paste",
+      "egg",
+      "garlic",
+      "ginger",
+      "shallot",
+      "fermented bean paste",
+      "rice vinegar",
+      "sugar",
+      "scallion"
+    ],
+    "techs": [
+      "stir_fry",
+      "simmer",
+      "glaze"
+    ],
+    "cook": 35,
+    "blurb": "Sweet, fiery, velvety egg-ribbon tomato chili gravy coating wok-seared mud crab."
+  },
+  {
+    "name": "Rendang Padang",
+    "reg": "padang_sumatran",
+    "ings": [
+      "beef",
+      "coconut milk",
+      "lemongrass",
+      "galangal",
+      "turmeric leaf",
+      "kaffir lime leaf",
+      "candlenut",
+      "shallot",
+      "garlic",
+      "dried chili",
+      "ginger"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer",
+      "reduce"
+    ],
+    "cook": 150,
+    "blurb": "Deeply caramelized Minangkabau beef simmered dry in spiced coconut milk and aromatic leaves."
+  },
+  {
+    "name": "Gulai Ayam Padang",
+    "reg": "padang_sumatran",
+    "ings": [
+      "chicken",
+      "coconut milk",
+      "lemongrass",
+      "galangal",
+      "turmeric",
+      "candlenut",
+      "kaffir lime leaf",
+      "shallot",
+      "dried chili"
+    ],
+    "techs": [
+      "simmer",
+      "braise"
+    ],
+    "cook": 45,
+    "blurb": "Fragrant West Sumatran golden coconut chicken curry perfumed with turmeric leaf and candlenut."
+  },
+  {
+    "name": "Nasi Goreng",
+    "reg": "javanese_sundanese",
+    "ings": [
+      "rice",
+      "kecap manis",
+      "belacan",
+      "shallot",
+      "garlic",
+      "bird eye chili",
+      "egg",
+      "chicken",
+      "scallion",
+      "cucumber"
+    ],
+    "techs": [
+      "stir_fry",
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Smoky Javanese sweet-soy fried rice spiked with toasted terasi and crowned with a crispy fried egg."
+  },
+  {
+    "name": "Soto Ayam",
+    "reg": "javanese_sundanese",
+    "ings": [
+      "chicken",
+      "turmeric",
+      "lemongrass",
+      "kaffir lime leaf",
+      "candlenut",
+      "shallot",
+      "garlic",
+      "rice noodle",
+      "egg",
+      "lime"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 50,
+    "blurb": "Golden Javanese turmeric-lemongrass chicken soup served over glass noodles with crisp shallots and lime."
+  },
+  {
+    "name": "Ayam Betutu",
+    "reg": "balinese_east_indo",
+    "ings": [
+      "chicken",
+      "shallot",
+      "garlic",
+      "turmeric",
+      "galangal",
+      "ginger",
+      "candlenut",
+      "lemongrass",
+      "bird eye chili",
+      "belacan",
+      "coconut oil"
+    ],
+    "techs": [
+      "marinate",
+      "roast",
+      "slow_simmer"
+    ],
+    "cook": 90,
+    "blurb": "Ceremonial Balinese chicken packed with fiery base genep spice paste and slow-roasted meltingly tender."
+  },
+  {
+    "name": "Sate Lilit Bali",
+    "reg": "balinese_east_indo",
+    "ings": [
+      "white fish",
+      "coconut",
+      "lemongrass",
+      "kaffir lime leaf",
+      "turmeric",
+      "galangal",
+      "shallot",
+      "garlic",
+      "palm sugar",
+      "bird eye chili"
+    ],
+    "techs": [
+      "grill",
+      "smoke"
+    ],
+    "cook": 30,
+    "blurb": "Fragrant Balinese spiced coconut-fish skewers wrapped around lemongrass stalks and grilled smoky."
+  },
+  {
+    "name": "Mapo Tofu",
+    "reg": "sichuan_chongqing",
+    "ings": [
+      "silken tofu",
+      "ground pork",
+      "doubanjiang",
+      "sichuan peppercorn",
+      "chili oil",
+      "fermented black bean",
+      "garlic",
+      "ginger",
+      "scallion",
+      "shaoxing wine"
+    ],
+    "techs": [
+      "stir_fry",
+      "simmer",
+      "ferment"
+    ],
+    "cook": 25,
+    "blurb": "Silken tofu quivering in a fiery, numbing Chengdu chili-bean sauce with fragrant scallions."
+  },
+  {
+    "name": "Kung Pao Chicken",
+    "reg": "sichuan_chongqing",
+    "ings": [
+      "chicken",
+      "peanut",
+      "dried chili",
+      "sichuan peppercorn",
+      "soy sauce",
+      "black vinegar",
+      "shaoxing wine",
+      "garlic",
+      "ginger",
+      "scallion",
+      "cornstarch"
+    ],
+    "techs": [
+      "velvet",
+      "stir_fry",
+      "glaze"
+    ],
+    "cook": 25,
+    "blurb": "Velveted chicken wok-seared with roasted peanuts, blistered chilies, and tangy black vinegar."
+  },
+  {
+    "name": "Hunan Cumin Beef",
+    "reg": "hunan",
+    "ings": [
+      "beef",
+      "cumin",
+      "dried chili",
+      "bird eye chili",
+      "garlic",
+      "ginger",
+      "cilantro",
+      "soy sauce",
+      "shaoxing wine",
+      "chili oil"
+    ],
+    "techs": [
+      "stir_fry",
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Blistering Hunan wok-seared beef crusted with toasted cumin, fresh chilies, and fragrant cilantro."
+  },
+  {
+    "name": "Chairman Mao Red Braised Pork",
+    "reg": "hunan",
+    "ings": [
+      "pork belly",
+      "shaoxing wine",
+      "dried chili",
+      "star anise",
+      "cinnamon",
+      "bay leaf",
+      "ginger",
+      "sugar",
+      "soy sauce"
+    ],
+    "techs": [
+      "braise",
+      "glaze",
+      "slow_simmer"
+    ],
+    "cook": 90,
+    "blurb": "Caramelized Hunan pork belly braised ruby-red with fiery chilies, star anise, and glossy sugar."
+  },
+  {
+    "name": "Chinese Curry Chicken",
+    "reg": "cantonese_hk",
+    "ings": [
+      "chicken",
+      "curry powder",
+      "soy sauce",
+      "shaoxing wine",
+      "coconut milk",
+      "chicken stock",
+      "ginger",
+      "garlic",
+      "onion",
+      "potato",
+      "scallion"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Hong Kong-style tender chicken and potatoes simmered in a velvety golden curry gravy."
+  },
+  {
+    "name": "Char Siu",
+    "reg": "cantonese_hk",
+    "ings": [
+      "pork",
+      "hoisin sauce",
+      "soy sauce",
+      "dark soy sauce",
+      "shaoxing wine",
+      "honey",
+      "five spice",
+      "garlic",
+      "fermented tofu"
+    ],
+    "techs": [
+      "marinate",
+      "roast",
+      "glaze"
+    ],
+    "cook": 55,
+    "blurb": "Cantonese honey-lacquered barbecue pork roasted smoky at the edges with five-spice and hoisin."
+  },
+  {
+    "name": "Teochew Braised Duck",
+    "reg": "teochew_fujian",
+    "ings": [
+      "duck",
+      "soy sauce",
+      "dark soy sauce",
+      "galangal",
+      "star anise",
+      "cinnamon",
+      "cloves",
+      "garlic",
+      "rock sugar",
+      "rice vinegar"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 95,
+    "blurb": "Silky Teochew master-stock duck perfumed with galangal and warm spices, served with garlic vinegar."
+  },
+  {
+    "name": "Oyster Omelette",
+    "reg": "teochew_fujian",
+    "ings": [
+      "oyster",
+      "egg",
+      "tapioca starch",
+      "garlic",
+      "scallion",
+      "fish sauce",
+      "cilantro",
+      "chili paste"
+    ],
+    "techs": [
+      "sear",
+      "stir_fry"
+    ],
+    "cook": 15,
+    "blurb": "Crisp-edged chewy Fujian-Teochew starch and egg pancake studded with plump sea oysters."
+  },
+  {
+    "name": "Red-Braised Pork Belly",
+    "reg": "jiangnan_shanghai",
+    "ings": [
+      "pork belly",
+      "shaoxing wine",
+      "soy sauce",
+      "dark soy sauce",
+      "sugar",
+      "star anise",
+      "cinnamon",
+      "ginger",
+      "scallion"
+    ],
+    "techs": [
+      "braise",
+      "glaze",
+      "slow_simmer"
+    ],
+    "cook": 90,
+    "blurb": "Glossy Shanghai hong shao rou lacquered in caramelized sugar, Shaoxing wine, and star anise."
+  },
+  {
+    "name": "Scallion Oil Noodles",
+    "reg": "jiangnan_shanghai",
+    "ings": [
+      "egg noodle",
+      "scallion",
+      "soy sauce",
+      "dark soy sauce",
+      "sugar",
+      "vegetable oil"
+    ],
+    "techs": [
+      "boil",
+      "sear",
+      "glaze"
+    ],
+    "cook": 20,
+    "blurb": "Springy Shanghai wheat noodles slicked in deeply caramelized scallion oil and double soy."
+  },
+  {
+    "name": "Peking Duck",
+    "reg": "beijing_shandong",
+    "ings": [
+      "duck",
+      "hoisin sauce",
+      "five spice",
+      "soy sauce",
+      "shaoxing wine",
+      "honey",
+      "scallion",
+      "cucumber",
+      "flour"
+    ],
+    "techs": [
+      "marinate",
+      "roast",
+      "glaze"
+    ],
+    "cook": 120,
+    "blurb": "Glass-crisp Beijing roast duck carved into thin pancakes with sweet bean sauce and scallions."
+  },
+  {
+    "name": "Zha Jiang Mian",
+    "reg": "beijing_shandong",
+    "ings": [
+      "egg noodle",
+      "ground pork",
+      "fermented bean paste",
+      "hoisin sauce",
+      "cucumber",
+      "bean sprout",
+      "scallion",
+      "ginger",
+      "shaoxing wine"
+    ],
+    "techs": [
+      "stir_fry",
+      "simmer",
+      "boil"
+    ],
+    "cook": 30,
+    "blurb": "Chewy Beijing wheat noodles blanketed in rich, savory fried bean-paste pork sauce and crisp cucumber."
+  },
+  {
+    "name": "Biang Biang Noodles",
+    "reg": "shaanxi_xinjiang",
+    "ings": [
+      "flour",
+      "chili oil",
+      "black vinegar",
+      "soy sauce",
+      "garlic",
+      "scallion",
+      "bok choy",
+      "dried chili",
+      "cumin"
+    ],
+    "techs": [
+      "boil",
+      "sear"
+    ],
+    "cook": 30,
+    "blurb": "Hand-pulled Xi'an belt noodles doused with sizzling garlic, chili flakes, and black vinegar."
+  },
+  {
+    "name": "Xinjiang Cumin Lamb Skewers",
+    "reg": "shaanxi_xinjiang",
+    "ings": [
+      "lamb",
+      "cumin",
+      "dried chili",
+      "sichuan peppercorn",
+      "onion",
+      "garlic",
+      "sesame seed"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 20,
+    "blurb": "Charcoal-seared Uyghur lamb skewers crusted in fragrant toasted cumin and crushed red chilies."
+  },
+  {
+    "name": "Crossing-the-Bridge Noodles",
+    "reg": "yunnan",
+    "ings": [
+      "rice noodle",
+      "chicken",
+      "chicken stock",
+      "pork",
+      "mushroom",
+      "chive",
+      "bean sprout",
+      "ginger",
+      "scallion",
+      "chili oil"
+    ],
+    "techs": [
+      "simmer",
+      "poach"
+    ],
+    "cook": 45,
+    "blurb": "Steaming Yunnan golden chicken broth sealed beneath hot oil, poaching tender meats and rice noodles."
+  },
+  {
+    "name": "Yunnan Wild Mushroom Stir-Fry",
+    "reg": "yunnan",
+    "ings": [
+      "mushroom",
+      "shiitake",
+      "dried chili",
+      "garlic",
+      "ginger",
+      "scallion",
+      "soy sauce",
+      "bacon"
+    ],
+    "techs": [
+      "stir_fry",
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "High-heat Kunming forest mushrooms wok-seared with smoky cured ham, garlic, and blistered chilies."
+  },
+  {
+    "name": "Three Cup Chicken",
+    "reg": "tw",
+    "ings": [
+      "chicken",
+      "sesame oil",
+      "soy sauce",
+      "shaoxing wine",
+      "ginger",
+      "garlic",
+      "thai basil",
+      "sugar",
+      "dried chili"
+    ],
+    "techs": [
+      "sear",
+      "braise",
+      "glaze"
+    ],
+    "cook": 35,
+    "blurb": "Taiwanese braised chicken lacquered in toasted sesame oil, rice wine, soy, and sweet basil."
+  },
+  {
+    "name": "Taiwanese Beef Noodle Soup",
+    "reg": "tw",
+    "ings": [
+      "beef",
+      "egg noodle",
+      "doubanjiang",
+      "soy sauce",
+      "shaoxing wine",
+      "star anise",
+      "cinnamon",
+      "ginger",
+      "garlic",
+      "tomato",
+      "bok choy",
+      "scallion"
+    ],
+    "techs": [
+      "braise",
+      "simmer",
+      "boil"
+    ],
+    "cook": 120,
+    "blurb": "Deeply aromatic Taipei spiced beef shank broth over chewy noodles and tender bok choy."
+  },
+  {
+    "name": "Chicken Katsu Curry",
+    "reg": "kanto_tokyo",
+    "ings": [
+      "chicken",
+      "panko",
+      "curry roux",
+      "onion",
+      "carrot",
+      "potato",
+      "short-grain rice",
+      "egg",
+      "flour",
+      "ginger"
+    ],
+    "techs": [
+      "deep_fry",
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Crisp panko-breaded chicken cutlet ladled with silky, warmly spiced Tokyo curry gravy."
+  },
+  {
+    "name": "Oyakodon",
+    "reg": "kanto_tokyo",
+    "ings": [
+      "chicken",
+      "egg",
+      "dashi",
+      "soy sauce",
+      "mirin",
+      "onion",
+      "short-grain rice",
+      "scallion"
+    ],
+    "techs": [
+      "simmer",
+      "poach"
+    ],
+    "cook": 20,
+    "blurb": "Tender chicken folded into softly set dashi-soy eggs over steaming short-grain rice."
+  },
+  {
+    "name": "Osaka Okonomiyaki",
+    "reg": "kansai_kyoto_osaka",
+    "ings": [
+      "cabbage",
+      "pork belly",
+      "flour",
+      "dashi",
+      "egg",
+      "tonkatsu sauce",
+      "mayonnaise",
+      "katsuobushi",
+      "scallion",
+      "pickled ginger"
+    ],
+    "techs": [
+      "sear"
+    ],
+    "cook": 25,
+    "blurb": "Savory Osaka cabbage pancake griddled crisp with pork belly, smoky bonito, and tangy glaze."
+  },
+  {
+    "name": "Takoyaki",
+    "reg": "kansai_kyoto_osaka",
+    "ings": [
+      "octopus",
+      "flour",
+      "dashi",
+      "egg",
+      "scallion",
+      "pickled ginger",
+      "tonkatsu sauce",
+      "mayonnaise",
+      "katsuobushi",
+      "nori"
+    ],
+    "techs": [
+      "sear"
+    ],
+    "cook": 25,
+    "blurb": "Crisp-shelled Osaka octopus spheres molten inside and crowned with dancing bonito flakes."
+  },
+  {
+    "name": "Tonkotsu Ramen",
+    "reg": "kyushu_okinawa",
+    "ings": [
+      "ramen noodle",
+      "pork belly",
+      "soy sauce",
+      "garlic",
+      "ginger",
+      "scallion",
+      "egg",
+      "sesame oil",
+      "mirin",
+      "nori"
+    ],
+    "techs": [
+      "simmer",
+      "braise",
+      "boil"
+    ],
+    "cook": 120,
+    "blurb": "Rich, milky Hakata pork broth cradling springy noodles, braised chashu, and soft-yolk egg."
+  },
+  {
+    "name": "Goya Chanpuru",
+    "reg": "kyushu_okinawa",
+    "ings": [
+      "tofu",
+      "pork belly",
+      "egg",
+      "soy sauce",
+      "dashi",
+      "katsuobushi",
+      "sesame oil"
+    ],
+    "techs": [
+      "stir_fry",
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Okinawan bitter-melon stir-fry tossed briskly with crisp tofu, pork belly, egg, and smoky bonito."
+  },
+  {
+    "name": "Sapporo Miso Ramen",
+    "reg": "hokkaido_tohoku",
+    "ings": [
+      "ramen noodle",
+      "miso",
+      "ground pork",
+      "butter",
+      "corn",
+      "garlic",
+      "ginger",
+      "scallion",
+      "bean sprout",
+      "sesame oil",
+      "chicken stock"
+    ],
+    "techs": [
+      "stir_fry",
+      "simmer",
+      "boil"
+    ],
+    "cook": 35,
+    "blurb": "Hearty Hokkaido toasted-miso noodle broth topped with sweet corn, charred pork, and melting butter."
+  },
+  {
+    "name": "Hokkaido Soup Curry",
+    "reg": "hokkaido_tohoku",
+    "ings": [
+      "chicken",
+      "chicken stock",
+      "curry powder",
+      "carrot",
+      "potato",
+      "bell pepper",
+      "eggplant",
+      "tomato",
+      "garlic",
+      "ginger"
+    ],
+    "techs": [
+      "simmer",
+      "roast"
+    ],
+    "cook": 55,
+    "blurb": "Aromatic Sapporo brothy spice soup brimming with fall-off-the-bone chicken leg and roasted vegetables."
+  },
+  {
+    "name": "Bibimbap",
+    "reg": "seoul_gyeonggi",
+    "ings": [
+      "short-grain rice",
+      "beef",
+      "gochujang",
+      "egg",
+      "spinach",
+      "carrot",
+      "mushroom",
+      "bean sprout",
+      "sesame oil",
+      "garlic",
+      "soy sauce"
+    ],
+    "techs": [
+      "sear",
+      "stir_fry"
+    ],
+    "cook": 40,
+    "blurb": "Warm rice crowned with seasoned greens, seared beef, fried egg, and fiery gochujang."
+  },
+  {
+    "name": "Dwaeji Bulgogi",
+    "reg": "seoul_gyeonggi",
+    "ings": [
+      "pork",
+      "gochujang",
+      "gochugaru",
+      "soy sauce",
+      "garlic",
+      "ginger",
+      "sesame oil",
+      "asian pear",
+      "scallion",
+      "sugar"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "stir_fry"
+    ],
+    "cook": 30,
+    "blurb": "Fiery-sweet gochujang marinated pork charred crisp over high heat for lettuce wraps."
+  },
+  {
+    "name": "Bossam Pork Wraps",
+    "reg": "jeolla_busan_jeju",
+    "ings": [
+      "pork belly",
+      "napa cabbage",
+      "kimchi",
+      "garlic",
+      "ginger",
+      "doenjang",
+      "scallion",
+      "gochujang",
+      "sesame oil"
+    ],
+    "techs": [
+      "braise",
+      "fold"
+    ],
+    "cook": 90,
+    "blurb": "Meltingly tender braised pork belly wrapped in crisp cabbage leaves with aged Jeolla kimchi."
+  },
+  {
+    "name": "Haemul Pajeon",
+    "reg": "jeolla_busan_jeju",
+    "ings": [
+      "shrimp",
+      "calamari",
+      "scallion",
+      "flour",
+      "egg",
+      "soy sauce",
+      "rice vinegar",
+      "gochugaru",
+      "sesame seed"
+    ],
+    "techs": [
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Crisp Busan coastal seafood and scallion pancake dipped in tangy chili-soy vinegar."
+  },
+  {
+    "name": "Pad Thai",
+    "reg": "central_thai",
+    "ings": [
+      "rice noodle",
+      "shrimp",
+      "tamarind",
+      "fish sauce",
+      "palm sugar",
+      "egg",
+      "peanut",
+      "bean sprout",
+      "lime",
+      "scallion"
+    ],
+    "techs": [
+      "stir_fry",
+      "glaze"
+    ],
+    "cook": 25,
+    "blurb": "Wok-tossed Bangkok rice noodles glazed in tangy tamarind, fish sauce, crushed peanuts, and lime."
+  },
+  {
+    "name": "Thai Green Curry Chicken",
+    "reg": "central_thai",
+    "ings": [
+      "chicken",
+      "coconut milk",
+      "green curry paste",
+      "fish sauce",
+      "palm sugar",
+      "thai basil",
+      "kaffir lime leaf",
+      "bamboo shoot",
+      "eggplant",
+      "lime"
+    ],
+    "techs": [
+      "simmer",
+      "temper"
+    ],
+    "cook": 30,
+    "blurb": "Velvety coconut milk simmered with vibrant green chili paste, chicken, and sweet Thai basil."
+  },
+  {
+    "name": "Khao Soi",
+    "reg": "northern_lanna_thai",
+    "ings": [
+      "egg noodle",
+      "chicken",
+      "coconut milk",
+      "red curry paste",
+      "curry powder",
+      "turmeric",
+      "shallot",
+      "lime",
+      "fish sauce",
+      "cilantro",
+      "chili oil"
+    ],
+    "techs": [
+      "simmer",
+      "deep_fry"
+    ],
+    "cook": 45,
+    "blurb": "Chiang Mai golden coconut curry noodle soup crowned with crackling fried noodles and lime."
+  },
+  {
+    "name": "Sai Ua Northern Thai Sausage",
+    "reg": "northern_lanna_thai",
+    "ings": [
+      "ground pork",
+      "lemongrass",
+      "galangal",
+      "kaffir lime leaf",
+      "turmeric",
+      "shallot",
+      "garlic",
+      "fish sauce",
+      "dried chili"
+    ],
+    "techs": [
+      "grill",
+      "smoke"
+    ],
+    "cook": 35,
+    "blurb": "Herbal Chiang Mai charcoal-grilled pork sausage bursting with lemongrass, turmeric, and lime leaf."
+  },
+  {
+    "name": "Som Tum",
+    "reg": "isan_thai",
+    "ings": [
+      "green mango",
+      "lime",
+      "fish sauce",
+      "palm sugar",
+      "bird eye chili",
+      "garlic",
+      "peanut",
+      "tomato",
+      "green bean",
+      "dried shrimp"
+    ],
+    "techs": [
+      "raw_toss"
+    ],
+    "cook": 15,
+    "blurb": "Mortar-pounded Isan green papaya salad pulsing with lime, fiery bird's eye chili, and peanuts."
+  },
+  {
+    "name": "Larb Gai",
+    "reg": "isan_thai",
+    "ings": [
+      "chicken",
+      "lime",
+      "fish sauce",
+      "shallot",
+      "mint",
+      "cilantro",
+      "scallion",
+      "bird eye chili",
+      "rice"
+    ],
+    "techs": [
+      "stir_fry",
+      "raw_toss"
+    ],
+    "cook": 20,
+    "blurb": "Bright Lao-Isan minced chicken salad tossed with toasted rice powder, lime, mint, and chili."
+  },
+  {
+    "name": "Gaeng Massaman Chicken",
+    "reg": "southern_thai",
+    "ings": [
+      "chicken",
+      "coconut milk",
+      "potato",
+      "peanut",
+      "tamarind",
+      "palm sugar",
+      "fish sauce",
+      "cinnamon",
+      "cardamom",
+      "shallot"
+    ],
+    "techs": [
+      "braise",
+      "simmer"
+    ],
+    "cook": 60,
+    "blurb": "Rich Southern Thai spiced coconut curry layered with roasted peanuts, tamarind, and warm cardamom."
+  },
+  {
+    "name": "Khua Kling Southern Dry Curry",
+    "reg": "southern_thai",
+    "ings": [
+      "ground pork",
+      "lemongrass",
+      "turmeric",
+      "galangal",
+      "kaffir lime leaf",
+      "bird eye chili",
+      "shrimp paste",
+      "black pepper",
+      "fish sauce"
+    ],
+    "techs": [
+      "stir_fry",
+      "sear"
+    ],
+    "cook": 25,
+    "blurb": "Blistering dry-fried Southern Thai pork coated in fresh turmeric, black pepper, and shredded lime leaf."
+  },
+  {
+    "name": "Pho Bo",
+    "reg": "northern_vietnamese",
+    "ings": [
+      "rice noodle",
+      "beef",
+      "beef stock",
+      "star anise",
+      "cinnamon",
+      "ginger",
+      "onion",
+      "fish sauce",
+      "lime",
+      "scallion",
+      "cilantro"
+    ],
+    "techs": [
+      "simmer",
+      "smoke",
+      "boil"
+    ],
+    "cook": 90,
+    "blurb": "Clear Hanoi star-anise and charred-ginger beef broth ladled over silky rice noodles."
+  },
+  {
+    "name": "Bun Cha Hanoi",
+    "reg": "northern_vietnamese",
+    "ings": [
+      "pork belly",
+      "ground pork",
+      "rice noodle",
+      "fish sauce",
+      "lime",
+      "sugar",
+      "garlic",
+      "mint",
+      "cilantro",
+      "bird eye chili"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 35,
+    "blurb": "Charcoal-grilled caramelized pork patties and belly dipped in bright nuoc cham with cold noodles."
+  },
+  {
+    "name": "Bun Bo Hue",
+    "reg": "central_vietnamese",
+    "ings": [
+      "rice noodle",
+      "beef",
+      "pork",
+      "lemongrass",
+      "shrimp paste",
+      "chili oil",
+      "fish sauce",
+      "achiote paste",
+      "lime",
+      "thai basil",
+      "bean sprout"
+    ],
+    "techs": [
+      "simmer",
+      "slow_simmer"
+    ],
+    "cook": 100,
+    "blurb": "Fiery lemongrass-and-shrimp-paste royal Hue beef noodle soup shimmering with crimson chili oil."
+  },
+  {
+    "name": "Mi Quang",
+    "reg": "central_vietnamese",
+    "ings": [
+      "rice noodle",
+      "shrimp",
+      "pork",
+      "turmeric",
+      "peanut",
+      "shallot",
+      "fish sauce",
+      "lime",
+      "mint",
+      "chili oil"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 45,
+    "blurb": "Golden turmeric Da Nang noodles tossed in concentrated savory broth with prawns, pork, and peanuts."
+  },
+  {
+    "name": "Banh Mi",
+    "reg": "southern_vietnamese",
+    "ings": [
+      "bread",
+      "pork",
+      "carrot",
+      "daikon",
+      "cucumber",
+      "cilantro",
+      "jalapeno",
+      "mayonnaise",
+      "soy sauce",
+      "rice vinegar"
+    ],
+    "techs": [
+      "bake",
+      "pickle",
+      "grill"
+    ],
+    "cook": 25,
+    "blurb": "Crackling Saigon baguette layered with savory grilled pork, tangy pickled daikon, and herbs."
+  },
+  {
+    "name": "Com Tam Suon Nuong",
+    "reg": "southern_vietnamese",
+    "ings": [
+      "pork",
+      "rice",
+      "lemongrass",
+      "fish sauce",
+      "garlic",
+      "sugar",
+      "scallion",
+      "cucumber",
+      "tomato",
+      "egg"
+    ],
+    "techs": [
+      "marinate",
+      "grill"
+    ],
+    "cook": 35,
+    "blurb": "Saigon broken rice topped with smoky lemongrass-glazed grilled pork chop and scallion oil."
+  },
+  {
+    "name": "Chicken Adobo",
+    "reg": "ph",
+    "ings": [
+      "chicken",
+      "soy sauce",
+      "vinegar",
+      "garlic",
+      "bay leaf",
+      "black pepper",
+      "brown sugar"
+    ],
+    "techs": [
+      "braise",
+      "simmer",
+      "glaze"
+    ],
+    "cook": 45,
+    "blurb": "Savory-tangy Filipino chicken braised tender in cane vinegar, soy sauce, crushed garlic, and bay."
+  },
+  {
+    "name": "Pork Sinigang",
+    "reg": "ph",
+    "ings": [
+      "pork belly",
+      "tamarind",
+      "tomato",
+      "onion",
+      "daikon",
+      "green bean",
+      "water spinach",
+      "fish sauce",
+      "green chili"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 60,
+    "blurb": "Bright, comforting Filipino sour tamarind pork broth brimming with tender radish and greens."
+  },
+  {
+    "name": "Mohinga",
+    "reg": "mm",
+    "ings": [
+      "rice noodle",
+      "white fish",
+      "lemongrass",
+      "ginger",
+      "garlic",
+      "shallot",
+      "turmeric",
+      "fish sauce",
+      "chickpea flour",
+      "lime",
+      "cilantro"
+    ],
+    "techs": [
+      "simmer",
+      "boil"
+    ],
+    "cook": 55,
+    "blurb": "Beloved Burmese aromatic catfish and roasted-chickpea lemongrass broth over fine rice noodles."
+  },
+  {
+    "name": "Fish Amok",
+    "reg": "mm",
+    "ings": [
+      "white fish",
+      "coconut milk",
+      "lemongrass",
+      "galangal",
+      "turmeric",
+      "kaffir lime leaf",
+      "shrimp paste",
+      "fish sauce",
+      "egg",
+      "palm sugar"
+    ],
+    "techs": [
+      "steam",
+      "simmer"
+    ],
+    "cook": 40,
+    "blurb": "Silky Cambodian steamed coconut fish custard perfumed with golden kroeung spice paste."
+  },
+  {
+    "name": "Risotto alla Milanese",
+    "reg": "piedmont_lombardy",
+    "ings": [
+      "arborio rice",
+      "saffron",
+      "butter",
+      "parmesan",
+      "white wine",
+      "onion",
+      "chicken stock"
+    ],
+    "techs": [
+      "simmer",
+      "emulsify"
+    ],
+    "cook": 35,
+    "blurb": "Velvety golden Milanese saffron risotto finished to a rippling shine with butter and Parmigiano."
+  },
+  {
+    "name": "Osso Buco alla Milanese",
+    "reg": "piedmont_lombardy",
+    "ings": [
+      "beef",
+      "white wine",
+      "tomato",
+      "carrot",
+      "celery",
+      "onion",
+      "butter",
+      "lemon",
+      "parsley",
+      "garlic"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 120,
+    "blurb": "Fork-tender Lombard braised shanks brightened at the table with crisp lemon-parsley gremolata."
+  },
+  {
+    "name": "Tagliatelle al Ragu Bolognese",
+    "reg": "emilia_romagna",
+    "ings": [
+      "pasta",
+      "ground beef",
+      "ground pork",
+      "pancetta",
+      "tomato",
+      "milk",
+      "white wine",
+      "carrot",
+      "celery",
+      "onion",
+      "parmesan"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 120,
+    "blurb": "Rich, silky Emilia-Romagna meat sauce gently simmered with milk and wine over egg ribbons."
+  },
+  {
+    "name": "Pesto alla Genovese",
+    "reg": "veneto_liguria",
+    "ings": [
+      "pasta",
+      "basil",
+      "pine nut",
+      "parmesan",
+      "pecorino",
+      "garlic",
+      "olive oil"
+    ],
+    "techs": [
+      "boil",
+      "emulsify"
+    ],
+    "cook": 20,
+    "blurb": "Vibrant Ligurian sweet basil, toasted pine nut, and aged cheese emulsion tossed with pasta."
+  },
+  {
+    "name": "Cacio e Pepe",
+    "reg": "tuscan_roman",
+    "ings": [
+      "pasta",
+      "pecorino",
+      "black pepper",
+      "olive oil"
+    ],
+    "techs": [
+      "boil",
+      "emulsify"
+    ],
+    "cook": 20,
+    "blurb": "Glossy Roman spaghetti bound in sharp Pecorino Romano and freshly cracked toasted black pepper."
+  },
+  {
+    "name": "Pasta alla Carbonara",
+    "reg": "tuscan_roman",
+    "ings": [
+      "pasta",
+      "guanciale",
+      "egg yolk",
+      "pecorino",
+      "black pepper"
+    ],
+    "techs": [
+      "boil",
+      "sear",
+      "emulsify"
+    ],
+    "cook": 20,
+    "blurb": "Silky Roman pasta emulsified with cured guanciale, glossy egg yolks, and sharp Pecorino."
+  },
+  {
+    "name": "Pizza Margherita",
+    "reg": "neapolitan",
+    "ings": [
+      "flour",
+      "tomato",
+      "mozzarella",
+      "basil",
+      "olive oil",
+      "yeast"
+    ],
+    "techs": [
+      "ferment",
+      "bake"
+    ],
+    "cook": 25,
+    "blurb": "Blistered Neapolitan hearth dough topped with sweet San Marzano tomatoes, mozzarella, and basil."
+  },
+  {
+    "name": "Eggplant Parmigiana",
+    "reg": "neapolitan",
+    "ings": [
+      "eggplant",
+      "tomato sauce",
+      "mozzarella",
+      "parmesan",
+      "basil",
+      "olive oil",
+      "garlic"
+    ],
+    "techs": [
+      "bake",
+      "sear"
+    ],
+    "cook": 65,
+    "blurb": "Golden layered Southern Italian eggplant baked bubbling with sweet tomato sauce and melted cheese."
+  },
+  {
+    "name": "Pasta alla Norma",
+    "reg": "sicilian_sardinian",
+    "ings": [
+      "pasta",
+      "eggplant",
+      "tomato",
+      "ricotta",
+      "basil",
+      "garlic",
+      "olive oil",
+      "red pepper flakes"
+    ],
+    "techs": [
+      "sear",
+      "simmer",
+      "boil"
+    ],
+    "cook": 35,
+    "blurb": "Catania's jewel: fried eggplant, sweet tomato-basil sauce, and snowy salted ricotta over pasta."
+  },
+  {
+    "name": "Sicilian Caponata",
+    "reg": "sicilian_sardinian",
+    "ings": [
+      "eggplant",
+      "tomato",
+      "celery",
+      "olive",
+      "caper",
+      "pine nut",
+      "vinegar",
+      "sugar",
+      "olive oil",
+      "basil"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Sweet-and-sour agrodolce Sicilian eggplant medley studded with green olives, capers, and pine nuts."
+  },
+  {
+    "name": "Coq au Vin",
+    "reg": "parisian_burgundy",
+    "ings": [
+      "chicken",
+      "red wine",
+      "bacon",
+      "mushroom",
+      "shallot",
+      "carrot",
+      "garlic",
+      "thyme",
+      "butter",
+      "chicken stock"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer",
+      "reduce"
+    ],
+    "cook": 95,
+    "blurb": "Burgundian chicken slow-braised in silky red wine with crisp lardons, shallots, and mushrooms."
+  },
+  {
+    "name": "Chicken Fricassee",
+    "reg": "parisian_burgundy",
+    "ings": [
+      "chicken",
+      "butter",
+      "heavy cream",
+      "white wine",
+      "mushroom",
+      "shallot",
+      "garlic",
+      "thyme",
+      "chicken stock",
+      "lemon"
+    ],
+    "techs": [
+      "sear",
+      "braise",
+      "simmer"
+    ],
+    "cook": 50,
+    "blurb": "Velvety French country chicken gently braised in white wine, cream, mushrooms, and fresh thyme."
+  },
+  {
+    "name": "Galette Bretonne",
+    "reg": "normandy_brittany",
+    "ings": [
+      "flour",
+      "egg",
+      "ham",
+      "gruyere",
+      "butter",
+      "milk"
+    ],
+    "techs": [
+      "sear"
+    ],
+    "cook": 20,
+    "blurb": "Crisp lacy Brittany buckwheat crepe folded around melted Gruyere, savory ham, and a runny egg."
+  },
+  {
+    "name": "Normandy Cider Chicken",
+    "reg": "normandy_brittany",
+    "ings": [
+      "chicken",
+      "apple cider",
+      "creme fraiche",
+      "butter",
+      "apple",
+      "shallot",
+      "thyme",
+      "brandy"
+    ],
+    "techs": [
+      "sear",
+      "braise",
+      "simmer"
+    ],
+    "cook": 50,
+    "blurb": "Tender Norman chicken braised in crisp orchard cider, caramelized apples, and velvety creme fraiche."
+  },
+  {
+    "name": "Bouillabaisse",
+    "reg": "provencal",
+    "ings": [
+      "white fish",
+      "shrimp",
+      "mussel",
+      "fennel",
+      "tomato",
+      "saffron",
+      "orange",
+      "garlic",
+      "olive oil",
+      "thyme"
+    ],
+    "techs": [
+      "simmer",
+      "reduce"
+    ],
+    "cook": 60,
+    "blurb": "Sun-drenched Marseille saffron, fennel, and orange-peel seafood stew served with garlicky rouille."
+  },
+  {
+    "name": "Ratatouille Provencale",
+    "reg": "provencal",
+    "ings": [
+      "eggplant",
+      "zucchini",
+      "bell pepper",
+      "tomato",
+      "onion",
+      "garlic",
+      "olive oil",
+      "herbes de provence",
+      "basil"
+    ],
+    "techs": [
+      "roast",
+      "simmer"
+    ],
+    "cook": 60,
+    "blurb": "Melting Provençal summer vegetables slow-stewed in olive oil with thyme, garlic, and sweet basil."
+  },
+  {
+    "name": "Choucroute Garnie",
+    "reg": "alsatian_alpine",
+    "ings": [
+      "cabbage",
+      "sausage",
+      "bacon",
+      "pork",
+      "white wine",
+      "juniper berry",
+      "caraway seed",
+      "potato",
+      "onion"
+    ],
+    "techs": [
+      "braise",
+      "ferment",
+      "slow_simmer"
+    ],
+    "cook": 90,
+    "blurb": "Alsatian Riesling-braised sauerkraut perfumed with juniper and crowned with smoked sausages and pork."
+  },
+  {
+    "name": "Tartiflette Savoyarde",
+    "reg": "alsatian_alpine",
+    "ings": [
+      "potato",
+      "bacon",
+      "onion",
+      "white wine",
+      "brie",
+      "heavy cream",
+      "garlic",
+      "butter"
+    ],
+    "techs": [
+      "bake",
+      "roast"
+    ],
+    "cook": 55,
+    "blurb": "Bubbling Alpine gratin of golden potatoes, crisp lardons, white wine, and molten mountain cheese."
+  },
+  {
+    "name": "Bacalao al Pil Pil",
+    "reg": "basque_galician",
+    "ings": [
+      "white fish",
+      "olive oil",
+      "garlic",
+      "dried chili"
+    ],
+    "techs": [
+      "poach",
+      "emulsify"
+    ],
+    "cook": 30,
+    "blurb": "Silky Basque salt cod gently confited in garlicky olive oil swirled into a glossy golden emulsion."
+  },
+  {
+    "name": "Pulpo a la Gallega",
+    "reg": "basque_galician",
+    "ings": [
+      "octopus",
+      "potato",
+      "smoked paprika",
+      "olive oil"
+    ],
+    "techs": [
+      "boil"
+    ],
+    "cook": 55,
+    "blurb": "Tender Galician sliced octopus over warm potatoes dusted with smoky pimenton and fruity olive oil."
+  },
+  {
+    "name": "Paella Valenciana",
+    "reg": "catalan_valencian",
+    "ings": [
+      "arborio rice",
+      "chicken",
+      "saffron",
+      "smoked paprika",
+      "tomato",
+      "green bean",
+      "olive oil",
+      "garlic",
+      "rosemary",
+      "lemon"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 50,
+    "blurb": "Saffron-tinted Valencian rice cooked wide and thin to a crackling caramelized socarrat crust."
+  },
+  {
+    "name": "Gazpacho Andaluz",
+    "reg": "andalusian_castilian",
+    "ings": [
+      "tomato",
+      "cucumber",
+      "bell pepper",
+      "garlic",
+      "bread",
+      "olive oil",
+      "sherry",
+      "onion"
+    ],
+    "techs": [
+      "raw_toss",
+      "emulsify"
+    ],
+    "cook": 15,
+    "blurb": "Chilled velvet Seville soup of ripe tomatoes, cucumber, sherry vinegar, and grassy olive oil."
+  },
+  {
+    "name": "Bacalhau a Bras",
+    "reg": "pt_mainland",
+    "ings": [
+      "white fish",
+      "potato",
+      "egg",
+      "onion",
+      "garlic",
+      "olive oil",
+      "olive",
+      "parsley"
+    ],
+    "techs": [
+      "sear",
+      "stir_fry"
+    ],
+    "cook": 35,
+    "blurb": "Beloved Lisbon shredded salt cod folded with crisp matchstick potatoes, soft eggs, and black olives."
+  },
+  {
+    "name": "Caldo Verde",
+    "reg": "pt_mainland",
+    "ings": [
+      "potato",
+      "kale",
+      "chorizo",
+      "onion",
+      "garlic",
+      "olive oil"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Velvety Northern Portuguese potato soup ribboned with tender greens and smoky chourico."
+  },
+  {
+    "name": "Moussaka",
+    "reg": "gr",
+    "ings": [
+      "eggplant",
+      "ground lamb",
+      "tomato",
+      "cinnamon",
+      "onion",
+      "garlic",
+      "milk",
+      "butter",
+      "flour",
+      "nutmeg",
+      "olive oil"
+    ],
+    "techs": [
+      "roast",
+      "braise",
+      "bake"
+    ],
+    "cook": 90,
+    "blurb": "Layered Aegean roasted eggplant and cinnamon-spiced lamb crowned with golden nutmeg bechamel."
+  },
+  {
+    "name": "Khachapuri Adjaruli",
+    "reg": "ge",
+    "ings": [
+      "flour",
+      "mozzarella",
+      "feta",
+      "egg",
+      "butter",
+      "milk",
+      "yeast"
+    ],
+    "techs": [
+      "ferment",
+      "bake"
+    ],
+    "cook": 45,
+    "blurb": "Boat-shaped Georgian hearth bread brimming with molten tangy cheese, butter, and a golden yolk."
+  },
+  {
+    "name": "Chicken Shkmeruli",
+    "reg": "ge",
+    "ings": [
+      "chicken",
+      "garlic",
+      "milk",
+      "butter",
+      "cilantro",
+      "coriander spice",
+      "fenugreek"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Crisp pan-pressed Georgian chicken bathed in an intoxicating, sizzling roasted-garlic cream sauce."
+  },
+  {
+    "name": "Linzer Tarts",
+    "reg": "de",
+    "ings": [
+      "flour",
+      "butter",
+      "almond",
+      "sugar",
+      "egg yolk",
+      "cinnamon",
+      "raspberry",
+      "lemon"
+    ],
+    "techs": [
+      "bake"
+    ],
+    "cook": 45,
+    "blurb": "Spiced Austrian almond-shortbread lattice tarts filled with jewel-bright raspberry jam."
+  },
+  {
+    "name": "Wiener Schnitzel",
+    "reg": "de",
+    "ings": [
+      "pork",
+      "flour",
+      "egg",
+      "breadcrumbs",
+      "butter",
+      "lemon",
+      "parsley"
+    ],
+    "techs": [
+      "deep_fry",
+      "sear"
+    ],
+    "cook": 25,
+    "blurb": "Paper-thin Viennese cutlet fried billowing golden-crisp and served with bright lemon wedges."
+  },
+  {
+    "name": "Kibbeh Bil Sanieh",
+    "reg": "lb",
+    "ings": [
+      "bulgur",
+      "ground lamb",
+      "onion",
+      "pine nut",
+      "baharat",
+      "cinnamon",
+      "olive oil",
+      "mint"
+    ],
+    "techs": [
+      "bake",
+      "sear"
+    ],
+    "cook": 60,
+    "blurb": "Crisp Levantine baked bulgur-and-lamb pie layered with spiced toasted pine nuts and sweet onions."
+  },
+  {
+    "name": "Shish Tawook",
+    "reg": "lb",
+    "ings": [
+      "chicken",
+      "yogurt",
+      "garlic",
+      "lemon",
+      "olive oil",
+      "paprika",
+      "cumin",
+      "cinnamon",
+      "tomato paste"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 25,
+    "blurb": "Garlicky lemon-yogurt marinated Lebanese chicken skewers blistered over charcoal."
+  },
+  {
+    "name": "Palestinian Musakhan",
+    "reg": "ps",
+    "ings": [
+      "chicken",
+      "sumac",
+      "onion",
+      "olive oil",
+      "flatbread",
+      "pine nut",
+      "allspice",
+      "cinnamon",
+      "cardamom"
+    ],
+    "techs": [
+      "roast",
+      "bake"
+    ],
+    "cook": 70,
+    "blurb": "Sumac-rubbed roast chicken and deeply caramelized onions piled over olive-oil soaked taboon bread."
+  },
+  {
+    "name": "Maqluba",
+    "reg": "ps",
+    "ings": [
+      "chicken",
+      "rice",
+      "eggplant",
+      "cauliflower",
+      "tomato",
+      "allspice",
+      "cinnamon",
+      "turmeric",
+      "cardamom",
+      "pine nut"
+    ],
+    "techs": [
+      "sear",
+      "braise",
+      "steam"
+    ],
+    "cook": 75,
+    "blurb": "Dramatic upside-down Levantine spiced rice cake layered with golden eggplant and tender chicken."
+  },
+  {
+    "name": "Imam Bayildi",
+    "reg": "istanbul_aegean_turkish",
+    "ings": [
+      "eggplant",
+      "olive oil",
+      "onion",
+      "tomato",
+      "garlic",
+      "parsley",
+      "sugar",
+      "lemon"
+    ],
+    "techs": [
+      "braise",
+      "bake"
+    ],
+    "cook": 65,
+    "blurb": "Whole Aegean eggplants braised meltingly soft in olive oil with sweet caramelized onions and tomatoes."
+  },
+  {
+    "name": "Manti Turkish Dumplings",
+    "reg": "istanbul_aegean_turkish",
+    "ings": [
+      "flour",
+      "ground beef",
+      "onion",
+      "yogurt",
+      "garlic",
+      "butter",
+      "aleppo pepper",
+      "mint",
+      "sumac"
+    ],
+    "techs": [
+      "fold",
+      "boil"
+    ],
+    "cook": 55,
+    "blurb": "Tiny pinched Anatolian beef dumplings crowned with garlicky yogurt and sizzling Aleppo-pepper butter."
+  },
+  {
+    "name": "Adana Kebab",
+    "reg": "gaziantep_anatolian",
+    "ings": [
+      "ground lamb",
+      "aleppo pepper",
+      "red pepper paste",
+      "sumac",
+      "onion",
+      "garlic",
+      "parsley",
+      "flatbread"
+    ],
+    "techs": [
+      "grill",
+      "smoke"
+    ],
+    "cook": 25,
+    "blurb": "Hand-minced Southeastern Anatolian lamb skewers rich with smoky Urfa chili and sumac."
+  },
+  {
+    "name": "Lahmacun",
+    "reg": "gaziantep_anatolian",
+    "ings": [
+      "flour",
+      "ground lamb",
+      "tomato",
+      "bell pepper",
+      "red pepper paste",
+      "aleppo pepper",
+      "parsley",
+      "onion",
+      "lemon"
+    ],
+    "techs": [
+      "bake"
+    ],
+    "cook": 30,
+    "blurb": "Paper-thin crisp Gaziantep flatbread baked with spiced minced lamb, pepper paste, and herbs."
+  },
+  {
+    "name": "Ghormeh Sabzi",
+    "reg": "ir",
+    "ings": [
+      "lamb",
+      "parsley",
+      "cilantro",
+      "fenugreek",
+      "scallion",
+      "dried lime",
+      "kidney bean",
+      "turmeric",
+      "onion"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 120,
+    "blurb": "Beloved Persian herb stew slow-simmered dark with fenugreek, tangy dried limes, and tender lamb."
+  },
+  {
+    "name": "Fesenjan",
+    "reg": "ir",
+    "ings": [
+      "chicken",
+      "walnut",
+      "pomegranate molasses",
+      "onion",
+      "turmeric",
+      "cinnamon",
+      "saffron",
+      "sugar"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 95,
+    "blurb": "Jewel-rich Persian chicken stew velvety with toasted ground walnuts and tart pomegranate molasses."
+  },
+  {
+    "name": "Moroccan Chicken Tagine",
+    "reg": "ma",
+    "ings": [
+      "chicken",
+      "preserved lemon",
+      "olive",
+      "saffron",
+      "ginger",
+      "turmeric",
+      "garlic",
+      "onion",
+      "cilantro",
+      "olive oil"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 70,
+    "blurb": "Aromatic clay-pot braised chicken perfumed with saffron, ginger, briny olives, and preserved lemon."
+  },
+  {
+    "name": "Moroccan Lamb Couscous",
+    "reg": "ma",
+    "ings": [
+      "lamb",
+      "couscous",
+      "chickpea",
+      "carrot",
+      "zucchini",
+      "butternut squash",
+      "ras el hanout",
+      "saffron",
+      "cinnamon",
+      "onion"
+    ],
+    "techs": [
+      "braise",
+      "steam"
+    ],
+    "cook": 95,
+    "blurb": "Fluffy steamed couscous bathed in fragrant spiced lamb broth, tender squash, and chickpeas."
+  },
+  {
+    "name": "Egyptian Koshari",
+    "reg": "tn",
+    "ings": [
+      "rice",
+      "lentil",
+      "pasta",
+      "chickpea",
+      "tomato",
+      "garlic",
+      "cumin",
+      "vinegar",
+      "onion",
+      "dried chili"
+    ],
+    "techs": [
+      "boil",
+      "simmer",
+      "deep_fry"
+    ],
+    "cook": 50,
+    "blurb": "Cairo's iconic comforting street bowl of lentils, rice, pasta, spiced tomato-vinegar sauce, and crispy onions."
+  },
+  {
+    "name": "Tunisian Shakshuka",
+    "reg": "tn",
+    "ings": [
+      "egg",
+      "tomato",
+      "bell pepper",
+      "harissa",
+      "caraway seed",
+      "cumin",
+      "garlic",
+      "onion",
+      "olive oil",
+      "cilantro"
+    ],
+    "techs": [
+      "simmer",
+      "poach"
+    ],
+    "cook": 25,
+    "blurb": "Eggs gently poached in a fiery harissa, caraway, and charred-pepper Tunisian tomato skillet."
+  },
+  {
+    "name": "Jollof Rice",
+    "reg": "ng_lagos_yoruba",
+    "ings": [
+      "rice",
+      "tomato",
+      "bell pepper",
+      "habanero",
+      "onion",
+      "tomato paste",
+      "ginger",
+      "garlic",
+      "thyme",
+      "bay leaf",
+      "curry powder"
+    ],
+    "techs": [
+      "sear",
+      "simmer",
+      "steam"
+    ],
+    "cook": 55,
+    "blurb": "Smoky West African party rice steamed red in roasted bell pepper, tomato, ginger, and Scotch bonnet."
+  },
+  {
+    "name": "Egusi Soup",
+    "reg": "ng_lagos_yoruba",
+    "ings": [
+      "egusi",
+      "palm oil",
+      "beef",
+      "spinach",
+      "dried shrimp",
+      "habanero",
+      "onion",
+      "tomato",
+      "garlic"
+    ],
+    "techs": [
+      "simmer",
+      "braise"
+    ],
+    "cook": 55,
+    "blurb": "Rich, velvety Nigerian toasted melon-seed stew simmered with red palm oil, greens, and tender meat."
+  },
+  {
+    "name": "Thieboudienne",
+    "reg": "sn",
+    "ings": [
+      "white fish",
+      "rice",
+      "tomato paste",
+      "cassava",
+      "carrot",
+      "cabbage",
+      "eggplant",
+      "habanero",
+      "parsley",
+      "garlic",
+      "lime"
+    ],
+    "techs": [
+      "sear",
+      "braise",
+      "simmer"
+    ],
+    "cook": 75,
+    "blurb": "Senegal's celebratory stuffed-fish and broken-rice stew infused with rof herbs and smoky tomato."
+  },
+  {
+    "name": "Chicken Yassa",
+    "reg": "sn",
+    "ings": [
+      "chicken",
+      "onion",
+      "lime",
+      "dijon mustard",
+      "habanero",
+      "garlic",
+      "olive",
+      "thyme"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "simmer"
+    ],
+    "cook": 55,
+    "blurb": "Bright Senegalese grilled chicken braised in a mountain of tangy lime, Dijon, and caramelized onions."
+  },
+  {
+    "name": "Doro Wat",
+    "reg": "et",
+    "ings": [
+      "chicken",
+      "berbere",
+      "onion",
+      "ghee",
+      "garlic",
+      "ginger",
+      "egg",
+      "cardamom",
+      "lemon"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 95,
+    "blurb": "Deep crimson Ethiopian spiced chicken stew slow-cooked with sweet caramelized onions and spiced butter."
+  },
+  {
+    "name": "Misir Wat",
+    "reg": "et",
+    "ings": [
+      "lentil",
+      "berbere",
+      "onion",
+      "ghee",
+      "garlic",
+      "ginger",
+      "tomato paste"
+    ],
+    "techs": [
+      "simmer",
+      "slow_simmer"
+    ],
+    "cook": 45,
+    "blurb": "Velvety Ethiopian red lentils simmered rich with warming berbere chili spice and garlic."
+  },
+  {
+    "name": "Oaxacan Mole Negro",
+    "reg": "oaxacan",
+    "ings": [
+      "chicken",
+      "ancho chili",
+      "pasilla chili",
+      "chocolate",
+      "tomato",
+      "sesame seed",
+      "almond",
+      "peanut",
+      "cinnamon",
+      "cloves",
+      "plantain",
+      "garlic"
+    ],
+    "techs": [
+      "roast",
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 120,
+    "blurb": "Velvety, complex Oaxacan dark chili-and-chocolate sauce draped over tender braised chicken."
+  },
+  {
+    "name": "Tlayuda Oaxaquena",
+    "reg": "oaxacan",
+    "ings": [
+      "corn tortilla",
+      "black bean",
+      "oaxaca cheese",
+      "avocado",
+      "cabbage",
+      "tomato",
+      "pork",
+      "lard"
+    ],
+    "techs": [
+      "grill",
+      "sear"
+    ],
+    "cook": 25,
+    "blurb": "Crisp charcoal-toasted giant Oaxacan tortilla layered with black bean paste, melting quesillo, and avocado."
+  },
+  {
+    "name": "Cochinita Pibil",
+    "reg": "yucatecan",
+    "ings": [
+      "pork",
+      "achiote paste",
+      "orange",
+      "lime",
+      "habanero",
+      "red onion",
+      "garlic",
+      "oregano",
+      "cumin",
+      "allspice"
+    ],
+    "techs": [
+      "marinate",
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 150,
+    "blurb": "Yucatecan citrus-and-achiote marinated pork slow-roasted tender and crowned with pickled red onions."
+  },
+  {
+    "name": "Sopa de Lima",
+    "reg": "yucatecan",
+    "ings": [
+      "chicken",
+      "lime",
+      "chicken stock",
+      "corn tortilla",
+      "tomato",
+      "bell pepper",
+      "onion",
+      "garlic",
+      "oregano",
+      "cilantro"
+    ],
+    "techs": [
+      "simmer",
+      "deep_fry"
+    ],
+    "cook": 40,
+    "blurb": "Bright, aromatic Merida lime-and-shredded-chicken broth topped with crisp tortilla strips."
+  },
+  {
+    "name": "Baja Fish Tacos",
+    "reg": "northern_baja_mexican",
+    "ings": [
+      "white fish",
+      "corn tortilla",
+      "cabbage",
+      "lime",
+      "sour cream",
+      "mayonnaise",
+      "cilantro",
+      "flour",
+      "jalapeno"
+    ],
+    "techs": [
+      "deep_fry",
+      "fold"
+    ],
+    "cook": 25,
+    "blurb": "Crisp beer-battered Ensenada fish nestled in warm corn tortillas with crunchy slaw and tangy crema."
+  },
+  {
+    "name": "Carne Asada Tacos",
+    "reg": "northern_baja_mexican",
+    "ings": [
+      "beef",
+      "lime",
+      "orange",
+      "cilantro",
+      "garlic",
+      "cumin",
+      "corn tortilla",
+      "avocado",
+      "onion",
+      "jalapeno"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 30,
+    "blurb": "Mesquite-charred Northern Mexican citrus-marinated steak chopped onto warm tortillas with salsa."
+  },
+  {
+    "name": "Tacos al Pastor",
+    "reg": "central_cdmx_mexican",
+    "ings": [
+      "pork",
+      "pineapple",
+      "achiote paste",
+      "guajillo chili",
+      "corn tortilla",
+      "onion",
+      "cilantro",
+      "lime",
+      "vinegar",
+      "garlic",
+      "oregano"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 45,
+    "blurb": "Mexico City spit-charred achiote-chili pork shaved with caramelized pineapple onto warm tortillas."
+  },
+  {
+    "name": "Pozole Rojo",
+    "reg": "central_cdmx_mexican",
+    "ings": [
+      "pork",
+      "hominy",
+      "guajillo chili",
+      "ancho chili",
+      "garlic",
+      "onion",
+      "oregano",
+      "radish",
+      "cabbage",
+      "lime"
+    ],
+    "techs": [
+      "braise",
+      "simmer",
+      "slow_simmer"
+    ],
+    "cook": 110,
+    "blurb": "Vibrant Central Mexican crimson chili pork-and-hominy soup crowned with crisp radish and lime."
+  },
+  {
+    "name": "Peruvian Ceviche Clasico",
+    "reg": "pe_lima_coastal",
+    "ings": [
+      "white fish",
+      "lime",
+      "red onion",
+      "habanero",
+      "cilantro",
+      "sweet potato",
+      "corn",
+      "garlic",
+      "ginger"
+    ],
+    "techs": [
+      "raw_toss",
+      "pickle"
+    ],
+    "cook": 20,
+    "blurb": "Electric Lima fresh fish cured instantly in bright tiger's milk lime, chili, and crisp red onion."
+  },
+  {
+    "name": "Lomo Saltado",
+    "reg": "pe_lima_coastal",
+    "ings": [
+      "beef",
+      "soy sauce",
+      "vinegar",
+      "red onion",
+      "tomato",
+      "potato",
+      "cilantro",
+      "garlic",
+      "cumin",
+      "rice"
+    ],
+    "techs": [
+      "stir_fry",
+      "sear",
+      "deep_fry"
+    ],
+    "cook": 25,
+    "blurb": "Smoky wok-seared Peruvian-Chinese beef strips tossed with tomato, red onion, soy, and crisp fries."
+  },
+  {
+    "name": "Feijoada Brasileira",
+    "reg": "br_rio_minas",
+    "ings": [
+      "black bean",
+      "pork",
+      "bacon",
+      "sausage",
+      "garlic",
+      "onion",
+      "bay leaf",
+      "orange",
+      "rice"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 120,
+    "blurb": "Deep, smoky Rio black-bean and salted-pork stew served with bright orange slices and steamed rice."
+  },
+  {
+    "name": "Argentine Beef Empanadas",
+    "reg": "br_rio_minas",
+    "ings": [
+      "ground beef",
+      "flour",
+      "onion",
+      "paprika",
+      "cumin",
+      "olive",
+      "egg",
+      "butter",
+      "scallion"
+    ],
+    "techs": [
+      "fold",
+      "bake"
+    ],
+    "cook": 50,
+    "blurb": "Golden crimped Buenos Aires pastries filled with juicy cumin-spiced beef, olives, and hard-boiled egg."
+  },
+  {
+    "name": "Jamaican Jerk Chicken",
+    "reg": "jm",
+    "ings": [
+      "chicken",
+      "allspice",
+      "habanero",
+      "thyme",
+      "scallion",
+      "garlic",
+      "ginger",
+      "brown sugar",
+      "soy sauce",
+      "lime",
+      "cinnamon"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 45,
+    "blurb": "Fiery Kingston pimento-allspice, thyme, and Scotch-bonnet chicken charred smoky over open flame."
+  },
+  {
+    "name": "Cuban Ropa Vieja",
+    "reg": "cu",
+    "ings": [
+      "beef",
+      "bell pepper",
+      "tomato",
+      "onion",
+      "garlic",
+      "cumin",
+      "oregano",
+      "olive",
+      "caper",
+      "white wine"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 120,
+    "blurb": "Shredded Havana flank steak slow-braised in sweet bell peppers, tomato sofrito, cumin, and olives."
+  },
+  {
+    "name": "Chicken and Andouille Gumbo",
+    "reg": "cajun_creole",
+    "ings": [
+      "chicken",
+      "sausage",
+      "okra",
+      "celery",
+      "bell pepper",
+      "onion",
+      "garlic",
+      "flour",
+      "chicken stock",
+      "thyme",
+      "file powder",
+      "rice"
+    ],
+    "techs": [
+      "braise",
+      "simmer",
+      "slow_simmer"
+    ],
+    "cook": 90,
+    "blurb": "Deep chocolate-roux Louisiana gumbo brimming with smoky andouille, tender chicken, and holy trinity."
+  },
+  {
+    "name": "Shrimp and Grits",
+    "reg": "american_southern_bbq",
+    "ings": [
+      "shrimp",
+      "cornmeal",
+      "bacon",
+      "cheddar",
+      "butter",
+      "heavy cream",
+      "garlic",
+      "lemon",
+      "scallion",
+      "paprika"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 30,
+    "blurb": "Creamy Lowcountry stone-ground cheddar grits topped with smoky bacon and sizzling spiced shrimp."
+  },
+  {
+    "name": "New England Clam Chowder",
+    "reg": "new_england_maritime",
+    "ings": [
+      "clam",
+      "potato",
+      "bacon",
+      "heavy cream",
+      "butter",
+      "onion",
+      "celery",
+      "thyme",
+      "bay leaf",
+      "flour"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 45,
+    "blurb": "Velvety coastal cream chowder rich with sweet clams, smoky salt pork, tender potatoes, and thyme."
+  },
+  {
+    "name": "Fish and Chips",
+    "reg": "uk_england",
+    "ings": [
+      "white fish",
+      "potato",
+      "flour",
+      "beer",
+      "peas",
+      "lemon",
+      "vinegar"
+    ],
+    "techs": [
+      "deep_fry"
+    ],
+    "cook": 35,
+    "blurb": "Crisp golden beer-battered Atlantic cod plated alongside fluffy twice-fried chips and malt vinegar."
+  },
+  {
+    "name": "Shepherd's Pie",
+    "reg": "uk_england",
+    "ings": [
+      "ground lamb",
+      "potato",
+      "onion",
+      "carrot",
+      "peas",
+      "butter",
+      "worcestershire",
+      "thyme",
+      "tomato paste"
+    ],
+    "techs": [
+      "braise",
+      "bake"
+    ],
+    "cook": 65,
+    "blurb": "Savory thyme-simmered lamb and vegetables blanketed beneath a golden, ridged buttered mash."
+  },
+  {
+    "name": "German Sauerbraten",
+    "reg": "de",
+    "ings": [
+      "beef",
+      "vinegar",
+      "red wine",
+      "onion",
+      "carrot",
+      "juniper berry",
+      "cloves",
+      "bay leaf",
+      "ginger",
+      "brown sugar"
+    ],
+    "techs": [
+      "marinate",
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 150,
+    "blurb": "Tangy-sweet Rhineland marinated beef slow-braised meltingly tender in spiced red-wine gravy."
+  },
+  {
+    "name": "Swedish Meatballs",
+    "reg": "se",
+    "ings": [
+      "ground beef",
+      "ground pork",
+      "heavy cream",
+      "butter",
+      "onion",
+      "allspice",
+      "nutmeg",
+      "breadcrumbs",
+      "cranberry",
+      "potato"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 40,
+    "blurb": "Tender allspice-scented Nordic meatballs bathed in silky cream gravy alongside tart lingonberries."
+  },
+  {
+    "name": "Gravlax",
+    "reg": "se",
+    "ings": [
+      "salmon",
+      "dill",
+      "sugar",
+      "black pepper",
+      "lemon",
+      "dijon mustard",
+      "rye flour"
+    ],
+    "techs": [
+      "pickle",
+      "raw_toss"
+    ],
+    "cook": 20,
+    "blurb": "Silky Scandinavian dill-and-peppercorn cured salmon sliced paper-thin with sweet mustard sauce."
+  },
+  {
+    "name": "Beef Stroganoff",
+    "reg": "ru_moscow_central",
+    "ings": [
+      "beef",
+      "mushroom",
+      "sour cream",
+      "onion",
+      "butter",
+      "dijon mustard",
+      "beef stock",
+      "dill",
+      "garlic"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Tender seared Russian beef ribbons folded into a velvety sautéed mushroom and sour-cream sauce."
+  },
+  {
+    "name": "Siberian Pelmeni",
+    "reg": "ru_moscow_central",
+    "ings": [
+      "flour",
+      "ground beef",
+      "ground pork",
+      "onion",
+      "garlic",
+      "butter",
+      "sour cream",
+      "dill",
+      "black pepper"
+    ],
+    "techs": [
+      "fold",
+      "boil"
+    ],
+    "cook": 45,
+    "blurb": "Delicate hand-pinched Russian broth dumplings served steaming with melted butter, dill, and smetana."
+  },
+  {
+    "name": "Ukrainian Borscht",
+    "reg": "ua",
+    "ings": [
+      "beet",
+      "cabbage",
+      "potato",
+      "beef",
+      "carrot",
+      "onion",
+      "tomato paste",
+      "garlic",
+      "dill",
+      "sour cream",
+      "vinegar"
+    ],
+    "techs": [
+      "simmer",
+      "slow_simmer"
+    ],
+    "cook": 85,
+    "blurb": "Ruby-red Ukrainian sweet-tangy beet and cabbage soup crowned with fresh dill and cool smetana."
+  },
+  {
+    "name": "Ukrainian Varenyky",
+    "reg": "ua",
+    "ings": [
+      "flour",
+      "potato",
+      "onion",
+      "butter",
+      "sour cream",
+      "ricotta",
+      "dill",
+      "egg"
+    ],
+    "techs": [
+      "fold",
+      "boil",
+      "sear"
+    ],
+    "cook": 50,
+    "blurb": "Pillowy crescent dumplings stuffed with velvety potato and caramelized onions, served with sour cream."
+  },
+  {
+    "name": "Polish Pierogi Ruskie",
+    "reg": "pl",
+    "ings": [
+      "flour",
+      "potato",
+      "ricotta",
+      "onion",
+      "butter",
+      "sour cream",
+      "black pepper",
+      "egg"
+    ],
+    "techs": [
+      "fold",
+      "boil",
+      "sear"
+    ],
+    "cook": 55,
+    "blurb": "Golden pan-seared Polish dumplings filled with tangy farmer's cheese, potato, and sweet browned onions."
+  },
+  {
+    "name": "Polish Bigos Hunter's Stew",
+    "reg": "pl",
+    "ings": [
+      "sauerkraut",
+      "cabbage",
+      "pork",
+      "sausage",
+      "bacon",
+      "mushroom",
+      "onion",
+      "bay leaf",
+      "allspice",
+      "red wine"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 120,
+    "blurb": "Deeply savory Polish slow-simmered sauerkraut, smoked kielbasa, wild mushroom, and forest-berry stew."
+  },
+  {
+    "name": "Hungarian Chicken Paprikash",
+    "reg": "hu",
+    "ings": [
+      "chicken",
+      "paprika",
+      "sour cream",
+      "onion",
+      "bell pepper",
+      "tomato",
+      "garlic",
+      "butter",
+      "flour"
+    ],
+    "techs": [
+      "sear",
+      "braise",
+      "simmer"
+    ],
+    "cook": 50,
+    "blurb": "Velvety Budapest chicken braised in sweet crimson Hungarian paprika and finished with rich tejfol."
+  },
+  {
+    "name": "Hungarian Beef Goulash",
+    "reg": "hu",
+    "ings": [
+      "beef",
+      "paprika",
+      "onion",
+      "potato",
+      "carrot",
+      "bell pepper",
+      "tomato",
+      "caraway seed",
+      "garlic"
+    ],
+    "techs": [
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 110,
+    "blurb": "Hearty Magyar kettle stew of tender beef, sweet paprika, toasted caraway, and peppers."
+  },
+  {
+    "name": "Balkan Cevapi",
+    "reg": "rs",
+    "ings": [
+      "ground beef",
+      "ground lamb",
+      "garlic",
+      "paprika",
+      "onion",
+      "flatbread",
+      "roasted red pepper",
+      "creme fraiche"
+    ],
+    "techs": [
+      "grill",
+      "smoke"
+    ],
+    "cook": 25,
+    "blurb": "Smoky charcoal-grilled Balkan minced-meat links tucked into warm somun flatbread with ajvar and kajmak."
+  },
+  {
+    "name": "Balkan Sarma",
+    "reg": "rs",
+    "ings": [
+      "cabbage",
+      "ground beef",
+      "ground pork",
+      "rice",
+      "bacon",
+      "paprika",
+      "onion",
+      "garlic",
+      "bay leaf"
+    ],
+    "techs": [
+      "fold",
+      "braise",
+      "slow_simmer"
+    ],
+    "cook": 120,
+    "blurb": "Tangy fermented cabbage leaves rolled around spiced meat and rice and slow-braised with smoked pork."
+  },
+  {
+    "name": "Uzbek Lamb Plov",
+    "reg": "uz",
+    "ings": [
+      "lamb",
+      "rice",
+      "carrot",
+      "onion",
+      "garlic",
+      "cumin",
+      "barberry",
+      "chickpea",
+      "coriander spice"
+    ],
+    "techs": [
+      "sear",
+      "braise",
+      "steam"
+    ],
+    "cook": 80,
+    "blurb": "Fragrant Tashkent kazan rice layered with caramelized sweet carrots, cumin-scented lamb, and tart barberries."
+  },
+  {
+    "name": "Silk Road Manti Dumplings",
+    "reg": "uz",
+    "ings": [
+      "flour",
+      "lamb",
+      "onion",
+      "cumin",
+      "black pepper",
+      "yogurt",
+      "garlic",
+      "cilantro",
+      "butter"
+    ],
+    "techs": [
+      "fold",
+      "steam"
+    ],
+    "cook": 55,
+    "blurb": "Plump steamed Central Asian hand-diced lamb and sweet-onion dumplings crowned with garlicky yogurt."
+  },
+  {
+    "name": "Armenian Khorovats",
+    "reg": "am",
+    "ings": [
+      "pork",
+      "onion",
+      "pomegranate",
+      "sumac",
+      "cilantro",
+      "basil",
+      "paprika",
+      "black pepper",
+      "flatbread"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 40,
+    "blurb": "Wood-fire charred Armenian spiced skewers served over lavash with sumac onions and ruby pomegranate."
+  },
+  {
+    "name": "Azeri Shah Pilaf",
+    "reg": "am",
+    "ings": [
+      "basmati rice",
+      "lamb",
+      "saffron",
+      "apricot",
+      "onion",
+      "butter",
+      "chestnut",
+      "flatbread",
+      "cinnamon"
+    ],
+    "techs": [
+      "braise",
+      "bake"
+    ],
+    "cook": 95,
+    "blurb": "Regal Baku saffron rice baked inside a crisp golden lavash crust with spiced lamb and dried apricots."
+  },
+  {
+    "name": "Algerian Rechta",
+    "reg": "dz",
+    "ings": [
+      "chicken",
+      "egg noodle",
+      "chickpea",
+      "onion",
+      "cinnamon",
+      "turnip",
+      "zucchini",
+      "butter",
+      "orange blossom"
+    ],
+    "techs": [
+      "steam",
+      "simmer"
+    ],
+    "cook": 65,
+    "blurb": "Delicate hand-cut Algiers ribbons steamed over fragrant cinnamon-scented chicken and chickpea broth."
+  },
+  {
+    "name": "Yemeni Chicken Mandi",
+    "reg": "sa",
+    "ings": [
+      "chicken",
+      "basmati rice",
+      "cardamom",
+      "cloves",
+      "cinnamon",
+      "dried lime",
+      "saffron",
+      "turmeric",
+      "cumin",
+      "onion",
+      "garlic"
+    ],
+    "techs": [
+      "roast",
+      "smoke",
+      "steam"
+    ],
+    "cook": 75,
+    "blurb": "Smoky Yemeni hawaij-spiced roast chicken nestled atop fragrant cardamom and saffron basmati rice."
+  },
+  {
+    "name": "Gulf Chicken Machboos",
+    "reg": "sa",
+    "ings": [
+      "chicken",
+      "basmati rice",
+      "dried lime",
+      "baharat",
+      "tomato",
+      "onion",
+      "saffron",
+      "cardamom",
+      "rose water",
+      "almond"
+    ],
+    "techs": [
+      "braise",
+      "steam"
+    ],
+    "cook": 65,
+    "blurb": "Aromatic Arabian Gulf spiced chicken and rice perfumed with tangy black loomi lime and toasted nuts."
+  },
+  {
+    "name": "Kenyan Nyama Choma",
+    "reg": "ke",
+    "ings": [
+      "beef",
+      "lime",
+      "garlic",
+      "ginger",
+      "tomato",
+      "red onion",
+      "cilantro",
+      "bird eye chili",
+      "kale"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "smoke"
+    ],
+    "cook": 45,
+    "blurb": "Charcoal-seared East African spiced roast meat plated with bright kachumbari tomato salad and greens."
+  },
+  {
+    "name": "Swahili Coastal Chicken Biryani",
+    "reg": "ke",
+    "ings": [
+      "chicken",
+      "basmati rice",
+      "coconut milk",
+      "yogurt",
+      "cardamom",
+      "cinnamon",
+      "cloves",
+      "tomato",
+      "onion",
+      "ginger",
+      "garlic",
+      "saffron"
+    ],
+    "techs": [
+      "braise",
+      "steam"
+    ],
+    "cook": 75,
+    "blurb": "Zanzibar-Mombasa coastal spiced chicken layered with fragrant saffron rice, caramelized onions, and coconut."
+  },
+  {
+    "name": "Cape Malay Bobotie",
+    "reg": "za_cape_malay",
+    "ings": [
+      "ground beef",
+      "curry powder",
+      "apricot",
+      "almond",
+      "onion",
+      "garlic",
+      "egg",
+      "milk",
+      "bread",
+      "turmeric",
+      "bay leaf"
+    ],
+    "techs": [
+      "sear",
+      "bake"
+    ],
+    "cook": 65,
+    "blurb": "Iconic Cape Town spiced minced-beef bake enriched with sweet apricot, toasted almonds, and golden egg custard."
+  },
+  {
+    "name": "Cape Malay Chicken Curry",
+    "reg": "za_cape_malay",
+    "ings": [
+      "chicken",
+      "curry powder",
+      "cinnamon",
+      "cardamom",
+      "cloves",
+      "potato",
+      "tomato",
+      "onion",
+      "ginger",
+      "garlic",
+      "turmeric",
+      "cilantro"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 50,
+    "blurb": "Warmly spiced, gently sweet Cape Town chicken and potato curry fragrant with whole cinnamon and cardamom."
+  },
+  {
+    "name": "Cameroonian Ndole",
+    "reg": "cm",
+    "ings": [
+      "spinach",
+      "peanut",
+      "beef",
+      "shrimp",
+      "dried shrimp",
+      "onion",
+      "garlic",
+      "ginger",
+      "habanero",
+      "palm oil"
+    ],
+    "techs": [
+      "braise",
+      "simmer"
+    ],
+    "cook": 75,
+    "blurb": "Cameroon's treasured velvety roasted-peanut and bitterleaf stew enriched with tender beef and sweet prawns."
+  },
+  {
+    "name": "Cameroonian Poulet DG",
+    "reg": "cm",
+    "ings": [
+      "chicken",
+      "plantain",
+      "bell pepper",
+      "carrot",
+      "tomato",
+      "onion",
+      "garlic",
+      "ginger",
+      "green bean",
+      "habanero"
+    ],
+    "techs": [
+      "deep_fry",
+      "sear",
+      "simmer"
+    ],
+    "cook": 50,
+    "blurb": "Festive Douala spiced chicken simmered glossy with golden fried ripe plantains and vibrant peppers."
+  },
+  {
+    "name": "Somali Beef Suqaar",
+    "reg": "so",
+    "ings": [
+      "beef",
+      "cumin",
+      "coriander spice",
+      "cardamom",
+      "turmeric",
+      "bell pepper",
+      "onion",
+      "garlic",
+      "potato",
+      "cilantro",
+      "lime"
+    ],
+    "techs": [
+      "stir_fry",
+      "sear"
+    ],
+    "cook": 30,
+    "blurb": "Quick-seared Mogadishu xawaash-spiced beef cubes tossed bright with peppers, fresh cilantro, and lime."
+  },
+  {
+    "name": "Somali Bariis Iskukaris",
+    "reg": "so",
+    "ings": [
+      "basmati rice",
+      "lamb",
+      "cumin",
+      "cardamom",
+      "cinnamon",
+      "cloves",
+      "onion",
+      "tomato",
+      "garlic",
+      "raisin"
+    ],
+    "techs": [
+      "braise",
+      "steam"
+    ],
+    "cook": 70,
+    "blurb": "Fragrant Horn-of-Africa spiced lamb rice perfumed with xawaash, caramelized onions, and sweet raisins."
+  },
+  {
+    "name": "Mauritian Fish Vindaye",
+    "reg": "mg",
+    "ings": [
+      "white fish",
+      "mustard seed",
+      "turmeric",
+      "garlic",
+      "ginger",
+      "vinegar",
+      "shallot",
+      "bird eye chili",
+      "curry leaf"
+    ],
+    "techs": [
+      "sear",
+      "pickle"
+    ],
+    "cook": 35,
+    "blurb": "Tangy island golden mustard-seed and turmeric marinated fish sparked with bright chilies and shallots."
+  },
+  {
+    "name": "Malagasy Romazava",
+    "reg": "mg",
+    "ings": [
+      "beef",
+      "spinach",
+      "tomato",
+      "ginger",
+      "garlic",
+      "onion",
+      "watercress",
+      "cloves"
+    ],
+    "techs": [
+      "braise",
+      "simmer"
+    ],
+    "cook": 75,
+    "blurb": "Madagascar's comforting national ginger-and-tomato braised beef broth brimming with tender leafy greens."
+  },
+  {
+    "name": "Salvadoran Pupusas",
+    "reg": "sv",
+    "ings": [
+      "cornmeal",
+      "pork",
+      "black bean",
+      "mozzarella",
+      "cabbage",
+      "vinegar",
+      "tomato",
+      "oregano"
+    ],
+    "techs": [
+      "fold",
+      "sear"
+    ],
+    "cook": 35,
+    "blurb": "Griddled golden Salvadoran masa cakes stuffed with molten cheese and savory pork, topped with tangy curtido."
+  },
+  {
+    "name": "Bahian Moqueca de Peixe",
+    "reg": "br_bahia",
+    "ings": [
+      "white fish",
+      "shrimp",
+      "coconut milk",
+      "palm oil",
+      "bell pepper",
+      "tomato",
+      "onion",
+      "garlic",
+      "cilantro",
+      "lime",
+      "bird eye chili"
+    ],
+    "techs": [
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Vibrant Salvador da Bahia clay-pot seafood stew glowing with golden dende palm oil, coconut milk, and lime."
+  },
+  {
+    "name": "Bahian Bobo de Camarao",
+    "reg": "br_bahia",
+    "ings": [
+      "shrimp",
+      "cassava",
+      "coconut milk",
+      "palm oil",
+      "tomato",
+      "bell pepper",
+      "onion",
+      "garlic",
+      "cilantro",
+      "lime"
+    ],
+    "techs": [
+      "simmer",
+      "emulsify"
+    ],
+    "cook": 45,
+    "blurb": "Velvety Northeastern Brazilian whipped cassava and coconut milk puree studded with golden dende shrimp."
+  },
+  {
+    "name": "Argentine Steak with Chimichurri",
+    "reg": "ar_buenos_aires",
+    "ings": [
+      "beef",
+      "parsley",
+      "oregano",
+      "garlic",
+      "red pepper flakes",
+      "olive oil",
+      "wine vinegar",
+      "lemon"
+    ],
+    "techs": [
+      "grill",
+      "smoke"
+    ],
+    "cook": 25,
+    "blurb": "Wood-grilled Buenos Aires ribeye carved juicy and drenched in bright garlicky parsley-oregano chimichurri."
+  },
+  {
+    "name": "Colombian Ajiaco Bogotano",
+    "reg": "co",
+    "ings": [
+      "chicken",
+      "potato",
+      "corn",
+      "cilantro",
+      "scallion",
+      "garlic",
+      "caper",
+      "heavy cream",
+      "avocado"
+    ],
+    "techs": [
+      "simmer",
+      "slow_simmer"
+    ],
+    "cook": 65,
+    "blurb": "Velvety Bogota three-potato and sweet-corn chicken soup finished at the table with capers, cream, and avocado."
+  },
+  {
+    "name": "Venezuelan Pabellon Criollo",
+    "reg": "co",
+    "ings": [
+      "beef",
+      "black bean",
+      "plantain",
+      "rice",
+      "bell pepper",
+      "onion",
+      "tomato",
+      "garlic",
+      "cumin",
+      "cilantro"
+    ],
+    "techs": [
+      "braise",
+      "deep_fry",
+      "simmer"
+    ],
+    "cook": 95,
+    "blurb": "Classic Venezuelan shredded braised beef plated alongside savory black beans, sweet fried plantains, and rice."
+  },
+  {
+    "name": "Chilean Pastel de Choclo",
+    "reg": "cl",
+    "ings": [
+      "corn",
+      "ground beef",
+      "chicken",
+      "onion",
+      "olive",
+      "egg",
+      "basil",
+      "cumin",
+      "paprika",
+      "milk",
+      "butter"
+    ],
+    "techs": [
+      "sear",
+      "bake"
+    ],
+    "cook": 75,
+    "blurb": "Golden sweet-corn and basil crust baked bubbling over savory cumin-spiced Chilean pino beef and olives."
+  },
+  {
+    "name": "Ecuadorian Encebollado",
+    "reg": "ec",
+    "ings": [
+      "tuna",
+      "cassava",
+      "red onion",
+      "tomato",
+      "cilantro",
+      "lime",
+      "cumin",
+      "garlic",
+      "bell pepper"
+    ],
+    "techs": [
+      "simmer",
+      "pickle"
+    ],
+    "cook": 50,
+    "blurb": "Guayaquil's restorative bright tuna and tender yuca broth crowned with crisp lime-pickled red onions."
+  },
+  {
+    "name": "Tex-Mex Beef Fajitas",
+    "reg": "tex_mex_southwestern",
+    "ings": [
+      "beef",
+      "bell pepper",
+      "onion",
+      "lime",
+      "cumin",
+      "garlic",
+      "jalapeno",
+      "cilantro",
+      "flour tortilla",
+      "chili powder"
+    ],
+    "techs": [
+      "marinate",
+      "grill",
+      "sear"
+    ],
+    "cook": 25,
+    "blurb": "Sizzling smoky Texas skirt steak seared blistered with sweet peppers, onions, and bright lime."
+  },
+  {
+    "name": "New Mexico Green Chile Stew",
+    "reg": "tex_mex_southwestern",
+    "ings": [
+      "pork",
+      "green chili",
+      "potato",
+      "tomato",
+      "onion",
+      "garlic",
+      "cumin",
+      "oregano",
+      "chicken stock"
+    ],
+    "techs": [
+      "braise",
+      "simmer"
+    ],
+    "cook": 75,
+    "blurb": "Smoky roasted Hatch green-chile and tender pork stew simmered hearty with golden potatoes."
+  },
+  {
+    "name": "Cedar Plank Pacific Salmon",
+    "reg": "pacific_nw_california",
+    "ings": [
+      "salmon",
+      "maple syrup",
+      "lemon",
+      "dill",
+      "garlic",
+      "dijon mustard",
+      "butter",
+      "black pepper"
+    ],
+    "techs": [
+      "grill",
+      "smoke",
+      "roast"
+    ],
+    "cook": 25,
+    "blurb": "Wild Pacific Northwest salmon roasted smoky over cedar with bright lemon, fresh dill, and maple glaze."
+  },
+  {
+    "name": "Minnesota Wild Rice Hotdish",
+    "reg": "midwest_great_lakes",
+    "ings": [
+      "rice",
+      "chicken",
+      "mushroom",
+      "celery",
+      "onion",
+      "heavy cream",
+      "butter",
+      "cheddar",
+      "thyme"
+    ],
+    "techs": [
+      "bake",
+      "simmer"
+    ],
+    "cook": 60,
+    "blurb": "Comforting Great Lakes nutty wild-rice, tender chicken, and savory mushroom casserole baked bubbling golden."
+  },
+  {
+    "name": "Quebecois Poutine",
+    "reg": "ca_quebec",
+    "ings": [
+      "potato",
+      "cheddar",
+      "beef stock",
+      "butter",
+      "flour",
+      "worcestershire",
+      "black pepper"
+    ],
+    "techs": [
+      "deep_fry",
+      "simmer"
+    ],
+    "cook": 35,
+    "blurb": "Crisp golden twice-fried potatoes layered with squeaky cheese curds and rich velvety peppered brown gravy."
+  },
+  {
+    "name": "Tourtiere Quebecoise",
+    "reg": "ca_quebec",
+    "ings": [
+      "ground pork",
+      "ground beef",
+      "potato",
+      "onion",
+      "cinnamon",
+      "cloves",
+      "allspice",
+      "flour",
+      "butter",
+      "garlic"
+    ],
+    "techs": [
+      "simmer",
+      "bake"
+    ],
+    "cook": 75,
+    "blurb": "Flaky golden French-Canadian spiced pork and potato meat pie perfumed warmly with clove and cinnamon."
+  },
+  {
+    "name": "Hawaiian Ahi Poke Bowl",
+    "reg": "hawaiian_pacific",
+    "ings": [
+      "tuna",
+      "soy sauce",
+      "sesame oil",
+      "scallion",
+      "onion",
+      "sesame seed",
+      "nori",
+      "macadamia",
+      "short-grain rice",
+      "avocado"
+    ],
+    "techs": [
+      "raw_toss"
+    ],
+    "cook": 15,
+    "blurb": "Silky cubed Hawaiian ahi tossed fresh with savory shoyu, toasted sesame oil, crisp onion, and macadamia."
+  },
+  {
+    "name": "Hawaiian Loco Moco",
+    "reg": "hawaiian_pacific",
+    "ings": [
+      "ground beef",
+      "short-grain rice",
+      "egg",
+      "mushroom",
+      "onion",
+      "beef stock",
+      "soy sauce",
+      "worcestershire",
+      "butter"
+    ],
+    "techs": [
+      "sear",
+      "simmer"
+    ],
+    "cook": 30,
+    "blurb": "Island comfort plate: steaming rice topped with a seared burger patty, rich mushroom gravy, and runny egg."
+  }
+]

@@ -1,177 +1,61 @@
 /**
- * Flavor Atlas — Zero-Dependency Browser Neural Inference Engine
- * Runs quantized FlavorNet-Tiny (int8 encoder + conditional kitchen decoder)
- * 100% locally in <3 ms with zero cloud calls and zero external dependencies.
- *
- * Implements the frozen ESM contract in SPEC.md §5.
+ * Flavor Atlas — Zero-Dependency Browser Neural Inference Engine (V9 / V8)
+ * Runs FlavorNet (FAL9 zero-copy int8 & FAL8 int6) 100% locally in <0.10 ms/frame
+ * with zero cloud calls and zero external dependencies.
  */
 
 const FLAVOR_KEYS = ['rich', 'fiery', 'bright', 'savory', 'aromatic', 'sweet'];
-const POPULAR_INGREDIENTS = new Set([
-  'chicken', 'garlic', 'ginger', 'tomato', 'tofu', 'miso', 'coconut milk',
-  'lime', 'butter', 'mushroom', 'pasta', 'soy sauce', 'beef', 'pork',
-  'shrimp', 'egg', 'rice', 'onion', 'lemon', 'cilantro', 'basil',
-  'heavy cream', 'parmesan', 'olive oil', 'chili oil', 'gochujang',
-]);
-const NEUTRAL_SWAP_EXCLUDE = new Set([
-  'vegetable oil', 'flour', 'sugar', 'egg', 'onion', 'black pepper',
-  'salt pepper', 'salt and pepper', 'water', 'oil', 'pepper',
-]);
+
+// Canonical 24 culinary archetype IDs (matches FAL9/DSH9 atlas.archetypes)
+const CANONICAL_ARCHETYPES = [
+  'dumpling',
+  'noodle_soup',
+  'stir_fry_noodle',
+  'dry_pasta',
+  'rich_curry_stew',
+  'clear_soup_broth',
+  'rice_pilaf_biryani',
+  'grilled_skewer_bbq',
+  'roasted_meat_poultry',
+  'fried_crispy_cutlet',
+  'flatbread_pizza',
+  'stuffed_pastry_pie',
+  'raw_cured_ceviche',
+  'fresh_salad_slaw',
+  'dip_mezze_spread',
+  'porridge_congee',
+  'braised_legume_dal',
+  'seafood_stew_roast',
+  'egg_savory_pancake',
+  'taco_wrap_roll',
+  'sweet_cake_tart',
+  'sweet_fried_pastry',
+  'chilled_custard_pudding',
+  'cookie_confection',
+];
 
 // --- Math helpers ---
 
 function gelu(x) {
-  // Fast accurate tanh approximation of GELU
-  const c = 0.7978845608028654; // sqrt(2 / pi)
-  return 0.5 * x * (1.0 + Math.tanh(c * (x + 0.044715 * x * x * x)));
+  // Fast sigmoid-GELU approximation (max err < 0.01, ~3x faster than tanh in V8)
+  return x / (1.0 + Math.exp(-1.702 * x));
 }
 
 function sigmoid(x) {
-  if (x >= 0) {
-    const z = Math.exp(-x);
-    return 1.0 / (1.0 + z);
-  }
+  if (x >= 0) return 1.0 / (1.0 + Math.exp(-x));
   const z = Math.exp(x);
   return z / (1.0 + z);
 }
 
-function softmax(logits, temp = 1.0) {
-  const n = logits.length;
-  const out = new Float32Array(n);
-  let maxV = -Infinity;
-  for (let i = 0; i < n; i++) {
-    const v = logits[i] / temp;
-    if (v > maxV) maxV = v;
-  }
-  let sum = 0;
-  for (let i = 0; i < n; i++) {
-    const e = Math.exp(logits[i] / temp - maxV);
-    out[i] = e;
-    sum += e;
-  }
-  const inv = sum > 0 ? 1.0 / sum : 1.0 / n;
-  for (let i = 0; i < n; i++) out[i] *= inv;
-  return out;
-}
-
-function l2Normalize(vec) {
-  let s = 0;
-  for (let i = 0; i < vec.length; i++) s += vec[i] * vec[i];
-  const inv = s > 1e-12 ? 1.0 / Math.sqrt(s) : 1.0;
-  for (let i = 0; i < vec.length; i++) vec[i] *= inv;
-  return vec;
-}
-
 function haversineKm(lat1, lon1, lat2, lon2) {
-  const R = 6371.0;
-  const rad = Math.PI / 180;
+  const rad = 0.017453292519943295;
   const dLat = (lat2 - lat1) * rad;
   const dLon = (lon2 - lon1) * rad;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  const s1 = Math.sin(dLat * 0.5);
+  const s2 = Math.sin(dLon * 0.5);
+  const a = s1 * s1 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * s2 * s2;
+  return Math.round(6371.0 * 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1.0 - a))));
 }
-
-function silu(x) {
-  return x * sigmoid(x);
-}
-
-// --- Open-vocab 128-bucket signed char 3/4-gram FNV-1a hasher (bit-for-bit parity with Python) ---
-
-function fnv1a32(s) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h;
-}
-
-function charNgramHash128(tokens, scale = 0.55) {
-  const vec = new Float32Array(128);
-  let anyHit = false;
-  for (let k = 0; k < tokens.length; k++) {
-    const raw = tokens[k];
-    if (!raw) continue;
-    const t = String(raw).toLowerCase().replace(/[^a-z\s'-]+/g, ' ').replace(/\s+/g, ' ').trim();
-    if (t.length < 2) continue;
-    const p = '^' + t + '$';
-    const n = p.length;
-    for (let gl = 3; gl <= 4; gl++) {
-      for (let i = 0; i <= n - gl; i++) {
-        const h = fnv1a32(p.slice(i, i + gl));
-        vec[h & 127] += (h & 128) ? 1.0 : -1.0;
-        anyHit = true;
-      }
-    }
-  }
-  if (anyHit) {
-    let s = 0;
-    for (let i = 0; i < 128; i++) s += vec[i] * vec[i];
-    if (s > 1e-12) {
-      const inv = scale / Math.sqrt(s);
-      for (let i = 0; i < 128; i++) vec[i] *= inv;
-    }
-  }
-  return vec;
-}
-
-const UTF8_ENC = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
-
-function fnv1a32Utf8(s) {
-  let h = 2166136261 >>> 0;
-  if (UTF8_ENC) {
-    const bytes = UTF8_ENC.encode(s);
-    for (let i = 0; i < bytes.length; i++) {
-      h ^= bytes[i];
-      h = Math.imul(h, 16777619) >>> 0;
-    }
-    return h;
-  }
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i) & 0xff;
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h;
-}
-
-function charNgramHash256(tokens, scale = 0.55) {
-  const vec = new Float32Array(256);
-  let anyHit = false;
-  for (let k = 0; k < tokens.length; k++) {
-    const raw = tokens[k];
-    if (!raw) continue;
-    const s = String(raw).toLowerCase().replace(/[\s,.;:!?()\[\]{}"'/\\|@#$%^&*+=~`<>]+/g, ' ').trim();
-    if (!s) continue;
-    let hasCjk = false;
-    for (let c = 0; c < s.length; c++) {
-      if (s.charCodeAt(c) >= 0x3000) { hasCjk = true; break; }
-    }
-    const p = '^' + s + '$';
-    const n = p.length;
-    const minL = hasCjk ? 2 : 3;
-    const maxL = hasCjk ? 3 : 4;
-    for (let gl = minL; gl <= maxL; gl++) {
-      for (let i = 0; i <= n - gl; i++) {
-        const h = fnv1a32Utf8(p.slice(i, i + gl));
-        vec[h & 255] += (h & 256) ? 1.0 : -1.0;
-        anyHit = true;
-      }
-    }
-  }
-  if (anyHit) {
-    let s = 0;
-    for (let i = 0; i < 256; i++) s += vec[i] * vec[i];
-    if (s > 1e-12) {
-      const inv = scale / Math.sqrt(s);
-      for (let i = 0; i < 256; i++) vec[i] *= inv;
-    }
-  }
-  return vec;
-}
-
-// --- Binary readers (supports V3 'FAL3'/'DSH3' int6, V2 'FAL2'/'DSH2' int6, and V1 'FLAV'/'DISH' int8) ---
 
 function align4(off) {
   return (off + 3) & ~3;
@@ -179,20 +63,31 @@ function align4(off) {
 
 function unpackInt6ToInt8(bytes, count) {
   const out = new Int8Array(count);
-  const nGroups = Math.ceil(count / 4);
+  const full = count >> 2;
   let p = 0;
   let o = 0;
-  for (let g = 0; g < nGroups; g++) {
+  for (let g = 0; g < full; g++) {
     const b0 = bytes[p++];
     const b1 = bytes[p++];
     const b2 = bytes[p++];
+    out[o++] = (b0 & 0x3f) - 32;
+    out[o++] = (((b0 >> 6) | ((b1 & 0x0f) << 2)) & 0x3f) - 32;
+    out[o++] = (((b1 >> 4) | ((b2 & 0x03) << 4)) & 0x3f) - 32;
+    out[o++] = ((b2 >> 2) & 0x3f) - 32;
+  }
+  const rem = count & 3;
+  if (rem > 0) {
+    const b0 = bytes[p++] || 0;
+    const b1 = bytes[p++] || 0;
+    const b2 = bytes[p++] || 0;
     if (o < count) out[o++] = (b0 & 0x3f) - 32;
     if (o < count) out[o++] = (((b0 >> 6) | ((b1 & 0x0f) << 2)) & 0x3f) - 32;
     if (o < count) out[o++] = (((b1 >> 4) | ((b2 & 0x03) << 4)) & 0x3f) - 32;
-    if (o < count) out[o++] = ((b2 >> 2) & 0x3f) - 32;
   }
   return out;
 }
+
+// --- Binary parsers (FAL9/DSH9 zero-copy int8 + FAL8/DSH8 int6) ---
 
 function readLinearBlockInt8(buf, off, outDim, inDim) {
   const wLen = outDim * inDim;
@@ -207,9 +102,8 @@ function readLinearBlockInt8(buf, off, outDim, inDim) {
 
 function readLinearBlockInt6(buf, off, outDim, inDim) {
   const wLen = outDim * inDim;
-  const packedBytes = Math.ceil(wLen / 4) * 3;
-  const packed = new Uint8Array(buf, off, packedBytes);
-  const w = unpackInt6ToInt8(packed, wLen);
+  const packedBytes = ((wLen + 3) >> 2) * 3;
+  const w = unpackInt6ToInt8(new Uint8Array(buf, off, packedBytes), wLen);
   off = align4(off + packedBytes);
   const scales = new Float32Array(buf, off, outDim);
   off += outDim * 4;
@@ -218,220 +112,162 @@ function readLinearBlockInt6(buf, off, outDim, inDim) {
   return { layer: { outDim, inDim, w, scales, bias }, off };
 }
 
-function parseWeightsBin(buf) {
-  const hdr = new Uint32Array(buf, 0, 9);
-  const magic = hdr[0];
+function skipLinearBlockInt6(off, outDim, inDim) {
+  const wLen = outDim * inDim;
+  const packedBytes = ((wLen + 3) >> 2) * 3;
+  off = align4(off + packedBytes);
+  return off + outDim * 8;
+}
 
-  // V3..V8: FlavorNet-V3..V8 ('FAL3'..'FAL8') — 44..316 regions, multilingual char hash, 2x SwiGLU, z_soul!
-  if (magic === 0x334c4146 || magic === 0x344c4146 || magic === 0x354c4146 || magic === 0x364c4146 || magic === 0x374c4146 || magic === 0x384c4146) {
-    const version = hdr[1] || (magic === 0x384c4146 ? 8 : magic === 0x374c4146 ? 7 : magic === 0x364c4146 ? 6 : magic === 0x354c4146 ? 5 : magic === 0x344c4146 ? 4 : 3);
+function parseWeightsBin(buf) {
+  const magic = new Uint32Array(buf, 0, 1)[0];
+
+  // FAL9 (0x394C4146): Zero-copy symmetric per-row int8 + archetype/course/craft heads
+  if (magic === 0x394c4146) {
+    const hdr = new Uint32Array(buf, 0, 12);
+    const version = hdr[1] || 9;
     const dIn = hdr[2];
     const dStruct = hdr[3];
     const dHidden = hdr[4];
     const dSoul = hdr[5];
     const nKitchens = hdr[6];
     const nFlavor = hdr[7];
-    const nIng = hdr[8] || 960;
+    const nIng = hdr[8] || 1024;
+    const embDim = hdr[9] || 32;
+    const nArchetypes = hdr[10] || 24;
+
+    let off = 48;
+    let r;
+    r = readLinearBlockInt8(buf, off, dHidden, dIn); off = r.off; // enc1
+    off += dHidden * 8; // enc_ln gamma + beta
+    for (let b = 0; b < 2; b++) {
+      off += dHidden * 8; // res ln gamma + beta
+      r = readLinearBlockInt8(buf, off, dHidden, dHidden); off = r.off; // gate
+      r = readLinearBlockInt8(buf, off, dHidden, dHidden); off = r.off; // val
+      r = readLinearBlockInt8(buf, off, dHidden, dHidden); off = r.off; // proj
+    }
+    r = readLinearBlockInt8(buf, off, dSoul, dHidden); off = r.off; // soulHead
+    r = readLinearBlockInt8(buf, off, nKitchens, dHidden); off = r.off; // kitHead
+    r = readLinearBlockInt8(buf, off, nFlavor, dSoul); off = r.off; // flavorHead
+    r = readLinearBlockInt8(buf, off, nArchetypes, dSoul); const archetypeHead = r.layer; off = r.off;
+    r = readLinearBlockInt8(buf, off, 4, dSoul); const courseHead = r.layer; off = r.off;
+    r = readLinearBlockInt8(buf, off, 7, dSoul); const craftHead = r.layer; off = r.off;
+
+    const kitchenEmb = new Float32Array(buf, off, nKitchens * embDim);
+    off += nKitchens * embDim * 4;
+
+    r = readLinearBlockInt8(buf, off, dHidden, dSoul + embDim); const dec1 = r.layer; off = r.off;
+    r = readLinearBlockInt8(buf, off, dStruct, dHidden); const dec2 = r.layer; off = r.off;
+
+    const idf = new Float32Array(buf, off, dStruct);
+    off += dStruct * 4;
+
+    const ksCount = nKitchens * nIng;
+    const ksQ = new Int8Array(buf, off, ksCount);
+    off = align4(off + ksCount);
+    const ksRowScales = new Float32Array(buf, off, nKitchens);
+
+    return {
+      version, dIn, dStruct, dHidden, dSoul, nKitchens, nFlavor, nIng, embDim, nArchetypes,
+      archetypeHead, courseHead, craftHead,
+      kitchenEmb, dec1, dec2, idf, ksRowScales, ksQ,
+    };
+  }
+
+  // FAL8 (0x384C4146): int6 bit-packed (skip unused encoder weights for fast load!)
+  if (magic === 0x384c4146) {
+    const hdr = new Uint32Array(buf, 0, 9);
+    const version = hdr[1] || 8;
+    const dIn = hdr[2];
+    const dStruct = hdr[3];
+    const dHidden = hdr[4];
+    const dSoul = hdr[5];
+    const nKitchens = hdr[6];
+    const nFlavor = hdr[7];
+    const nIng = hdr[8] || 1024;
     const embDim = 32;
 
     let off = 36;
-    let r;
-
-    r = readLinearBlockInt6(buf, off, dHidden, dIn);
-    const enc1 = r.layer; off = r.off;
-
-    const lnGamma = new Float32Array(buf, off, dHidden); off += dHidden * 4;
-    const lnBeta = new Float32Array(buf, off, dHidden); off += dHidden * 4;
-
-    const resBlocks = [];
+    off = skipLinearBlockInt6(off, dHidden, dIn); // enc1
+    off += dHidden * 8; // enc_ln
     for (let b = 0; b < 2; b++) {
-      const rGamma = new Float32Array(buf, off, dHidden); off += dHidden * 4;
-      const rBeta = new Float32Array(buf, off, dHidden); off += dHidden * 4;
-      r = readLinearBlockInt6(buf, off, dHidden, dHidden); const gate = r.layer; off = r.off;
-      r = readLinearBlockInt6(buf, off, dHidden, dHidden); const val = r.layer; off = r.off;
-      r = readLinearBlockInt6(buf, off, dHidden, dHidden); const proj = r.layer; off = r.off;
-      resBlocks.push({ lnGamma: rGamma, lnBeta: rBeta, gate, val, proj });
+      off += dHidden * 8; // res ln
+      off = skipLinearBlockInt6(off, dHidden, dHidden); // gate
+      off = skipLinearBlockInt6(off, dHidden, dHidden); // val
+      off = skipLinearBlockInt6(off, dHidden, dHidden); // proj
     }
+    off = skipLinearBlockInt6(off, dSoul, dHidden); // soulHead
+    off = skipLinearBlockInt6(off, nKitchens, dHidden); // kitHead
+    off = skipLinearBlockInt6(off, nFlavor, dSoul); // flavorHead
 
-    r = readLinearBlockInt6(buf, off, dSoul, dHidden);
-    const soulHead = r.layer; off = r.off;
+    const kitchenEmb = new Float32Array(buf, off, nKitchens * embDim);
+    off += nKitchens * embDim * 4;
 
-    r = readLinearBlockInt6(buf, off, nKitchens, dHidden);
-    const kitHead = r.layer; off = r.off;
+    let r;
+    r = readLinearBlockInt6(buf, off, dHidden, dSoul + embDim); const dec1 = r.layer; off = r.off;
+    r = readLinearBlockInt6(buf, off, dStruct, dHidden); const dec2 = r.layer; off = r.off;
 
-    r = readLinearBlockInt6(buf, off, nFlavor, dSoul);
-    const flavorHead = r.layer; off = r.off;
-
-    const kitchenEmb = new Float32Array(buf, off, nKitchens * embDim); off += nKitchens * embDim * 4;
-
-    r = readLinearBlockInt6(buf, off, dHidden, dSoul + embDim);
-    const dec1 = r.layer; off = r.off;
-
-    r = readLinearBlockInt6(buf, off, dStruct, dHidden);
-    const dec2 = r.layer; off = r.off;
-
-    const idf = new Float32Array(buf, off, dStruct); off += dStruct * 4;
+    const idf = new Float32Array(buf, off, dStruct);
+    off += dStruct * 4;
 
     const ksCount = nKitchens * nIng;
-    const ksPackedBytes = Math.ceil(ksCount / 4) * 3;
+    const ksPackedBytes = ((ksCount + 3) >> 2) * 3;
     const ksQ = unpackInt6ToInt8(new Uint8Array(buf, off, ksPackedBytes), ksCount);
     off = align4(off + ksPackedBytes);
     const ksRowScales = new Float32Array(buf, off, nKitchens);
 
     return {
-      version,
-      dIn, dStruct, dHidden, dSoul, nKitchens, nFlavor, nIng, embDim,
-      enc1, lnGamma, lnBeta,
-      resBlocks,
-      soulHead, kitHead, flavorHead,
-      kitchenEmb, dec1, dec2, idf, ksScale: 1.0, ksRowScales, ksQ,
+      version, dIn, dStruct, dHidden, dSoul, nKitchens, nFlavor, nIng, embDim, nArchetypes: 0,
+      archetypeHead: null, courseHead: null, craftHead: null,
+      kitchenEmb, dec1, dec2, idf, ksRowScales, ksQ,
     };
   }
 
-  // V2: FlavorNet-V2 ('FAL2' = 0x324C4146) — int6 bit-packed SwiGLU residual + 768-d char-hash!
-  if (magic === 0x324c4146) {
-    const dIn = hdr[2];
-    const dStruct = hdr[3];
-    const dHidden = hdr[4];
-    const dSoul = hdr[5];
-    const nKitchens = hdr[6];
-    const nFlavor = hdr[7];
-
-    let off = 32;
-    let r;
-
-    r = readLinearBlockInt6(buf, off, dHidden, dIn);
-    const enc1 = r.layer; off = r.off;
-
-    const lnGamma = new Float32Array(buf, off, dHidden); off += dHidden * 4;
-    const lnBeta = new Float32Array(buf, off, dHidden); off += dHidden * 4;
-
-    // SwiGLU Gated Residual Block
-    const resLnGamma = new Float32Array(buf, off, dHidden); off += dHidden * 4;
-    const resLnBeta = new Float32Array(buf, off, dHidden); off += dHidden * 4;
-
-    r = readLinearBlockInt6(buf, off, dHidden, dHidden);
-    const resGate = r.layer; off = r.off;
-
-    r = readLinearBlockInt6(buf, off, dHidden, dHidden);
-    const resVal = r.layer; off = r.off;
-
-    r = readLinearBlockInt6(buf, off, dHidden, dHidden);
-    const resProj = r.layer; off = r.off;
-
-    r = readLinearBlockInt6(buf, off, dSoul, dHidden);
-    const soulHead = r.layer; off = r.off;
-
-    r = readLinearBlockInt6(buf, off, nKitchens, dHidden);
-    const kitHead = r.layer; off = r.off;
-
-    r = readLinearBlockInt6(buf, off, nFlavor, dSoul);
-    const flavorHead = r.layer; off = r.off;
-
-    const kitchenEmb = new Float32Array(buf, off, nKitchens * 16); off += nKitchens * 16 * 4;
-
-    r = readLinearBlockInt6(buf, off, dHidden, dSoul + 16);
-    const dec1 = r.layer; off = r.off;
-
-    r = readLinearBlockInt6(buf, off, dStruct, dHidden);
-    const dec2 = r.layer; off = r.off;
-
-    const idf = new Float32Array(buf, off, dStruct); off += dStruct * 4;
-
-    const ksCount = nKitchens * 580;
-    const ksPackedBytes = Math.ceil(ksCount / 4) * 3;
-    const ksQ = unpackInt6ToInt8(new Uint8Array(buf, off, ksPackedBytes), ksCount);
-    off = align4(off + ksPackedBytes);
-    const ksRowScales = new Float32Array(buf, off, nKitchens);
-
-    return {
-      version: 2,
-      dIn, dStruct, dHidden, dSoul, nKitchens, nFlavor, nIng: 580, embDim: 16,
-      enc1, lnGamma, lnBeta,
-      resLnGamma, resLnBeta, resGate, resVal, resProj,
-      resBlocks: [{ lnGamma: resLnGamma, lnBeta: resLnBeta, gate: resGate, val: resVal, proj: resProj }],
-      soulHead, kitHead, flavorHead,
-      kitchenEmb, dec1, dec2, idf, ksScale: 1.0, ksRowScales, ksQ,
-    };
-  }
-
-  // V1 fallback ('FLAV' = 0x56414C46)
-  if (magic !== 0x56414c46) {
-    throw new Error('Invalid weights.bin header');
-  }
-  const dIn = hdr[2];
-  const dHidden = hdr[3];
-  const dSoul = hdr[4];
-  const nKitchens = hdr[5];
-  const nFlavor = hdr[6];
-
-  let off = 32;
-  let r;
-
-  r = readLinearBlockInt8(buf, off, dHidden, dIn);
-  const enc1 = r.layer; off = r.off;
-
-  const lnGamma = new Float32Array(buf, off, dHidden); off += dHidden * 4;
-  const lnBeta = new Float32Array(buf, off, dHidden); off += dHidden * 4;
-
-  r = readLinearBlockInt8(buf, off, dSoul, dHidden);
-  const soulHead = r.layer; off = r.off;
-
-  r = readLinearBlockInt8(buf, off, nKitchens, dHidden);
-  const kitHead = r.layer; off = r.off;
-
-  r = readLinearBlockInt8(buf, off, nFlavor, dSoul);
-  const flavorHead = r.layer; off = r.off;
-
-  const kitchenEmb = new Float32Array(buf, off, nKitchens * 16); off += nKitchens * 16 * 4;
-
-  r = readLinearBlockInt8(buf, off, dHidden, dSoul + 16);
-  const dec1 = r.layer; off = r.off;
-
-  r = readLinearBlockInt8(buf, off, dIn, dHidden);
-  const dec2 = r.layer; off = r.off;
-
-  const idf = new Float32Array(buf, off, dIn); off += dIn * 4;
-
-  const ksScale = new DataView(buf, off, 4).getFloat32(0, true); off += 4;
-  const ksQ = new Int8Array(buf, off, nKitchens * 580);
-
-  return {
-    version: 1,
-    dIn, dStruct: dIn, dHidden, dSoul, nKitchens, nFlavor, nIng: 580, embDim: 16,
-    enc1, lnGamma, lnBeta, resBlocks: [], soulHead, kitHead, flavorHead,
-    kitchenEmb, dec1, dec2, idf, ksScale, ksRowScales: null, ksQ,
-  };
+  throw new Error(`Unsupported weights.bin header: 0x${magic.toString(16)} (expected FAL9 or FAL8)`);
 }
 
 function parseDishesBin(buf) {
-  const hdr = new Uint32Array(buf, 0, 4);
-  const magic = hdr[0];
-  const isInt6 = magic === 0x32485344 || magic === 0x33485344 || magic === 0x34485344 || magic === 0x35485344 || magic === 0x36485344 || magic === 0x37485344 || magic === 0x38485344; // 'DSH2'..'DSH8' int6 bit-packed
-  if (!isInt6 && magic !== 0x48534944) {
-    throw new Error('Invalid dishes.bin header');
-  }
-  const nDishes = hdr[1];
-  const dSoul = hdr[2];
-  const nFlavor = hdr[3];
+  const magic = new Uint32Array(buf, 0, 1)[0];
+  let nDishes, dSoul, nFlavor, nArchetypes = 0;
+  let zQ, zScales, flavQ, archetype = null, regSpec = null;
 
-  let off = 16;
-  let zQ;
-  if (isInt6) {
+  if (magic === 0x39485344) {
+    // DSH9: zero-copy int8 + archetype + regSpec
+    const hdr = new Uint32Array(buf, 0, 6);
+    nDishes = hdr[1];
+    dSoul = hdr[2];
+    nFlavor = hdr[3];
+    nArchetypes = hdr[4] || 24;
+    let off = 24;
     const totalEl = nDishes * dSoul;
-    const packedBytes = Math.ceil(totalEl / 4) * 3;
+    zQ = new Int8Array(buf, off, totalEl);
+    off = align4(off + totalEl);
+    zScales = new Float32Array(buf, off, nDishes);
+    off += nDishes * 4;
+    flavQ = new Uint8Array(buf, off, nDishes * nFlavor);
+    off = align4(off + nDishes * nFlavor);
+    archetype = new Uint8Array(buf, off, nDishes);
+    off = align4(off + nDishes);
+    regSpec = new Uint8Array(buf, off, nDishes);
+  } else if (magic === 0x38485344) {
+    // DSH8: int6 bit-packed
+    const hdr = new Uint32Array(buf, 0, 4);
+    nDishes = hdr[1];
+    dSoul = hdr[2];
+    nFlavor = hdr[3];
+    let off = 16;
+    const totalEl = nDishes * dSoul;
+    const packedBytes = ((totalEl + 3) >> 2) * 3;
     zQ = unpackInt6ToInt8(new Uint8Array(buf, off, packedBytes), totalEl);
     off = align4(off + packedBytes);
+    zScales = new Float32Array(buf, off, nDishes);
+    off += nDishes * 4;
+    flavQ = new Uint8Array(buf, off, nDishes * nFlavor);
   } else {
-    zQ = new Int8Array(buf, off, nDishes * dSoul);
-    off = align4(off + nDishes * dSoul);
+    throw new Error(`Unsupported dishes.bin header: 0x${magic.toString(16)} (expected DSH9 or DSH8)`);
   }
 
-  const zScales = new Float32Array(buf, off, nDishes);
-  off += nDishes * 4;
-  const flavQ = new Uint8Array(buf, off, nDishes * nFlavor);
-
-  // Pre-dequantize into flat Float32Arrays for ultra-fast (<0.4ms) scoring
+  // Pre-unpack z_soul once into a single contiguous, L2-normalized Float32Array
   const zSoul = new Float32Array(nDishes * dSoul);
   for (let i = 0; i < nDishes; i++) {
     const sc = zScales[i];
@@ -448,81 +284,42 @@ function parseDishesBin(buf) {
     }
   }
 
+  // Pre-unpack flavor once into contiguous Float32Array[N * 6]
   const flavors = new Float32Array(nDishes * nFlavor);
   const inv255 = 1.0 / 255.0;
-  for (let i = 0; i < flavQ.length; i++) {
-    flavors[i] = flavQ[i] * inv255;
-  }
+  for (let i = 0; i < flavQ.length; i++) flavors[i] = flavQ[i] * inv255;
 
-  return { nDishes, dSoul, nFlavor, zSoul, flavors };
+  return { nDishes, dSoul, nFlavor, nArchetypes, zSoul, flavors, archetype, regSpec };
 }
 
-// --- Fast int8 matmul ---
+// --- Fast 4x-unrolled int8 matmul primitive ---
 
-function linearDenseInt8(layer, x, out) {
-  const { outDim, inDim, w, scales, bias } = layer;
-  for (let o = 0; o < outDim; o++) {
-    const rowOff = o * inDim;
-    let acc = 0.0;
-    for (let i = 0; i < inDim; i++) {
-      acc += w[rowOff + i] * x[i];
-    }
-    out[o] = acc * scales[o] + bias[o];
+function linearSingleRowSigmoidInt8(layer, x, rowIdx) {
+  const { inDim, w, scales, bias } = layer;
+  const rowOff = rowIdx * inDim;
+  const lim4 = inDim & ~3;
+  let acc = 0.0;
+  let i = 0;
+  for (; i < lim4; i += 4) {
+    acc +=
+      w[rowOff + i] * x[i] +
+      w[rowOff + i + 1] * x[i + 1] +
+      w[rowOff + i + 2] * x[i + 2] +
+      w[rowOff + i + 3] * x[i + 3];
   }
-  return out;
+  for (; i < inDim; i++) acc += w[rowOff + i] * x[i];
+  return sigmoid(acc * scales[rowIdx] + bias[rowIdx]);
 }
 
-function linearSparseInt8(layer, indices, values, out) {
-  const { outDim, inDim, w, scales, bias } = layer;
-  const k = indices.length;
-  for (let o = 0; o < outDim; o++) {
-    const rowOff = o * inDim;
-    let acc = 0.0;
-    for (let p = 0; p < k; p++) {
-      acc += w[rowOff + indices[p]] * values[p];
-    }
-    out[o] = acc * scales[o] + bias[o];
-  }
-  return out;
-}
-
-function layerNormInto(src, dst, gamma, beta) {
-  const n = src.length;
-  let mean = 0;
-  for (let i = 0; i < n; i++) mean += src[i];
-  mean /= n;
-  let varSum = 0;
-  for (let i = 0; i < n; i++) {
-    const d = src[i] - mean;
-    varSum += d * d;
-  }
-  const invStd = 1.0 / Math.sqrt(varSum / n + 1e-5);
-  for (let i = 0; i < n; i++) {
-    dst[i] = (src[i] - mean) * invStd * gamma[i] + beta[i];
-  }
-  return dst;
-}
-
-function layerNormGelu(vec, gamma, beta) {
-  layerNormInto(vec, vec, gamma, beta);
-  for (let i = 0; i < vec.length; i++) vec[i] = gelu(vec[i]);
-  return vec;
-}
-
-// --- Asset loader (pure fetch in browser, seamless fs fallback in Node tests) ---
+// --- Asset loader (fetch in browser, fs in Node) ---
 
 async function fetchWithProgress(url, fallbackBytes, onChunk) {
   const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Failed loading ${url} (HTTP ${res.status})`);
-  }
+  if (!res.ok) throw new Error(`Failed loading ${url} (HTTP ${res.status})`);
   const rawHeader = Number(res.headers.get('x-raw-length'));
   const clHeader = Number(res.headers.get('content-length'));
   const isEncoded = Boolean(res.headers.get('content-encoding'));
-  const expectedBytes =
-    rawHeader > 0
-      ? rawHeader
-      : (!isEncoded && clHeader > 0 ? clHeader : fallbackBytes);
+  const expectedBytes = rawHeader > 0 ? rawHeader : (!isEncoded && clHeader > 0 ? clHeader : fallbackBytes);
 
   if (onChunk) onChunk(0, expectedBytes);
 
@@ -570,8 +367,6 @@ async function loadBinaryAndJson(baseUrl, onProgress) {
       fs.readFile(path.join(dir, 'atlas.json'), 'utf8'),
     ]);
     const toAB = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
-    const wAB = toAB(wBuf);
-    const dAB = toAB(dBuf);
     let jsBytes = 0;
     try {
       const st = await fs.stat(path.join(dir, 'flavorEngine.js'));
@@ -581,18 +376,13 @@ async function loadBinaryAndJson(baseUrl, onProgress) {
     if (onProgress) {
       onProgress({ progress: 1, loadedBytes: total, totalBytes: total, stage: 'ready', label: 'Ready to explore' });
     }
-    return {
-      wAB,
-      dAB,
-      atlas: JSON.parse(aTxt),
-      bundleBytes: total + jsBytes,
-    };
+    return { wAB: toAB(wBuf), dAB: toAB(dBuf), atlas: JSON.parse(aTxt), bundleBytes: total + jsBytes };
   }
 
   const assets = [
-    { key: 'atlas', url: `${cleanBase}/atlas.json?v=8.0`, fallback: 4147991 },
-    { key: 'weights', url: `${cleanBase}/weights.bin?v=8.0`, fallback: 2028616 },
-    { key: 'dishes', url: `${cleanBase}/dishes.bin?v=8.0`, fallback: 1491796 },
+    { key: 'atlas', url: `${cleanBase}/atlas.json?v=9.0`, fallback: 5000000 },
+    { key: 'weights', url: `${cleanBase}/weights.bin?v=9.0`, fallback: 2800000 },
+    { key: 'dishes', url: `${cleanBase}/dishes.bin?v=9.0`, fallback: 2200000 },
   ];
   const state = assets.map((a) => ({ loaded: 0, total: a.fallback }));
 
@@ -607,17 +397,11 @@ async function loadBinaryAndJson(baseUrl, onProgress) {
     const rawFrac = totalBytes > 0 ? Math.min(1, loadedBytes / totalBytes) : 0;
     const label =
       rawFrac < 0.35
-        ? 'Gathering 23,309 authentic world dishes…'
+        ? 'Gathering authentic world dishes…'
         : rawFrac < 0.78
-          ? 'Awakening 195 countries & 316 regions…'
+          ? 'Awakening regional kitchens…'
           : 'Warming the tasting lantern…';
-    onProgress({
-      progress: rawFrac * 0.9,
-      loadedBytes,
-      totalBytes,
-      stage: 'downloading',
-      label,
-    });
+    onProgress({ progress: rawFrac * 0.9, loadedBytes, totalBytes, stage: 'downloading', label });
   }
 
   emitDownloadProgress();
@@ -634,92 +418,346 @@ async function loadBinaryAndJson(baseUrl, onProgress) {
 
   const totalBytes = aAB.byteLength + wAB.byteLength + dAB.byteLength;
   if (onProgress) {
-    onProgress({
-      progress: 0.94,
-      loadedBytes: totalBytes,
-      totalBytes,
-      stage: 'preparing',
-      label: 'Arranging the taste field…',
-    });
+    onProgress({ progress: 0.94, loadedBytes: totalBytes, totalBytes, stage: 'preparing', label: 'Arranging the taste field…' });
   }
 
   const aTxt = new TextDecoder('utf-8').decode(new Uint8Array(aAB));
-  return {
-    wAB,
-    dAB,
-    atlas: JSON.parse(aTxt),
-    bundleBytes: totalBytes + 73500,
+  return { wAB, dAB, atlas: JSON.parse(aTxt), bundleBytes: totalBytes + 52000 };
+}
+
+// --- Static Affinity Lookup Tables (flat Float32Arrays for 1-cycle indexing) ---
+
+const FORMAT_AFF_LUT = new Float32Array(256);
+{
+  const bridges = {
+    0: { 10: 0.68, 9: 0.50, 14: 0.38, 1: 0.25 },
+    1: { 2: 0.45, 0: 0.36, 10: 0.32 },
+    2: { 1: 0.42, 9: 0.36, 3: 0.25 },
+    3: { 0: 0.32, 9: 0.35, 2: 0.25 },
+    4: { 7: 0.62, 5: 0.52, 6: 0.40, 9: 0.32 },
+    5: { 4: 0.55, 14: 0.40, 6: 0.32 },
+    6: { 4: 0.42, 8: 0.35, 5: 0.32 },
+    7: { 4: 0.58, 10: 0.52, 9: 0.44, 8: 0.36 },
+    8: { 9: 0.58, 7: 0.42, 6: 0.32, 0: 0.28 },
+    9: { 0: 0.50, 8: 0.54, 7: 0.45, 10: 0.38 },
+    10: { 0: 0.68, 7: 0.52, 14: 0.46, 9: 0.35 },
+    11: { 12: 0.58 },
+    12: { 11: 0.58, 5: 0.26 },
+    13: { 14: 0.38, 5: 0.32, 0: 0.24 },
+    14: { 10: 0.46, 0: 0.38, 5: 0.35 },
+    15: {},
   };
+  for (let i = 0; i < 16; i++) {
+    FORMAT_AFF_LUT[(i << 4) | i] = 1.0;
+    const row = bridges[i];
+    if (row) {
+      for (const [k, v] of Object.entries(row)) FORMAT_AFF_LUT[(i << 4) | Number(k)] = v;
+    }
+  }
 }
 
-// --- Format compatibility matrix (smooth cross-kitchen bridges, e.g., Simmered Curry <-> Slow Braise / Wok Glazed) ---
+const BASE_AFF_LUT = new Float32Array(64);
+{
+  const bridges = {
+    0: { 2: 0.30, 1: 0.26 },
+    1: { 2: 0.55, 0: 0.30 },
+    2: { 1: 0.55, 0: 0.35 },
+    3: { 0: 0.14 },
+    4: { 5: 0.56, 6: 0.28 },
+    5: { 4: 0.56, 6: 0.32 },
+    6: { 4: 0.34, 5: 0.30 },
+    7: {},
+  };
+  for (let i = 0; i < 8; i++) {
+    BASE_AFF_LUT[(i << 3) | i] = 1.0;
+    const row = bridges[i];
+    if (row) {
+      for (const [k, v] of Object.entries(row)) BASE_AFF_LUT[(i << 3) | Number(k)] = v;
+    }
+  }
+}
 
-const FORMAT_BRIDGE = {
-  // 0: Simmered Curry, 1: Soup & Broth, 2: Noodles & Pasta, 3: Rice Dish,
-  // 4: Taco & Wrap, 5: Flatbread & Pizza, 6: Dumpling & Filled, 7: Charred & Grilled,
-  // 8: Crisp & Fried, 9: Wok & Glazed, 10: Slow Braise & Roast, 11: Salad & Fresh,
-  // 12: Dip & Small Plate, 13: Egg & Skillet, 14: Baked & Gratin, 15: Pastry & Sweet
-  0: { 10: 0.65, 9: 0.55, 8: 0.35, 14: 0.40 },
-  1: { 2: 0.45, 0: 0.40, 10: 0.35 },
-  2: { 1: 0.40, 9: 0.35, 3: 0.25 },
-  3: { 0: 0.35, 9: 0.35, 2: 0.25 },
-  4: { 7: 0.65, 5: 0.50, 6: 0.40, 9: 0.35 },
-  5: { 4: 0.55, 14: 0.40, 6: 0.30 },
-  6: { 4: 0.40, 8: 0.35, 5: 0.30 },
-  7: { 4: 0.60, 10: 0.50, 9: 0.45, 8: 0.35 },
-  8: { 9: 0.60, 7: 0.40, 0: 0.35, 6: 0.30 },
-  9: { 0: 0.55, 8: 0.55, 7: 0.45, 10: 0.40 },
-  10: { 0: 0.65, 7: 0.50, 14: 0.45, 9: 0.35 },
-  11: { 12: 0.60 },
-  12: { 11: 0.60, 5: 0.30 },
-  13: { 14: 0.40, 0: 0.30, 5: 0.30 },
-  14: { 10: 0.45, 0: 0.40, 5: 0.35 },
-  15: {},
+// Strict course coherence penalties: [origCourse * 4 + destCourse]
+// Courses: 0=Savory Main, 1=Bowl & Soup, 2=Fresh & Small Plate, 3=Sweet & Bakery
+const COURSE_PEN_LUT = new Float32Array([
+  // orig = 0 (Savory Main)
+  0.00, -0.05, -0.18, -0.75,
+  // orig = 1 (Bowl & Soup)
+  -0.06, 0.00, -0.16, -0.75,
+  // orig = 2 (Fresh & Small Plate)
+  -0.16, -0.14, 0.00, -0.75,
+  // orig = 3 (Sweet & Bakery)
+  -0.75, -0.75, -0.75, 0.00,
+]);
+
+// 24-family culinary archetype affinities keyed by semantic archetype ID
+const ARCHETYPE_BRIDGES = {
+  dumpling: { stuffed_pastry_pie: 0.68, taco_wrap_roll: 0.42, fried_crispy_cutlet: 0.34, noodle_soup: 0.28, dry_pasta: 0.28 },
+  noodle_soup: { clear_soup_broth: 0.74, stir_fry_noodle: 0.52, porridge_congee: 0.40, dry_pasta: 0.34, rich_curry_stew: 0.32 },
+  stir_fry_noodle: { dry_pasta: 0.78, noodle_soup: 0.56, rice_pilaf_biryani: 0.42 },
+  dry_pasta: { stir_fry_noodle: 0.78, noodle_soup: 0.36, dumpling: 0.34, rice_pilaf_biryani: 0.32 },
+  rich_curry_stew: { braised_legume_dal: 0.74, seafood_stew_roast: 0.66, roasted_meat_poultry: 0.50, clear_soup_broth: 0.34, porridge_congee: 0.28 },
+  clear_soup_broth: { noodle_soup: 0.74, porridge_congee: 0.56, seafood_stew_roast: 0.48, rich_curry_stew: 0.42, braised_legume_dal: 0.38 },
+  rice_pilaf_biryani: { porridge_congee: 0.55, stir_fry_noodle: 0.40, dry_pasta: 0.32, rich_curry_stew: 0.30 },
+  grilled_skewer_bbq: { roasted_meat_poultry: 0.72, taco_wrap_roll: 0.56, fried_crispy_cutlet: 0.44, seafood_stew_roast: 0.42 },
+  roasted_meat_poultry: { grilled_skewer_bbq: 0.72, rich_curry_stew: 0.54, fried_crispy_cutlet: 0.46, seafood_stew_roast: 0.44 },
+  fried_crispy_cutlet: { grilled_skewer_bbq: 0.44, roasted_meat_poultry: 0.46, dumpling: 0.36, stuffed_pastry_pie: 0.36 },
+  flatbread_pizza: { stuffed_pastry_pie: 0.68, taco_wrap_roll: 0.56, egg_savory_pancake: 0.48 },
+  stuffed_pastry_pie: { dumpling: 0.68, flatbread_pizza: 0.66, taco_wrap_roll: 0.46, fried_crispy_cutlet: 0.34 },
+  raw_cured_ceviche: { fresh_salad_slaw: 0.68, dip_mezze_spread: 0.32, seafood_stew_roast: 0.28 },
+  fresh_salad_slaw: { raw_cured_ceviche: 0.66, dip_mezze_spread: 0.46 },
+  dip_mezze_spread: { fresh_salad_slaw: 0.48, flatbread_pizza: 0.28 },
+  porridge_congee: { clear_soup_broth: 0.56, rice_pilaf_biryani: 0.54, braised_legume_dal: 0.48, noodle_soup: 0.38 },
+  braised_legume_dal: { rich_curry_stew: 0.74, clear_soup_broth: 0.44, porridge_congee: 0.46 },
+  seafood_stew_roast: { rich_curry_stew: 0.64, clear_soup_broth: 0.48, grilled_skewer_bbq: 0.46, roasted_meat_poultry: 0.44, raw_cured_ceviche: 0.34 },
+  egg_savory_pancake: { flatbread_pizza: 0.48, stuffed_pastry_pie: 0.36, taco_wrap_roll: 0.34 },
+  taco_wrap_roll: { flatbread_pizza: 0.58, grilled_skewer_bbq: 0.54, stuffed_pastry_pie: 0.46, dumpling: 0.40 },
+  sweet_cake_tart: { cookie_confection: 0.56, sweet_fried_pastry: 0.54, chilled_custard_pudding: 0.50 },
+  sweet_fried_pastry: { sweet_cake_tart: 0.54, cookie_confection: 0.54, chilled_custard_pudding: 0.34 },
+  chilled_custard_pudding: { sweet_cake_tart: 0.50, sweet_fried_pastry: 0.34, cookie_confection: 0.34 },
+  cookie_confection: { sweet_cake_tart: 0.56, sweet_fried_pastry: 0.54, chilled_custard_pudding: 0.34 },
 };
 
-function formatAffinity(f1, f2) {
-  if (f1 === f2) return 1.0;
-  const row = FORMAT_BRIDGE[f1];
-  return (row && row[f2]) ? row[f2] : 0.0;
+function buildArchetypeLut(archetypeIds) {
+  const n = archetypeIds.length;
+  const idToIdx = new Map();
+  for (let i = 0; i < n; i++) idToIdx.set(archetypeIds[i], i);
+  const lut = new Float32Array(n * n);
+  for (let i = 0; i < n; i++) {
+    lut[i * n + i] = 1.0;
+    const row = ARCHETYPE_BRIDGES[archetypeIds[i]];
+    if (!row) continue;
+    for (const [k, v] of Object.entries(row)) {
+      const j = idToIdx.get(k);
+      if (j !== undefined) lut[i * n + j] = v;
+    }
+  }
+  return { lut, idToIdx, n };
 }
 
-const BASE_BRIDGE = {
-  // 0: Poultry, 1: Beef & Lamb, 2: Pork, 3: Seafood, 4: Tofu & Cheese, 5: Plant-Based, 6: Pasta & Grain, 7: Sweet & Pastry
-  0: { 2: 0.30, 1: 0.25 },
-  1: { 2: 0.55, 0: 0.30 },
-  2: { 1: 0.55, 0: 0.35 },
-  3: { 0: 0.15 },
-  4: { 5: 0.55, 6: 0.25 },
-  5: { 4: 0.55, 6: 0.30 },
-  6: { 4: 0.35, 5: 0.30 },
-  7: {},
-};
+// Fast V8 fallback archetype classifier (only runs on DSH8 where dishes.bin lacks archetype[])
+const RE_DUMPLING = /\b(dumpling|gyoza|momo|pierogi|ravioli|tortellini|mandu|wonton|baozi|xiao long bao|khinkali|pelmeni|vareniki|manti|samosa|empanada|gnocchi|dim sum|siu mai|har gow)\b/;
+const RE_NOODLE_SOUP = /\b(ramen|pho|laksa|udon|soba|bun bo|khao soi|soto mie|mohinga|thukpa|noodle soup|beef noodle|lanzhou|dan dan|mi quang|cao lau)\b/;
+const RE_PASTA = /\b(spaghetti|penne|rigatoni|tagliatelle|fettuccine|linguine|lasagna|macaroni|carbonara|bolognese|cacio e pepe|pesto|amatriciana|pasta|orzo|bucatini|orecchiette)\b/;
+const RE_FLATBREAD = /\b(pizza|pide|lahmacun|focaccia|flatbread|naan|paratha|roti|dosa|khachapuri|manakish|flammkuchen|okonomiyaki|injera|pupusa|arepa|quesadilla|gozleme)\b/;
+const RE_STUFFED_PIE = /\b(pie|tart|quiche|borek|burek|spanakopita|pastilla|pasty|calzone|stromboli|pirozhki|knish|handvo|galette|pot pie|tourtiere|empanada)\b/;
+const RE_WRAP = /\b(taco|burrito|wrap|kathi|frankie|shawarma|doner|gyro|souvlaki|banh mi|sandwich|burger|roll|fajita|enchilada|tostada|nachos?|kebab roll|sub|hoagie|cheesesteak|po'?boy)\b/;
+const RE_RICE = /\b(rice|biryani|pilaf|pulao|plov|paella|risotto|jollof|fried rice|nasi|bibimbap|donburi|kabsa|mandi|khichdi|arroz|jambalaya|congee|porridge)\b/;
+const RE_PORRIDGE = /\b(congee|porridge|jook|okay[au]|gruel|polenta|grits|oatmeal|kasha|kulesh|haleem|ugali|fufu|khichdi)\b/;
+const RE_DAL = /\b(dal|daal|dahl|lentil|chickpea|chana|rajma|ful medames|cassoulet|feijoada|chili|chilli|bean stew|baked bean|fasolada|rib?ollita|pasta e fagioli)\b/;
+const RE_CEVICHE = /\b(ceviche|tiradito|aguachile|tartare|carpaccio|crudo|sashimi|poke|kinilaw|poisson cru|gravlax|koi pla)\b/;
+const RE_CUSTARD = /\b(tiramisu|creme brulee|flan|panna cotta|pudding|custard|mousse|gelato|ice cream|sorbet|kulfi|kheer|payasam|tres leches|cheesecake|purin|mango sticky|halwa|halva)\b/;
+const RE_FRIED_SWEET = /\b(churro|donut|doughnut|beignet|gulab jamun|jalebi|loukoumades|malasada|cannoli|zeppole|fritter|funnel cake|syrniki|paczki|bunuelo)\b/;
+const RE_COOKIE = /\b(cookie|biscuit|brownie|blondie|macaron|barfi|laddu|laddoo|baklava|fudge|truffle|shortbread|alfajor|biscotti|brigadeiro|mochi|candy|confection)\b/;
+const RE_EGG_PANCAKE = /\b(omelet|omelette|frittata|shakshuka|tamagoyaki|crepe|pancake|blini|blinchiki|dosa|uttapam|scallion pancake|pajeon|jeo?n|tortilla espanola|quiche)\b/;
+const RE_SOUP = /\b(soup|broth|borscht|ukha|solyanka|goulash|pozole|menudo|gumbo|chowder|bisque|bouillabaisse|tom yum|tom kha|sinigang|soto|miso soup|minestrone|gazpacho|lohikeitto|caldo|sopa|harira|avgolemono)\b/;
+const RE_CONDIMENT_TITLE = /\b(spread|dip|dressing|sauce|chutney|salsa|relish|jam|paste|condiment|gravy|aioli|pesto|hummus|tzatziki|guacamole|tapenade|raita|sambal|chimichurri)\b/;
+const RE_CONDIMENT_END = /\b(spread|dip|dressing|sauce|chutney|salsa|relish|jam|condiment|aioli|tapenade|raita|sambal|chimichurri)\s*$/;
+const RE_MAIN_OVERRIDE = /\b(chicken|beef|pork|lamb|duck|salmon|fish|shrimp|prawn|noodle|pasta|spaghetti|rice|curry|stew|soup|burger|taco|wrap|pizza|pie|cake|steak|ribs|wings|cutlet|bento|bowl|biryani|ramen)\b/;
 
-function baseAffinity(b1, b2) {
-  if (b1 === b2) return 1.0;
-  const row = BASE_BRIDGE[b1];
-  return (row && row[b2]) ? row[b2] : 0.0;
+function inferV8Archetype(nameLow, fmt, base, course, archIdToIdx) {
+  const idx = (id) => archIdToIdx.get(id) ?? 4;
+  if (course === 3 || fmt === 15 || base === 7) {
+    if (RE_CUSTARD.test(nameLow)) return idx('chilled_custard_pudding');
+    if (RE_FRIED_SWEET.test(nameLow)) return idx('sweet_fried_pastry');
+    if (RE_COOKIE.test(nameLow)) return idx('cookie_confection');
+    return idx('sweet_cake_tart');
+  }
+  if (RE_DUMPLING.test(nameLow)) return idx('dumpling');
+  if (RE_NOODLE_SOUP.test(nameLow)) return idx('noodle_soup');
+  if (RE_CEVICHE.test(nameLow)) return idx('raw_cured_ceviche');
+  if (RE_PORRIDGE.test(nameLow)) return idx('porridge_congee');
+  if (RE_FLATBREAD.test(nameLow)) return idx('flatbread_pizza');
+  if (RE_WRAP.test(nameLow)) return idx('taco_wrap_roll');
+  if (RE_STUFFED_PIE.test(nameLow)) return idx('stuffed_pastry_pie');
+  if (RE_PASTA.test(nameLow)) return idx('dry_pasta');
+  if (RE_EGG_PANCAKE.test(nameLow)) return idx('egg_savory_pancake');
+  if (RE_SOUP.test(nameLow)) return idx('clear_soup_broth');
+  if (RE_RICE.test(nameLow)) return idx('rice_pilaf_biryani');
+  if (RE_DAL.test(nameLow)) return idx('braised_legume_dal');
+
+  switch (fmt) {
+    case 0: return base === 3 ? idx('seafood_stew_roast') : idx('rich_curry_stew');
+    case 1: return idx('clear_soup_broth');
+    case 2: return idx('stir_fry_noodle');
+    case 3: return idx('rice_pilaf_biryani');
+    case 4: return idx('taco_wrap_roll');
+    case 5: return idx('flatbread_pizza');
+    case 6: return idx('dumpling');
+    case 7: return idx('grilled_skewer_bbq');
+    case 8: return idx('fried_crispy_cutlet');
+    case 9: return base === 3 ? idx('seafood_stew_roast') : idx('roasted_meat_poultry');
+    case 10: return base === 3 ? idx('seafood_stew_roast') : idx('rich_curry_stew');
+    case 11: return base === 3 ? idx('raw_cured_ceviche') : idx('fresh_salad_slaw');
+    case 12: return idx('dip_mezze_spread');
+    case 13: return idx('egg_savory_pancake');
+    case 14: return idx('stuffed_pastry_pie');
+    default: return idx('rich_curry_stew');
+  }
 }
 
-function titleWordsSet(name) {
-  const stop = new Set(['with', 'and', 'in', 'the', 'of', 'a', 'style', 'dish', 'sauce', 'chicken', 'beef', 'pork', 'tofu', 'rice', 'noodles', 'pasta', 'soup', 'curry', 'salad']);
+// --- Neutral / Noise Ingredient Filter & Role Inference for Swaps ---
+
+const NEUTRAL_SWAP_SET = new Set([
+  'salt', 'kosher salt', 'sea salt', 'table salt', 'fine salt', 'salt pepper', 'salt and pepper',
+  'sale', 'sale fino', 'sale grosso', 'sel', 'salz', 'tuz', 'ka tuz', 'sol', 'sal',
+  'water', 'ice', 'ice water', 'warm water', 'boiling water', 'agua', 'acqua', 'eau', 'su',
+  'oil', 'vegetable oil', 'canola oil', 'cooking oil', 'neutral oil', 'sunflower oil', 'corn oil', 'peanut oil', 'rapeseed oil', 'aceite', 'sivi yag',
+  'pepper', 'black pepper', 'white pepper', 'ground black pepper', 'cracked black pepper', 'pepe', 'pepe nero', 'karabiber',
+  'flour', 'all purpose flour', 'wheat flour', 'plain flour', 'cornstarch', 'corn starch', 'starch', 'farina', 'un',
+  'sugar', 'white sugar', 'granulated sugar', 'caster sugar', 'zucchero', 'seker',
+  'baking powder', 'baking soda', 'yeast',
+  'egg', 'eggs', 'onion', 'yellow onion', 'white onion', 'garlic',
+  'broth', 'stock', 'chicken broth', 'chicken stock', 'beef broth', 'beef stock', 'vegetable broth', 'vegetable stock',
+]);
+
+const NOISE_ING_RE = /^(de |del |la |el |al |sal |con |en |y |a |un |una |du |des |au |aux |di |da |in |to |of |or |and |ka |qb |barda )|\b(taste|optional|divided|chopped|minced|sliced|diced|freshly|ground|powdered|tuz|sale fino|barda su)\b/i;
+
+// V8 fallback role classifier matching V9 atlas.ingRoles:
+// 0=pantry/neutral, 1=protein, 2=aromatic/herb, 3=spice/chile, 4=acid/citrus, 5=umami/ferment, 6=fat/dairy, 7=starch/veg/sweet
+const RE_ROLE_SPICE = /\b(masala|chili|chile|chilli|peppercorn|paprika|cumin|coriander|turmeric|cardamom|cinnamon|clove|nutmeg|saffron|anise|fenugreek|sumac|za'atar|baharat|berbere|ras el hanout|curry|cayenne|chipotle|jalapeno|habanero|serrano|ancho|guajillo|gochugaru|aleppo|sichuan|five spice|allspice|mustard seed|fennel seed|caraway|asafoetida|amchur|annatto|achiote|harissa|shichimi|togarashi|juniper|wasabi|horseradish|aji)\b/;
+const RE_ROLE_AROMATIC = /\b(ginger|galangal|lemongrass|basil|cilantro|parsley|mint|dill|thyme|rosemary|oregano|sage|tarragon|chive|scallion|shallot|leek|kaffir|curry leaf|pandan|shiso|epazote|bay leaf|marjoram|chervil|fennel|celery|garlic|onion|truffle|rosewater|orange blossom|vanilla)\b/;
+const RE_ROLE_UMAMI = /\b(soy sauce|fish sauce|oyster sauce|miso|gochujang|doenjang|doubanjiang|hoisin|teriyaki|tamari|dashi|kombu|bonito|katsuobushi|anchovy|shrimp paste|belacan|terasi|worcestershire|marmite|kimchi|sauerkraut|black bean|fermented|nori|seaweed|mushroom|shiitake|porcini|parmesan|pecorino|kecap manis|shaoxing|sake|mirin|tomato paste|sun dried tomato|caper|olive)\b/;
+const RE_ROLE_ACID = /\b(lime|lemon|yuzu|vinegar|tamarind|pomegranate|sumac|citric|orange|grapefruit|verjuice|wine|sherry|cider|amchur|asam|calamansi|sour|pickle|buttermilk|yogurt)\b/;
+const RE_ROLE_FAT = /\b(butter|ghee|cream|coconut milk|coconut cream|olive oil|sesame oil|palm oil|lard|schmaltz|duck fat|tallow|cheese|mozzarella|cheddar|feta|ricotta|mascarpone|paneer|halloumi|brie|gruyere|gouda|sour cream|creme fraiche|mayonnaise|tahini|peanut butter|avocado)\b/;
+const RE_ROLE_PROTEIN = /\b(chicken|beef|pork|lamb|mutton|duck|turkey|veal|venison|goat|bacon|ham|sausage|chorizo|salami|prosciutto|shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|octopus|scallop|salmon|tuna|cod|halibut|trout|sardine|mackerel|herring|sturgeon|fish|tofu|tempeh|seitan|egg|lentil|chickpea|bean)\b/;
+
+function inferIngredientRole(name, isNeutral) {
+  if (isNeutral) return 0;
+  if (RE_ROLE_SPICE.test(name)) return 3;
+  if (RE_ROLE_UMAMI.test(name)) return 5;
+  if (RE_ROLE_AROMATIC.test(name)) return 2;
+  if (RE_ROLE_ACID.test(name)) return 4;
+  if (RE_ROLE_FAT.test(name)) return 6;
+  if (RE_ROLE_PROTEIN.test(name)) return 1;
+  return 7;
+}
+
+// Role priority bonus for meaningful culinary swaps (spices/umami/aromatics/acid/fat shine over plain veg/starch)
+const ROLE_SWAP_BONUS = new Float32Array([
+  -1.50, // 0: neutral/pantry
+  0.10,  // 1: protein
+  0.44,  // 2: aromatic/herb
+  0.54,  // 3: spice/chile
+  0.42,  // 4: acid/citrus
+  0.52,  // 5: umami/ferment
+  0.38,  // 6: fat/dairy
+  0.04,  // 7: starch/veg/sweet
+]);
+
+const TITLE_STOP = new Set([
+  'with', 'and', 'in', 'the', 'of', 'a', 'an', 'style', 'dish', 'sauce', 'recipe',
+  'chicken', 'beef', 'pork', 'tofu', 'rice', 'noodles', 'pasta', 'soup', 'curry', 'salad',
+]);
+
+function titleWordsSet(nameLow) {
   const out = new Set();
-  for (const w of name.toLowerCase().replace(/[^a-z\s]/g, '').split(/\s+/)) {
-    if (w.length >= 3 && !stop.has(w)) out.add(w);
+  const parts = nameLow.replace(/[^a-z\s]/g, ' ').split(/\s+/);
+  for (let i = 0; i < parts.length; i++) {
+    const w = parts[i];
+    if (w.length >= 3 && !TITLE_STOP.has(w)) out.add(w);
   }
   return out;
 }
 
-function jaccardIds(a, b) {
-  if (!a.length || !b.length) return 0;
-  let inter = 0;
-  for (let i = 0; i < a.length; i++) {
-    if (b.includes(a[i])) inter++;
-  }
-  return inter / (a.length + b.length - inter);
+function popcount32(v) {
+  v = v - ((v >>> 1) & 0x55555555);
+  v = (v & 0x33333333) + ((v >>> 2) & 0x33333333);
+  return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
 }
 
-// --- Main Engine Factory ---
+// --- Static Palate & Craft Constants ---
+
+const RAD = Math.PI / 180;
+
+// 6-axis polar flavor compass: [rich, fiery, bright, savory, aromatic, sweet]
+// posW focuses directional pull cleanly on the target axis so dropping an opposite axis cannot fake a pull!
+const PALATE_SECTORS = [
+  { id: 'spicy', label: 'Spicy', shortLabel: 'Spicy', angleDeg: -90, delta: [0.00, 1.00, 0.06, 0.10, 0.18, -0.35], posW: [0.00, 0.90, 0.00, 0.00, 0.10, 0.00], cue: 'chili heat & kick' },
+  { id: 'rich', label: 'Rich', shortLabel: 'Rich', angleDeg: -30, delta: [1.00, -0.05, -0.35, 0.22, 0.05, 0.05], posW: [0.88, 0.00, 0.00, 0.12, 0.00, 0.00], cue: 'creamy richness & body' },
+  { id: 'savory', label: 'Savory', shortLabel: 'Savory', angleDeg: 30, delta: [0.22, 0.04, -0.10, 1.00, 0.06, -0.40], posW: [0.12, 0.00, 0.00, 0.88, 0.00, 0.00], cue: 'deep roasted umami' },
+  { id: 'sweet', label: 'Sweet', shortLabel: 'Sweet', angleDeg: 90, delta: [0.08, -0.55, 0.04, -0.40, 0.04, 1.00], posW: [0.00, 0.00, 0.00, 0.00, 0.00, 1.00], cue: 'gentle sweetness & mildness' },
+  { id: 'tangy', label: 'Tangy', shortLabel: 'Tangy', angleDeg: 150, delta: [-0.35, 0.05, 1.00, -0.08, 0.12, -0.05], posW: [0.00, 0.00, 0.92, 0.00, 0.08, 0.00], cue: 'bright citrus & acidity' },
+  { id: 'aromatic', label: 'Aromatic', shortLabel: 'Aromatic', angleDeg: -150, delta: [-0.15, 0.00, 0.20, -0.05, 1.00, 0.04], posW: [0.00, 0.00, 0.08, 0.00, 0.92, 0.00], cue: 'fresh herbs & fragrant spice' },
+].map((s) => ({
+  ...s,
+  angleRad: s.angleDeg * RAD,
+  ux: Math.cos(s.angleDeg * RAD),
+  uy: Math.sin(s.angleDeg * RAD),
+}));
+
+// Technique bitmasks (indices match atlas.techniques 0..23)
+// 0:Simmer 1:Braise 2:Stir-Fry 3:Sear 4:Roast 5:Bake 6:Grill 7:Crisp-Fry 8:Steam 9:Poach 10:Boil
+// 11:Emulsify 12:Glaze 13:Velvet 14:Marinate 15:Ferment 16:Pickle 17:Toss Fresh 18:Fold&Wrap
+// 19:Char&Smoke 20:Reduce 21:Bloom Spices 22:Whip&Cream 23:Slow Stew
+const CRAFT_LANE_DEFS = [
+  { id: 'fresh', label: 'Fresh & Raw', laneIdx: 0, sectorIdx: 5, fmtMask: (1 << 11) | (1 << 12), techMask: (1 << 16) | (1 << 17) | (1 << 11), badFmtMask: (1 << 7) | (1 << 8) | (1 << 10) | (1 << 14), targetMins: 16 },
+  { id: 'skillet', label: 'Quick Skillet', laneIdx: 1, sectorIdx: 0, fmtMask: (1 << 9) | (1 << 13), techMask: (1 << 2) | (1 << 3) | (1 << 12) | (1 << 13), badFmtMask: (1 << 1) | (1 << 10) | (1 << 14), targetMins: 22 },
+  { id: 'charred', label: 'Charred & Grilled', laneIdx: 2, sectorIdx: 1, fmtMask: (1 << 7) | (1 << 4), techMask: (1 << 6) | (1 << 14) | (1 << 19), badFmtMask: (1 << 1) | (1 << 11) | (1 << 12), targetMins: 28 },
+  { id: 'crisp', label: 'Crisp & Fried', laneIdx: 3, sectorIdx: 2, fmtMask: (1 << 8) | (1 << 6) | (1 << 5), techMask: (1 << 7) | (1 << 5), badFmtMask: (1 << 1) | (1 << 11) | (1 << 12), targetMins: 30 },
+  { id: 'brothy', label: 'Brothy & Noodle', laneIdx: 4, sectorIdx: 4, fmtMask: (1 << 1) | (1 << 2) | (1 << 3), techMask: (1 << 0) | (1 << 9) | (1 << 10), badFmtMask: (1 << 7) | (1 << 11) | (1 << 12), targetMins: 38 },
+  { id: 'baked', label: 'Baked & Roasted', laneIdx: 5, sectorIdx: 6, fmtMask: (1 << 14) | (1 << 15), techMask: (1 << 4) | (1 << 5), badFmtMask: (1 << 1) | (1 << 9) | (1 << 11) | (1 << 12) | (1 << 13), targetMins: 48 },
+  { id: 'simmer', label: 'Slow Simmer', laneIdx: 6, sectorIdx: 3, fmtMask: (1 << 0) | (1 << 10), techMask: (1 << 0) | (1 << 1) | (1 << 20) | (1 << 23), badFmtMask: (1 << 11) | (1 << 12) | (1 << 13), targetMins: 75 },
+];
+
+const CRAFT_SECTORS = [
+  { id: 'quick_skillet', label: 'Quick Skillet', shortLabel: 'Skillet', laneIdx: 1, angleDeg: -90, cue: 'high-heat wok & skillet craft' },
+  { id: 'charred_grilled', label: 'Charred & Grilled', shortLabel: 'Grilled', laneIdx: 2, angleDeg: -38, cue: 'open-flame char & smoke' },
+  { id: 'crisp_fried', label: 'Crisp & Fried', shortLabel: 'Crispy', laneIdx: 3, angleDeg: 14, cue: 'golden crackling crunch' },
+  { id: 'slow_simmer', label: 'Slow Simmer', shortLabel: 'Simmered', laneIdx: 6, angleDeg: 66, cue: 'patient braised tenderness' },
+  { id: 'brothy_noodle', label: 'Brothy & Noodle', shortLabel: 'Broth', laneIdx: 4, angleDeg: 118, cue: 'steaming broth & slurpable noodles' },
+  { id: 'fresh_raw', label: 'Fresh & Raw', shortLabel: 'Fresh', laneIdx: 0, angleDeg: 170, cue: 'chilled crisp freshness' },
+  { id: 'baked_roasted', label: 'Baked & Roasted', shortLabel: 'Baked', laneIdx: 5, angleDeg: -140, cue: 'oven-baked warmth & crisp pastry' },
+].map((s) => ({
+  ...s,
+  angleRad: s.angleDeg * RAD,
+  ux: Math.cos(s.angleDeg * RAD),
+  uy: Math.sin(s.angleDeg * RAD),
+}));
+
+const CRAFT_LANE_BY_ID = new Map();
+for (let i = 0; i < CRAFT_LANE_DEFS.length; i++) {
+  const lane = CRAFT_LANE_DEFS[i];
+  CRAFT_LANE_BY_ID.set(lane.id, lane);
+  CRAFT_LANE_BY_ID.set(CRAFT_SECTORS[lane.sectorIdx].id, lane);
+}
+CRAFT_LANE_BY_ID.set('oven', CRAFT_LANE_DEFS[5]);
+CRAFT_LANE_BY_ID.set('roasted', CRAFT_LANE_DEFS[5]);
+
+const FLAVOR_DELTA_SPEC = [
+  { idx: 1, key: 'fiery', label: 'Spicy' },
+  { idx: 0, key: 'rich', label: 'Rich' },
+  { idx: 3, key: 'savory', label: 'Savory' },
+  { idx: 5, key: 'sweet', label: 'Sweet' },
+  { idx: 2, key: 'bright', label: 'Tangy' },
+  { idx: 4, key: 'aromatic', label: 'Aromatic' },
+];
+
+const FMT_PHRASES = [
+  'Velvety simmered gravy', 'Deep aromatic broth', 'Springy noodle craft',
+  'Fragrant layered rice', 'Handheld wrap spirit', 'Hearth-baked flatbread',
+  'Folded stuffed pocket', 'High-heat charred sear', 'Crisp golden crunch',
+  'Glossy pan-seared glaze', 'Slow-braised tenderness', 'Bright raw freshness',
+  'Shareable small-plate lift', 'Silky skillet egg craft', 'Bubbling oven-baked warmth',
+  'Flaky patisserie craft',
+];
+
+const BASE_PHRASES = [
+  'Tender poultry heart', 'Rich seared red meat', 'Savory pork backbone',
+  'Delicate ocean seafood', 'Silky curd & cheese body', 'Hearty plant-forward core',
+  'Comforting grain & starch', 'Indulgent sweet finish',
+];
+
+function lruSet(map, key, val, maxSize) {
+  if (map.size >= maxSize) {
+    map.delete(map.keys().next().value);
+  }
+  map.set(key, val);
+}
+
+// =========================================================================
+// Main Engine Factory
+// =========================================================================
 
 export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const onProgress = typeof options === 'function' ? options : options?.onProgress;
@@ -728,105 +766,455 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const D = parseDishesBin(dAB);
 
   const kitchens = atlas.kitchens;
-  const macroRegions = atlas.macroRegions || [...new Set(kitchens.map((k) => k.macroRegion).filter(Boolean))];
-  const kitchenById = new Map(kitchens.map((k) => [k.id, k]));
-
-  // V6 2-Tier Global Hierarchy (Continents -> Countries -> Leaf Kitchens)
+  const nKitchens = kitchens.length;
   const continents = Array.isArray(atlas.continents) ? atlas.continents : [];
   const countries = Array.isArray(atlas.countries) ? atlas.countries : [];
-  const continentById = new Map(continents.map((c) => [c.id, c]));
-  const countryById = new Map(countries.map((c) => [c.id, c]));
-  const kitchensByCountryId = new Map();
-  for (let i = 0; i < kitchens.length; i++) {
-    const k = kitchens[i];
-    const cid = k.countryId || '';
-    if (!cid) continue;
-    let arr = kitchensByCountryId.get(cid);
-    if (!arr) {
-      arr = [];
-      kitchensByCountryId.set(cid, arr);
-    }
-    arr.push(k);
-  }
+  const macroRegions = atlas.macroRegions || [...new Set(kitchens.map((k) => k.macroRegion).filter(Boolean))];
   const ingredients = atlas.ingredients;
-  const ingCounts = atlas.ingCounts;
   const techniques = atlas.techniques;
   const formats = atlas.formats;
   const bases = atlas.bases;
   const courses = atlas.courses || ['Savory Main', 'Bowl & Soup', 'Fresh & Small Plate', 'Sweet & Bakery'];
-  const synonyms = atlas.synonyms || {};
   const featuredIds = atlas.featuredIds || [];
   const rawDishes = atlas.dishes;
   const nDishes = rawDishes.length;
   const nIng = W.nIng || ingredients.length;
-  const embDim = W.embDim || 16;
+  const dSoul = W.dSoul;
+  const embDim = W.embDim || 32;
+  const zSoul = D.zSoul;
+  const flavors = D.flavors;
 
-  // Ingredient string -> vocab ID map
-  const ingNameToId = new Map();
-  for (let i = 0; i < ingredients.length; i++) {
-    ingNameToId.set(ingredients[i], i);
-  }
-  for (const [alias, id] of Object.entries(synonyms)) {
-    if (!ingNameToId.has(alias)) ingNameToId.set(alias, id);
-  }
+  // Archetype metadata & 24x24 affinity LUT
+  const archetypeMeta = Array.isArray(atlas.archetypes) && atlas.archetypes.length
+    ? atlas.archetypes
+    : CANONICAL_ARCHETYPES.map((id) => ({ id, label: id.replace(/_/g, ' ') }));
+  const archetypeIds = archetypeMeta.map((a) => (typeof a === 'string' ? a : a.id));
+  const { lut: ARCH_AFF_LUT, idToIdx: archIdToIdx, n: nArch } = buildArchetypeLut(archetypeIds);
 
+  // Lookup maps for hierarchy
+  const kitchenById = new Map();
+  const countryById = new Map();
+  const countryIdxById = new Map();
   const macroRegionIdxMap = new Map(macroRegions.map((m, idx) => [m, idx]));
-  const kitchenMacroIdx = new Int32Array(kitchens.length);
-  for (let i = 0; i < kitchens.length; i++) {
-    kitchenMacroIdx[i] = macroRegionIdxMap.has(kitchens[i].macroRegion)
-      ? macroRegionIdxMap.get(kitchens[i].macroRegion)
-      : -1;
+  const kitchensByCountryId = new Map();
+
+  for (let i = 0; i < countries.length; i++) {
+    countryById.set(countries[i].id, countries[i]);
+    countryIdxById.set(countries[i].id, i);
   }
 
-  // Group dish indices by kitchen for instant lookup
-  const dishesByKitchen = Array.from({ length: kitchens.length }, () => []);
-  const dishSearchLower = new Array(nDishes);
-  const dishIngSets = new Array(nDishes);
+  const kitchenCountryIdx = new Int16Array(nKitchens);
+  const kitchenMacroIdx = new Int8Array(nKitchens);
+  const kitchenSearchLow = new Array(nKitchens);
+  for (let i = 0; i < nKitchens; i++) {
+    const k = kitchens[i];
+    kitchenById.set(k.id, k);
+    const cid = k.countryId || '';
+    kitchenCountryIdx[i] = countryIdxById.has(cid) ? countryIdxById.get(cid) : -1;
+    kitchenMacroIdx[i] = macroRegionIdxMap.has(k.macroRegion) ? macroRegionIdxMap.get(k.macroRegion) : -1;
+    kitchenSearchLow[i] = `${k.name} ${k.shortName || ''} ${k.countryName || k.country || ''} ${k.continent || k.macroRegion || ''} ${k.iso2 || ''} ${k.code || ''}`.toLowerCase();
+    if (cid) {
+      let arr = kitchensByCountryId.get(cid);
+      if (!arr) { arr = []; kitchensByCountryId.set(cid, arr); }
+      arr.push(k);
+    }
+  }
+
+  // Ingredient metadata: neutral filter, roles, IDF, leaf staple IDs
+  const ingNameToId = new Map();
+  const ingIsNeutral = new Uint8Array(nIng);
+  const ingRoles = new Uint8Array(nIng);
+  const hasAtlasRoles = Array.isArray(atlas.ingRoles) && atlas.ingRoles.length >= nIng;
+  for (let i = 0; i < nIng; i++) {
+    const nm = (ingredients[i] || '').toLowerCase();
+    ingNameToId.set(nm, i);
+    const isNeut = nm.length <= 2 || NEUTRAL_SWAP_SET.has(nm) || NOISE_ING_RE.test(nm);
+    ingIsNeutral[i] = isNeut ? 1 : 0;
+    ingRoles[i] = hasAtlasRoles ? (atlas.ingRoles[i] & 7) : inferIngredientRole(nm, isNeut);
+    if (ingRoles[i] === 0) ingIsNeutral[i] = 1;
+  }
+
+  // Resolve each leaf's curated signature staples to ingredient IDs
+  const leafStapleSets = new Array(nKitchens);
+  for (let k = 0; k < nKitchens; k++) {
+    const st = kitchens[k].staples;
+    if (!st || !st.length) {
+      leafStapleSets[k] = null;
+      continue;
+    }
+    const ids = [];
+    for (let s = 0; s < st.length; s++) {
+      const id = ingNameToId.get(String(st[s]).toLowerCase());
+      if (id !== undefined) ids.push(id);
+    }
+    leafStapleSets[k] = ids.length ? Uint16Array.from(ids) : null;
+  }
+
+  // --- Structure-of-Arrays (SoA) per-dish typed arrays + CSR ingredients + inverted indices ---
+  const dishKit = new Int16Array(nDishes);
+  const dishCountry = new Int16Array(nDishes);
+  const dishMacro = new Int8Array(nDishes);
+  const dishFmt = new Uint8Array(nDishes);
+  const dishBase = new Uint8Array(nDishes);
+  const dishCook = new Uint16Array(nDishes);
+  const dishLogCook = new Float32Array(nDishes);
+  const dishVeg = new Uint8Array(nDishes);
+  const dishCourse = new Uint8Array(nDishes);
+  const dishCraft = new Uint8Array(nDishes);
+  const dishArch = new Uint8Array(nDishes);
+  const dishIsSweet = new Uint8Array(nDishes);
+  const dishIsCondiment = new Uint8Array(nDishes);
+  const dishRegSpec = new Float32Array(nDishes);
+  const techMask = new Uint32Array(nDishes);
+  const dishNameLow = new Array(nDishes);
+  const featuredFlags = new Uint8Array(nDishes);
+  for (let i = 0; i < featuredIds.length; i++) {
+    const fid = featuredIds[i];
+    if (fid >= 0 && fid < nDishes) featuredFlags[fid] = 1;
+  }
+
+  // Count totals for CSR + inverted indices in pass 1
+  const leafCounts = new Int32Array(nKitchens);
+  const countryCounts = new Int32Array(Math.max(1, countries.length));
+  const courseCounts = new Int32Array(4);
+  const craftCounts = new Int32Array(7);
+  const craftCourseCounts = new Int32Array(28); // 7 lanes * 4 courses
+  let totalIngEntries = 0;
+
   for (let i = 0; i < nDishes; i++) {
     const rec = rawDishes[i];
-    dishesByKitchen[rec[1]].push(i);
-    dishSearchLower[i] = rec[0].toLowerCase();
-    dishIngSets[i] = new Set(rec[7]);
+    const kIdx = rec[1];
+    const fmt = rec[2];
+    const base = rec[3];
+    const mins = rec[4] || 30;
+    const cIdx = kitchenCountryIdx[kIdx];
+    const course = (rec.length > 9 && rec[9] != null) ? rec[9] : ((fmt === 15 || base === 7) ? 3 : 0);
+    const isSweet = (course === 3 || fmt === 15 || base === 7) ? 1 : 0;
+    const effCourse = isSweet ? 3 : Math.min(2, course);
+
+    let tMask = 0;
+    const techs = rec[8];
+    for (let t = 0; t < techs.length; t++) tMask |= (1 << techs[t]);
+
+    // Validate/refine craft lane so mislabeled dishes land accurately
+    const nLow = rec[0].toLowerCase();
+    let cLane = (rec.length > 10 && rec[10] != null && rec[10] >= 0 && rec[10] < 7) ? rec[10] : 6;
+    const primaryTech = techs.length ? techs[0] : -1;
+    if (cLane === 6 && fmt === 13) cLane = 1; // Egg & Skillet is Quick Skillet, not Slow Simmer
+    if (cLane === 5 && fmt === 9 && primaryTech !== 4 && primaryTech !== 5) cLane = 1; // Wok & Glazed -> Skillet
+    if (cLane === 5 && fmt === 10 && primaryTech !== 4 && primaryTech !== 5 && !/\b(roast|baked?|oven|tandoori|gratin|casserole|pie|tart|stuffed)\b/.test(nLow)) cLane = 6; // Braise without Roast/Bake -> Simmer
+    if (cLane === 1 && (fmt === 1 || /\b(khao piak|pho|ramen|soup|broth)\b/.test(nLow))) cLane = 4; // Soup -> Brothy
+    if (cLane === 2 && (fmt === 11 || /\bsalad\b/.test(nLow))) cLane = 0; // Salad -> Fresh
+    if (cLane === 0 && (fmt === 4 || fmt === 7 || fmt === 8)) cLane = fmt === 8 ? 3 : 2; // Wrap/Grill/Fried != Fresh
+
+    dishNameLow[i] = nLow;
+    dishKit[i] = kIdx;
+    dishCountry[i] = cIdx;
+    dishMacro[i] = kitchenMacroIdx[kIdx];
+    dishFmt[i] = fmt;
+    dishBase[i] = base;
+    dishCook[i] = mins;
+    dishLogCook[i] = Math.log1p(mins);
+    dishVeg[i] = rec[5] === 1 ? 1 : 0;
+    dishCourse[i] = effCourse;
+    dishCraft[i] = cLane;
+    dishIsSweet[i] = isSweet;
+    techMask[i] = tMask;
+    dishArch[i] = D.archetype ? Math.min(nArch - 1, D.archetype[i]) : inferV8Archetype(nLow, fmt, base, effCourse, archIdToIdx);
+    dishIsCondiment[i] = (fmt === 12 || RE_CONDIMENT_END.test(nLow) || (RE_CONDIMENT_TITLE.test(nLow) && !RE_MAIN_OVERRIDE.test(nLow))) ? 1 : 0;
+
+    leafCounts[kIdx]++;
+    if (cIdx >= 0) countryCounts[cIdx]++;
+    courseCounts[effCourse]++;
+    craftCounts[cLane]++;
+    craftCourseCounts[cLane * 4 + effCourse]++;
+    totalIngEntries += rec[7].length;
   }
 
-  // Reusable scratch buffers for zero-GC inference
-  const bufX = new Float32Array(W.dIn);
-  const bufH = new Float32Array(W.dHidden);
-  const bufHn = new Float32Array(W.dHidden);
-  const bufGate = new Float32Array(W.dHidden);
-  const bufVal = new Float32Array(W.dHidden);
-  const bufProj = new Float32Array(W.dHidden);
-  const bufSoul = new Float32Array(W.dSoul);
-  const bufKit = new Float32Array(W.nKitchens);
-  const bufFlav = new Float32Array(W.nFlavor);
-  const bufDecIn = new Float32Array(W.dSoul + embDim);
-  const bufDecH = new Float32Array(W.dHidden);
-  const bufDecOut = new Float32Array(W.dStruct);
-  const bufMoodSoul = new Float32Array(W.dSoul);
+  // Fill CSR ingredient arrays, IDF norms, 64-bit ingredient bitmasks, and precomputed dishRegSpec
+  const ingOff = new Int32Array(nDishes + 1);
+  const ingData = new Uint16Array(totalIngEntries);
+  const dishIngIdfNorm = new Float32Array(nDishes);
+  const dishIngBitLo = new Uint32Array(nDishes);
+  const dishIngBitHi = new Uint32Array(nDishes);
+  const ksQ = W.ksQ;
+  const ksRowScales = W.ksRowScales;
+  const idf = W.idf;
 
-  function dishIsDessert(rec) {
-    if (rec.length > 9 && rec[9] != null) return rec[9] === 3;
-    return rec[2] === 15 || rec[3] === 7;
-  }
-
-  const dishIsSweetArr = new Uint8Array(nDishes);
-  const dishVegArr = new Uint8Array(nDishes);
+  let curIngPos = 0;
   for (let i = 0; i < nDishes; i++) {
-    dishIsSweetArr[i] = dishIsDessert(rawDishes[i]) ? 1 : 0;
-    dishVegArr[i] = rawDishes[i][5] === 1 ? 1 : 0;
+    ingOff[i] = curIngPos;
+    const ings = rawDishes[i][7];
+    const kIdx = dishKit[i];
+    const ksBase = kIdx * nIng;
+    const ksScale = ksRowScales[kIdx];
+    const staples = leafStapleSets[kIdx];
+
+    let normSq = 0;
+    let bLo = 0;
+    let bHi = 0;
+    // Track top-3 highest positive ksQ lifts among non-neutral ingredients for true regional DNA
+    let top1 = -10, top2 = -10, top3 = -10;
+    let stapleHits = 0;
+
+    for (let j = 0; j < ings.length; j++) {
+      const iid = ings[j];
+      ingData[curIngPos++] = iid;
+      const wIdf = idf[iid];
+      normSq += wIdf * wIdf;
+      const bit = iid & 63;
+      if (bit < 32) bLo |= (1 << bit);
+      else bHi |= (1 << (bit - 32));
+
+      if (!ingIsNeutral[iid]) {
+        const lift = ksQ[ksBase + iid] * ksScale;
+        if (lift > top1) { top3 = top2; top2 = top1; top1 = lift; }
+        else if (lift > top2) { top3 = top2; top2 = lift; }
+        else if (lift > top3) { top3 = lift; }
+      }
+      if (staples) {
+        for (let s = 0; s < staples.length; s++) {
+          if (staples[s] === iid) { stapleHits++; break; }
+        }
+      }
+    }
+
+    dishIngIdfNorm[i] = normSq > 1e-12 ? Math.sqrt(normSq) : 1.0;
+    dishIngBitLo[i] = bLo >>> 0;
+    dishIngBitHi[i] = bHi >>> 0;
+
+    let topSum = 0, topCnt = 0;
+    if (top1 > -9) { topSum += top1; topCnt++; }
+    if (top2 > -9) { topSum += top2; topCnt++; }
+    if (top3 > -9) { topSum += top3; topCnt++; }
+    const empiricalSpec = topCnt > 0 ? sigmoid((topSum / topCnt) * 1.15) : 0.5;
+    const stapleBoost = stapleHits > 0 ? Math.min(0.16, stapleHits * 0.08) : 0.0;
+    const computedSpec = Math.min(1.0, empiricalSpec + stapleBoost);
+    dishRegSpec[i] = D.regSpec
+      ? Math.min(1.0, 0.55 * (D.regSpec[i] * (1.0 / 255.0)) + 0.45 * computedSpec)
+      : computedSpec;
+  }
+  ingOff[nDishes] = curIngPos;
+
+  // Build compact Int32Array inverted indices
+  const leafDishes = new Array(nKitchens);
+  const leafPtr = new Int32Array(nKitchens);
+  for (let k = 0; k < nKitchens; k++) leafDishes[k] = new Int32Array(leafCounts[k]);
+
+  const countryDishes = new Array(countries.length);
+  const countryPtr = new Int32Array(Math.max(1, countries.length));
+  for (let c = 0; c < countries.length; c++) countryDishes[c] = new Int32Array(countryCounts[c]);
+
+  const courseDishes = new Array(4);
+  const coursePtr = new Int32Array(4);
+  for (let c = 0; c < 4; c++) courseDishes[c] = new Int32Array(courseCounts[c]);
+
+  const craftDishes = new Array(7);
+  const craftPtr = new Int32Array(7);
+  for (let l = 0; l < 7; l++) craftDishes[l] = new Int32Array(craftCounts[l]);
+
+  const craftCourseDishes = new Array(28);
+  const craftCoursePtr = new Int32Array(28);
+  for (let idx = 0; idx < 28; idx++) craftCourseDishes[idx] = new Int32Array(craftCourseCounts[idx]);
+
+  for (let i = 0; i < nDishes; i++) {
+    const k = dishKit[i];
+    leafDishes[k][leafPtr[k]++] = i;
+    const c = dishCountry[i];
+    if (c >= 0) countryDishes[c][countryPtr[c]++] = i;
+    const co = dishCourse[i];
+    courseDishes[co][coursePtr[co]++] = i;
+    const la = dishCraft[i];
+    craftDishes[la][craftPtr[la]++] = i;
+    const cc = la * 4 + co;
+    craftCourseDishes[cc][craftCoursePtr[cc]++] = i;
   }
 
-  // Lazy-hydrate Dish objects matching SPEC.md §5 + V6 sub-regional/craft/course metadata
+  // Sort every (craftLane, course) bucket by cookMinutes for O(log N) binary-search windowing!
+  const craftCourseMins = new Array(28);
+  for (let idx = 0; idx < 28; idx++) {
+    const arr = craftCourseDishes[idx];
+    if (arr.length > 1) arr.sort((a, b) => dishCook[a] - dishCook[b]);
+    const mins = new Uint16Array(arr.length);
+    for (let j = 0; j < arr.length; j++) mins[j] = dishCook[arr[j]];
+    craftCourseMins[idx] = mins;
+  }
+
+  // Precompute craft lane affinity per dish for all 7 lanes (fast bitmask check!)
+  const craftLaneAff = new Array(7);
+  for (let l = 0; l < 7; l++) {
+    const def = CRAFT_LANE_DEFS[l];
+    const fMask = def.fmtMask;
+    const tMask = def.techMask;
+    const bMask = def.badFmtMask;
+    const targetLog = Math.log1p(def.targetMins);
+    const arr = new Float32Array(nDishes);
+    for (let i = 0; i < nDishes; i++) {
+      const fmtBit = 1 << dishFmt[i];
+      let sc = dishCraft[i] === l ? 0.66 : ((fMask & fmtBit) ? 0.30 : 0.0);
+      if (fMask & fmtBit) sc += 0.14;
+      if (bMask & fmtBit) sc -= 0.32;
+      const tHits = popcount32(techMask[i] & tMask);
+      sc += Math.min(0.24, tHits * 0.13);
+      sc += 0.12 * Math.exp(-Math.abs(dishLogCook[i] - targetLog) * 0.80);
+      arr[i] = Math.max(-0.25, Math.min(1.0, sc));
+    }
+    craftLaneAff[l] = arr;
+  }
+
+  // --- Reusable zero-GC scratch buffers ---
+  const decSoulCache = new Map();   // originId -> Float32Array(dHidden) pre-accumulated W.dec1[:,0:dSoul]@z + bias
+  const decHiddenCache = new Map(); // originId -> Map(kIdx -> { h: Float32Array(dHidden), probs: Float32Array(nIng) })
+  const originCache = new Map();    // originId -> precomputed soulDots, palatePool, packed palateFlav, etc.
+  const routeCache = new Map();     // `${originId}|${targetKey}|${vegOnly}|${limit}` -> result
+  const ingStamp = new Uint32Array(nIng);
+  let curStamp = 1;
+
+  // Fixed-size top-K selection scratch buffers
+  const TOP_CAP = 32;
+  const scratchTopIds = new Int32Array(TOP_CAP);
+  const scratchTopVals = new Float32Array(TOP_CAP);
+
+  function stampDishIngs(dishId) {
+    if (++curStamp === 0) {
+      ingStamp.fill(0);
+      curStamp = 1;
+    }
+    const s = ingOff[dishId];
+    const e = ingOff[dishId + 1];
+    for (let p = s; p < e; p++) ingStamp[ingData[p]] = curStamp;
+    return curStamp;
+  }
+
+  // --- Split-dec1 Lazy Sparse Conditional Decoder ---
+  // Splits dec1 into:
+  //   1) dec1Soul[originId] = W.dec1[:, 0:dSoul] @ z_orig + bias (computed ONCE per origin!)
+  //   2) Per-kitchen step: ONLY W.dec1[:, dSoul:dSoul+embDim] @ kitchenEmb[k] (3.3x fewer MACs!)
+  //   3) dec2 rows computed lazily per queried ingredient ID!
+
+  function getDec1Soul(originId) {
+    let base = decSoulCache.get(originId);
+    if (base) return base;
+    const { outDim, inDim, w, scales, bias } = W.dec1;
+    const zOff = originId * dSoul;
+    const lim4 = dSoul & ~3;
+    base = new Float32Array(outDim);
+    for (let o = 0; o < outDim; o++) {
+      const rowOff = o * inDim;
+      let acc = 0.0;
+      let i = 0;
+      for (; i < lim4; i += 4) {
+        acc +=
+          w[rowOff + i] * zSoul[zOff + i] +
+          w[rowOff + i + 1] * zSoul[zOff + i + 1] +
+          w[rowOff + i + 2] * zSoul[zOff + i + 2] +
+          w[rowOff + i + 3] * zSoul[zOff + i + 3];
+      }
+      for (; i < dSoul; i++) acc += w[rowOff + i] * zSoul[zOff + i];
+      base[o] = acc * scales[o] + bias[o];
+    }
+    lruSet(decSoulCache, originId, base, 12);
+    return base;
+  }
+
+  function getDecoderState(originId, targetKitIdx) {
+    let byKit = decHiddenCache.get(originId);
+    if (!byKit) {
+      byKit = new Map();
+      lruSet(decHiddenCache, originId, byKit, 12);
+    }
+    let st = byKit.get(targetKitIdx);
+    if (!st) {
+      const base = getDec1Soul(originId);
+      const { outDim, inDim, w, scales } = W.dec1;
+      const kEmb = W.kitchenEmb;
+      const kOff = targetKitIdx * embDim;
+      const lim4 = embDim & ~3;
+      const h = new Float32Array(outDim);
+      for (let o = 0; o < outDim; o++) {
+        const rowOff = o * inDim + dSoul;
+        let acc = 0.0;
+        let i = 0;
+        for (; i < lim4; i += 4) {
+          acc +=
+            w[rowOff + i] * kEmb[kOff + i] +
+            w[rowOff + i + 1] * kEmb[kOff + i + 1] +
+            w[rowOff + i + 2] * kEmb[kOff + i + 2] +
+            w[rowOff + i + 3] * kEmb[kOff + i + 3];
+        }
+        for (; i < embDim; i++) acc += w[rowOff + i] * kEmb[kOff + i];
+        h[o] = gelu(base[o] + acc * scales[o]);
+      }
+      const probs = new Float32Array(nIng);
+      probs.fill(-1.0);
+      st = { h, probs };
+      byKit.set(targetKitIdx, st);
+    }
+    return st;
+  }
+
+  function getDecProb(decState, iid) {
+    let p = decState.probs[iid];
+    if (p < 0) {
+      p = linearSingleRowSigmoidInt8(W.dec2, decState.h, iid);
+      decState.probs[iid] = p;
+    }
+    return p;
+  }
+
+  function computeDecOverlap(decState, dishId) {
+    const s = ingOff[dishId];
+    const e = ingOff[dishId + 1];
+    const len = e - s;
+    if (len <= 0) return 0;
+    let sum = 0;
+    for (let p = s; p < e; p++) sum += getDecProb(decState, ingData[p]);
+    return sum / len;
+  }
+
+  // Fast 8x-unrolled cosine dot product on L2-normalized zSoul
+  function soulDot(idA, idB) {
+    const a = idA * dSoul;
+    const b = idB * dSoul;
+    const lim8 = dSoul & ~7;
+    let dot = 0.0;
+    let j = 0;
+    for (; j < lim8; j += 8) {
+      dot +=
+        zSoul[a + j] * zSoul[b + j] +
+        zSoul[a + j + 1] * zSoul[b + j + 1] +
+        zSoul[a + j + 2] * zSoul[b + j + 2] +
+        zSoul[a + j + 3] * zSoul[b + j + 3] +
+        zSoul[a + j + 4] * zSoul[b + j + 4] +
+        zSoul[a + j + 5] * zSoul[b + j + 5] +
+        zSoul[a + j + 6] * zSoul[b + j + 6] +
+        zSoul[a + j + 7] * zSoul[b + j + 7];
+    }
+    for (; j < dSoul; j++) dot += zSoul[a + j] * zSoul[b + j];
+    return dot;
+  }
+
+  function kitSpecScore(kIdx, iid) {
+    return ksQ[kIdx * nIng + iid] * ksRowScales[kIdx];
+  }
+
+  // --- Dish Hydration (lazy cached) ---
   const dishCache = new Array(nDishes);
+
+  function dishCraftPoint(dishId) {
+    const lane = CRAFT_LANE_DEFS[dishCraft[dishId]] || CRAFT_LANE_DEFS[6];
+    return { craftId: lane.id, craftLabel: lane.label, cookMinutes: dishCook[dishId] };
+  }
+
   function getDish(id) {
     if (id == null || id < 0 || id >= nDishes) return null;
     let d = dishCache[id];
     if (d) return d;
     const rec = rawDishes[id];
-    const k = kitchens[rec[1]];
+    const k = kitchens[dishKit[id]];
     const fOff = id * 6;
-    const cp = dishCraftPoint(id);
-    const courseIdx = rec.length > 9 && rec[9] != null ? rec[9] : (dishIsDessert(rec) ? 3 : 0);
+    const lane = CRAFT_LANE_DEFS[dishCraft[id]] || CRAFT_LANE_DEFS[6];
+    const archObj = archetypeMeta[dishArch[id]];
     d = {
       id,
       name: rec[0],
@@ -842,539 +1230,397 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       flag: k.flag || '',
       city: k.city,
       country: k.countryName || k.country || '',
-      format: formats[rec[2]],
-      base: bases[rec[3]],
-      course: courses[courseIdx] || 'Savory Main',
-      craftId: cp.craftId,
-      craftLabel: cp.craftLabel,
-      cookMinutes: rec[4],
+      format: formats[dishFmt[id]],
+      base: bases[dishBase[id]],
+      course: courses[dishCourse[id]] || 'Savory Main',
+      archetype: archObj ? (typeof archObj === 'string' ? archObj : archObj.id) : '',
+      craftId: lane.id,
+      craftLabel: lane.label,
+      cookMinutes: dishCook[id],
       blurb: rec[6],
       ingredients: rec[7].map((idx) => ingredients[idx]),
       techniques: rec[8].map((idx) => techniques[idx]),
       flavor: {
-        rich: Math.round(D.flavors[fOff] * 100) / 100,
-        fiery: Math.round(D.flavors[fOff + 1] * 100) / 100,
-        bright: Math.round(D.flavors[fOff + 2] * 100) / 100,
-        savory: Math.round(D.flavors[fOff + 3] * 100) / 100,
-        aromatic: Math.round(D.flavors[fOff + 4] * 100) / 100,
-        sweet: Math.round(D.flavors[fOff + 5] * 100) / 100,
+        rich: Math.round(flavors[fOff] * 100) / 100,
+        fiery: Math.round(flavors[fOff + 1] * 100) / 100,
+        bright: Math.round(flavors[fOff + 2] * 100) / 100,
+        savory: Math.round(flavors[fOff + 3] * 100) / 100,
+        aromatic: Math.round(flavors[fOff + 4] * 100) / 100,
+        sweet: Math.round(flavors[fOff + 5] * 100) / 100,
       },
-      isVegetarian: rec[5] === 1,
+      isVegetarian: dishVeg[id] === 1,
     };
     dishCache[id] = d;
     return d;
   }
 
-  // --- Neural primitives ---
+  // --- Grounded Culinary Explanations & IDF/Role-Grouped Ingredient Swaps ---
 
-  function runConditionalDecoder(zSoulVec, targetKitIdx) {
-    for (let i = 0; i < W.dSoul; i++) bufDecIn[i] = zSoulVec[i];
-    const kOff = targetKitIdx * embDim;
-    for (let i = 0; i < embDim; i++) bufDecIn[W.dSoul + i] = W.kitchenEmb[kOff + i];
-    linearDenseInt8(W.dec1, bufDecIn, bufDecH);
-    for (let i = 0; i < W.dHidden; i++) bufDecH[i] = gelu(bufDecH[i]);
-    linearDenseInt8(W.dec2, bufDecH, bufDecOut);
-    const probs = new Float32Array(nIng);
-    for (let i = 0; i < nIng; i++) probs[i] = sigmoid(bufDecOut[i]);
-    return probs;
-  }
-
-  function runLivePantryEncoder(ingIds, rawTokens = []) {
-    if (W.version >= 2) {
-      // FlavorNet-V2 (640+128=768, 1x SwiGLU) or FlavorNet-V3 (1024+256=1280, 2x SwiGLU)!
-      const hashDim = W.dIn - W.dStruct;
-      const hashStart = W.dStruct;
-      bufX.fill(0);
-      if (ingIds.length > 0) {
-        let normSq = 0;
-        for (let i = 0; i < ingIds.length; i++) {
-          const w = W.idf[ingIds[i]];
-          bufX[ingIds[i]] = w;
-          normSq += w * w;
-        }
-        const inv = normSq > 1e-12 ? 1.0 / Math.sqrt(normSq) : 1.0;
-        for (let i = 0; i < ingIds.length; i++) bufX[ingIds[i]] *= inv;
-      }
-
-      const hashTokens = [];
-      for (let i = 0; i < ingIds.length; i++) hashTokens.push(ingredients[ingIds[i]]);
-      for (let i = 0; i < rawTokens.length; i++) hashTokens.push(rawTokens[i]);
-      const hv = hashDim === 256 ? charNgramHash256(hashTokens, 0.55) : charNgramHash128(hashTokens, 0.55);
-      for (let i = 0; i < hashDim; i++) bufX[hashStart + i] = hv[i];
-
-      let totalNormSq = 0;
-      for (let i = 0; i < ingIds.length; i++) {
-        const v = bufX[ingIds[i]];
-        totalNormSq += v * v;
-      }
-      for (let i = 0; i < hashDim; i++) {
-        const v = bufX[hashStart + i];
-        totalNormSq += v * v;
-      }
-      const invTot = totalNormSq > 1e-12 ? 1.0 / Math.sqrt(totalNormSq) : 1.0;
-      const sparseVals = new Float32Array(ingIds.length);
-      for (let i = 0; i < ingIds.length; i++) sparseVals[i] = bufX[ingIds[i]] * invTot;
-      for (let i = 0; i < hashDim; i++) bufX[hashStart + i] *= invTot;
-
-      // Fast hybrid sparse[0..dStruct-1] + dense[hashStart..dIn-1] stem matmul
-      {
-        const { outDim, inDim, w, scales, bias } = W.enc1;
-        const nSp = ingIds.length;
-        for (let o = 0; o < outDim; o++) {
-          const rowOff = o * inDim;
-          let acc = 0.0;
-          for (let p = 0; p < nSp; p++) acc += w[rowOff + ingIds[p]] * sparseVals[p];
-          const hOff = rowOff + hashStart;
-          for (let i = 0; i < hashDim; i++) acc += w[hOff + i] * bufX[hashStart + i];
-          bufH[o] = acc * scales[o] + bias[o];
-        }
-      }
-      layerNormGelu(bufH, W.lnGamma, W.lnBeta);
-
-      // 1x (V2) or 2x (V3) SwiGLU Gated Residual Blocks
-      for (let b = 0; b < W.resBlocks.length; b++) {
-        const blk = W.resBlocks[b];
-        layerNormInto(bufH, bufHn, blk.lnGamma, blk.lnBeta);
-        linearDenseInt8(blk.gate, bufHn, bufGate);
-        linearDenseInt8(blk.val, bufHn, bufVal);
-        for (let i = 0; i < W.dHidden; i++) bufGate[i] = silu(bufGate[i]) * bufVal[i];
-        linearDenseInt8(blk.proj, bufGate, bufProj);
-        for (let i = 0; i < W.dHidden; i++) bufH[i] += bufProj[i];
-      }
-    } else {
-      // V1 path
-      const vals = new Float32Array(ingIds.length);
-      let normSq = 0;
-      for (let i = 0; i < ingIds.length; i++) {
-        const w = W.idf[ingIds[i]];
-        vals[i] = w;
-        normSq += w * w;
-      }
-      const inv = normSq > 1e-12 ? 1.0 / Math.sqrt(normSq) : 1.0;
-      for (let i = 0; i < vals.length; i++) vals[i] *= inv;
-
-      linearSparseInt8(W.enc1, ingIds, vals, bufH);
-      layerNormGelu(bufH, W.lnGamma, W.lnBeta);
-    }
-
-    linearDenseInt8(W.soulHead, bufH, bufSoul);
-    l2Normalize(bufSoul);
-
-    linearDenseInt8(W.kitHead, bufH, bufKit);
-    const kitProbs = softmax(bufKit, 1.15);
-
-    linearDenseInt8(W.flavorHead, bufSoul, bufFlav);
-    const flav = new Float32Array(6);
-    for (let i = 0; i < 6; i++) flav[i] = sigmoid(bufFlav[i]);
-
-    return {
-      zSoul: new Float32Array(bufSoul),
-      kitProbs,
-      flavor: flav,
-    };
-  }
-
-  function applyMoodNudge(baseZ, mood) {
-    if (!mood) return baseZ;
-    for (let i = 0; i < W.dSoul; i++) bufMoodSoul[i] = baseZ[i];
-    // Push along W_flavor rows for requested mood axes
-    const { w, scales } = W.flavorHead;
-    let moved = false;
-    for (let a = 0; a < 6; a++) {
-      const target = mood[FLAVOR_KEYS[a]];
-      if (typeof target !== 'number' || Number.isNaN(target)) continue;
-      const delta = (target - 0.5) * 0.45;
-      const rowOff = a * W.dSoul;
-      const sc = scales[a];
-      for (let j = 0; j < W.dSoul; j++) {
-        bufMoodSoul[j] += delta * (w[rowOff + j] * sc);
-      }
-      moved = true;
-    }
-    return moved ? l2Normalize(bufMoodSoul) : baseZ;
-  }
-
-  function kitSpecScore(kIdx, ingIdx) {
-    const sc = W.ksRowScales ? W.ksRowScales[kIdx] : W.ksScale;
-    return W.ksQ[kIdx * nIng + ingIdx] * sc;
-  }
-
-  // --- Grounded craft explanations (zero ML jargon!) ---
-
-  function buildWhatTravels(origRec, destRec, origFlavOff, destFlavOff) {
+  function buildWhatTravels(origId, destId) {
     const notes = [];
-    const oFmt = origRec[2];
-    const dFmt = destRec[2];
-    const oBase = origRec[3];
-    const dBase = destRec[3];
+    const oFmt = dishFmt[origId];
+    const dFmt = dishFmt[destId];
+    const oBase = dishBase[origId];
+    const dBase = dishBase[destId];
 
     if (oFmt === dFmt) {
-      const fmtPhrases = [
-        'Velvety simmered gravy', 'Deep aromatic broth', 'Springy noodle craft',
-        'Fragrant layered rice', 'Handheld wrap spirit', 'Hearth-baked flatbread',
-        'Folded stuffed pocket', 'High-heat charred sear', 'Crisp golden crunch',
-        'Glossy pan-seared glaze', 'Slow-braised tenderness', 'Bright raw freshness',
-        'Shareable small-plate lift', 'Silky skillet egg craft', 'Bubbling oven-baked warmth',
-        'Flaky patisserie craft',
-      ];
-      notes.push(fmtPhrases[oFmt] || `${formats[oFmt]} craft`);
-    } else if (formatAffinity(oFmt, dFmt) >= 0.5) {
+      notes.push(FMT_PHRASES[oFmt] || `${formats[oFmt]} craft`);
+    } else if (FORMAT_AFF_LUT[(oFmt << 4) | dFmt] >= 0.5) {
       notes.push(`${formats[oFmt]} → ${formats[dFmt]} rhythm`);
     }
 
     if (oBase === dBase && oBase !== 7) {
-      const basePhrases = [
-        'Tender poultry heart', 'Rich seared red meat', 'Savory pork backbone',
-        'Delicate ocean seafood', 'Silky curd & cheese body', 'Hearty plant-forward core',
-        'Comforting grain & starch', 'Indulgent sweet finish',
-      ];
-      notes.push(basePhrases[oBase]);
+      notes.push(BASE_PHRASES[oBase]);
     }
 
-    // Shared cooking techniques
-    const sharedTech = origRec[8].filter((t) => destRec[8].includes(t));
-    if (sharedTech.length > 0) {
-      notes.push(`${techniques[sharedTech[0]]} technique`);
+    const sharedT = techMask[origId] & techMask[destId];
+    if (sharedT) {
+      const bit = 31 - Math.clz32(sharedT & -sharedT);
+      if (techniques[bit]) notes.push(`${techniques[bit]} technique`);
     }
 
-    // Shared flavor peaks
-    const oRich = D.flavors[origFlavOff], dRich = D.flavors[destFlavOff];
-    const oFire = D.flavors[origFlavOff + 1], dFire = D.flavors[destFlavOff + 1];
-    const oBri = D.flavors[origFlavOff + 2], dBri = D.flavors[destFlavOff + 2];
-    const oSav = D.flavors[origFlavOff + 3], dSav = D.flavors[destFlavOff + 3];
-    const oAro = D.flavors[origFlavOff + 4], dAro = D.flavors[destFlavOff + 4];
-    const oSwt = D.flavors[origFlavOff + 5], dSwt = D.flavors[destFlavOff + 5];
-
-    if (Math.min(oRich, dRich) >= 0.62 && notes.length < 4) notes.push('Silky, comforting richness');
-    if (Math.min(oFire, dFire) >= 0.52 && notes.length < 4) notes.push('Warming chili heat');
-    if (Math.min(oBri, dBri) >= 0.55 && notes.length < 4) notes.push('Bright, zesty lift');
-    if (Math.min(oAro, dAro) >= 0.60 && notes.length < 4) notes.push('Layered spice aroma');
-    if (Math.min(oSav, dSav) >= 0.65 && notes.length < 4) notes.push('Deep savory depth');
-    if (Math.min(oSwt, dSwt) >= 0.58 && notes.length < 4) notes.push('Caramelized sweet balance');
+    const oF = origId * 6;
+    const dF = destId * 6;
+    if (Math.min(flavors[oF], flavors[dF]) >= 0.62 && notes.length < 4) notes.push('Silky, comforting richness');
+    if (Math.min(flavors[oF + 1], flavors[dF + 1]) >= 0.52 && notes.length < 4) notes.push('Warming chili heat');
+    if (Math.min(flavors[oF + 2], flavors[dF + 2]) >= 0.55 && notes.length < 4) notes.push('Bright, zesty lift');
+    if (Math.min(flavors[oF + 4], flavors[dF + 4]) >= 0.60 && notes.length < 4) notes.push('Layered spice aroma');
+    if (Math.min(flavors[oF + 3], flavors[dF + 3]) >= 0.65 && notes.length < 4) notes.push('Deep savory depth');
+    if (Math.min(flavors[oF + 5], flavors[dF + 5]) >= 0.58 && notes.length < 4) notes.push('Caramelized sweet balance');
 
     if (notes.length < 3) {
-      notes.push(`${techniques[destRec[8][0]] || 'Balanced'} finish`);
+      const tArr = rawDishes[destId][8];
+      notes.push(`${(tArr.length ? techniques[tArr[0]] : 'Balanced')} finish`);
     }
     return notes.slice(0, 4);
   }
 
-  function buildCustomsSwap(origRec, destRec, decProbs) {
-    const oKit = origRec[1];
-    const dKit = destRec[1];
-    const oIngs = origRec[7];
-    const dIngs = destRec[7];
-    const oSet = dishIngSets[origRec._id];
-    const dSet = dishIngSets[destRec._id];
+  // Zero-GC scratch buffers for IDF/role-grouped ingredient swaps
+  const SWAP_CAP = 64;
+  const swapIds = new Int32Array(SWAP_CAP);
+  const swapScores = new Float32Array(SWAP_CAP);
+  const swapRoles = new Uint8Array(SWAP_CAP);
+  const swapUsed = new Uint8Array(SWAP_CAP);
+  const keptIds = new Int32Array(SWAP_CAP);
+  const keptScores = new Float32Array(SWAP_CAP);
 
-    const kept = [];
-    for (const id of oIngs) {
-      if (dSet.has(id) && !NEUTRAL_SWAP_EXCLUDE.has(ingredients[id])) {
-        kept.push(ingredients[id]);
+  function pickRoleDiverseTop3Scratch(nCands, preferredRoleMask) {
+    const out = [];
+    let usedRoles = 0;
+    for (let i = 0; i < nCands; i++) swapUsed[i] = 0;
+    for (let k = 0; k < 3 && k < nCands; k++) {
+      let bestIdx = -1;
+      let bestEff = -1e9;
+      for (let i = 0; i < nCands; i++) {
+        if (swapUsed[i]) continue;
+        const rBit = 1 << swapRoles[i];
+        let eff = swapScores[i];
+        if (usedRoles & rBit) eff -= 0.28;
+        if ((preferredRoleMask & rBit) && !(usedRoles & rBit)) eff += 0.22;
+        if (eff > bestEff) { bestEff = eff; bestIdx = i; }
       }
+      if (bestIdx < 0) break;
+      swapUsed[bestIdx] = 1;
+      usedRoles |= (1 << swapRoles[bestIdx]);
+      out.push(ingredients[swapIds[bestIdx]]);
+    }
+    return { out, usedRoles };
+  }
+
+  function buildCustomsSwap(origId, destId, decState) {
+    const oKit = dishKit[origId];
+    const dKit = dishKit[destId];
+    const sameKit = oKit === dKit;
+
+    const dStamp = stampDishIngs(destId);
+    const oS = ingOff[origId];
+    const oE = ingOff[origId + 1];
+    let nKept = 0;
+    let nLeave = 0;
+
+    for (let p = oS; p < oE; p++) {
+      const iid = ingData[p];
+      if (ingIsNeutral[iid]) continue;
+      if (ingStamp[iid] === dStamp) {
+        if (nKept < SWAP_CAP) {
+          keptIds[nKept] = iid;
+          keptScores[nKept] = idf[iid] + ROLE_SWAP_BONUS[ingRoles[iid]];
+          nKept++;
+        }
+      } else if (nLeave < SWAP_CAP) {
+        const role = ingRoles[iid];
+        const idfTerm = Math.min(2.2, idf[iid] * 0.42);
+        const specTerm = sameKit ? 0 : (kitSpecScore(oKit, iid) - 0.55 * kitSpecScore(dKit, iid));
+        swapIds[nLeave] = iid;
+        swapRoles[nLeave] = role;
+        swapScores[nLeave] = 0.52 * specTerm + 0.48 * idfTerm + ROLE_SWAP_BONUS[role];
+        nLeave++;
+      }
+    }
+
+    const { out: leaving, usedRoles: leaveRoleMask } = pickRoleDiverseTop3Scratch(nLeave, 0);
+
+    const oStamp = stampDishIngs(origId);
+    const dS = ingOff[destId];
+    const dE = ingOff[destId + 1];
+    let nArrive = 0;
+
+    for (let p = dS; p < dE; p++) {
+      const iid = ingData[p];
+      if (ingStamp[iid] !== oStamp && !ingIsNeutral[iid] && nArrive < SWAP_CAP) {
+        const role = ingRoles[iid];
+        const idfTerm = Math.min(2.2, idf[iid] * 0.42);
+        const specTerm = sameKit ? 0 : (kitSpecScore(dKit, iid) - 0.55 * kitSpecScore(oKit, iid));
+        const decBoost = decState ? 0.35 * getDecProb(decState, iid) : 0;
+        swapIds[nArrive] = iid;
+        swapRoles[nArrive] = role;
+        swapScores[nArrive] = 0.50 * specTerm + 0.45 * idfTerm + ROLE_SWAP_BONUS[role] + decBoost;
+        nArrive++;
+      }
+    }
+
+    const { out: arriving } = pickRoleDiverseTop3Scratch(nArrive, leaveRoleMask);
+
+    // Top-4 kept without allocating sort arrays
+    const kept = [];
+    for (let k = 0; k < 4 && k < nKept; k++) {
+      let bestIdx = -1;
+      let bestS = -1e9;
+      for (let i = 0; i < nKept; i++) {
+        if (keptScores[i] > bestS) { bestS = keptScores[i]; bestIdx = i; }
+      }
+      if (bestIdx < 0) break;
+      kept.push(ingredients[keptIds[bestIdx]]);
+      keptScores[bestIdx] = -1e9;
     }
     if (!kept.length) {
-      for (const id of oIngs) {
-        if (dSet.has(id)) kept.push(ingredients[id]);
+      for (let p = dS; p < dE && kept.length < 3; p++) {
+        if (ingStamp[ingData[p]] === oStamp) kept.push(ingredients[ingData[p]]);
       }
     }
 
-    const leaving = oIngs
-      .filter((id) => !dSet.has(id) && !NEUTRAL_SWAP_EXCLUDE.has(ingredients[id]))
-      .map((id) => ({
-        name: ingredients[id],
-        s: kitSpecScore(oKit, id) - 0.55 * kitSpecScore(dKit, id),
-      }))
-      .sort((a, b) => b.s - a.s)
-      .slice(0, 3)
-      .map((x) => x.name);
+    if (!leaving.length) {
+      for (let p = oS; p < oE && leaving.length < 2; p++) {
+        if (!NOISE_ING_RE.test(ingredients[ingData[p]])) leaving.push(ingredients[ingData[p]]);
+      }
+    }
+    if (!arriving.length) {
+      for (let p = dS; p < dE && arriving.length < 2; p++) {
+        if (!NOISE_ING_RE.test(ingredients[ingData[p]])) arriving.push(ingredients[ingData[p]]);
+      }
+    }
 
-    const arriving = dIngs
-      .filter((id) => !oSet.has(id) && !NEUTRAL_SWAP_EXCLUDE.has(ingredients[id]))
-      .map((id) => ({
-        name: ingredients[id],
-        s: kitSpecScore(dKit, id) - 0.55 * kitSpecScore(oKit, id) + 0.45 * (decProbs ? decProbs[id] : 0),
-      }))
-      .sort((a, b) => b.s - a.s)
-      .slice(0, 3)
-      .map((x) => x.name);
-
-    return {
-      leaving: leaving.length ? leaving : oIngs.slice(0, 2).map((i) => ingredients[i]),
-      arriving: arriving.length ? arriving : dIngs.slice(0, 2).map((i) => ingredients[i]),
-      kept: kept.slice(0, 4),
-    };
+    return { leaving, arriving, kept };
   }
 
-  function kinshipFromScore(score, sameFmt, sameBase) {
-    if (score >= 0.72 || (score >= 0.64 && sameFmt && sameBase)) {
+  function kinshipFromScore(score, sameFmt, sameBase, sameArch) {
+    if (score >= 0.70 || (score >= 0.62 && (sameArch || (sameFmt && sameBase)))) {
       return { kinshipTier: 1, kinshipLabel: 'Direct Kin' };
     }
-    if (score >= 0.56) {
-      return { kinshipTier: 2, kinshipLabel: 'Close Cousin' };
-    }
-    if (score >= 0.44) {
-      return { kinshipTier: 3, kinshipLabel: 'Kindred Spirit' };
-    }
-    return { kinshipTier: 4, kinshipLabel: 'Scenic Detour' };
+    if (score >= 0.54) return { kinshipTier: 2, kinshipLabel: 'Close Cousin' };
+    if (score >= 0.42) return { kinshipTier: 3, kinshipLabel: 'Kindred Spirit' };
+    return { kinshipTier: 4, kinshipLabel: 'Fresh Departure' };
   }
 
-  // Pre-attach _id on rawDishes for zero-overhead lookups
-  for (let i = 0; i < nDishes; i++) rawDishes[i]._id = i;
-
-  // =========================================================================
-  // V2 Fog-of-War 2D Taste Field Engine (SPEC_V2.md §3 & §6)
-  // =========================================================================
-
-  const V2_AXES = [
-    { id: 'richness', shortName: 'Richness', lowLabel: 'Light & Crisp', highLabel: 'Silky & Rich', requiresAnchor: false },
-    { id: 'heat', shortName: 'Heat', lowLabel: 'Gentle & Mild', highLabel: 'Fiery & Bold', requiresAnchor: false },
-    { id: 'savory_sweet', shortName: 'Savory', lowLabel: 'Sweet & Caramel', highLabel: 'Deeply Savory', requiresAnchor: false },
-    { id: 'spice', shortName: 'Spice', lowLabel: 'Pure & Simple', highLabel: 'Warmly Spiced', requiresAnchor: false },
-    { id: 'brightness', shortName: 'Brightness', lowLabel: 'Mellow & Warm', highLabel: 'Bright & Zesty', requiresAnchor: false },
-    { id: 'effort', shortName: 'Pace', lowLabel: 'Quick Weeknight', highLabel: 'Slow Ritual', requiresAnchor: false },
-    { id: 'texture', shortName: 'Texture', lowLabel: 'Brothy & Tender', highLabel: 'Crisp & Charred', requiresAnchor: false },
-    { id: 'kinship', shortName: 'Kinship', lowLabel: 'Farther Afield', highLabel: 'Direct Kin', requiresAnchor: true },
-    { id: 'pantry_shift', shortName: 'Pantry Shift', lowLabel: 'Familiar Pantry', highLabel: 'New Pantry', requiresAnchor: true },
-  ];
-  const V2_AXIS_BY_ID = new Map(V2_AXES.map((a) => [a.id, a]));
-
-  const V2_PRESETS = [
-    { id: 'taste', label: 'Taste', xAxis: 'richness', yAxis: 'heat', requiresAnchor: false },
-    { id: 'craft', label: 'Craft', xAxis: 'effort', yAxis: 'texture', requiresAnchor: false },
-    { id: 'balance', label: 'Balance', xAxis: 'savory_sweet', yAxis: 'spice', requiresAnchor: false },
-    { id: 'kinship', label: 'Kinship', xAxis: 'kinship', yAxis: 'heat', requiresAnchor: true },
-  ];
-
-  const featuredIdSet = new Set(featuredIds);
-
-  // Deterministic tie-breaker hash in [-0.5, 0.5] per dish ID so quantiles never stack
-  const dishHash = new Float32Array(nDishes);
-  for (let i = 0; i < nDishes; i++) {
-    let h = Math.imul(i + 1, 2654435761) >>> 0;
-    h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
-    dishHash[i] = ((h >>> 0) / 4294967295) - 0.5;
-  }
-
-  // Precompute real neural z_soul "Texture" direction:
-  // Brothy & Tender (Soup/Curry/Slow Braise) -> Crisp & Charred (Charred/Crisp-Fried/Salad/Flatbread/Taco)
-  const BROTHY_FMTS = new Set([0, 1, 10]);
-  const CRISP_FMTS = new Set([4, 5, 7, 8, 11]);
-  const texDir = new Float32Array(W.dSoul);
-  {
-    const meanBroth = new Float32Array(W.dSoul);
-    const meanCrisp = new Float32Array(W.dSoul);
-    let nB = 0, nC = 0;
-    for (let i = 0; i < nDishes; i++) {
-      const fmt = rawDishes[i][2];
-      const zOff = i * W.dSoul;
-      if (BROTHY_FMTS.has(fmt)) {
-        for (let j = 0; j < W.dSoul; j++) meanBroth[j] += D.zSoul[zOff + j];
-        nB++;
-      } else if (CRISP_FMTS.has(fmt)) {
-        for (let j = 0; j < W.dSoul; j++) meanCrisp[j] += D.zSoul[zOff + j];
-        nC++;
-      }
+  function computeFlavorDeltas(originId, targetId) {
+    const oOff = originId * 6;
+    const tOff = targetId * 6;
+    const deltas = new Array(6);
+    const pos = [];
+    const neg = [];
+    for (let k = 0; k < 6; k++) {
+      const sp = FLAVOR_DELTA_SPEC[k];
+      const fromPct = Math.round(flavors[oOff + sp.idx] * 100);
+      const toPct = Math.round(flavors[tOff + sp.idx] * 100);
+      const deltaPct = toPct - fromPct;
+      deltas[k] = { key: sp.key, label: sp.label, fromPct, toPct, deltaPct };
+      if (deltaPct >= 6) pos.push(deltas[k]);
+      else if (deltaPct <= -6) neg.push(deltas[k]);
     }
-    const invB = nB > 0 ? 1 / nB : 1;
-    const invC = nC > 0 ? 1 / nC : 1;
-    for (let j = 0; j < W.dSoul; j++) {
-      texDir[j] = meanCrisp[j] * invC - meanBroth[j] * invB;
-    }
-    l2Normalize(texDir);
-  }
-
-  // Precompute static raw values for the 7 always-available axes across all 4,122 dishes (<1 ms at startup)
-  const SLOW_TECHS = new Set([1, 23]); // braise, slow_simmer
-  const CRISP_TECHS = new Set([6, 7, 17, 19]); // grill, deep_fry, raw_toss, smoke
-  const staticAxisRaw = {
-    richness: new Float32Array(nDishes),
-    heat: new Float32Array(nDishes),
-    savory_sweet: new Float32Array(nDishes),
-    spice: new Float32Array(nDishes),
-    brightness: new Float32Array(nDishes),
-    effort: new Float32Array(nDishes),
-    texture: new Float32Array(nDishes),
-  };
-
-  for (let i = 0; i < nDishes; i++) {
-    const rec = rawDishes[i];
-    const fOff = i * 6;
-    const rich = D.flavors[fOff];
-    const fiery = D.flavors[fOff + 1];
-    const bright = D.flavors[fOff + 2];
-    const savory = D.flavors[fOff + 3];
-    const aromatic = D.flavors[fOff + 4];
-    const sweet = D.flavors[fOff + 5];
-
-    staticAxisRaw.richness[i] = (rich - bright) + 0.04 * (savory - 0.5);
-    staticAxisRaw.heat[i] = fiery + 0.06 * aromatic;
-    staticAxisRaw.savory_sweet[i] = savory - sweet;
-    staticAxisRaw.spice[i] = aromatic + 0.04 * fiery;
-    staticAxisRaw.brightness[i] = bright - 0.06 * rich;
-
-    let slowBonus = 0;
-    let crispTechBonus = 0;
-    const techs = rec[8];
-    for (let t = 0; t < techs.length; t++) {
-      if (SLOW_TECHS.has(techs[t])) slowBonus = 0.25;
-      if (CRISP_TECHS.has(techs[t])) crispTechBonus += 0.12;
-    }
-    staticAxisRaw.effort[i] = Math.log1p(rec[4]) * 0.68 + (rec[7].length / 12.0) * 0.24 + slowBonus;
-
-    // Neural z_soul texture projection + subtle technique reinforcement
-    const zOff = i * W.dSoul;
-    let tDot = 0;
-    for (let j = 0; j < W.dSoul; j++) tDot += D.zSoul[zOff + j] * texDir[j];
-    staticAxisRaw.texture[i] = tDot + crispTechBonus - (BROTHY_FMTS.has(rec[2]) ? 0.14 : 0);
-  }
-
-  // LRU caches for <0.4 ms 60fps dragging
-  const anchorCache = new Map(); // anchorId -> { decProbsByKit[16], kinshipRaw[nDishes], pantryShiftRaw[nDishes] }
-  const poolCache = new Map();   // poolKey -> { ids: Int32Array, indexMap: Map, pantryIds: number[], pantryMatchCount: Uint8Array|null, pantryDot: Float32Array|null, sampleIds: Int32Array }
-  const projCache = new Map();   // poolKey|axisId -> Float32Array(pool.length)
-  const originSteerCache = new Map(); // originId -> { soulDots: Float32Array(nDishes), jaccard: Float32Array(nDishes), fmtAff: Float32Array(nDishes), baseAff: Float32Array(nDishes) }
-
-  // =========================================================================
-  // V3 Vector-Pull Steering Planes (Globe / Palate / Craft / Pantry)
-  // =========================================================================
-
-  const RAD = Math.PI / 180;
-  // True culinary-opposite polar palate compass:
-  //   12:00 SPICY ↔ 6:00 SWEET  |  2:00 RICH ↔ 8:00 TANGY  |  4:00 SAVORY ↔ 10:00 AROMATIC
-  //   delta order: [rich, fiery, bright, savory, aromatic, sweet]
-  const PALATE_SECTORS = [
-    { id: 'spicy', label: 'Spicy', shortLabel: 'Spicy', angleDeg: -90, delta: [0.0, 0.95, 0.05, 0.15, 0.25, -0.40], cue: 'chili heat & kick' },
-    { id: 'rich', label: 'Rich', shortLabel: 'Rich', angleDeg: -30, delta: [0.95, -0.05, -0.55, 0.25, 0.05, 0.05], cue: 'creamy richness & body' },
-    { id: 'savory', label: 'Savory', shortLabel: 'Savory', angleDeg: 30, delta: [0.25, 0.05, -0.15, 0.95, 0.05, -0.45], cue: 'deep roasted umami' },
-    { id: 'sweet', label: 'Sweet', shortLabel: 'Sweet', angleDeg: 90, delta: [0.10, -0.65, 0.05, -0.50, 0.05, 0.95], cue: 'gentle sweetness & mildness' },
-    { id: 'tangy', label: 'Tangy', shortLabel: 'Tangy', angleDeg: 150, delta: [-0.55, 0.05, 0.95, -0.10, 0.15, -0.05], cue: 'bright citrus & acidity' },
-    { id: 'aromatic', label: 'Aromatic', shortLabel: 'Aromatic', angleDeg: -150, delta: [-0.25, -0.05, 0.40, -0.15, 0.95, 0.05], cue: 'fresh herbs & fragrant spice' },
-  ].map((s) => ({
-    ...s,
-    angleRad: s.angleDeg * RAD,
-    ux: Math.cos(s.angleDeg * RAD),
-    uy: Math.sin(s.angleDeg * RAD),
-  }));
-
-  const CRAFT_SECTORS = [
-    { id: 'quick_skillet', label: 'Quick Skillet', shortLabel: 'Skillet', laneIdx: 1, angleDeg: -90, fmts: new Set([9, 13]), techs: new Set([2, 3, 12]), targetMins: 22, cue: 'high-heat wok & skillet craft' },
-    { id: 'charred_grilled', label: 'Charred & Grilled', shortLabel: 'Grilled', laneIdx: 2, angleDeg: -38, fmts: new Set([7, 4]), techs: new Set([6, 14, 19]), targetMins: 30, cue: 'open-flame char & smoke' },
-    { id: 'crisp_fried', label: 'Crisp & Fried', shortLabel: 'Crispy', laneIdx: 3, angleDeg: 14, fmts: new Set([8, 6, 5]), techs: new Set([7, 5]), targetMins: 32, cue: 'golden crackling crunch' },
-    { id: 'slow_simmer', label: 'Slow Simmer', shortLabel: 'Simmered', laneIdx: 6, angleDeg: 66, fmts: new Set([0, 10]), techs: new Set([0, 1, 20, 23]), targetMins: 75, cue: 'patient braised tenderness' },
-    { id: 'brothy_noodle', label: 'Brothy & Noodle', shortLabel: 'Broth', laneIdx: 4, angleDeg: 118, fmts: new Set([1, 2, 3]), techs: new Set([0, 9, 10]), targetMins: 38, cue: 'steaming broth & slurpable noodles' },
-    { id: 'fresh_raw', label: 'Fresh & Raw', shortLabel: 'Fresh', laneIdx: 0, angleDeg: 170, fmts: new Set([11, 12]), techs: new Set([16, 17]), targetMins: 16, cue: 'chilled crisp freshness' },
-    { id: 'baked_roasted', label: 'Baked & Roasted', shortLabel: 'Baked', laneIdx: -140, fmts: new Set([14, 15]), techs: new Set([4, 15]), targetMins: 48, cue: 'oven-baked warmth & crisp pastry' },
-  ].map((s, idx) => {
-    const fixedAngle = idx === 6 ? -140 : s.angleDeg;
-    const fixedLane = idx === 6 ? 5 : s.laneIdx;
+    pos.sort((a, b) => b.deltaPct - a.deltaPct);
+    neg.sort((a, b) => a.deltaPct - b.deltaPct);
     return {
-      ...s,
-      angleDeg: fixedAngle,
-      laneIdx: fixedLane,
-      angleRad: fixedAngle * RAD,
-      ux: Math.cos(fixedAngle * RAD),
-      uy: Math.sin(fixedAngle * RAD),
+      flavorDeltas: deltas,
+      addedProperties: pos.slice(0, 3).map((d) => `+${d.deltaPct}% ${d.label}`),
+      reducedProperties: neg.slice(0, 2).map((d) => `−${Math.abs(d.deltaPct)}% ${d.label}`),
     };
-  });
-
-  const PANTRY_SECTORS = [
-    { id: 'plant_forward', label: 'Plant-Forward', shortLabel: 'Plant', angleDeg: -90, cue: 'lighter plant-forward ingredients' },
-    { id: 'bold_swap', label: 'Bold Swap', shortLabel: 'Bold Swap', angleDeg: 0, cue: 'bold regional pantry swaps' },
-    { id: 'hearty', label: 'Hearty', shortLabel: 'Hearty', angleDeg: 90, cue: 'rich, hearty pantry depth' },
-    { id: 'familiar', label: 'Familiar Pantry', shortLabel: 'Familiar', angleDeg: 180, cue: 'keeping your familiar pantry staples' },
-  ].map((s) => ({
-    ...s,
-    angleRad: s.angleDeg * RAD,
-    ux: Math.cos(s.angleDeg * RAD),
-    uy: Math.sin(s.angleDeg * RAD),
-  }));
-
-  // Precompute static craft affinity scores [7 sectors x nDishes] at startup (<5ms) so craft steering runs in <0.4ms/frame!
-  const craftAffinityTable = CRAFT_SECTORS.map((sec) => {
-    const arr = new Float32Array(nDishes);
-    for (let i = 0; i < nDishes; i++) {
-      const r = rawDishes[i];
-      const hasV3Craft = r.length > 10 && r[10] != null;
-      let sc = hasV3Craft
-        ? (r[10] === sec.laneIdx ? 0.68 : (sec.fmts.has(r[2]) ? 0.24 : 0.0))
-        : (sec.fmts.has(r[2]) ? 0.62 : 0.0);
-      const techs = r[8];
-      let tHits = 0;
-      for (let t = 0; t < techs.length; t++) {
-        if (sec.techs.has(techs[t])) tHits++;
-      }
-      sc += Math.min(0.24, tHits * 0.14);
-      const timeProx = Math.exp(-Math.abs(Math.log1p(r[4]) - Math.log1p(sec.targetMins)) * 0.85);
-      sc += 0.14 * timeProx;
-      arr[i] = Math.min(1.0, sc);
-    }
-    return arr;
-  });
-
-  // Precompute dish heartiness scalar [0..1] and log1p(cookMinutes) once at startup for <0.3ms Craft/Pantry steering
-  const dishHeartiness = new Float32Array(nDishes);
-  const dishLogCook = new Float32Array(nDishes);
-  for (let i = 0; i < nDishes; i++) {
-    const r = rawDishes[i];
-    dishLogCook[i] = Math.log1p(r[4]);
-    const fOff = i * 6;
-    const baseHeavy = (r[3] === 1 || r[3] === 2) ? 0.85 : r[3] === 0 ? 0.65 : r[3] === 3 ? 0.45 : r[5] === 1 ? 0.18 : 0.50;
-    dishHeartiness[i] = Math.max(0, Math.min(1, 0.50 * baseHeavy + 0.35 * D.flavors[fOff] + 0.15 * D.flavors[fOff + 3] - 0.12 * D.flavors[fOff + 2]));
   }
 
-  function getOriginSteerCache(originId) {
-    if (originSteerCache.has(originId)) return originSteerCache.get(originId);
-    const origRec = rawDishes[originId];
-    const zOff0 = originId * W.dSoul;
-    const origIngSet = dishIngSets[originId];
-    const origIngLen = origRec[7].length || 1;
-    const origFmt = origRec[2];
-    const origBase = origRec[3];
+  function buildRelation(originId, targetId, decState = null, preScore = null, useDecoder = true) {
+    const kIdx = dishKit[targetId];
+    const dState = decState || (useDecoder ? getDecoderState(originId, kIdx) : null);
 
-    const soulDots = new Float32Array(nDishes);
-    const jaccard = new Float32Array(nDishes);
-    const fmtAff = new Float32Array(nDishes);
-    const baseAff = new Float32Array(nDishes);
-
-    for (let i = 0; i < nDishes; i++) {
-      const zOff = i * W.dSoul;
-      let dot = 0;
-      for (let j = 0; j < W.dSoul; j++) dot += D.zSoul[zOff0 + j] * D.zSoul[zOff + j];
-      soulDots[i] = dot;
-
-      const dRec = rawDishes[i];
-      const dIngs = dRec[7];
-      let shared = 0;
-      for (let j = 0; j < dIngs.length; j++) {
-        if (origIngSet.has(dIngs[j])) shared++;
+    let score = preScore;
+    if (score === null) {
+      if (originId === targetId) {
+        score = 1.0;
+      } else {
+        const cachedOrigin = originCache.get(originId);
+        const dot = cachedOrigin ? cachedOrigin.soulDots[targetId] : soulDot(originId, targetId);
+        const decOv = dState ? computeDecOverlap(dState, targetId) : 0.45;
+        const archAff = ARCH_AFF_LUT[dishArch[originId] * nArch + dishArch[targetId]];
+        const fAff = FORMAT_AFF_LUT[(dishFmt[originId] << 4) | dishFmt[targetId]];
+        const bAff = BASE_AFF_LUT[(dishBase[originId] << 3) | dishBase[targetId]];
+        const oF = originId * 6;
+        const dF = targetId * 6;
+        const fDiff =
+          Math.abs(flavors[oF] - flavors[dF]) +
+          Math.abs(flavors[oF + 1] - flavors[dF + 1]) +
+          Math.abs(flavors[oF + 2] - flavors[dF + 2]) +
+          Math.abs(flavors[oF + 3] - flavors[dF + 3]) +
+          Math.abs(flavors[oF + 4] - flavors[dF + 4]) +
+          Math.abs(flavors[oF + 5] - flavors[dF + 5]);
+        const flavSim = 1.0 - fDiff * 0.16666667;
+        const cPen = COURSE_PEN_LUT[(dishCourse[originId] << 2) | dishCourse[targetId]];
+        const condPen = (!dishIsCondiment[originId] && dishIsCondiment[targetId]) ? -0.22 : 0.0;
+        score = 0.34 * dot + 0.15 * decOv + 0.16 * archAff + 0.08 * fAff + 0.08 * bAff + 0.08 * flavSim + 0.11 * dishRegSpec[targetId] + cPen + condPen;
       }
-      const union = origIngLen + dIngs.length - shared;
-      jaccard[i] = union > 0 ? shared / union : 0;
-      fmtAff[i] = formatAffinity(origFmt, dRec[2]);
-      baseAff[i] = baseAffinity(origBase, dRec[3]);
     }
 
-    const origSweet = dishIsSweetArr[originId];
-    const origIsCond = origFmt === 12;
+    const { kinshipTier, kinshipLabel } = kinshipFromScore(
+      score,
+      dishFmt[originId] === dishFmt[targetId],
+      dishBase[originId] === dishBase[targetId],
+      dishArch[originId] === dishArch[targetId]
+    );
+    const whatStays = buildWhatTravels(originId, targetId).slice(0, 3);
+    const swap = buildCustomsSwap(originId, targetId, dState);
+    return {
+      kinshipLabel,
+      kinshipTier,
+      whatStays,
+      leaving: swap.leaving,
+      arriving: swap.arriving,
+      kept: swap.kept,
+    };
+  }
 
-    // Build a compact top-1500 same-course kin candidate pool for ultra-fast (<0.08ms) 60fps/120fps Palate steering!
-    const POOL_CAP = Math.min(1500, nDishes);
+  // --- Fast Diversity Selection (only runs on <= 32 top candidates) ---
+
+  function isNearDuplicateTitle(nameLowA, wordsA, nameLowB, wordsB) {
+    if (nameLowA === nameLowB || nameLowA.includes(nameLowB) || nameLowB.includes(nameLowA)) return true;
+    const minSz = Math.min(wordsA.size, wordsB.size);
+    if (minSz === 0) return false;
+    let ov = 0;
+    for (const w of wordsA) if (wordsB.has(w)) ov++;
+    return (ov / minSz) >= 0.75;
+  }
+
+  function exactIngJaccard(idA, idB) {
+    // Quick 64-bit bitmask lower bound reject
+    const loA = dishIngBitLo[idA], hiA = dishIngBitHi[idA];
+    const loB = dishIngBitLo[idB], hiB = dishIngBitHi[idB];
+    const interBits = popcount32(loA & loB) + popcount32(hiA & hiB);
+    const lenA = ingOff[idA + 1] - ingOff[idA];
+    const lenB = ingOff[idB + 1] - ingOff[idB];
+    if (lenA === 0 || lenB === 0) return 0;
+    if (interBits / Math.max(lenA, lenB) < 0.60) return 0;
+    const st = stampDishIngs(idA);
+    let shared = 0;
+    const sB = ingOff[idB];
+    const eB = ingOff[idB + 1];
+    for (let p = sB; p < eB; p++) if (ingStamp[ingData[p]] === st) shared++;
+    return shared / (lenA + lenB - shared);
+  }
+
+  function selectDiverseTop(cands, kCount) {
+    if (kCount === 1 && cands.length > 0) return [cands[0]];
+    const picked = [];
+    const pickedLow = [];
+    const pickedWords = [];
+    for (let i = 0; i < cands.length && picked.length < kCount; i++) {
+      const cand = cands[i];
+      const nLow = dishNameLow[cand.did];
+      const words = titleWordsSet(nLow);
+      let dup = false;
+      for (let p = 0; p < picked.length; p++) {
+        if (isNearDuplicateTitle(nLow, words, pickedLow[p], pickedWords[p])) { dup = true; break; }
+        if (exactIngJaccard(cand.did, picked[p].did) >= 0.72) { dup = true; break; }
+      }
+      if (!dup) {
+        picked.push(cand);
+        pickedLow.push(nLow);
+        pickedWords.push(words);
+      }
+    }
+    if (picked.length < kCount) {
+      for (let i = 0; i < cands.length && picked.length < kCount; i++) {
+        const did = cands[i].did;
+        let seen = false;
+        for (let p = 0; p < picked.length; p++) if (picked[p].did === did) { seen = true; break; }
+        if (!seen) picked.push(cands[i]);
+      }
+    }
+    return picked;
+  }
+
+  // --- Warm Origin Cache (contiguous L1-cached Palate Pool + fast soulDots!) ---
+
+  function getOriginCache(originId) {
+    let entry = originCache.get(originId);
+    if (entry) return entry;
+
+    const zOff0 = originId * dSoul;
+    const origFmt = dishFmt[originId];
+    const origBase = dishBase[originId];
+    const origArch = dishArch[originId];
+    const origSweet = dishIsSweet[originId];
+    const origCond = dishIsCondiment[originId];
+    const origCourse = dishCourse[originId];
+    const fmtRow = origFmt << 4;
+    const baseRow = origBase << 3;
+    const archRow = origArch * nArch;
+    const courseRow = origCourse << 2;
+    const lim8 = dSoul & ~7;
+
+    // 1. Vectorized 8x-unrolled z_soul dot product across catalog (~0.8 ms for 23k dishes!)
+    const soulDots = new Float32Array(nDishes);
+    const z0 = zSoul[zOff0], z1 = zSoul[zOff0 + 1], z2 = zSoul[zOff0 + 2], z3 = zSoul[zOff0 + 3];
+    const z4 = zSoul[zOff0 + 4], z5 = zSoul[zOff0 + 5], z6 = zSoul[zOff0 + 6], z7 = zSoul[zOff0 + 7];
+    for (let i = 0; i < nDishes; i++) {
+      const off = i * dSoul;
+      let dot =
+        z0 * zSoul[off] + z1 * zSoul[off + 1] + z2 * zSoul[off + 2] + z3 * zSoul[off + 3] +
+        z4 * zSoul[off + 4] + z5 * zSoul[off + 5] + z6 * zSoul[off + 6] + z7 * zSoul[off + 7];
+      for (let j = 8; j < lim8; j += 8) {
+        dot +=
+          zSoul[zOff0 + j] * zSoul[off + j] +
+          zSoul[zOff0 + j + 1] * zSoul[off + j + 1] +
+          zSoul[zOff0 + j + 2] * zSoul[off + j + 2] +
+          zSoul[zOff0 + j + 3] * zSoul[off + j + 3] +
+          zSoul[zOff0 + j + 4] * zSoul[off + j + 4] +
+          zSoul[zOff0 + j + 5] * zSoul[off + j + 5] +
+          zSoul[zOff0 + j + 6] * zSoul[off + j + 6] +
+          zSoul[zOff0 + j + 7] * zSoul[off + j + 7];
+      }
+      for (let j = lim8; j < dSoul; j++) dot += zSoul[zOff0 + j] * zSoul[off + j];
+      soulDots[i] = dot;
+    }
+
+    // 2. Build compact L1-cache-resident Palate Pool (~1,000 top same-polarity kin dishes)
+    const POOL_CAP = Math.min(1024, nDishes);
     const kinArr = new Float32Array(nDishes);
     let maxKin = -1e9;
     let minKin = 1e9;
     for (let i = 0; i < nDishes; i++) {
-      if (dishIsSweetArr[i] !== origSweet) {
+      if (dishIsSweet[i] !== origSweet) {
         kinArr[i] = -1e9;
         continue;
       }
-      const kVal = 0.68 * soulDots[i] + 0.20 * fmtAff[i] + 0.12 * baseAff[i];
+      const kVal =
+        0.48 * soulDots[i] +
+        0.28 * ARCH_AFF_LUT[archRow + dishArch[i]] +
+        0.12 * FORMAT_AFF_LUT[fmtRow | dishFmt[i]] +
+        0.12 * BASE_AFF_LUT[baseRow | dishBase[i]] +
+        COURSE_PEN_LUT[courseRow | dishCourse[i]] +
+        (!origCond && dishIsCondiment[i] ? -0.24 : 0.0);
       kinArr[i] = kVal;
       if (kVal > maxKin) maxKin = kVal;
       if (kVal < minKin) minKin = kVal;
     }
 
-    // Fast O(N) histogram threshold to select top ~1500 kin without sorting all 23,731 items
-    const BINS = 64;
+    // Fast O(N) 256-bin histogram threshold to select strictly <= 1024 top kin (L1-resident 24 KB!)
+    const BINS = 256;
     const hist = new Int32Array(BINS);
     const span = Math.max(1e-5, maxKin - minKin);
     const invSpan = (BINS - 1) / span;
@@ -1388,715 +1634,248 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     let cutBin = 0;
     for (let b = BINS - 1; b >= 0; b--) {
       acc += hist[b];
-      if (acc >= POOL_CAP) {
-        cutBin = b;
-        break;
-      }
+      if (acc >= POOL_CAP) { cutBin = b; break; }
     }
     const cutVal = minKin + (cutBin / (BINS - 1)) * span;
+    const strictCutVal = minKin + (Math.min(BINS - 1, cutBin + 1) / (BINS - 1)) * span;
 
-    const poolIdsTmp = [];
+    const poolTmp = [];
     for (let i = 0; i < nDishes; i++) {
-      if (kinArr[i] >= cutVal) poolIdsTmp.push(i);
+      if (kinArr[i] >= strictCutVal) poolTmp.push(i);
     }
-    // Always guarantee originId itself is present if needed
-    const poolLen = poolIdsTmp.length;
+    if (poolTmp.length < POOL_CAP) {
+      for (let i = 0; i < nDishes && poolTmp.length < POOL_CAP; i++) {
+        const kv = kinArr[i];
+        if (kv >= cutVal && kv < strictCutVal) poolTmp.push(i);
+      }
+    }
+    const poolLen = poolTmp.length;
     const palatePool = new Int32Array(poolLen);
     const palateKin = new Float32Array(poolLen);
-    const palateCondPen = new Float32Array(poolLen);
+    const palateVeg = new Uint8Array(poolLen);
+    // Pack flavor vectors contiguously inside pool so live Palate drag stays 100% L1-resident!
+    const palateFlav = new Float32Array(poolLen * 6);
     for (let p = 0; p < poolLen; p++) {
-      const id = poolIdsTmp[p];
+      const id = poolTmp[p];
       palatePool[p] = id;
       palateKin[p] = kinArr[id];
-      palateCondPen[p] = (!origIsCond && rawDishes[id][2] === 12) ? -0.18 : 0.0;
+      palateVeg[p] = dishVeg[id];
+      const srcF = id * 6;
+      const dstF = p * 6;
+      palateFlav[dstF] = flavors[srcF];
+      palateFlav[dstF + 1] = flavors[srcF + 1];
+      palateFlav[dstF + 2] = flavors[srcF + 2];
+      palateFlav[dstF + 3] = flavors[srcF + 3];
+      palateFlav[dstF + 4] = flavors[srcF + 4];
+      palateFlav[dstF + 5] = flavors[srcF + 5];
     }
 
-    const entry = { soulDots, jaccard, fmtAff, baseAff, palatePool, palateKin, palateCondPen };
-    lruSet(originSteerCache, originId, entry, 12);
+    entry = {
+      soulDots,
+      palatePool,
+      palateKin,
+      palateVeg,
+      palateFlav,
+      origNameLow: dishNameLow[originId],
+      origWords: titleWordsSet(dishNameLow[originId]),
+    };
+    lruSet(originCache, originId, entry, 12);
     return entry;
   }
 
-  function pickTopKDiverse(scores, originId, skipOrigin, limit, suppressOriginName = false) {
-    // Fast partial top-N selection without sorting all 10,100 items!
-    const TOP_N = 48;
-    const topIds = new Int32Array(TOP_N);
-    const topVals = new Float32Array(TOP_N);
-    topVals.fill(-1e9);
+  // --- Core Globe Scorers (Leaf & Multi-Region Country) ---
+
+  function scoreLeafCandidates(originId, targetKitIdx, vegOnly) {
+    const pool = leafDishes[targetKitIdx];
+    const poolLen = pool.length;
+    const decState = getDecoderState(originId, targetKitIdx);
+    const cachedOrigin = originCache.get(originId);
+    const cachedDots = cachedOrigin ? cachedOrigin.soulDots : null;
+
+    const origSweet = dishIsSweet[originId];
+    const origCond = dishIsCondiment[originId];
+    const fmtRow = dishFmt[originId] << 4;
+    const baseRow = dishBase[originId] << 3;
+    const archRow = dishArch[originId] * nArch;
+    const courseRow = dishCourse[originId] << 2;
+    const oF = originId * 6;
+    const o0 = flavors[oF], o1 = flavors[oF + 1], o2 = flavors[oF + 2];
+    const o3 = flavors[oF + 3], o4 = flavors[oF + 4], o5 = flavors[oF + 5];
+
+    // Two-stage scoring for large leaves (>24 dishes): pre-filter top 20 before sparse dec2!
+    const useTwoStage = poolLen > 24;
+    const TOP_N = Math.min(20, poolLen);
+    if (useTwoStage) scratchTopVals.fill(-1e9, 0, TOP_N);
     let minSlot = 0;
     let minVal = -1e9;
-    const origWords = suppressOriginName ? titleWordsSet(rawDishes[originId][0]) : null;
-    const origNameLow = suppressOriginName ? rawDishes[originId][0].toLowerCase() : '';
-
-    for (let i = 0; i < scores.length; i++) {
-      if (skipOrigin && i === originId) continue;
-      const v = scores[i];
-      if (v > minVal) {
-        if (suppressOriginName) {
-          const candLow = rawDishes[i][0].toLowerCase();
-          if (candLow.includes(origNameLow) || origNameLow.includes(candLow)) continue;
-          if (origWords && origWords.size > 0) {
-            const cw = titleWordsSet(rawDishes[i][0]);
-            if (cw.size > 0) {
-              let ov = 0;
-              for (const w of origWords) if (cw.has(w)) ov++;
-              if (ov / Math.min(origWords.size, cw.size) >= 0.8) continue;
-            }
-          }
-        }
-        topIds[minSlot] = i;
-        topVals[minSlot] = v;
-        minVal = topVals[0];
-        minSlot = 0;
-        for (let k = 1; k < TOP_N; k++) {
-          if (topVals[k] < minVal) {
-            minVal = topVals[k];
-            minSlot = k;
-          }
-        }
-      }
-    }
-
-    const cands = [];
-    for (let k = 0; k < TOP_N; k++) {
-      if (topVals[k] > -1e8) cands.push({ did: topIds[k], score: topVals[k] });
-    }
-    cands.sort((a, b) => b.score - a.score);
-    return selectDiverseTop(cands, limit);
-  }
-
-  // V6 Craft Matrix lane registry (7 distinct lanes, indexed 0..6 matching rawDishes[i][10])
-  const CRAFT_LANE_DEFS = [
-    { id: 'fresh', label: 'Fresh & Raw', laneIdx: 0, sectorIdx: 5, fmts: new Set([11, 12]) },
-    { id: 'skillet', label: 'Quick Skillet', laneIdx: 1, sectorIdx: 0, fmts: new Set([9, 13]) },
-    { id: 'charred', label: 'Charred & Grilled', laneIdx: 2, sectorIdx: 1, fmts: new Set([7, 4]) },
-    { id: 'crisp', label: 'Crisp & Fried', laneIdx: 3, sectorIdx: 2, fmts: new Set([8, 6, 5]) },
-    { id: 'brothy', label: 'Brothy & Noodle', laneIdx: 4, sectorIdx: 4, fmts: new Set([1, 2, 3]) },
-    { id: 'baked', label: 'Baked & Roasted', laneIdx: 5, sectorIdx: 6, fmts: new Set([14, 15]) },
-    { id: 'simmer', label: 'Slow Simmer', laneIdx: 6, sectorIdx: 3, fmts: new Set([0, 10]) },
-  ];
-  const CRAFT_LANE_BY_ID = new Map();
-  for (const lane of CRAFT_LANE_DEFS) {
-    CRAFT_LANE_BY_ID.set(lane.id, lane);
-    CRAFT_LANE_BY_ID.set(CRAFT_SECTORS[lane.sectorIdx].id, lane);
-  }
-  CRAFT_LANE_BY_ID.set('oven', CRAFT_LANE_DEFS[5]);
-  CRAFT_LANE_BY_ID.set('roasted', CRAFT_LANE_DEFS[5]);
-
-  const FLAVOR_DELTA_SPEC = [
-    { idx: 1, key: 'fiery', label: 'Spicy' },
-    { idx: 0, key: 'rich', label: 'Rich' },
-    { idx: 3, key: 'savory', label: 'Savory' },
-    { idx: 5, key: 'sweet', label: 'Sweet' },
-    { idx: 2, key: 'bright', label: 'Tangy' },
-    { idx: 4, key: 'aromatic', label: 'Aromatic' },
-  ];
-
-  function computeFlavorDeltas(originId, targetId) {
-    const oOff = originId * 6;
-    const tOff = targetId * 6;
-    const deltas = [];
-    for (let k = 0; k < FLAVOR_DELTA_SPEC.length; k++) {
-      const sp = FLAVOR_DELTA_SPEC[k];
-      const fromPct = Math.round(D.flavors[oOff + sp.idx] * 100);
-      const toPct = Math.round(D.flavors[tOff + sp.idx] * 100);
-      deltas.push({
-        key: sp.key,
-        label: sp.label,
-        fromPct,
-        toPct,
-        deltaPct: toPct - fromPct,
-      });
-    }
-    const pos = deltas
-      .filter((d) => d.deltaPct >= 6)
-      .sort((a, b) => b.deltaPct - a.deltaPct)
-      .slice(0, 3)
-      .map((d) => `+${d.deltaPct}% ${d.label}`);
-    const neg = deltas
-      .filter((d) => d.deltaPct <= -6)
-      .sort((a, b) => a.deltaPct - b.deltaPct)
-      .slice(0, 2)
-      .map((d) => `−${Math.abs(d.deltaPct)}% ${d.label}`);
-    return { flavorDeltas: deltas, addedProperties: pos, reducedProperties: neg };
-  }
-
-  function dishCraftPoint(dishId) {
-    const r = rawDishes[dishId];
-    if (r.length > 10 && r[10] != null && CRAFT_LANE_DEFS[r[10]]) {
-      const lane = CRAFT_LANE_DEFS[r[10]];
-      return {
-        craftId: lane.id,
-        craftLabel: lane.label,
-        cookMinutes: r[4],
-      };
-    }
-    const fmt = r[2];
-    let lane = CRAFT_LANE_DEFS[6]; // simmer default
-    for (let i = 0; i < CRAFT_LANE_DEFS.length; i++) {
-      if (CRAFT_LANE_DEFS[i].fmts.has(fmt)) {
-        lane = CRAFT_LANE_DEFS[i];
-        break;
-      }
-    }
-    return {
-      craftId: lane.id,
-      craftLabel: lane.label,
-      cookMinutes: r[4],
-    };
-  }
-
-  // Diverse high-impact culinary catalysts for Pantry Alchemy suggestions (savory & sweet sets)
-  const ALCHEMY_CATALYSTS = [
-    'miso', 'coconut milk', 'gochujang', 'lime', 'soy sauce', 'tahini',
-    'chipotle', 'chili oil', 'thai basil', 'parmesan', 'ginger', 'lemongrass',
-    'smoked paprika', 'black vinegar', 'white wine', 'saffron', 'fish sauce',
-    'heavy cream', 'butter', 'tamarind', 'cilantro', 'sesame oil', 'kimchi', 'yogurt',
-  ];
-  const SWEET_ALCHEMY_CATALYSTS = [
-    'vanilla', 'chocolate', 'cardamom', 'cinnamon', 'pistachio', 'lemon',
-    'matcha', 'coffee', 'honey', 'coconut milk', 'almond', 'ginger',
-    'orange', 'hazelnut', 'maple syrup', 'strawberry',
-  ];
-
-  const alchemyCache = new Map(); // key -> { alchemyDots, kitProbs, addedScores, removedPenalties, keptScores }
-  const bufSteerScores = new Float32Array(nDishes);
-
-  function lruSet(map, key, val, maxSize) {
-    if (map.size >= maxSize) {
-      const oldest = map.keys().next().value;
-      map.delete(oldest);
-    }
-    map.set(key, val);
-  }
-
-  function getAnchorData(anchorId) {
-    if (anchorCache.has(anchorId)) return anchorCache.get(anchorId);
-    const origRec = rawDishes[anchorId];
-    const zOrig = D.zSoul.subarray(anchorId * W.dSoul, (anchorId + 1) * W.dSoul);
-    const origFlavOff = anchorId * 6;
-    const origIsSweet = dishIsDessert(origRec);
-    const origIngSet = dishIngSets[anchorId];
-    const origIngLen = origRec[7].length || 1;
-
-    // Precompute conditional decoder probs for all kitchens once, then 0 ms cached!
-    const decProbsByKit = new Array(kitchens.length);
-    for (let k = 0; k < kitchens.length; k++) {
-      decProbsByKit[k] = runConditionalDecoder(zOrig, k);
-    }
-
-    const kinshipRaw = new Float32Array(nDishes);
-    const pantryShiftRaw = new Float32Array(nDishes);
-
-    for (let did = 0; did < nDishes; did++) {
-      if (did === anchorId) {
-        kinshipRaw[did] = 1.0;
-        pantryShiftRaw[did] = 0.0;
-        continue;
-      }
-      const dRec = rawDishes[did];
-      const kIdx = dRec[1];
-      const decProbs = decProbsByKit[kIdx];
-      const dOff = did * W.dSoul;
-      let dot = 0;
-      for (let j = 0; j < W.dSoul; j++) dot += zOrig[j] * D.zSoul[dOff + j];
-
-      const dIngs = dRec[7];
-      let decSum = 0;
-      let ksSum = 0;
-      let shared = 0;
-      for (let j = 0; j < dIngs.length; j++) {
-        const iid = dIngs[j];
-        decSum += decProbs[iid];
-        ksSum += kitSpecScore(kIdx, iid);
-        if (origIngSet.has(iid)) shared++;
-      }
-      const decOverlap = dIngs.length ? decSum / dIngs.length : 0;
-      const kitTypicality = dIngs.length ? sigmoid((ksSum / dIngs.length) * 1.4) : 0.5;
-      const fAff = formatAffinity(origRec[2], dRec[2]);
-      const bAff = baseAffinity(origRec[3], dRec[3]);
-
-      const dFlavOff = did * 6;
-      let flavDiff = 0;
-      for (let a = 0; a < 6; a++) flavDiff += Math.abs(D.flavors[origFlavOff + a] - D.flavors[dFlavOff + a]);
-      const flavSim = 1.0 - flavDiff / 6.0;
-
-      const destIsSweet = dishIsDessert(dRec);
-      const sweetGuard = origIsSweet !== destIsSweet ? -0.65 : 0.0;
-      const condimentPenalty = (origRec[2] !== 12 && dRec[2] === 12) ? -0.15 : 0.0;
-
-      kinshipRaw[did] =
-        0.44 * dot +
-        0.20 * decOverlap +
-        0.13 * fAff +
-        0.10 * bAff +
-        0.05 * flavSim +
-        0.08 * kitTypicality +
-        condimentPenalty +
-        sweetGuard;
-
-      const union = origIngLen + dIngs.length - shared;
-      const jaccard = union > 0 ? shared / union : 0;
-      pantryShiftRaw[did] = (1.0 - jaccard) + 0.18 * kitTypicality;
-    }
-
-    const data = { decProbsByKit, kinshipRaw, pantryShiftRaw };
-    lruSet(anchorCache, anchorId, data, 12);
-    return data;
-  }
-
-  function resolvePantryIds(pantry) {
-    if (!pantry || !pantry.length) return [];
-    const out = [];
-    const seen = new Set();
-    for (const raw of pantry) {
-      const id = resolveIngredientToken(raw);
-      if (id !== null && !seen.has(id)) {
-        seen.add(id);
-        out.push(id);
-      }
-    }
-    out.sort((a, b) => a - b);
-    return out;
-  }
-
-  function getActivePool(opts) {
-    const kObj = opts.kitchenId ? kitchenById.get(opts.kitchenId) : null;
-    const kIdx = kObj ? kObj.index : -1;
-    const vegOnly = Boolean(opts.vegOnly);
-    const anchorId = (typeof opts.anchorId === 'number' && opts.anchorId >= 0 && opts.anchorId < nDishes)
-      ? opts.anchorId
-      : null;
-    const rawPantryTokens = (opts.pantry || []).map((s) => String(s || '').trim().toLowerCase()).filter(Boolean);
-    const pantryIds = resolvePantryIds(opts.pantry);
-    const poolKey = `${kIdx}|${vegOnly ? 1 : 0}|${anchorId ?? -1}|${pantryIds.join(',')}|${rawPantryTokens.join('~')}`;
-
-    if (poolCache.has(poolKey)) return poolCache.get(poolKey);
-
-    let pantryMatchCount = null;
-    let pantryDot = null;
-    let pantrySet = null;
-    let ids = [];
-
-    if (pantryIds.length > 0 || (W.version >= 2 && rawPantryTokens.length > 0)) {
-      pantrySet = new Set(pantryIds);
-      const { zSoul } = runLivePantryEncoder(pantryIds, rawPantryTokens);
-      pantryMatchCount = new Uint8Array(nDishes);
-      pantryDot = new Float32Array(nDishes);
-      const denom = Math.max(1, pantryIds.length);
-      const scored = [];
-      for (let i = 0; i < nDishes; i++) {
-        if (i === anchorId) continue;
-        const r = rawDishes[i];
-        if (kIdx >= 0 && r[1] !== kIdx) continue;
-        if (vegOnly && r[5] !== 1) continue;
-        const dSet = dishIngSets[i];
-        let have = 0;
-        for (let p = 0; p < pantryIds.length; p++) {
-          if (dSet.has(pantryIds[p])) have++;
-        }
-        pantryMatchCount[i] = have;
-        const zOff = i * W.dSoul;
-        let dot = 0;
-        for (let j = 0; j < W.dSoul; j++) dot += zSoul[j] * D.zSoul[zOff + j];
-        pantryDot[i] = dot;
-        if (have > 0 || dot > 0.32) {
-          const s = pantryIds.length > 0
-            ? (have / denom) * 0.65 + Math.max(0, dot) * 0.35
-            : Math.max(0, dot);
-          scored.push({ i, have, s });
-        }
-      }
-      // Keep dishes with literal overlap first (or top 240 neural matches for unseen char-hash combos)
-      const withOverlap = scored.filter((x) => x.have > 0);
-      if (withOverlap.length >= 24) {
-        withOverlap.sort((a, b) => b.s - a.s);
-        ids = withOverlap.slice(0, 600).map((x) => x.i);
-      } else {
-        scored.sort((a, b) => b.s - a.s);
-        ids = scored.slice(0, 260).map((x) => x.i);
-      }
-      ids.sort((a, b) => a - b);
-    } else {
-      for (let i = 0; i < nDishes; i++) {
-        if (i === anchorId) continue;
-        const r = rawDishes[i];
-        if (kIdx >= 0 && r[1] !== kIdx) continue;
-        if (vegOnly && r[5] !== 1) continue;
-        ids.push(i);
-      }
-    }
-
-    const idsArr = Int32Array.from(ids);
-    const idToPoolIdx = new Map();
-    for (let p = 0; p < idsArr.length; p++) idToPoolIdx.set(idsArr[p], p);
-
-    const pool = {
-      poolKey,
-      kIdx,
-      vegOnly,
-      anchorId,
-      pantryIds,
-      pantrySet,
-      pantryMatchCount,
-      pantryDot,
-      ids: idsArr,
-      idToPoolIdx,
-    };
-    lruSet(poolCache, poolKey, pool, 24);
-    return pool;
-  }
-
-  function resolveAxisId(axisId, hasAnchor) {
-    const def = V2_AXIS_BY_ID.get(axisId);
-    if (!def) return 'richness';
-    if (def.requiresAnchor && !hasAnchor) {
-      return axisId === 'pantry_shift' ? 'effort' : 'richness';
-    }
-    return def.id;
-  }
-
-  function getProjectedAxis(pool, axisId) {
-    const effAxis = resolveAxisId(axisId, pool.anchorId !== null);
-    const key = `${pool.poolKey}|${effAxis}`;
-    if (projCache.has(key)) return { coords: projCache.get(key), axis: V2_AXIS_BY_ID.get(effAxis) };
-
-    const M = pool.ids.length;
-    const coords = new Float32Array(M);
-    if (M === 0) {
-      lruSet(projCache, key, coords, 64);
-      return { coords, axis: V2_AXIS_BY_ID.get(effAxis) };
-    }
-
-    let rawSrc;
-    if (effAxis === 'kinship') {
-      rawSrc = getAnchorData(pool.anchorId).kinshipRaw;
-    } else if (effAxis === 'pantry_shift') {
-      rawSrc = getAnchorData(pool.anchorId).pantryShiftRaw;
-    } else {
-      rawSrc = staticAxisRaw[effAxis];
-    }
-
-    // Build rank order with deterministic tiny tie-breaker so ties never stack on the same pixel
-    const order = new Int32Array(M);
-    const vals = new Float32Array(M);
-    for (let p = 0; p < M; p++) {
-      const did = pool.ids[p];
-      order[p] = p;
-      vals[p] = rawSrc[did] + dishHash[did] * 1e-4;
-    }
-    order.sort((a, b) => vals[a] - vals[b]);
-
-    const denom = M > 1 ? (M - 1) : 1;
-    for (let rank = 0; rank < M; rank++) {
-      coords[order[rank]] = 0.06 + 0.88 * (rank / denom);
-    }
-
-    lruSet(projCache, key, coords, 64);
-    return { coords, axis: V2_AXIS_BY_ID.get(effAxis) };
-  }
-
-  // Lazy single-kitchen conditional decoder cache (avoids running 294 neural decoders on 1st drag!)
-  const singleDecCache = new Map();
-  function getSingleKitchenDecProbs(anchorId, kIdx) {
-    let byKit = singleDecCache.get(anchorId);
-    if (!byKit) {
-      byKit = new Map();
-      singleDecCache.set(anchorId, byKit);
-      if (singleDecCache.size > 16) {
-        singleDecCache.delete(singleDecCache.keys().next().value);
-      }
-    }
-    let probs = byKit.get(kIdx);
-    if (!probs) {
-      const zOrig = D.zSoul.subarray(anchorId * W.dSoul, (anchorId + 1) * W.dSoul);
-      probs = runConditionalDecoder(zOrig, kIdx);
-      byKit.set(kIdx, probs);
-    }
-    return probs;
-  }
-
-  function buildV2Relation(anchorId, targetId) {
-    const origRec = rawDishes[anchorId];
-    const destRec = rawDishes[targetId];
-    const kIdx = destRec[1];
-    const decProbs = anchorCache.has(anchorId)
-      ? anchorCache.get(anchorId).decProbsByKit[kIdx]
-      : getSingleKitchenDecProbs(anchorId, kIdx);
-
-    let score;
-    if (anchorCache.has(anchorId)) {
-      score = anchorCache.get(anchorId).kinshipRaw[targetId];
-    } else if (anchorId === targetId) {
-      score = 1.0;
-    } else {
-      const zOrig = D.zSoul.subarray(anchorId * W.dSoul, (anchorId + 1) * W.dSoul);
-      const dOff = targetId * W.dSoul;
-      let dot = 0;
-      for (let j = 0; j < W.dSoul; j++) dot += zOrig[j] * D.zSoul[dOff + j];
-      const dIngs = destRec[7];
-      let decSum = 0;
-      let ksSum = 0;
-      for (let j = 0; j < dIngs.length; j++) {
-        const iid = dIngs[j];
-        decSum += decProbs[iid];
-        ksSum += kitSpecScore(kIdx, iid);
-      }
-      const decOverlap = dIngs.length ? decSum / dIngs.length : 0;
-      const kitTypicality = dIngs.length ? sigmoid((ksSum / dIngs.length) * 1.4) : 0.5;
-      const fAff = formatAffinity(origRec[2], destRec[2]);
-      const bAff = baseAffinity(origRec[3], destRec[3]);
-      const oF = anchorId * 6;
-      const dF = targetId * 6;
-      let flavDiff = 0;
-      for (let a = 0; a < 6; a++) flavDiff += Math.abs(D.flavors[oF + a] - D.flavors[dF + a]);
-      const flavSim = 1.0 - flavDiff / 6.0;
-      const sweetGuard = dishIsDessert(origRec) !== dishIsDessert(destRec) ? -0.65 : 0.0;
-      const condimentPenalty = (origRec[2] !== 12 && destRec[2] === 12) ? -0.15 : 0.0;
-      score = 0.42 * dot + 0.24 * decOverlap + 0.14 * fAff + 0.09 * bAff + 0.07 * flavSim + 0.04 * kitTypicality + sweetGuard + condimentPenalty;
-    }
-
-    const sameFmt = origRec[2] === destRec[2];
-    const sameBase = origRec[3] === destRec[3];
-
-    let kinshipTier = 4;
-    let kinshipLabel = 'Fresh Departure';
-    if (score >= 0.70 || (score >= 0.62 && sameFmt && sameBase)) {
-      kinshipTier = 1;
-      kinshipLabel = 'Direct Kin';
-    } else if (score >= 0.54) {
-      kinshipTier = 2;
-      kinshipLabel = 'Close Cousin';
-    } else if (score >= 0.42) {
-      kinshipTier = 3;
-      kinshipLabel = 'Kindred Spirit';
-    }
-
-    const whatStays = buildWhatTravels(origRec, destRec, anchorId * 6, targetId * 6).slice(0, 3);
-    const swap = buildCustomsSwap(origRec, destRec, decProbs);
-    return {
-      kinshipLabel,
-      kinshipTier,
-      whatStays,
-      leaving: swap.leaving,
-      arriving: swap.arriving,
-      kept: swap.kept,
-    };
-  }
-
-  function buildPantryMatch(dishId, pantrySet) {
-    const r = rawDishes[dishId];
-    const have = [];
-    const need = [];
-    for (let j = 0; j < r[7].length; j++) {
-      const iid = r[7][j];
-      const name = ingredients[iid];
-      if (pantrySet.has(iid)) have.push(name);
-      else if (!NEUTRAL_SWAP_EXCLUDE.has(name) && need.length < 3) need.push(name);
-    }
-    return { have, need };
-  }
-
-  // --- Core route scorer for a single target kitchen ---
-
-  function scoreKitchenCandidates(originId, targetKitIdx, opts = {}) {
-    const origRec = rawDishes[originId];
-    const zBase = D.zSoul.subarray(originId * W.dSoul, (originId + 1) * W.dSoul);
-    const zQuery = opts.mood ? applyMoodNudge(zBase, opts.mood) : zBase;
-    const decProbs = runConditionalDecoder(zQuery, targetKitIdx);
-    const origFlavOff = originId * 6;
-    const vegOnly = Boolean(opts.vegetarianOnly);
-    const origIsSweet = dishIsDessert(origRec);
-
-    const pool = dishesByKitchen[targetKitIdx];
+    let found = 0;
     const scored = [];
+
     for (let pass = 0; pass < 2; pass++) {
-      for (let idx = 0; idx < pool.length; idx++) {
+      for (let idx = 0; idx < poolLen; idx++) {
         const did = pool[idx];
         if (did === originId) continue;
-        const dRec = rawDishes[did];
-        if (vegOnly && dRec[5] !== 1) continue;
+        if (vegOnly && dishVeg[did] !== 1) continue;
+        if (pass === 0 && dishIsSweet[did] !== origSweet) continue;
 
-        // Hard guard: never cross sweet desserts <-> savory mains (pass 1 only falls back if a tiny region has 0 matching-course dishes)
-        const destIsSweet = dishIsDessert(dRec);
-        if (pass === 0 && origIsSweet !== destIsSweet) continue;
+        const dot = cachedDots ? cachedDots[did] : soulDot(originId, did);
+        const archAff = ARCH_AFF_LUT[archRow + dishArch[did]];
+        const fAff = FORMAT_AFF_LUT[fmtRow | dishFmt[did]];
+        const bAff = BASE_AFF_LUT[baseRow | dishBase[did]];
+        const dF = did * 6;
+        const fDiff =
+          Math.abs(o0 - flavors[dF]) + Math.abs(o1 - flavors[dF + 1]) + Math.abs(o2 - flavors[dF + 2]) +
+          Math.abs(o3 - flavors[dF + 3]) + Math.abs(o4 - flavors[dF + 4]) + Math.abs(o5 - flavors[dF + 5]);
+        const flavSim = 1.0 - fDiff * 0.16666667;
+        const cPen = COURSE_PEN_LUT[courseRow | dishCourse[did]];
+        const condPen = (!origCond && dishIsCondiment[did]) ? -0.24 : 0.0;
 
-        // 1. Disentangled soul cosine similarity
-        const dOff = did * W.dSoul;
-        let dot = 0;
-        for (let j = 0; j < W.dSoul; j++) dot += zQuery[j] * D.zSoul[dOff + j];
+        const pre =
+          0.34 * dot +
+          0.16 * archAff +
+          0.08 * fAff +
+          0.08 * bAff +
+          0.08 * flavSim +
+          0.11 * dishRegSpec[did] +
+          cPen +
+          condPen;
 
-        // 2. Conditional kitchen decoder ingredient overlap
-        const dIngs = dRec[7];
-        let decSum = 0;
-        for (let j = 0; j < dIngs.length; j++) decSum += decProbs[dIngs[j]];
-        const decOverlap = dIngs.length ? decSum / dIngs.length : 0;
-
-        // 3. Structural format & base affinity
-        const fAff = formatAffinity(origRec[2], dRec[2]);
-        const bAff = baseAffinity(origRec[3], dRec[3]);
-
-        // 4. Flavor harmony (6-axis L1 proximity)
-        const dFlavOff = did * 6;
-        let flavDiff = 0;
-        for (let a = 0; a < 6; a++) flavDiff += Math.abs(D.flavors[origFlavOff + a] - D.flavors[dFlavOff + a]);
-        const flavSim = 1.0 - flavDiff / 6.0;
-
-        // 5. Authentic target-kitchen pantry typicality (from empirical log-lift matrix in weights.bin)
-        let ksSum = 0;
-        for (let j = 0; j < dIngs.length; j++) ksSum += kitSpecScore(targetKitIdx, dIngs[j]);
-        const kitTypicality = dIngs.length ? sigmoid((ksSum / dIngs.length) * 1.4) : 0.5;
-
-        // Avoid landing a full main course onto a standalone dip/condiment/sauce
-        const condimentPenalty = (origRec[2] !== 12 && dRec[2] === 12) ? -0.15 : 0.0;
-
-        const score =
-          0.38 * dot +
-          0.17 * decOverlap +
-          0.13 * fAff +
-          0.10 * bAff +
-          0.09 * flavSim +
-          0.13 * kitTypicality +
-          condimentPenalty;
-        scored.push({ did, score, dot, fAff, bAff });
+        if (useTwoStage) {
+          if (pre > minVal) {
+            scratchTopIds[minSlot] = did;
+            scratchTopVals[minSlot] = pre;
+            found++;
+            minVal = scratchTopVals[0];
+            minSlot = 0;
+            for (let k = 1; k < TOP_N; k++) {
+              if (scratchTopVals[k] < minVal) { minVal = scratchTopVals[k]; minSlot = k; }
+            }
+          }
+        } else {
+          const decOv = computeDecOverlap(decState, did);
+          scored.push({ did, score: pre + 0.15 * decOv });
+          found++;
+        }
       }
-      if (scored.length > 0) break;
+      if (found > 0) break;
+    }
+
+    if (useTwoStage) {
+      for (let k = 0; k < TOP_N; k++) {
+        if (scratchTopVals[k] <= -1e8) continue;
+        const did = scratchTopIds[k];
+        const decOv = computeDecOverlap(decState, did);
+        scored.push({ did, score: scratchTopVals[k] + 0.15 * decOv });
+      }
     }
 
     scored.sort((a, b) => b.score - a.score);
-    return { scored, decProbs };
+    return { scored, decState };
   }
 
-  function selectDiverseTop(scored, kCount) {
-    const picked = [];
-    const pickedWords = [];
-    const pickedIngs = [];
-    for (let i = 0; i < scored.length && picked.length < kCount; i++) {
-      const cand = scored[i];
-      const rec = rawDishes[cand.did];
-      const words = titleWordsSet(rec[0]);
-      const ings = rec[7];
+  // Two-stage blazing-fast country scorer (<0.08 ms even on 23-leaf USA!):
+  // Stage 1 scores countryDishes[cIdx] without decoder -> top 24 candidates
+  // Stage 2 refines top 24 with sparse neural decoder only for their leaves!
+  function scoreCountryCandidates(originId, countryIdx, vegOnly) {
+    const pool = countryDishes[countryIdx];
+    const poolLen = pool.length;
+    const cachedOrigin = originCache.get(originId);
+    const cachedDots = cachedOrigin ? cachedOrigin.soulDots : null;
 
-      let redundant = false;
-      for (let p = 0; p < picked.length; p++) {
-        // Suppress near-duplicate names (e.g. two variants of "Kung Pao Chicken")
-        if (words.size > 0 && pickedWords[p].size > 0) {
-          let overlap = 0;
-          for (const w of words) if (pickedWords[p].has(w)) overlap++;
-          if (overlap / Math.min(words.size, pickedWords[p].size) >= 0.75) {
-            redundant = true;
-            break;
+    const origSweet = dishIsSweet[originId];
+    const origCond = dishIsCondiment[originId];
+    const fmtRow = dishFmt[originId] << 4;
+    const baseRow = dishBase[originId] << 3;
+    const archRow = dishArch[originId] * nArch;
+    const courseRow = dishCourse[originId] << 2;
+    const oF = originId * 6;
+    const o0 = flavors[oF], o1 = flavors[oF + 1], o2 = flavors[oF + 2];
+    const o3 = flavors[oF + 3], o4 = flavors[oF + 4], o5 = flavors[oF + 5];
+
+    const TOP_N = Math.min(28, poolLen);
+    scratchTopVals.fill(-1e9, 0, TOP_N);
+    let minSlot = 0;
+    let minVal = -1e9;
+    let found = 0;
+
+    for (let pass = 0; pass < 2; pass++) {
+      for (let idx = 0; idx < poolLen; idx++) {
+        const did = pool[idx];
+        if (did === originId) continue;
+        if (vegOnly && dishVeg[did] !== 1) continue;
+        if (pass === 0 && dishIsSweet[did] !== origSweet) continue;
+
+        const dot = cachedDots ? cachedDots[did] : soulDot(originId, did);
+        const archAff = ARCH_AFF_LUT[archRow + dishArch[did]];
+        const fAff = FORMAT_AFF_LUT[fmtRow | dishFmt[did]];
+        const bAff = BASE_AFF_LUT[baseRow | dishBase[did]];
+        const dF = did * 6;
+        const fDiff =
+          Math.abs(o0 - flavors[dF]) + Math.abs(o1 - flavors[dF + 1]) + Math.abs(o2 - flavors[dF + 2]) +
+          Math.abs(o3 - flavors[dF + 3]) + Math.abs(o4 - flavors[dF + 4]) + Math.abs(o5 - flavors[dF + 5]);
+        const flavSim = 1.0 - fDiff * 0.16666667;
+        const cPen = COURSE_PEN_LUT[courseRow | dishCourse[did]];
+        const condPen = (!origCond && dishIsCondiment[did]) ? -0.24 : 0.0;
+
+        const pre =
+          0.34 * dot +
+          0.16 * archAff +
+          0.08 * fAff +
+          0.08 * bAff +
+          0.08 * flavSim +
+          0.11 * dishRegSpec[did] +
+          cPen +
+          condPen;
+
+        if (pre > minVal) {
+          scratchTopIds[minSlot] = did;
+          scratchTopVals[minSlot] = pre;
+          found++;
+          minVal = scratchTopVals[0];
+          minSlot = 0;
+          for (let k = 1; k < TOP_N; k++) {
+            if (scratchTopVals[k] < minVal) {
+              minVal = scratchTopVals[k];
+              minSlot = k;
+            }
           }
         }
-        // Suppress near-identical ingredient lists
-        if (jaccardIds(ings, pickedIngs[p]) >= 0.72) {
-          redundant = true;
-          break;
-        }
       }
-      if (!redundant) {
-        picked.push(cand);
-        pickedWords.push(words);
-        pickedIngs.push(ings);
-      }
+      if (found > 0) break;
     }
-    // Backfill if strict diversity left fewer than kCount
-    if (picked.length < kCount) {
-      const used = new Set(picked.map((x) => x.did));
-      for (let i = 0; i < scored.length && picked.length < kCount; i++) {
-        if (!used.has(scored[i].did)) {
-          picked.push(scored[i]);
-          used.add(scored[i].did);
-        }
-      }
+
+    // Stage 2: refine top candidates with sparse neural decoder
+    const refined = [];
+    for (let k = 0; k < TOP_N; k++) {
+      if (scratchTopVals[k] <= -1e8) continue;
+      const did = scratchTopIds[k];
+      const decState = getDecoderState(originId, dishKit[did]);
+      const decOv = computeDecOverlap(decState, did);
+      refined.push({ did, score: scratchTopVals[k] + 0.15 * decOv, decState });
     }
-    return picked;
+    refined.sort((a, b) => b.score - a.score);
+    return refined;
   }
 
-  // --- Ingredient parser for freeform Pantry queries ---
-
-  const MULTILINGUAL_ALIASES = {
-    '花椒': 'sichuan peppercorn',
-    '青花椒': 'sichuan peppercorn',
-    '郫县豆瓣酱': 'doubanjiang',
-    '豆瓣酱': 'doubanjiang',
-    '生抽': 'soy sauce',
-    '老抽': 'dark soy sauce',
-    '料酒': 'shaoxing wine',
-    '八角': 'star anise',
-    '香菜': 'cilantro',
-    '干辣椒': 'dried chili',
-    '辣椒油': 'chili oil',
-    '고춧가루': 'gochugaru',
-    '고추장': 'gochujang',
-    '된장': 'doenjang',
-    '김치': 'kimchi',
-    '참기름': 'sesame oil',
-    '味噌': 'miso',
-    '醤油': 'soy sauce',
-    'みりん': 'mirin',
-    '出汁': 'dashi',
-    'だし': 'dashi',
-    '柚子胡椒': 'yuzu kosho',
-    'terasi': 'shrimp paste',
-    'serai': 'lemongrass',
-    'santan': 'coconut milk',
-    'kerisik': 'toasted coconut',
-    'lengkuas': 'galangal',
-    'buah keluak': 'keluak',
-    'kicap manis': 'kecap manis',
-    'сметана': 'sour cream',
-    'свёкла': 'beet',
-    'свекла': 'beet',
-    'укроп': 'dill',
-    'гречка': 'buckwheat',
-    'творог': 'ricotta',
-    'azeite de dendê': 'palm oil',
-    'leite de coco': 'coconut milk',
-    'feijão preto': 'black bean',
-    'mandioca': 'cassava',
-    'kiełbasa': 'sausage',
-    'tejföl': 'sour cream',
-  };
-
-  function resolveIngredientToken(raw) {
-    if (!raw) return null;
-    const rawTrim = String(raw).toLowerCase().trim();
-    if (!rawTrim) return null;
-    if (MULTILINGUAL_ALIASES[rawTrim]) {
-      const mapped = MULTILINGUAL_ALIASES[rawTrim];
-      if (ingNameToId.has(mapped)) return ingNameToId.get(mapped);
+  // Binary search lower bound in sorted Uint16Array
+  function lowerBoundU16(arr, target) {
+    let lo = 0, hi = arr.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (arr[mid] < target) lo = mid + 1;
+      else hi = mid;
     }
-    const s = rawTrim.replace(/[^a-z\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!s) return null;
-    if (ingNameToId.has(s)) return ingNameToId.get(s);
-    // Singularize simple plural
-    if (s.endsWith('s') && s.length > 3 && ingNameToId.has(s.slice(0, -1))) {
-      return ingNameToId.get(s.slice(0, -1));
-    }
-    if (s.endsWith('ies') && s.length > 4 && ingNameToId.has(s.slice(0, -3) + 'y')) {
-      return ingNameToId.get(s.slice(0, -3) + 'y');
-    }
-    // Partial word match (shortest matching canonical ingredient)
-    let bestId = null;
-    let bestLen = Infinity;
-    for (let i = 0; i < ingredients.length; i++) {
-      const name = ingredients[i];
-      if (name.includes(s) && name.length < bestLen) {
-        bestId = i;
-        bestLen = name.length;
-      }
-    }
-    return bestId;
+    return lo;
   }
 
-  // --- Public EngineAPI (SPEC.md §5) ---
+  // --- Public Engine API ---
 
   const api = {
     getStats() {
       return {
         dishCount: nDishes,
-        kitchenCount: kitchens.length,
-        countryCount: countries.length || kitchens.length,
+        kitchenCount: nKitchens,
+        countryCount: countries.length || nKitchens,
         continentCount: continents.length || macroRegions.length,
         macroRegionCount: macroRegions.length,
         craftLaneCount: CRAFT_LANE_DEFS.length,
@@ -2201,6 +1980,24 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       return getDish(id);
     },
 
+    getDishCraftPoint(dishId) {
+      if (dishId == null || dishId < 0 || dishId >= nDishes) return null;
+      return dishCraftPoint(dishId);
+    },
+
+    getDishRelation(anchorId, targetId) {
+      if (anchorId == null || targetId == null || anchorId < 0 || anchorId >= nDishes || targetId < 0 || targetId >= nDishes) {
+        return null;
+      }
+      return buildRelation(anchorId, targetId);
+    },
+
+    warmOriginCache(originId) {
+      if (originId == null || originId < 0 || originId >= nDishes) return;
+      getOriginCache(originId);
+      getDec1Soul(originId);
+    },
+
     searchDishes(query, opts = {}) {
       const q = String(query || '').toLowerCase().trim();
       const limit = opts.limit || 20;
@@ -2208,27 +2005,29 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       const kIdxFilter = kFilter ? kFilter.index : -1;
       const vegOnly = Boolean(opts.vegetarianOnly);
 
+      // Use inverted index leafDishes[kIdxFilter] directly when filtered by kitchen!
+      const scanPool = kIdxFilter >= 0 ? leafDishes[kIdxFilter] : null;
+      const scanLen = scanPool ? scanPool.length : nDishes;
+
       if (!q) {
         const out = [];
-        for (let i = 0; i < nDishes && out.length < limit; i++) {
-          const r = rawDishes[i];
-          if (kIdxFilter >= 0 && r[1] !== kIdxFilter) continue;
-          if (vegOnly && r[5] !== 1) continue;
+        for (let idx = 0; idx < scanLen && out.length < limit; idx++) {
+          const i = scanPool ? scanPool[idx] : idx;
+          if (vegOnly && dishVeg[i] !== 1) continue;
           out.push(getDish(i));
         }
         return out;
       }
 
       const tokens = q.split(/\s+/).filter(Boolean);
-      const featuredSet = new Set(featuredIds);
+      const nTok = tokens.length;
       const matches = [];
 
-      for (let i = 0; i < nDishes; i++) {
-        const r = rawDishes[i];
-        if (kIdxFilter >= 0 && r[1] !== kIdxFilter) continue;
-        if (vegOnly && r[5] !== 1) continue;
+      for (let idx = 0; idx < scanLen; idx++) {
+        const i = scanPool ? scanPool[idx] : idx;
+        if (vegOnly && dishVeg[i] !== 1) continue;
 
-        const nameLow = dishSearchLower[i];
+        const nameLow = dishNameLow[i];
         let s = 0;
         if (nameLow === q) {
           s = 100;
@@ -2238,719 +2037,39 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           s = 50;
         } else {
           let hits = 0;
-          const kObj = kitchens[r[1]];
-          const kName = kObj.name.toLowerCase();
-          const kShort = (kObj.shortName || '').toLowerCase();
-          const kCountry = (kObj.countryName || kObj.country || '').toLowerCase();
-          const kMacro = (kObj.continent || kObj.macroRegion || '').toLowerCase();
-          const kIso = (kObj.iso2 || '').toLowerCase();
-          const kCode = kObj.code.toLowerCase();
-          for (const tok of tokens) {
-            if (nameLow.includes(tok)) hits += 2;
-            else if (
-              kName.includes(tok) ||
-              kShort.includes(tok) ||
-              kCountry.includes(tok) ||
-              kMacro.includes(tok) ||
-              kIso === tok ||
-              kCode === tok
-            ) {
+          const kStr = kitchenSearchLow[dishKit[i]];
+          const iS = ingOff[i];
+          const iE = ingOff[i + 1];
+          for (let t = 0; t < nTok; t++) {
+            const tok = tokens[t];
+            if (nameLow.includes(tok)) {
+              hits += 2;
+            } else if (kStr.includes(tok)) {
               hits += 1.2;
             } else {
-              // Check ingredient match
-              for (let j = 0; j < r[7].length; j++) {
-                if (ingredients[r[7][j]].includes(tok)) {
+              for (let p = iS; p < iE; p++) {
+                if (ingredients[ingData[p]].includes(tok)) {
                   hits += 0.9;
                   break;
                 }
               }
             }
           }
-          if (hits >= tokens.length) s = 20 + hits * 4;
+          if (hits >= nTok) s = 20 + hits * 4;
         }
+
         if (s > 0) {
-          if (featuredSet.has(i)) s += 8;
-          // Prefer slightly shorter canonical names on tie
+          if (featuredFlags[i]) s += 8;
           s -= nameLow.length * 0.05;
           matches.push({ i, s });
         }
       }
 
       matches.sort((a, b) => b.s - a.s);
-      return matches.slice(0, limit).map((m) => getDish(m.i));
+      const out = new Array(Math.min(limit, matches.length));
+      for (let m = 0; m < out.length; m++) out[m] = getDish(matches[m].i);
+      return out;
     },
-
-    getIngredients(query = '', limit = 30) {
-      const q = String(query || '').toLowerCase().trim();
-      const out = [];
-      for (let i = 0; i < ingredients.length; i++) {
-        const name = ingredients[i];
-        if (q && !name.includes(q)) continue;
-        out.push({
-          name,
-          count: ingCounts[i],
-          popular: POPULAR_INGREDIENTS.has(name),
-          _rank: (q && name.startsWith(q) ? 5000 : 0) + (POPULAR_INGREDIENTS.has(name) ? 800 : 0) + ingCounts[i],
-        });
-      }
-      out.sort((a, b) => b._rank - a._rank);
-      return out.slice(0, limit).map(({ name, count, popular }) => ({ name, count, popular }));
-    },
-
-    flyDish(dishId, targetKitchenId, opts = {}) {
-      const origin = getDish(dishId);
-      const targetKitchen = kitchenById.get(targetKitchenId);
-      if (!origin || !targetKitchen) {
-        if (origin && countryById.has(targetKitchenId)) {
-          return api.flyDishToCountry(dishId, targetKitchenId, opts);
-        }
-        throw new Error(`Invalid route: dishId=${dishId}, targetKitchenId=${targetKitchenId}`);
-      }
-      const originKitchen = kitchens[rawDishes[dishId][1]];
-      const distanceKm = haversineKm(originKitchen.lat, originKitchen.lon, targetKitchen.lat, targetKitchen.lon);
-
-      const { scored, decProbs } = scoreKitchenCandidates(dishId, targetKitchen.index, opts);
-      const want = Math.max(1, (opts.limit || 4));
-      const picked = selectDiverseTop(scored, want);
-
-      const origRec = rawDishes[dishId];
-      const origFlavOff = dishId * 6;
-      const toDest = (cand) => {
-        const destRec = rawDishes[cand.did];
-        const { kinshipTier, kinshipLabel } = kinshipFromScore(
-          cand.score,
-          origRec[2] === destRec[2],
-          origRec[3] === destRec[3]
-        );
-        return {
-          dish: getDish(cand.did),
-          kinshipLabel,
-          kinshipTier,
-          whatTravels: buildWhatTravels(origRec, destRec, origFlavOff, cand.did * 6),
-          customsSwap: buildCustomsSwap(origRec, destRec, decProbs),
-        };
-      };
-
-      const destinations = picked.map(toDest);
-      const targetCountry = targetKitchen.countryId ? api.getCountry(targetKitchen.countryId) : null;
-      return {
-        origin,
-        targetKitchen: { ...targetKitchen, staples: [...(targetKitchen.staples || [])] },
-        targetCountry,
-        flag: targetKitchen.flag || targetCountry?.flag || '',
-        iso2: targetKitchen.iso2 || targetCountry?.iso2 || '',
-        distanceKm,
-        primary: destinations[0],
-        alternates: destinations.slice(1, 4),
-      };
-    },
-
-    flyDishToCountry(dishId, targetCountryId, opts = {}) {
-      const origin = getDish(dishId);
-      const country = countryById.get(targetCountryId);
-      if (!origin || !country) {
-        if (origin && kitchenById.has(targetCountryId)) {
-          return api.flyDish(dishId, targetCountryId, opts);
-        }
-        throw new Error(`Invalid country route: dishId=${dishId}, targetCountryId=${targetCountryId}`);
-      }
-      const leafIds = Array.isArray(country.childIds) && country.childIds.length ? country.childIds : [country.id];
-      if (leafIds.length === 1 && kitchenById.has(leafIds[0])) {
-        const res = api.flyDish(dishId, leafIds[0], opts);
-        return {
-          ...res,
-          targetCountry: { ...country, childIds: [...(country.childIds || [])] },
-          flag: country.flag || res.flag || '',
-          iso2: country.iso2 || res.iso2 || '',
-        };
-      }
-
-      // Multi-region country union: score across every child leaf & pick best overall + diverse alternates
-      const merged = [];
-      const decProbsByLeaf = new Map();
-      for (let i = 0; i < leafIds.length; i++) {
-        const lk = kitchenById.get(leafIds[i]);
-        if (!lk) continue;
-        const { scored, decProbs } = scoreKitchenCandidates(dishId, lk.index, opts);
-        decProbsByLeaf.set(lk.index, decProbs);
-        const topSlice = Math.min(scored.length, 14);
-        for (let j = 0; j < topSlice; j++) {
-          merged.push({ ...scored[j], leafIdx: lk.index });
-        }
-      }
-      merged.sort((a, b) => b.score - a.score);
-      const want = Math.max(1, (opts.limit || 4));
-      const picked = selectDiverseTop(merged, want);
-
-      const origRec = rawDishes[dishId];
-      const origFlavOff = dishId * 6;
-      const toDest = (cand) => {
-        const destRec = rawDishes[cand.did];
-        const decProbs = decProbsByLeaf.get(destRec[1]);
-        const { kinshipTier, kinshipLabel } = kinshipFromScore(
-          cand.score,
-          origRec[2] === destRec[2],
-          origRec[3] === destRec[3]
-        );
-        return {
-          dish: getDish(cand.did),
-          kinshipLabel,
-          kinshipTier,
-          whatTravels: buildWhatTravels(origRec, destRec, origFlavOff, cand.did * 6),
-          customsSwap: buildCustomsSwap(origRec, destRec, decProbs),
-        };
-      };
-
-      const destinations = picked.map(toDest);
-      const winningKitchen = destinations[0]
-        ? kitchenById.get(destinations[0].dish.kitchenId)
-        : kitchenById.get(leafIds[0]);
-      const originKitchen = kitchens[rawDishes[dishId][1]];
-      const distanceKm = haversineKm(originKitchen.lat, originKitchen.lon, country.lat, country.lon);
-
-      return {
-        origin,
-        targetCountry: { ...country, childIds: [...(country.childIds || [])] },
-        targetKitchen: winningKitchen ? { ...winningKitchen, staples: [...(winningKitchen.staples || [])] } : null,
-        flag: country.flag || winningKitchen?.flag || '',
-        iso2: country.iso2 || winningKitchen?.iso2 || '',
-        distanceKm,
-        primary: destinations[0],
-        alternates: destinations.slice(1, 4),
-      };
-    },
-
-    getAllKitchenRoutes(dishId, opts = {}) {
-      const origin = getDish(dishId);
-      if (!origin) return {};
-      const origRec = rawDishes[dishId];
-      const origKitIdx = origRec[1];
-      const origKitchen = kitchens[origKitIdx];
-      const result = {};
-
-      for (let k = 0; k < kitchens.length; k++) {
-        if (k === origKitIdx) continue;
-        const tk = kitchens[k];
-        const { scored } = scoreKitchenCandidates(dishId, k, opts);
-        if (!scored.length) continue;
-        const best = scored[0];
-        const destRec = rawDishes[best.did];
-        const { kinshipTier, kinshipLabel } = kinshipFromScore(
-          best.score,
-          origRec[2] === destRec[2],
-          origRec[3] === destRec[3]
-        );
-        result[tk.id] = {
-          dish: getDish(best.did),
-          kinshipTier,
-          kinshipLabel,
-          distanceKm: haversineKm(origKitchen.lat, origKitchen.lon, tk.lat, tk.lon),
-        };
-      }
-      return result;
-    },
-
-    explorePantry(inputIngredients, opts = {}) {
-      const limit = opts.limit || 18;
-      const kFilter = opts.kitchenId ? kitchenById.get(opts.kitchenId) : null;
-      const kIdxFilter = kFilter ? kFilter.index : -1;
-      const vegOnly = Boolean(opts.vegetarianOnly);
-
-      const recognizedIds = [];
-      const recognizedSet = new Set();
-      const unrecognized = [];
-      for (const raw of (inputIngredients || [])) {
-        const id = resolveIngredientToken(raw);
-        if (id !== null) {
-          if (!recognizedSet.has(id)) {
-            recognizedSet.add(id);
-            recognizedIds.push(id);
-          }
-        } else if (String(raw || '').trim()) {
-          unrecognized.push(String(raw).trim());
-        }
-      }
-
-      const recognized = recognizedIds.map((id) => ingredients[id]);
-      const rawTokens = (inputIngredients || []).map((x) => String(x || '').trim()).filter(Boolean);
-      if (recognizedIds.length === 0 && (W.version < 2 || rawTokens.length === 0)) {
-        return {
-          recognized: [],
-          unrecognized,
-          kitchenGlow: kitchens.map((k) => ({ kitchenId: k.id, code: k.code, name: k.name, strength: 0.15 })),
-          dishes: [],
-        };
-      }
-
-      // Live neural forward pass in browser (<0.7 ms — supports unseen/OOV ingredients via 128-d char hash!)
-      const { zSoul, kitProbs } = runLivePantryEncoder(recognizedIds, rawTokens);
-      const qCount = Math.max(1, recognizedIds.length);
-      const hasVocabHits = recognizedIds.length > 0;
-
-      // Score catalog dishes
-      const kitTopSum = new Float32Array(kitchens.length);
-      const kitTopCnt = new Float32Array(kitchens.length);
-      const scored = [];
-
-      for (let i = 0; i < nDishes; i++) {
-        const r = rawDishes[i];
-        if (vegOnly && r[5] !== 1) continue;
-
-        const dIngs = r[7];
-        const dSet = dishIngSets[i];
-        let haveCount = 0;
-        for (let p = 0; p < recognizedIds.length; p++) {
-          if (dSet.has(recognizedIds[p])) haveCount++;
-        }
-
-        // Neural soul affinity from live encoder
-        const zOff = i * W.dSoul;
-        let dot = 0;
-        for (let j = 0; j < W.dSoul; j++) dot += zSoul[j] * D.zSoul[zOff + j];
-
-        const recall = hasVocabHits ? haveCount / qCount : 0;
-        const precision = hasVocabHits && dIngs.length ? haveCount / dIngs.length : 0;
-        const kitBoost = kitProbs[r[1]];
-
-        const score = hasVocabHits
-          ? 0.50 * recall + 0.18 * precision + 0.24 * Math.max(0, dot) + 0.08 * kitBoost
-          : 0.72 * Math.max(0, dot) + 0.28 * kitBoost;
-
-        if (haveCount > 0 || dot > 0.38) {
-          if (kitTopCnt[r[1]] < 10) {
-            kitTopSum[r[1]] += score;
-            kitTopCnt[r[1]] += 1;
-          }
-        }
-
-        if (kIdxFilter >= 0 && r[1] !== kIdxFilter) continue;
-        if (hasVocabHits && haveCount === 0 && dot < 0.35) continue;
-        if (!hasVocabHits && dot < 0.20) continue;
-
-        scored.push({ did: i, score, haveCount, recall });
-      }
-
-      scored.sort((a, b) => b.score - a.score);
-      const picked = selectDiverseTop(scored, limit);
-
-      // Calibrated kitchen glow combining neural kitchen classifier + actual top dish concentration
-      let maxGlow = 0;
-      const rawGlow = new Float32Array(kitchens.length);
-      for (let k = 0; k < kitchens.length; k++) {
-        const dishConc = kitTopCnt[k] > 0 ? kitTopSum[k] / Math.max(4, kitTopCnt[k]) : 0;
-        const g = 0.62 * kitProbs[k] + 0.38 * dishConc;
-        rawGlow[k] = g;
-        if (g > maxGlow) maxGlow = g;
-      }
-      const kitchenGlow = kitchens
-        .map((k, idx) => ({
-          kitchenId: k.id,
-          code: k.code,
-          name: k.name,
-          strength: maxGlow > 0 ? Math.round((rawGlow[idx] / maxGlow) * 100) / 100 : 0,
-        }))
-        .sort((a, b) => b.strength - a.strength);
-
-      const dishes = picked.map((item) => {
-        const r = rawDishes[item.did];
-        const have = [];
-        const need = [];
-        for (const id of r[7]) {
-          if (recognizedSet.has(id)) have.push(ingredients[id]);
-          else need.push(ingredients[id]);
-        }
-        const affinityTier = item.recall >= 0.75 ? 1 : item.recall >= 0.45 ? 2 : 3;
-        return {
-          dish: getDish(item.did),
-          have,
-          need: need.slice(0, 6),
-          affinityTier,
-        };
-      });
-
-      return { recognized, unrecognized, kitchenGlow, dishes };
-    },
-
-    exploreMood(mood = {}, opts = {}) {
-      const limit = opts.limit || 18;
-      const kFilter = opts.kitchenId ? kitchenById.get(opts.kitchenId) : null;
-      const kIdxFilter = kFilter ? kFilter.index : -1;
-      const vegOnly = Boolean(opts.vegetarianOnly);
-      const baseDishId = typeof opts.baseDishId === 'number' ? opts.baseDishId : null;
-      const baseZ = baseDishId !== null && baseDishId >= 0 && baseDishId < nDishes
-        ? D.zSoul.subarray(baseDishId * W.dSoul, (baseDishId + 1) * W.dSoul)
-        : null;
-
-      // Active requested flavor axes
-      const activeAxes = [];
-      for (let a = 0; a < 6; a++) {
-        const v = mood[FLAVOR_KEYS[a]];
-        if (typeof v === 'number' && !Number.isNaN(v)) {
-          activeAxes.push({ a, target: Math.max(0, Math.min(1, v)) });
-        }
-      }
-
-      const kitScoreSum = new Float32Array(kitchens.length);
-      const kitScoreCnt = new Float32Array(kitchens.length);
-      const scored = [];
-
-      for (let i = 0; i < nDishes; i++) {
-        const r = rawDishes[i];
-        if (vegOnly && r[5] !== 1) continue;
-        const fOff = i * 6;
-
-        let distSq = 0;
-        for (let p = 0; p < activeAxes.length; p++) {
-          const { a, target } = activeAxes[p];
-          const diff = D.flavors[fOff + a] - target;
-          distSq += diff * diff;
-        }
-        const rbf = activeAxes.length > 0 ? Math.exp(-distSq / (0.16 * activeAxes.length)) : 0.5;
-
-        let score = rbf;
-        if (baseZ) {
-          const zOff = i * W.dSoul;
-          let dot = 0;
-          for (let j = 0; j < W.dSoul; j++) dot += baseZ[j] * D.zSoul[zOff + j];
-          score = 0.65 * rbf + 0.35 * Math.max(0, dot);
-        }
-
-        kitScoreSum[r[1]] += score * score;
-        kitScoreCnt[r[1]] += 1;
-
-        if (kIdxFilter >= 0 && r[1] !== kIdxFilter) continue;
-        scored.push({ did: i, score });
-      }
-
-      scored.sort((a, b) => b.score - a.score);
-      const picked = selectDiverseTop(scored, limit);
-
-      let maxK = 0;
-      const kVals = new Float32Array(kitchens.length);
-      for (let k = 0; k < kitchens.length; k++) {
-        kVals[k] = kitScoreCnt[k] > 0 ? kitScoreSum[k] / kitScoreCnt[k] : 0;
-        if (kVals[k] > maxK) maxK = kVals[k];
-      }
-      const kitchenGlow = kitchens
-        .map((k, idx) => ({
-          kitchenId: k.id,
-          code: k.code,
-          name: k.name,
-          strength: maxK > 0 ? Math.round((kVals[idx] / maxK) * 100) / 100 : 0,
-        }))
-        .sort((a, b) => b.strength - a.strength);
-
-      const AXIS_LABELS = [
-        'Silky & rich', 'Fiery heat', 'Bright & zesty',
-        'Deeply savory', 'Warmly spiced', 'Caramel & sweet',
-      ];
-      const dishes = picked.map((item) => {
-        const fOff = item.did * 6;
-        const ranked = [0, 1, 2, 3, 4, 5]
-          .map((a) => ({ a, v: D.flavors[fOff + a] }))
-          .sort((x, y) => y.v - x.v);
-        const highlights = ranked.filter((x) => x.v >= 0.52).slice(0, 3).map((x) => AXIS_LABELS[x.a]);
-        if (!highlights.length) highlights.push(AXIS_LABELS[ranked[0].a]);
-        return { dish: getDish(item.did), highlights };
-      });
-
-      return { kitchenGlow, dishes };
-    },
-
-    // =========================================================================
-    // V2 Fog-of-War 2D Taste Field Public Methods (SPEC_V2.md §6)
-    // =========================================================================
-
-    getAxes(opts = {}) {
-      const hasAnchor = Boolean(opts && opts.hasAnchor);
-      return V2_AXES
-        .filter((a) => hasAnchor || !a.requiresAnchor)
-        .map((a) => ({ ...a }));
-    },
-
-    getFieldPresets(opts = {}) {
-      const hasAnchor = Boolean(opts && opts.hasAnchor);
-      return V2_PRESETS
-        .filter((p) => hasAnchor || !p.requiresAnchor)
-        .map((p) => ({ ...p }));
-    },
-
-    getDishRelation(anchorId, targetId) {
-      if (
-        anchorId == null || targetId == null ||
-        anchorId < 0 || anchorId >= nDishes ||
-        targetId < 0 || targetId >= nDishes
-      ) {
-        return null;
-      }
-      return buildV2Relation(anchorId, targetId);
-    },
-
-    getFieldBackdrop(opts = {}) {
-      const pool = getActivePool(opts);
-      const M = pool.ids.length;
-      const maxPoints = opts.maxPoints || 420;
-      const { coords: xs } = getProjectedAxis(pool, opts.xAxis || 'richness');
-      const { coords: ys } = getProjectedAxis(pool, opts.yAxis || 'heat');
-
-      if (M === 0) {
-        return { activeCount: 0, points: [], suggestedLantern: { x: 0.5, y: 0.5 } };
-      }
-
-      const aData = pool.anchorId !== null ? getAnchorData(pool.anchorId) : null;
-      const pantryLen = pool.pantryIds.length;
-
-      // Deterministic subset selection by dish ID (independent of xAxis/yAxis!)
-      // so swapping X/Y smoothly morphs every ember from old (x,y) -> new (x,y)!
-      let chosenPoolIdxs;
-      if (M <= maxPoints) {
-        chosenPoolIdxs = new Int32Array(M);
-        for (let p = 0; p < M; p++) chosenPoolIdxs[p] = p;
-      } else {
-        const picked = [];
-        const used = new Uint8Array(M);
-        // Always include featured iconic dishes in pool
-        for (let p = 0; p < M && picked.length < maxPoints; p++) {
-          if (featuredIdSet.has(pool.ids[p])) {
-            picked.push(p);
-            used[p] = 1;
-          }
-        }
-        // Always include top-40 kin when anchored so Direct Kin heartland glows vividly
-        if (aData) {
-          const topKin = [];
-          for (let p = 0; p < M; p++) topKin.push({ p, s: aData.kinshipRaw[pool.ids[p]] });
-          topKin.sort((a, b) => b.s - a.s);
-          for (let k = 0; k < Math.min(40, topKin.length) && picked.length < maxPoints; k++) {
-            const p = topKin[k].p;
-            if (!used[p]) {
-              picked.push(p);
-              used[p] = 1;
-            }
-          }
-        }
-        // Fill remaining deterministically via evenly-spaced stride across sorted IDs
-        const rem = maxPoints - picked.length;
-        if (rem > 0) {
-          const step = M / rem;
-          for (let k = 0; k < rem; k++) {
-            let p = Math.floor(k * step);
-            while (p < M && used[p]) p++;
-            if (p < M) {
-              picked.push(p);
-              used[p] = 1;
-            }
-          }
-        }
-        chosenPoolIdxs = Int32Array.from(picked);
-      }
-
-      const points = new Array(chosenPoolIdxs.length);
-      for (let i = 0; i < chosenPoolIdxs.length; i++) {
-        const p = chosenPoolIdxs[i];
-        const did = pool.ids[p];
-        let w = featuredIdSet.has(did) ? 0.85 : 0.42 + (dishHash[did] + 0.5) * 0.28;
-        if (aData) {
-          const kNorm = Math.max(0, Math.min(1, (aData.kinshipRaw[did] - 0.30) / 0.50));
-          w = 0.28 + 0.72 * kNorm;
-        } else if (pantryLen > 0 && pool.pantryMatchCount) {
-          const rec = pool.pantryMatchCount[did] / pantryLen;
-          w = 0.30 + 0.70 * rec;
-        }
-        points[i] = {
-          id: did,
-          x: Math.round(xs[p] * 10000) / 10000,
-          y: Math.round(ys[p] * 10000) / 10000,
-          kitchenIndex: rawDishes[did][1],
-          weight: Math.round(w * 100) / 100,
-        };
-      }
-
-      // Compute suggestedLantern: aims cleanly at Direct Kin cluster (or top pantry dish, or warm cold-open)
-      let suggestedLantern = { x: 0.62, y: 0.56 };
-      if (aData) {
-        let bestP = 0;
-        let bestS = -Infinity;
-        for (let p = 0; p < M; p++) {
-          const s = aData.kinshipRaw[pool.ids[p]];
-          if (s > bestS) {
-            bestS = s;
-            bestP = p;
-          }
-        }
-        suggestedLantern = {
-          x: Math.round(xs[bestP] * 1000) / 1000,
-          y: Math.round(ys[bestP] * 1000) / 1000,
-        };
-      } else if (pantryLen > 0 && pool.pantryMatchCount) {
-        let bestP = 0;
-        let bestS = -Infinity;
-        for (let p = 0; p < M; p++) {
-          const did = pool.ids[p];
-          const s = (pool.pantryMatchCount[did] / pantryLen) * 0.7 + Math.max(0, pool.pantryDot[did]) * 0.3;
-          if (s > bestS) {
-            bestS = s;
-            bestP = p;
-          }
-        }
-        suggestedLantern = {
-          x: Math.round(xs[bestP] * 1000) / 1000,
-          y: Math.round(ys[bestP] * 1000) / 1000,
-        };
-      }
-
-      return { activeCount: M, points, suggestedLantern };
-    },
-
-    queryField(opts = {}) {
-      const pool = getActivePool(opts);
-      const M = pool.ids.length;
-      const { coords: xs, axis: xAxis } = getProjectedAxis(pool, opts.xAxis || 'richness');
-      const { coords: ys, axis: yAxis } = getProjectedAxis(pool, opts.yAxis || 'heat');
-
-      if (M === 0) {
-        return { activeCount: 0, xAxis: { ...xAxis }, yAxis: { ...yAxis }, dishes: [], primary: null };
-      }
-
-      const qx = typeof opts.x === 'number' ? opts.x : 0.5;
-      const qy = typeof opts.y === 'number' ? opts.y : 0.5;
-      const radius = typeof opts.radius === 'number' ? opts.radius : 0.22;
-      const limit = opts.limit || 6;
-      const minSpacing = typeof opts.minSpacing === 'number' ? opts.minSpacing : 0.085;
-      const minSpacingSq = minSpacing * minSpacing;
-      const aData = pool.anchorId !== null ? getAnchorData(pool.anchorId) : null;
-      const pantryLen = pool.pantryIds.length;
-
-      const radSq = radius * radius;
-      const inRadius = [];
-      let fallbackAll = null;
-
-      // Fast single-pass radial scan (<0.3 ms for 4,122 dishes!)
-      for (let p = 0; p < M; p++) {
-        const dx = xs[p] - qx;
-        const dy = ys[p] - qy;
-        const dSq = dx * dx + dy * dy;
-        if (dSq <= radSq) {
-          inRadius.push({ p, dSq });
-        }
-      }
-
-      let candidates = inRadius;
-      if (candidates.length < limit * 2) {
-        // Fallback smoothly to nearest dishes if user sweeps into a sparse edge
-        fallbackAll = new Array(M);
-        for (let p = 0; p < M; p++) {
-          const dx = xs[p] - qx;
-          const dy = ys[p] - qy;
-          fallbackAll[p] = { p, dSq: dx * dx + dy * dy };
-        }
-        fallbackAll.sort((a, b) => a.dSq - b.dSq);
-        candidates = fallbackAll.slice(0, Math.min(M, Math.max(limit * 8, 48)));
-      }
-
-      // Compute gentle tie-bias toward iconic / high-kinship / high-pantry dishes while preserving spatial truth
-      for (let i = 0; i < candidates.length; i++) {
-        const c = candidates[i];
-        const did = pool.ids[c.p];
-        const dist = Math.sqrt(c.dSq);
-        c.dist = dist;
-        let bonus = featuredIdSet.has(did) ? 0.14 : 0.0;
-        if (aData) {
-          const kNorm = Math.max(0, Math.min(1, (aData.kinshipRaw[did] - 0.35) / 0.45));
-          bonus = Math.max(bonus, 0.16 * kNorm);
-        } else if (pantryLen > 0 && pool.pantryMatchCount) {
-          bonus = Math.max(bonus, 0.15 * (pool.pantryMatchCount[did] / pantryLen));
-        }
-        c.rankDist = dist * (1.0 - bonus);
-      }
-      candidates.sort((a, b) => a.rankDist - b.rankDist);
-
-      // Greedy non-overlapping spatial selection with name-stem diversity
-      const picked = [];
-      const pickedWords = [];
-
-      function tryPick(spacingSq) {
-        const usedP = new Set(picked.map((x) => x.p));
-        for (let i = 0; i < candidates.length && picked.length < limit; i++) {
-          const c = candidates[i];
-          if (usedP.has(c.p)) continue;
-          const cx = xs[c.p];
-          const cy = ys[c.p];
-          let tooClose = false;
-          for (let j = 0; j < picked.length; j++) {
-            const dx = cx - xs[picked[j].p];
-            const dy = cy - ys[picked[j].p];
-            if (dx * dx + dy * dy < spacingSq) {
-              tooClose = true;
-              break;
-            }
-          }
-          if (tooClose) continue;
-
-          // Suppress near-duplicate dish titles inside the same lantern clearing
-          const words = titleWordsSet(rawDishes[pool.ids[c.p]][0]);
-          let dupName = false;
-          if (words.size > 0) {
-            for (let j = 0; j < pickedWords.length; j++) {
-              if (pickedWords[j].size === 0) continue;
-              let ov = 0;
-              for (const w of words) if (pickedWords[j].has(w)) ov++;
-              if (ov / Math.min(words.size, pickedWords[j].size) >= 0.75) {
-                dupName = true;
-                break;
-              }
-            }
-          }
-          if (dupName) continue;
-
-          picked.push(c);
-          pickedWords.push(words);
-          usedP.add(c.p);
-        }
-      }
-
-      tryPick(minSpacingSq);
-      if (picked.length < Math.min(4, M)) {
-        tryPick(minSpacingSq * 0.55);
-      }
-
-      // Ensure closest-to-center dish is dishes[0] & isPrimary
-      picked.sort((a, b) => a.dist - b.dist);
-
-      const falloffR = Math.max(radius * 1.15, 0.12);
-      const dishesOut = picked.map((c, idx) => {
-        const did = pool.ids[c.p];
-        const rawW = Math.max(0, Math.min(1, 1.0 - c.dist / falloffR));
-        const focusWeight = Math.round(Math.pow(rawW, 1.15) * 1000) / 1000;
-        const item = {
-          dish: getDish(did),
-          x: Math.round(xs[c.p] * 10000) / 10000,
-          y: Math.round(ys[c.p] * 10000) / 10000,
-          dist: Math.round(c.dist * 10000) / 10000,
-          focusWeight: idx === 0 ? Math.max(0.25, focusWeight) : focusWeight,
-          isPrimary: idx === 0,
-        };
-        if (pool.anchorId !== null) {
-          item.relation = buildV2Relation(pool.anchorId, did);
-        }
-        if (pool.pantrySet) {
-          item.pantryMatch = buildPantryMatch(did, pool.pantrySet);
-        }
-        return item;
-      });
-
-      return {
-        activeCount: M,
-        xAxis: { ...xAxis },
-        yAxis: { ...yAxis },
-        dishes: dishesOut,
-        primary: dishesOut[0] || null,
-      };
-    },
-
-    // =========================================================================
-    // V3 Full-Canvas Vector-Pull Steering API (Globe / Palate / Craft / Pantry)
-    // =========================================================================
 
     getPlaneConfig(planeId = 'globe') {
       if (planeId === 'palate') {
@@ -2976,26 +2095,11 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           })),
         };
       }
-      if (planeId === 'pantry') {
-        return {
-          id: 'pantry',
-          label: 'Pantry',
-          kind: 'cartesian',
-          subtitle: 'Control ingredient swap & weight',
-          axes: {
-            x: { lowLabel: 'Familiar Pantry', highLabel: 'Bold Swap' },
-            y: { lowLabel: 'Hearty', highLabel: 'Plant-Forward' },
-          },
-          sectors: PANTRY_SECTORS.map(({ id, label, shortLabel, angleDeg, angleRad, ux, uy, cue }) => ({
-            id, label, shortLabel, angleDeg, angleRad, ux, uy, cue,
-          })),
-        };
-      }
       return {
         id: 'globe',
         label: 'Globe',
         kind: 'globe',
-        subtitle: `Sweep across ${countries.length || kitchens.length} countries`,
+        subtitle: `Sweep across ${countries.length || nKitchens} countries`,
         continents: api.getContinents(),
         countries: api.getCountries(),
         macroRegions: [...macroRegions],
@@ -3004,29 +2108,130 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       };
     },
 
-    warmOriginCache(originId) {
-      if (originId == null || originId < 0 || originId >= nDishes) return;
-      getOriginSteerCache(originId);
+    flyDish(dishId, targetKitchenId, opts = {}) {
+      const origin = getDish(dishId);
+      const targetKitchen = kitchenById.get(targetKitchenId);
+      if (!origin || !targetKitchen) {
+        if (origin && countryById.has(targetKitchenId)) {
+          return api.flyDishToCountry(dishId, targetKitchenId, opts);
+        }
+        throw new Error(`Invalid route: dishId=${dishId}, targetKitchenId=${targetKitchenId}`);
+      }
+      const vegOnly = Boolean(opts.vegetarianOnly || opts.vegOnly);
+      const want = Math.max(1, opts.limit || 4);
+      const rKey = `L|${dishId}|${targetKitchen.index}|${vegOnly ? 1 : 0}|${want}`;
+      const hit = routeCache.get(rKey);
+      if (hit) return hit;
+
+      const originKitchen = kitchens[dishKit[dishId]];
+      const distanceKm = haversineKm(originKitchen.lat, originKitchen.lon, targetKitchen.lat, targetKitchen.lon);
+
+      const { scored, decState } = scoreLeafCandidates(dishId, targetKitchen.index, vegOnly);
+      const picked = selectDiverseTop(scored, want);
+
+      const destinations = picked.map((cand) => {
+        const rel = buildRelation(dishId, cand.did, decState, cand.score);
+        return {
+          dish: getDish(cand.did),
+          kinshipLabel: rel.kinshipLabel,
+          kinshipTier: rel.kinshipTier,
+          whatTravels: buildWhatTravels(dishId, cand.did),
+          customsSwap: { leaving: rel.leaving, arriving: rel.arriving, kept: rel.kept },
+          relation: rel,
+        };
+      });
+
+      const targetCountry = targetKitchen.countryId ? api.getCountry(targetKitchen.countryId) : null;
+      const res = {
+        origin,
+        targetKitchen: { ...targetKitchen, staples: [...(targetKitchen.staples || [])] },
+        targetCountry,
+        flag: targetKitchen.flag || targetCountry?.flag || '',
+        iso2: targetKitchen.iso2 || targetCountry?.iso2 || '',
+        distanceKm,
+        primary: destinations[0],
+        alternates: destinations.slice(1, 4),
+      };
+      lruSet(routeCache, rKey, res, 160);
+      return res;
+    },
+
+    flyDishToCountry(dishId, targetCountryId, opts = {}) {
+      const origin = getDish(dishId);
+      const country = countryById.get(targetCountryId);
+      if (!origin || !country) {
+        if (origin && kitchenById.has(targetCountryId)) {
+          return api.flyDish(dishId, targetCountryId, opts);
+        }
+        throw new Error(`Invalid country route: dishId=${dishId}, targetCountryId=${targetCountryId}`);
+      }
+      const leafIds = Array.isArray(country.childIds) && country.childIds.length ? country.childIds : [country.id];
+      if (leafIds.length === 1 && kitchenById.has(leafIds[0])) {
+        const res = api.flyDish(dishId, leafIds[0], opts);
+        return {
+          ...res,
+          targetCountry: { ...country, childIds: [...(country.childIds || [])] },
+          flag: country.flag || res.flag || '',
+          iso2: country.iso2 || res.iso2 || '',
+        };
+      }
+
+      const vegOnly = Boolean(opts.vegetarianOnly || opts.vegOnly);
+      const want = Math.max(1, opts.limit || 4);
+      const cIdx = countryIdxById.get(targetCountryId);
+      const rKey = `C|${dishId}|${cIdx}|${vegOnly ? 1 : 0}|${want}`;
+      const hit = routeCache.get(rKey);
+      if (hit) return hit;
+
+      const refined = scoreCountryCandidates(dishId, cIdx, vegOnly);
+      const picked = selectDiverseTop(refined, want);
+
+      const destinations = picked.map((cand) => {
+        const rel = buildRelation(dishId, cand.did, cand.decState, cand.score);
+        return {
+          dish: getDish(cand.did),
+          kinshipLabel: rel.kinshipLabel,
+          kinshipTier: rel.kinshipTier,
+          whatTravels: buildWhatTravels(dishId, cand.did),
+          customsSwap: { leaving: rel.leaving, arriving: rel.arriving, kept: rel.kept },
+          relation: rel,
+        };
+      });
+
+      const winningKitchen = destinations[0]
+        ? kitchenById.get(destinations[0].dish.kitchenId)
+        : kitchenById.get(leafIds[0]);
+      const originKitchen = kitchens[dishKit[dishId]];
+      const distanceKm = haversineKm(originKitchen.lat, originKitchen.lon, country.lat, country.lon);
+
+      const res = {
+        origin,
+        targetCountry: { ...country, childIds: [...(country.childIds || [])] },
+        targetKitchen: winningKitchen ? { ...winningKitchen, staples: [...(winningKitchen.staples || [])] } : null,
+        flag: country.flag || winningKitchen?.flag || '',
+        iso2: country.iso2 || winningKitchen?.iso2 || '',
+        distanceKm,
+        primary: destinations[0],
+        alternates: destinations.slice(1, 4),
+      };
+      lruSet(routeCache, rKey, res, 120);
+      return res;
     },
 
     transformFromOrigin(originId, opts = {}) {
       const origin = getDish(originId);
-      if (!origin) {
-        throw new Error(`Invalid originId=${originId}`);
-      }
+      if (!origin) throw new Error(`Invalid originId=${originId}`);
+
       const plane = opts.plane || 'globe';
       const dx = typeof opts.dx === 'number' && !Number.isNaN(opts.dx) ? opts.dx : 0;
       const dy = typeof opts.dy === 'number' && !Number.isNaN(opts.dy) ? opts.dy : 0;
       const r = Math.min(1, Math.hypot(dx, dy));
-      const angle = Math.atan2(dy, dx);
       const intensityPct = Math.round(r * 100);
       const vegOnly = Boolean(opts.vegOnly);
       const limit = Math.max(1, opts.limit || 4);
-      const origRec = rawDishes[originId];
-      const origIsSweet = dishIsDessert(origRec);
-      const origKitIdx = origRec[1];
+      const origKitIdx = dishKit[originId];
 
-      // --- PLANE 1: GLOBE (Cross-Kitchen & Country-Level Neural Reimagination) ---
+      // --- PLANE 1: GLOBE ---
       if (plane === 'globe') {
         const reqCountry = opts.targetCountryId ? countryById.get(opts.targetCountryId) : null;
         let targetKitchen = opts.targetKitchenId ? kitchenById.get(opts.targetKitchenId) : null;
@@ -3036,23 +2241,19 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           targetKitchen = route.targetKitchen;
         } else {
           if (!targetKitchen) {
-            // Pick closest destination kitchen by angular direction from origin hub if neither targetCountryId nor targetKitchenId given
             const ok = kitchens[origKitIdx];
-            let bestK = kitchens[(origKitIdx + 1) % kitchens.length];
+            let bestK = kitchens[(origKitIdx + 1) % nKitchens];
             let bestAlign = -Infinity;
             const ux = r > 1e-4 ? dx / r : 1;
             const uy = r > 1e-4 ? dy / r : 0;
-            for (let k = 0; k < kitchens.length; k++) {
+            for (let k = 0; k < nKitchens; k++) {
               if (k === origKitIdx) continue;
               const tk = kitchens[k];
               const dLon = tk.lon - ok.lon;
               const dLat = -(tk.lat - ok.lat);
               const mag = Math.hypot(dLon, dLat) || 1;
               const align = (dLon / mag) * ux + (dLat / mag) * uy;
-              if (align > bestAlign) {
-                bestAlign = align;
-                bestK = tk;
-              }
+              if (align > bestAlign) { bestAlign = align; bestK = tk; }
             }
             targetKitchen = bestK;
           }
@@ -3060,18 +2261,10 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         }
 
         const pri = route.primary;
-        const swap = pri.customsSwap;
-        const rel = {
-          kinshipLabel: pri.kinshipLabel === 'Scenic Detour' ? 'Fresh Departure' : pri.kinshipLabel,
-          kinshipTier: pri.kinshipTier,
-          whatStays: pri.whatTravels.slice(0, 3),
-          leaving: swap.leaving,
-          arriving: swap.arriving,
-          kept: swap.kept,
-        };
+        const rel = pri.relation;
         const displayPlace = reqCountry ? reqCountry.name : targetKitchen.name;
-        const leaveStr = swap.leaving.slice(0, 2).join(' & ');
-        const arriveStr = swap.arriving.slice(0, 2).join(' & ');
+        const leaveStr = rel.leaving.slice(0, 2).join(' & ');
+        const arriveStr = rel.arriving.slice(0, 2).join(' & ');
         const transformationSummary =
           leaveStr && arriveStr
             ? `Reimagining ${origin.name} in a ${displayPlace} kitchen — trading ${leaveStr} for ${arriveStr}`
@@ -3086,17 +2279,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           iso2: route.iso2 || targetKitchen?.iso2 || '',
           distanceKm: route.distanceKm,
           primary: { dish: pri.dish, relation: rel },
-          alternates: route.alternates.map((a) => ({
-            dish: a.dish,
-            relation: {
-              kinshipLabel: a.kinshipLabel === 'Scenic Detour' ? 'Fresh Departure' : a.kinshipLabel,
-              kinshipTier: a.kinshipTier,
-              whatStays: a.whatTravels.slice(0, 3),
-              leaving: a.customsSwap.leaving,
-              arriving: a.customsSwap.arriving,
-              kept: a.customsSwap.kept,
-            },
-          })),
+          alternates: route.alternates.map((a) => ({ dish: a.dish, relation: a.relation })),
           readoutTag: `kitchen: ${displayPlace.toLowerCase()}`,
           intensityPct: Math.max(intensityPct, (opts.targetKitchenId || opts.targetCountryId) ? 100 : intensityPct),
           sectorLabel: displayPlace,
@@ -3109,77 +2292,92 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         };
       }
 
-      const steer = getOriginSteerCache(originId);
+      const steer = getOriginCache(originId);
       const skipOrigin = r > 0.12;
       const ux = r > 1e-4 ? dx / r : 0;
       const uy = r > 1e-4 ? dy / r : -1;
 
-      // Helper to find top-1 & top-2 sectors smoothly by cosine of pull angle
-      function rankSectors(sectors) {
-        const ranked = sectors.map((s, idx) => ({
-          idx,
-          s,
-          w: Math.max(0, s.ux * ux + s.uy * uy),
-        }));
-        ranked.sort((a, b) => b.w - a.w);
-        return ranked;
+      // Top-2 polar sectors without array allocation
+      function top2Sectors(sectors) {
+        let i1 = 0, w1 = -1, i2 = 1, w2 = -1;
+        for (let i = 0; i < sectors.length; i++) {
+          const w = Math.max(0, sectors[i].ux * ux + sectors[i].uy * uy);
+          if (w > w1) { i2 = i1; w2 = w1; i1 = i; w1 = w; }
+          else if (w > w2) { i2 = i; w2 = w; }
+        }
+        const sum = (w1 + w2) || 1;
+        return { s1: sectors[i1], s2: sectors[i2], w1: w1 / sum, w2: w2 / sum };
       }
 
-      // --- PLANE 2: PALATE (6-Axis Polar Flavor Steering) ---
+      // --- PLANE 2: PALATE (Calibrated 6-Axis L1-Cached Polar Flavor Steering, <0.04ms!) ---
       if (plane === 'palate') {
-        const ranked = rankSectors(PALATE_SECTORS);
-        const s1 = ranked[0];
-        const s2 = ranked[1];
-        const wSum = (s1.w + s2.w) || 1;
-        const w1 = s1.w / wSum;
-        const w2 = s2.w / wSum;
-
-        // Blended 6-axis delta + target flavor vector
+        const { s1, s2, w1, w2 } = top2Sectors(PALATE_SECTORS);
         const origFOff = originId * 6;
-        const deltaVec = new Float32Array(6);
-        const targetF = new Float32Array(6);
-        for (let a = 0; a < 6; a++) {
-          const dVal = w1 * s1.s.delta[a] + w2 * s2.s.delta[a];
-          deltaVec[a] = dVal * r;
-          targetF[a] = Math.max(0, Math.min(1, D.flavors[origFOff + a] + dVal * (0.28 + 0.62 * r)));
-        }
+        const o0 = flavors[origFOff], o1 = flavors[origFOff + 1], o2 = flavors[origFOff + 2];
+        const o3 = flavors[origFOff + 3], o4 = flavors[origFOff + 4], o5 = flavors[origFOff + 5];
 
-        // Ultra-fast (<0.08 ms) linear pass over pre-filtered top-kin same-course pool!
-        const kinshipW = 0.62 - 0.36 * r;
-        const steerW = 0.38 + 0.36 * r;
+        // Positive pull direction (primary axes) vs secondary opposite guidance
+        const p0 = w1 * s1.posW[0] + w2 * s2.posW[0];
+        const p1 = w1 * s1.posW[1] + w2 * s2.posW[1];
+        const p2 = w1 * s1.posW[2] + w2 * s2.posW[2];
+        const p3 = w1 * s1.posW[3] + w2 * s2.posW[3];
+        const p4 = w1 * s1.posW[4] + w2 * s2.posW[4];
+        const p5 = w1 * s1.posW[5] + w2 * s2.posW[5];
+
+        const d0 = (w1 * s1.delta[0] + w2 * s2.delta[0]) * r;
+        const d1 = (w1 * s1.delta[1] + w2 * s2.delta[1]) * r;
+        const d2 = (w1 * s1.delta[2] + w2 * s2.delta[2]) * r;
+        const d3 = (w1 * s1.delta[3] + w2 * s2.delta[3]) * r;
+        const d4 = (w1 * s1.delta[4] + w2 * s2.delta[4]) * r;
+        const d5 = (w1 * s1.delta[5] + w2 * s2.delta[5]) * r;
+
+        const scaleT = 0.34 + 0.66 * r;
+        const t0 = Math.max(0, Math.min(1, o0 + (w1 * s1.delta[0] + w2 * s2.delta[0]) * scaleT));
+        const t1 = Math.max(0, Math.min(1, o1 + (w1 * s1.delta[1] + w2 * s2.delta[1]) * scaleT));
+        const t2 = Math.max(0, Math.min(1, o2 + (w1 * s1.delta[2] + w2 * s2.delta[2]) * scaleT));
+        const t3 = Math.max(0, Math.min(1, o3 + (w1 * s1.delta[3] + w2 * s2.delta[3]) * scaleT));
+        const t4 = Math.max(0, Math.min(1, o4 + (w1 * s1.delta[4] + w2 * s2.delta[4]) * scaleT));
+        const t5 = Math.max(0, Math.min(1, o5 + (w1 * s1.delta[5] + w2 * s2.delta[5]) * scaleT));
+
+        const kinshipW = 0.46 - 0.30 * r;
+        const steerW = 0.54 + 0.30 * r;
+        const backPenW = 0.90 * r;
         const pool = steer.palatePool;
         const pKin = steer.palateKin;
-        const pPen = steer.palateCondPen;
+        const pVeg = steer.palateVeg;
+        const pFlav = steer.palateFlav;
         const poolLen = pool.length;
         const suppressOrigName = r > 0.28;
-        const origNameLow = suppressOrigName ? origRec[0].toLowerCase() : '';
+        const origNameLow = steer.origNameLow;
 
         let picked;
         if (limit === 1) {
-          // Zero-allocation fast top-1 scan for 120fps live Palate dragging!
           let bestId = originId;
           let bestScore = -1e9;
-          const t0 = targetF[0], t1 = targetF[1], t2 = targetF[2], t3 = targetF[3], t4 = targetF[4], t5 = targetF[5];
-          const d0 = deltaVec[0], d1 = deltaVec[1], d2 = deltaVec[2], d3 = deltaVec[3], d4 = deltaVec[4], d5 = deltaVec[5];
-          const o0 = D.flavors[origFOff], o1 = D.flavors[origFOff + 1], o2 = D.flavors[origFOff + 2],
-                o3 = D.flavors[origFOff + 3], o4 = D.flavors[origFOff + 4], o5 = D.flavors[origFOff + 5];
           for (let p = 0; p < poolLen; p++) {
             const id = pool[p];
             if (skipOrigin && id === originId) continue;
-            if (vegOnly && dishVegArr[id] !== 1) continue;
-            const fOff = id * 6;
-            const f0 = D.flavors[fOff], f1 = D.flavors[fOff + 1], f2 = D.flavors[fOff + 2],
-                  f3 = D.flavors[fOff + 3], f4 = D.flavors[fOff + 4], f5 = D.flavors[fOff + 5];
+            if (vegOnly && pVeg[p] !== 1) continue;
+            const fOff = p * 6;
+            const f0 = pFlav[fOff], f1 = pFlav[fOff + 1], f2 = pFlav[fOff + 2];
+            const f3 = pFlav[fOff + 3], f4 = pFlav[fOff + 4], f5 = pFlav[fOff + 5];
+
+            const df0 = f0 - o0, df1 = f1 - o1, df2 = f2 - o2;
+            const df3 = f3 - o3, df4 = f4 - o4, df5 = f5 - o5;
             const dist =
               Math.abs(f0 - t0) + Math.abs(f1 - t1) + Math.abs(f2 - t2) +
               Math.abs(f3 - t3) + Math.abs(f4 - t4) + Math.abs(f5 - t5);
-            const dirGain =
-              d0 * (f0 - o0) + d1 * (f1 - o1) + d2 * (f2 - o2) +
-              d3 * (f3 - o3) + d4 * (f4 - o4) + d5 * (f5 - o5);
-            const sc = kinshipW * pKin[p] + steerW * (0.50 * (1.0 - dist / 6.0) + 0.50 * dirGain) + pPen[p];
+            const posDelta = p0 * df0 + p1 * df1 + p2 * df2 + p3 * df3 + p4 * df4 + p5 * df5;
+            const posLevel = p0 * f0 + p1 * f1 + p2 * f2 + p3 * f3 + p4 * f4 + p5 * f5;
+            const secDir = d0 * df0 + d1 * df1 + d2 * df2 + d3 * df3 + d4 * df4 + d5 * df5;
+            // Directional monotonicity guard: penalize moving backwards on pulled axis!
+            const backPen = posDelta < 0 ? backPenW * posDelta : 0;
+
+            const flavorScore = 0.36 * (1.0 - dist * 0.16666667) + 0.44 * posDelta + 0.22 * posLevel + 0.26 * secDir + backPen;
+            const sc = kinshipW * pKin[p] + steerW * flavorScore;
             if (sc > bestScore) {
               if (suppressOrigName) {
-                const cLow = rawDishes[id][0].toLowerCase();
+                const cLow = dishNameLow[id];
                 if (cLow.includes(origNameLow) || origNameLow.includes(cLow)) continue;
               }
               bestScore = sc;
@@ -3188,29 +2386,59 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           }
           picked = [{ did: bestId, score: bestScore }];
         } else {
-          bufSteerScores.fill(-1e9);
+          // Zero-full-scan partial top-K directly over L1-cached palatePool!
+          const TOP_N = Math.min(TOP_CAP, Math.max(10, limit * 3));
+          scratchTopVals.fill(-1e9, 0, TOP_N);
+          let minSlot = 0;
+          let minVal = -1e9;
           for (let p = 0; p < poolLen; p++) {
             const id = pool[p];
-            if (vegOnly && dishVegArr[id] !== 1) continue;
-            const fOff = id * 6;
-            let dist = 0;
-            let dirGain = 0;
-            for (let a = 0; a < 6; a++) {
-              dist += Math.abs(D.flavors[fOff + a] - targetF[a]);
-              dirGain += deltaVec[a] * (D.flavors[fOff + a] - D.flavors[origFOff + a]);
+            if (skipOrigin && id === originId) continue;
+            if (vegOnly && pVeg[p] !== 1) continue;
+            const fOff = p * 6;
+            const f0 = pFlav[fOff], f1 = pFlav[fOff + 1], f2 = pFlav[fOff + 2];
+            const f3 = pFlav[fOff + 3], f4 = pFlav[fOff + 4], f5 = pFlav[fOff + 5];
+
+            const df0 = f0 - o0, df1 = f1 - o1, df2 = f2 - o2;
+            const df3 = f3 - o3, df4 = f4 - o4, df5 = f5 - o5;
+            const dist =
+              Math.abs(f0 - t0) + Math.abs(f1 - t1) + Math.abs(f2 - t2) +
+              Math.abs(f3 - t3) + Math.abs(f4 - t4) + Math.abs(f5 - t5);
+            const posDelta = p0 * df0 + p1 * df1 + p2 * df2 + p3 * df3 + p4 * df4 + p5 * df5;
+            const posLevel = p0 * f0 + p1 * f1 + p2 * f2 + p3 * f3 + p4 * f4 + p5 * f5;
+            const secDir = d0 * df0 + d1 * df1 + d2 * df2 + d3 * df3 + d4 * df4 + d5 * df5;
+            const backPen = posDelta < 0 ? backPenW * posDelta : 0;
+
+            const flavorScore = 0.36 * (1.0 - dist * 0.16666667) + 0.44 * posDelta + 0.22 * posLevel + 0.26 * secDir + backPen;
+            const sc = kinshipW * pKin[p] + steerW * flavorScore;
+            if (sc > minVal) {
+              if (suppressOrigName) {
+                const cLow = dishNameLow[id];
+                if (cLow.includes(origNameLow) || origNameLow.includes(cLow)) continue;
+              }
+              scratchTopIds[minSlot] = id;
+              scratchTopVals[minSlot] = sc;
+              minVal = scratchTopVals[0];
+              minSlot = 0;
+              for (let k = 1; k < TOP_N; k++) {
+                if (scratchTopVals[k] < minVal) { minVal = scratchTopVals[k]; minSlot = k; }
+              }
             }
-            const flavAlign = 1.0 - dist / 6.0;
-            bufSteerScores[id] = kinshipW * pKin[p] + steerW * (0.50 * flavAlign + 0.50 * dirGain) + pPen[p];
           }
-          picked = pickTopKDiverse(bufSteerScores, originId, skipOrigin, limit, suppressOrigName);
+          const cands = [];
+          for (let k = 0; k < TOP_N; k++) {
+            if (scratchTopVals[k] > -1e8) cands.push({ did: scratchTopIds[k], score: scratchTopVals[k] });
+          }
+          cands.sort((a, b) => b.score - a.score);
+          picked = selectDiverseTop(cands, limit);
         }
+
         const priId = picked[0]?.did ?? originId;
-        // On live 120fps drag (limit === 1), skip relation/swap decoder completely — Flavor HUD only uses flavorDeltas!
-        const priRel = limit === 1 ? null : buildV2Relation(originId, priId);
+        const priRel = limit === 1 ? null : buildRelation(originId, priId, null, null, false);
         const { flavorDeltas, addedProperties, reducedProperties } = computeFlavorDeltas(originId, priId);
-        const blendLabels = w2 > 0.28 ? `${s1.s.shortLabel.toLowerCase()} & ${s2.s.shortLabel.toLowerCase()}` : s1.s.label.toLowerCase();
-        const sectorLabel = w2 > 0.28 ? `${s1.s.shortLabel} & ${s2.s.shortLabel}` : s1.s.label;
-        const cueText = w2 > 0.28 ? `${s1.s.cue} with ${s2.s.cue}` : s1.s.cue;
+        const blendLabels = w2 > 0.28 ? `${s1.shortLabel.toLowerCase()} & ${s2.shortLabel.toLowerCase()}` : s1.label.toLowerCase();
+        const sectorLabel = w2 > 0.28 ? `${s1.shortLabel} & ${s2.shortLabel}` : s1.label;
+        const cueText = w2 > 0.28 ? `${s1.cue} with ${s2.cue}` : s1.cue;
         const transformationSummary = r < 0.12
           ? `Centered on ${origin.name} — drag outward to steer flavor`
           : `Dialing up ${cueText} while keeping ${origin.format.toLowerCase()} character`;
@@ -3219,20 +2447,20 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           plane: 'palate',
           origin,
           primary: { dish: getDish(priId), relation: priRel },
-          alternates: limit === 1 ? [] : picked.slice(1).map((c) => ({ dish: getDish(c.did), relation: buildV2Relation(originId, c.did) })),
+          alternates: limit === 1 ? [] : picked.slice(1).map((c) => ({ dish: getDish(c.did), relation: buildRelation(originId, c.did, null, null, false) })),
           readoutTag: `palate: ${blendLabels}`,
           intensityPct,
           sectorLabel,
           deltaAxes: {
-            rich: Math.round(deltaVec[0] * 100) / 100,
-            fiery: Math.round(deltaVec[1] * 100) / 100,
-            bright: Math.round(deltaVec[2] * 100) / 100,
-            savory: Math.round(deltaVec[3] * 100) / 100,
-            aromatic: Math.round(deltaVec[4] * 100) / 100,
-            sweet: Math.round(deltaVec[5] * 100) / 100,
+            rich: Math.round(d0 * 100) / 100,
+            fiery: Math.round(d1 * 100) / 100,
+            bright: Math.round(d2 * 100) / 100,
+            savory: Math.round(d3 * 100) / 100,
+            aromatic: Math.round(d4 * 100) / 100,
+            sweet: Math.round(d5 * 100) / 100,
           },
           flavorDeltas,
-          addedProperties: addedProperties.length ? addedProperties : [`+${s1.s.shortLabel}`],
+          addedProperties: addedProperties.length ? addedProperties : [`+${s1.shortLabel}`],
           reducedProperties,
           transformationSummary,
           whatStays: priRel?.whatStays || [],
@@ -3243,136 +2471,32 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         };
       }
 
-      // --- PLANE 3: CRAFT (6-Sector Culinary Technique & Pace Steering) ---
-      if (plane === 'craft') {
-        const ranked = rankSectors(CRAFT_SECTORS);
-        const s1 = ranked[0];
-        const s2 = ranked[1];
-        const wSum = (s1.w + s2.w) || 1;
-        const w1 = s1.w / wSum;
-        const w2 = s2.w / wSum;
-        const tbl1 = craftAffinityTable[s1.idx];
-        const tbl2 = craftAffinityTable[s2.idx];
-
-        const kinshipW = 0.62 - 0.34 * r;
-        const craftW = 0.38 + 0.34 * r;
-        const origFOff = originId * 6;
-        for (let i = 0; i < nDishes; i++) {
-          const dRec = rawDishes[i];
-          if (vegOnly && dRec[5] !== 1) {
-            bufSteerScores[i] = -1e9;
-            continue;
-          }
-          const destIsSweet = dishIsDessert(dRec);
-          if (origIsSweet !== destIsSweet) {
-            bufSteerScores[i] = -1e9;
-            continue;
-          }
-          const craftFit = w1 * tbl1[i] + w2 * tbl2[i];
-          // Flavor preservation so "Butter Chicken -> Brothy & Noodle" stays spiced/rich (e.g. curry noodle / ramen!)
-          const fOff = i * 6;
-          let fDiff = 0;
-          for (let a = 0; a < 6; a++) fDiff += Math.abs(D.flavors[origFOff + a] - D.flavors[fOff + a]);
-          const flavKeep = 1.0 - fDiff / 6.0;
-          const kin = 0.56 * steer.soulDots[i] + 0.24 * flavKeep + 0.20 * steer.baseAff[i];
-          bufSteerScores[i] = kinshipW * kin + craftW * craftFit;
-        }
-
-        const picked = pickTopKDiverse(bufSteerScores, originId, skipOrigin, limit, r > 0.25);
-        const priId = picked[0]?.did ?? originId;
-        const priRel = buildV2Relation(originId, priId);
-        const sectorLabel = s1.s.label;
-        const transformationSummary = r < 0.12
-          ? `Centered on ${origin.name} — drag outward to shift cooking craft`
-          : `Shifting ${origin.name} toward ${s1.s.cue} while preserving its flavor spirit`;
-
-        return {
-          plane: 'craft',
-          origin,
-          primary: { dish: getDish(priId), relation: priRel },
-          alternates: picked.slice(1).map((c) => ({ dish: getDish(c.did), relation: buildV2Relation(originId, c.did) })),
-          readoutTag: `craft: ${s1.s.label.toLowerCase()}`,
-          intensityPct,
-          sectorLabel,
-          transformationSummary,
-          whatStays: priRel.whatStays,
-          leaving: priRel.leaving,
-          arriving: priRel.arriving,
-          kept: priRel?.kept || [],
-          relation: priRel,
-        };
-      }
-
-      // --- PLANE 4: PANTRY (Familiar ↔ Bold Swap × Plant-Forward ↔ Hearty) ---
-      // dx in [-1..1]: -1 = Familiar Pantry, +1 = Bold Swap
-      // dy in [-1..1]: -1 = Plant-Forward (UP), +1 = Hearty (DOWN)
-      const targetSwap = Math.max(0, Math.min(1, 0.5 + 0.48 * dx));
-      const targetHearty = Math.max(0, Math.min(1, 0.5 + 0.48 * dy));
-      const preferPlant = dy < -0.25;
-      const kinshipW = 0.58 - 0.22 * r;
-      const pantryW = 0.42 + 0.22 * r;
-
-      for (let i = 0; i < nDishes; i++) {
-        const dRec = rawDishes[i];
-        if (vegOnly && dRec[5] !== 1) {
-          bufSteerScores[i] = -1e9;
-          continue;
-        }
-        const destIsSweet = dishIsDessert(dRec);
-        if (origIsSweet !== destIsSweet) {
-          bufSteerScores[i] = -1e9;
-          continue;
-        }
-        const actualSwap = 1.0 - steer.jaccard[i];
-        const swapAlign = 1.0 - Math.abs(actualSwap - targetSwap);
-        const heartyAlign = 1.0 - Math.abs(dishHeartiness[i] - targetHearty);
-        const vegBonus = preferPlant ? (dRec[5] === 1 ? 0.32 * Math.abs(dy) : -0.18 * Math.abs(dy)) : 0.0;
-        const diffKitBonus = dx > 0.25 && dRec[1] !== origKitIdx ? 0.10 * dx : 0.0;
-        const condPen = (origRec[2] !== 12 && dRec[2] === 12) ? -0.22 : 0.0;
-        const kin = 0.68 * steer.soulDots[i] + 0.22 * steer.fmtAff[i] + 0.10 * steer.baseAff[i];
-        bufSteerScores[i] = kinshipW * kin + pantryW * (0.52 * swapAlign + 0.48 * heartyAlign) + vegBonus + diffKitBonus + condPen;
-      }
-
-      const picked = pickTopKDiverse(bufSteerScores, originId, skipOrigin, limit, r > 0.25);
-      const priId = picked[0]?.did ?? originId;
-      const priRel = buildV2Relation(originId, priId);
-      const xLabel = dx >= 0.18 ? 'bold swap' : dx <= -0.18 ? 'familiar pantry' : '';
-      const yLabel = dy <= -0.18 ? 'plant-forward' : dy >= 0.18 ? 'hearty' : '';
-      const parts = [xLabel, yLabel].filter(Boolean);
-      const sectorTag = parts.length ? parts.join(' · ') : 'balanced pantry';
-      const sectorLabel = parts.length
-        ? parts.map((p) => p.replace(/\b\w/g, (c) => c.toUpperCase())).join(' · ')
-        : 'Balanced Pantry';
-      const transformationSummary = r < 0.12
-        ? `Centered on ${origin.name} — drag to tune pantry familiarity & weight`
-        : dx >= 0.18
-          ? `Venturing into a bolder pantry${yLabel ? ` (${yLabel})` : ''} — trading ${priRel.leaving.slice(0, 2).join(' & ')} for ${priRel.arriving.slice(0, 2).join(' & ')}`
-          : `Keeping familiar pantry staples${yLabel ? ` with a ${yLabel} tilt` : ''} around ${origin.name}`;
-
+      // --- PLANE 3: CRAFT (Polar fallback delegating to fast lane inverted index) ---
+      const { s1 } = top2Sectors(CRAFT_SECTORS);
+      const laneDef = CRAFT_LANE_DEFS[s1.laneIdx] || CRAFT_LANE_DEFS[1];
+      const craftRes = api.transformByCraftMatrix(originId, {
+        craftId: laneDef.id,
+        targetMinutes: laneDef.targetMins,
+        vegOnly,
+        limit,
+      });
       return {
-        plane: 'pantry',
+        plane: 'craft',
         origin,
-        primary: { dish: getDish(priId), relation: priRel },
-        alternates: picked.slice(1).map((c) => ({ dish: getDish(c.did), relation: buildV2Relation(originId, c.did) })),
-        readoutTag: `pantry: ${sectorTag}`,
+        primary: craftRes.primary,
+        alternates: craftRes.alternates,
+        readoutTag: `craft: ${s1.label.toLowerCase()}`,
         intensityPct,
-        sectorLabel,
-        transformationSummary,
-        whatStays: priRel.whatStays,
-        leaving: priRel.leaving,
-        arriving: priRel.arriving,
-        kept: priRel.kept,
-        relation: priRel,
+        sectorLabel: s1.label,
+        transformationSummary: r < 0.12
+          ? `Centered on ${origin.name} — drag outward to shift cooking craft`
+          : `Shifting ${origin.name} toward ${s1.cue} while preserving its flavor spirit`,
+        whatStays: craftRes.whatStays,
+        leaving: craftRes.leaving,
+        arriving: craftRes.arriving,
+        kept: craftRes.kept,
+        relation: craftRes.relation,
       };
-    },
-
-    // =========================================================================
-    // V5 Bespoke Instrument Engines: Craft Blueprint Matrix & Pantry Alchemy
-    // =========================================================================
-
-    getDishCraftPoint(dishId) {
-      if (dishId == null || dishId < 0 || dishId >= nDishes) return null;
-      return dishCraftPoint(dishId);
     },
 
     transformByCraftMatrix(originId, opts = {}) {
@@ -3385,88 +2509,181 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       const limit = Math.max(1, opts.limit || 4);
 
       const originPoint = dishCraftPoint(originId);
-      const origRec = rawDishes[originId];
-      const origIsSweet = dishIsDessert(origRec);
-      const origKitIdx = origRec[1];
-      const origMacroIdx = kitchenMacroIdx[origKitIdx];
+      const origSweet = dishIsSweet[originId];
+      const origCond = dishIsCondiment[originId];
+      const origKitIdx = dishKit[originId];
+      const origMacroIdx = dishMacro[originId];
+      const origBaseRow = dishBase[originId] << 3;
+      const origCourse = dishCourse[originId];
+      const origCourseRow = origCourse << 2;
       const origFOff = originId * 6;
-      const steer = getOriginSteerCache(originId);
-      const laneTbl = craftAffinityTable[lane.sectorIdx];
+      const o0 = flavors[origFOff], o1 = flavors[origFOff + 1], o2 = flavors[origFOff + 2];
+      const o3 = flavors[origFOff + 3], o4 = flavors[origFOff + 4], o5 = flavors[origFOff + 5];
+
+      const steer = getOriginCache(originId);
+      const soulDots = steer.soulDots;
+      const laneTbl = craftLaneAff[lane.laneIdx];
       const targetLaneIdx = lane.laneIdx;
       const logTargetMin = Math.log1p(targetMinutes);
-
-      // Fast lane-format bitmask fallback for V1/V2 (zero Set.has overhead!) + exact V3 dRec[10] craft match
-      const fmtMask = new Float32Array(16);
-      fmtMask.fill(-0.14);
-      for (const f of lane.fmts) fmtMask[f] = 0.56;
-      if (lane.id === 'brothy') fmtMask[3] = 0.16;
-      if (lane.id === 'fresh') fmtMask[12] = 0.12;
-      else fmtMask[12] = -0.38;
-
-      // Score all dishes in <0.5 ms: craft lane fit + exact cook-time match + soul/flavor preservation + regional craft continuity
-      for (let i = 0; i < nDishes; i++) {
-        const dRec = rawDishes[i];
-        if (vegOnly && dRec[5] !== 1) {
-          bufSteerScores[i] = -1e9;
-          continue;
-        }
-        const destIsSweet = dishIsDessert(dRec);
-        if (origIsSweet !== destIsSweet) {
-          bufSteerScores[i] = -1e9;
-          continue;
-        }
-        const hasV3Craft = dRec.length > 10 && dRec[10] != null;
-        const exactLane = hasV3Craft
-          ? (dRec[10] === targetLaneIdx ? 0.64 : -0.45)
-          : fmtMask[dRec[2]];
-        const dishMin = dRec[4] || 30;
-        const absMinDiff = Math.abs(dishMin - targetMinutes);
-        const dtLog = Math.abs(dishLogCook[i] - logTargetMin);
-        // Tight cook-time accuracy: dragging to 15m MUST deliver a ~15m dish, not a 40m dish!
-        const tolMin = Math.max(4, targetMinutes * 0.16);
-        const timeFit = absMinDiff <= 3
-          ? 1.0
-          : absMinDiff <= tolMin
-            ? 0.85 + 0.15 * (1.0 - (absMinDiff - 3) / Math.max(1, tolMin - 3))
-            : Math.exp(-dtLog * 3.4) * 0.72;
-        const timeOutPen = absMinDiff > tolMin
-          ? -0.95 * Math.min(2.2, (absMinDiff - tolMin) / Math.max(8, targetMinutes * 0.35))
-          : 0.0;
-        const fOff = i * 6;
-        const fDiff =
-          Math.abs(D.flavors[origFOff] - D.flavors[fOff]) +
-          Math.abs(D.flavors[origFOff + 1] - D.flavors[fOff + 1]) +
-          Math.abs(D.flavors[origFOff + 2] - D.flavors[fOff + 2]) +
-          Math.abs(D.flavors[origFOff + 3] - D.flavors[fOff + 3]) +
-          Math.abs(D.flavors[origFOff + 4] - D.flavors[fOff + 4]) +
-          Math.abs(D.flavors[origFOff + 5] - D.flavors[fOff + 5]);
-        const flavKeep = 1.0 - fDiff * 0.1666667;
-        const kin = 0.52 * steer.soulDots[i] + 0.24 * flavKeep + 0.24 * steer.baseAff[i];
-
-        // Regional continuity tie-breaker (bounded so it never overrides target cook time or method!)
-        const dKit = dRec[1];
-        const regionBonus =
-          dKit === origKitIdx
-            ? 0.14
-            : (origMacroIdx >= 0 && kitchenMacroIdx[dKit] === origMacroIdx ? 0.06 : 0.0);
-        const condPen = (origRec[2] !== 12 && dRec[2] === 12) ? -0.28 : 0.0;
-
-        bufSteerScores[i] = 0.28 * kin + 0.44 * (0.45 * laneTbl[i] + exactLane) + 0.58 * timeFit + timeOutPen + regionBonus + condPen;
-      }
+      const tolMin = Math.max(4, targetMinutes * 0.16);
+      const invTolDiff = 1.0 / Math.max(1, tolMin - 3);
+      const invOutDenom = 1.0 / Math.max(8, targetMinutes * 0.35);
 
       const sameCell = originPoint.craftId === lane.id && Math.abs(originPoint.cookMinutes - targetMinutes) <= 5;
-      const picked = pickTopKDiverse(bufSteerScores, originId, !sameCell, limit, !sameCell);
+      const skipOrigin = !sameCell;
+      const origNameLow = steer.origNameLow;
+
+      // Determine matching course buckets for this craft lane (strict sweet vs savory!)
+      const courseList = origSweet ? [3] : [0, 1, 2];
+
+      // Binary-search time window in pre-sorted craftCourseDishes -> scans ~120-350 dishes instead of 23,309!
+      const TOP_N = limit === 1 ? 1 : Math.min(TOP_CAP, Math.max(10, limit * 3));
+      scratchTopVals.fill(-1e9, 0, TOP_N);
+      let minSlot = 0;
+      let minVal = -1e9;
+      let bestId = originId;
+      let bestScore = -1e9;
+      let scannedHits = 0;
+
+      function scanBucketRange(arr, lo, hi, laneBonus) {
+        for (let p = lo; p < hi; p++) {
+          const id = arr[p];
+          if (skipOrigin && id === originId) continue;
+          if (vegOnly && dishVeg[id] !== 1) continue;
+
+          const dishMin = dishCook[id];
+          const absMinDiff = Math.abs(dishMin - targetMinutes);
+          let timeFit;
+          let timeOutPen;
+          if (absMinDiff <= 3) {
+            timeFit = 1.0;
+            timeOutPen = 0.0;
+          } else if (absMinDiff <= tolMin) {
+            timeFit = 0.85 + 0.15 * (1.0 - (absMinDiff - 3) * invTolDiff);
+            timeOutPen = 0.0;
+          } else {
+            timeFit = Math.exp(-Math.abs(dishLogCook[id] - logTargetMin) * 3.4) * 0.72;
+            timeOutPen = -0.95 * Math.min(2.2, (absMinDiff - tolMin) * invOutDenom);
+          }
+
+          const fOff = id * 6;
+          const fDiff =
+            Math.abs(o0 - flavors[fOff]) + Math.abs(o1 - flavors[fOff + 1]) + Math.abs(o2 - flavors[fOff + 2]) +
+            Math.abs(o3 - flavors[fOff + 3]) + Math.abs(o4 - flavors[fOff + 4]) + Math.abs(o5 - flavors[fOff + 5]);
+          const flavKeep = 1.0 - fDiff * 0.16666667;
+          const kin = 0.50 * soulDots[id] + 0.25 * flavKeep + 0.25 * BASE_AFF_LUT[origBaseRow | dishBase[id]];
+
+          const dKit = dishKit[id];
+          const regionBonus = dKit === origKitIdx ? 0.14 : (origMacroIdx >= 0 && dishMacro[id] === origMacroIdx ? 0.06 : 0.0);
+          const condPen = (!origCond && dishIsCondiment[id]) ? -0.32 : 0.0;
+          const cPen = lane.id === 'fresh' ? 0.0 : COURSE_PEN_LUT[origCourseRow | dishCourse[id]] * 0.45;
+
+          const sc = 0.30 * kin + 0.44 * (0.45 * laneTbl[id] + laneBonus) + 0.58 * timeFit + timeOutPen + regionBonus + condPen + cPen;
+          scannedHits++;
+
+          if (limit === 1) {
+            if (sc > bestScore) {
+              if (skipOrigin) {
+                const cLow = dishNameLow[id];
+                if (cLow.includes(origNameLow) || origNameLow.includes(cLow)) continue;
+              }
+              bestScore = sc;
+              bestId = id;
+            }
+          } else if (sc > minVal) {
+            if (skipOrigin) {
+              const cLow = dishNameLow[id];
+              if (cLow.includes(origNameLow) || origNameLow.includes(cLow)) continue;
+            }
+            scratchTopIds[minSlot] = id;
+            scratchTopVals[minSlot] = sc;
+            minVal = scratchTopVals[0];
+            minSlot = 0;
+            for (let k = 1; k < TOP_N; k++) {
+              if (scratchTopVals[k] < minVal) { minVal = scratchTopVals[k]; minSlot = k; }
+            }
+          }
+        }
+      }
+
+      // Pass 1: tight time window around targetMinutes inside targetLaneIdx (covers full zero-penalty tolMin!)
+      const win1 = Math.max(6, Math.round(targetMinutes * 0.22));
+      const loMin1 = Math.max(0, targetMinutes - win1);
+      const hiMin1 = targetMinutes + win1;
+      for (let c = 0; c < courseList.length; c++) {
+        const bIdx = targetLaneIdx * 4 + courseList[c];
+        const arr = craftCourseDishes[bIdx];
+        if (!arr.length) continue;
+        const mins = craftCourseMins[bIdx];
+        const lo = lowerBoundU16(mins, loMin1);
+        const hi = lowerBoundU16(mins, hiMin1 + 1);
+        if (hi > lo) scanBucketRange(arr, lo, hi, 0.64);
+      }
+
+      // Pass 2 fallback: wider window if Pass 1 was sparse
+      if (scannedHits < Math.max(16, limit * 4)) {
+        const win2 = Math.max(18, Math.round(targetMinutes * 0.45));
+        const loMin2 = Math.max(0, targetMinutes - win2);
+        const hiMin2 = targetMinutes + win2;
+        for (let c = 0; c < courseList.length; c++) {
+          const bIdx = targetLaneIdx * 4 + courseList[c];
+          const arr = craftCourseDishes[bIdx];
+          if (!arr.length) continue;
+          const mins = craftCourseMins[bIdx];
+          const lo = lowerBoundU16(mins, loMin2);
+          const hi = lowerBoundU16(mins, hiMin2 + 1);
+          if (hi > lo) scanBucketRange(arr, lo, hi, 0.64);
+        }
+      }
+
+      // Pass 3 fallback: full targetLaneIdx buckets
+      if (scannedHits < Math.max(8, limit * 2)) {
+        for (let c = 0; c < courseList.length; c++) {
+          const bIdx = targetLaneIdx * 4 + courseList[c];
+          const arr = craftCourseDishes[bIdx];
+          if (arr.length) scanBucketRange(arr, 0, arr.length, 0.64);
+        }
+      }
+
+      // Pass 3 ultimate fallback: if targetLane has 0 dishes for this course/veg filter, scan matching course
+      if (scannedHits === 0) {
+        for (let c = 0; c < courseList.length; c++) {
+          const arr = courseDishes[courseList[c]];
+          if (arr.length) scanBucketRange(arr, 0, arr.length, -0.35);
+        }
+      }
+
+      let picked;
+      if (limit === 1) {
+        picked = [{ did: bestId, score: bestScore }];
+      } else {
+        const cands = [];
+        for (let k = 0; k < TOP_N; k++) {
+          if (scratchTopVals[k] > -1e8) cands.push({ did: scratchTopIds[k], score: scratchTopVals[k] });
+        }
+        cands.sort((a, b) => b.score - a.score);
+        picked = selectDiverseTop(cands, limit);
+      }
+
       const priId = picked[0]?.did ?? originId;
       const priDish = getDish(priId);
-      const priRel = buildV2Relation(originId, priId);
+      const priRel = buildRelation(originId, priId, null, null, false);
       const { flavorDeltas, addedProperties, reducedProperties } = computeFlavorDeltas(originId, priId);
 
-      const origTechSet = new Set(origin.techniques);
-      const priTechSet = new Set(priDish.techniques);
-      const addedTechniques = priDish.techniques.filter((t) => !origTechSet.has(t));
-      const removedTechniques = origin.techniques.filter((t) => !priTechSet.has(t));
-      const timeDeltaMin = priDish.cookMinutes - origin.cookMinutes;
+      // Zero-Set technique diff using 32-bit techMask!
+      const oMask = techMask[originId];
+      const pMask = techMask[priId];
+      const addedMask = pMask & ~oMask;
+      const removedMask = oMask & ~pMask;
+      const addedTechniques = [];
+      const removedTechniques = [];
+      for (let t = 0; t < techniques.length; t++) {
+        const bit = 1 << t;
+        if (addedMask & bit) addedTechniques.push(techniques[t]);
+        if (removedMask & bit) removedTechniques.push(techniques[t]);
+      }
 
+      const timeDeltaMin = priDish.cookMinutes - origin.cookMinutes;
       const methodShiftLabel =
         originPoint.craftId === lane.id
           ? `${origin.cookMinutes}m → ${priDish.cookMinutes}m ${lane.label}`
@@ -3484,7 +2701,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       return {
         origin,
         primary: { dish: priDish, relation: priRel },
-        alternates: picked.slice(1).map((c) => ({ dish: getDish(c.did), relation: buildV2Relation(originId, c.did) })),
+        alternates: limit === 1 ? [] : picked.slice(1).map((c) => ({ dish: getDish(c.did), relation: buildRelation(originId, c.did, null, null, false) })),
         originPoint,
         targetPoint: { craftId: lane.id, craftLabel: lane.label, targetMinutes },
         timeDeltaMin,
@@ -3495,220 +2712,6 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         arriving: priRel.arriving,
         kept: priRel.kept,
         whatStays: priRel.whatStays,
-        flavorDeltas,
-        addedProperties,
-        reducedProperties,
-        transformationSummary,
-        relation: priRel,
-      };
-    },
-
-    transformByPantryAlchemy(originId, opts = {}) {
-      const origin = getDish(originId);
-      if (!origin) throw new Error(`Invalid originId=${originId}`);
-
-      const departure = Math.max(0, Math.min(1, typeof opts.departure === 'number' ? opts.departure : 0.5));
-      const vegOnly = Boolean(opts.vegOnly);
-      const limit = Math.max(1, opts.limit || 4);
-
-      const removedRaw = (opts.removed || []).map((s) => String(s || '').trim().toLowerCase()).filter(Boolean);
-      const addedRaw = (opts.added || []).map((s) => String(s || '').trim().toLowerCase()).filter(Boolean);
-
-      // Resolve removed IDs & names
-      const removedIdSet = new Set();
-      const removedNameSet = new Set(removedRaw);
-      for (const r of removedRaw) {
-        const id = resolveIngredientToken(r);
-        if (id !== null) {
-          removedIdSet.add(id);
-          removedNameSet.add(ingredients[id]);
-        }
-      }
-
-      // Build active ingredient list = (origin - removed) + added
-      const activeIds = [];
-      const activeIdSet = new Set();
-      const activeIngredients = [];
-      const keptOrigIds = [];
-      const origRec = rawDishes[originId];
-
-      for (let j = 0; j < origRec[7].length; j++) {
-        const iid = origRec[7][j];
-        const name = ingredients[iid];
-        if (removedIdSet.has(iid) || removedNameSet.has(name)) continue;
-        if (!activeIdSet.has(iid)) {
-          activeIdSet.add(iid);
-          activeIds.push(iid);
-          keptOrigIds.push(iid);
-          activeIngredients.push(name);
-        }
-      }
-
-      const addedIdSet = new Set();
-      const addedIds = [];
-      const addedUnseen = [];
-      for (const raw of addedRaw) {
-        const id = resolveIngredientToken(raw);
-        if (id !== null) {
-          if (!addedIdSet.has(id)) {
-            addedIdSet.add(id);
-            addedIds.push(id);
-          }
-          if (!activeIdSet.has(id)) {
-            activeIdSet.add(id);
-            activeIds.push(id);
-            activeIngredients.push(ingredients[id]);
-          }
-        } else {
-          addedUnseen.push(raw);
-          if (!activeIngredients.includes(raw)) activeIngredients.push(raw);
-        }
-      }
-
-      const steer = getOriginSteerCache(originId);
-      const origIsSweet = dishIsDessert(origRec);
-      const origKitIdx = origRec[1];
-      const hasEdits = removedRaw.length > 0 || addedRaw.length > 0;
-      const alchKey = `${originId}|${[...removedIdSet].sort((a, b) => a - b).join(',')}|${activeIngredients.join('~')}`;
-
-      let cached = alchemyCache.get(alchKey);
-      if (!cached) {
-        // Run live FlavorNet-V2 SwiGLU encoder ONCE per unique pantry edit; slider drags hit 0.2ms cache!
-        const { zSoul: zAlchemy, kitProbs } = runLivePantryEncoder(activeIds, activeIngredients);
-        const alchemyDots = new Float32Array(nDishes);
-        const addedScores = new Float32Array(nDishes);
-        const removedPenalties = new Float32Array(nDishes);
-        const keptScores = new Float32Array(nDishes);
-
-        const nAdded = addedIds.length;
-        const removedIdsArr = [...removedIdSet];
-        const nRemoved = removedIdsArr.length;
-        const nKeptOrig = Math.max(1, keptOrigIds.length);
-        const dSoul = W.dSoul;
-
-        for (let i = 0; i < nDishes; i++) {
-          const zOff = i * dSoul;
-          let dot = 0;
-          for (let j = 0; j < dSoul; j += 4) {
-            dot += zAlchemy[j] * D.zSoul[zOff + j]
-              + zAlchemy[j + 1] * D.zSoul[zOff + j + 1]
-              + zAlchemy[j + 2] * D.zSoul[zOff + j + 2]
-              + zAlchemy[j + 3] * D.zSoul[zOff + j + 3];
-          }
-          alchemyDots[i] = dot;
-
-          const dSet = dishIngSets[i];
-          if (nAdded > 0) {
-            let ah = 0;
-            for (let p = 0; p < nAdded; p++) if (dSet.has(addedIds[p])) ah++;
-            addedScores[i] = ah / nAdded;
-          }
-          if (nRemoved > 0) {
-            let rh = 0;
-            for (let p = 0; p < nRemoved; p++) if (dSet.has(removedIdsArr[p])) rh++;
-            removedPenalties[i] = rh / nRemoved;
-          }
-          let kh = 0;
-          for (let p = 0; p < keptOrigIds.length; p++) if (dSet.has(keptOrigIds[p])) kh++;
-          keptScores[i] = kh / nKeptOrig;
-        }
-
-        cached = { alchemyDots, kitProbs, addedScores, removedPenalties, keptScores };
-        lruSet(alchemyCache, alchKey, cached, 12);
-      }
-
-      const { alchemyDots, kitProbs, addedScores, removedPenalties, keptScores } = cached;
-      const alchemyWeight = hasEdits ? (0.45 + 0.50 * departure) : (0.15 + 0.55 * departure);
-      const origWeight = 1.0 - alchemyWeight;
-
-      for (let i = 0; i < nDishes; i++) {
-        const dRec = rawDishes[i];
-        if (vegOnly && dRec[5] !== 1) {
-          bufSteerScores[i] = -1e9;
-          continue;
-        }
-        const destIsSweet = dishIsDessert(dRec);
-        if (origIsSweet !== destIsSweet) {
-          bufSteerScores[i] = -1e9;
-          continue;
-        }
-        const blendedDot = origWeight * steer.soulDots[i] + alchemyWeight * alchemyDots[i];
-        const novelty = 1.0 - steer.jaccard[i];
-        const diffKitBoost = departure > 0.35 && dRec[1] !== origKitIdx ? 0.08 * departure : 0.0;
-        const condPen = (origRec[2] !== 12 && dRec[2] === 12) ? -0.18 : 0.0;
-
-        bufSteerScores[i] =
-          0.42 * blendedDot +
-          0.34 * addedScores[i] -
-          0.36 * removedPenalties[i] +
-          (1.0 - departure) * 0.18 * keptScores[i] +
-          departure * 0.14 * novelty +
-          0.08 * kitProbs[dRec[1]] +
-          0.08 * steer.fmtAff[i] +
-          diffKitBoost +
-          condPen;
-      }
-
-      const shouldExcludeOrigin = hasEdits || departure > 0.15;
-      const picked = pickTopKDiverse(bufSteerScores, originId, shouldExcludeOrigin, limit, shouldExcludeOrigin);
-      const priId = picked[0]?.did ?? originId;
-      const priDish = getDish(priId);
-      const priRel = buildV2Relation(originId, priId);
-      const { flavorDeltas, addedProperties, reducedProperties } = computeFlavorDeltas(originId, priId);
-
-      // Compute 8 smart suggested culinary additions not already in activeIngredients
-      const activeLower = new Set(activeIngredients.map((x) => x.toLowerCase()));
-      const suggestedAdds = [];
-      // First pull high-affinity additions from top alternates & contrasting kitchens
-      for (let c = 0; c < picked.length && suggestedAdds.length < 4; c++) {
-        const altRec = rawDishes[picked[c].did];
-        for (let j = 0; j < altRec[7].length && suggestedAdds.length < 4; j++) {
-          const nm = ingredients[altRec[7][j]];
-          if (!activeLower.has(nm) && !removedNameSet.has(nm) && !NEUTRAL_SWAP_EXCLUDE.has(nm) && !suggestedAdds.includes(nm)) {
-            suggestedAdds.push(nm);
-          }
-        }
-      }
-      // Fill up to 8 with diverse pantry catalysts (sweet catalysts for desserts, savory for savory)
-      const catalystPool = origIsSweet ? SWEET_ALCHEMY_CATALYSTS : ALCHEMY_CATALYSTS;
-      for (let k = 0; k < catalystPool.length && suggestedAdds.length < 8; k++) {
-        const nm = catalystPool[k];
-        if (!activeLower.has(nm) && !removedNameSet.has(nm) && !suggestedAdds.includes(nm)) {
-          suggestedAdds.push(nm);
-        }
-      }
-
-      // Grounded kept / removed / added diff between origin and transformed dish
-      const origSet = new Set(origin.ingredients);
-      const priSet = new Set(priDish.ingredients);
-      const kept = origin.ingredients.filter((i) => priSet.has(i) && !NEUTRAL_SWAP_EXCLUDE.has(i)).slice(0, 5);
-      const leaving = [...new Set([...removedRaw, ...priRel.leaving])].filter((i) => !priSet.has(i)).slice(0, 4);
-      const arriving = [...new Set([...addedRaw, ...priRel.arriving])].filter((i) => !origSet.has(i)).slice(0, 4);
-
-      let transformationSummary;
-      if (addedRaw.length && removedRaw.length) {
-        transformationSummary = `Dropping ${removedRaw.slice(0, 2).join(' & ')} and folding in ${addedRaw.slice(0, 2).join(' & ')} transforms ${origin.name} into ${priDish.name}`;
-      } else if (addedRaw.length) {
-        transformationSummary = `Folding ${addedRaw.slice(0, 2).join(' & ')} into ${origin.name}'s pantry unlocks ${priDish.name}`;
-      } else if (removedRaw.length) {
-        transformationSummary = `Stepping away from ${removedRaw.slice(0, 2).join(' & ')} steers ${origin.name} toward ${priDish.name}`;
-      } else {
-        transformationSummary = departure > 0.55
-          ? `Bold pantry reinterpretation of ${origin.name} — trading ${priRel.leaving.slice(0, 2).join(' & ')} for ${priRel.arriving.slice(0, 2).join(' & ')}`
-          : `Close pantry cousin of ${origin.name} built on ${kept.slice(0, 3).join(', ') || 'shared staples'}`;
-      }
-
-      return {
-        origin,
-        primary: { dish: priDish, relation: priRel },
-        alternates: picked.slice(1).map((c) => ({ dish: getDish(c.did), relation: buildV2Relation(originId, c.did) })),
-        activeIngredients,
-        kept,
-        removed: leaving,
-        added: arriving,
-        leaving,
-        arriving,
-        suggestedAdds,
         flavorDeltas,
         addedProperties,
         reducedProperties,

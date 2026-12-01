@@ -540,54 +540,356 @@ def classify_course_and_craft(
 
 
 # ---------------------------------------------------------------------------
-# 4. 256-Bucket Multilingual UTF-8 Char 2/3/4-Gram FNV-1a Hasher
-#    (handles Latin + CJK + Hangul + Devanagari + Arabic bit-for-bit == JS!)
+# 4. 24 Global Culinary Archetypes (for Cross-Region Twin Alignment in V9!)
 # ---------------------------------------------------------------------------
 
-def fnv1a_32_str(s: str) -> int:
-    h = 2166136261
-    for ch in s:
-        h ^= ord(ch)
-        h = (h * 16777619) & 0xFFFFFFFF
-    return h
+ARCHETYPES_24: List[Tuple[str, str]] = [
+    ("dumpling", "Dumpling & Filled Dough"),
+    ("noodle_soup", "Brothy Noodle Soup"),
+    ("stir_fry_noodle", "Wok & Pan-Tossed Noodles"),
+    ("dry_pasta", "Sauced & Baked Pasta"),
+    ("rich_curry_stew", "Rich Curry & Braised Stew"),
+    ("clear_soup_broth", "Soup, Broth & Chowder"),
+    ("rice_pilaf_biryani", "Pilaf, Biryani & Fried Rice"),
+    ("grilled_skewer_bbq", "Grilled Skewer & Smoke BBQ"),
+    ("roasted_meat_poultry", "Roasted & Seared Meat"),
+    ("fried_crispy_cutlet", "Crisp Fried Cutlet & Fritter"),
+    ("flatbread_pizza", "Flatbread, Pizza & Hearth Bread"),
+    ("stuffed_pastry_pie", "Savory Pie & Stuffed Pastry"),
+    ("raw_cured_ceviche", "Raw, Cured & Ceviche"),
+    ("fresh_salad_slaw", "Fresh Salad & Herb Slaw"),
+    ("dip_mezze_spread", "Dip, Mezze & Small Plate"),
+    ("porridge_congee", "Porridge, Congee & Grits"),
+    ("braised_legume_dal", "Dal, Beans & Lentil Stew"),
+    ("seafood_stew_roast", "Coastal Seafood & Fish"),
+    ("egg_savory_pancake", "Egg Dish & Savory Pancake"),
+    ("taco_wrap_roll", "Taco, Wrap & Sandwich"),
+    ("sweet_cake_tart", "Cake, Tart & Sweet Pie"),
+    ("sweet_fried_pastry", "Fried Sweet & Pastry"),
+    ("chilled_custard_pudding", "Custard, Pudding & Frozen Sweet"),
+    ("cookie_confection", "Cookie, Biscuit & Confection"),
+]
+ARCHETYPE_ID_TO_IDX: Dict[str, int] = {aid: i for i, (aid, _) in enumerate(ARCHETYPES_24)}
+
+_ARCH_RULES: List[Tuple[str, re.Pattern]] = [
+    # Desserts (checked first when course == dessert_bakery or clear dessert signals)
+    ("chilled_custard_pudding", re.compile(
+        r"\b(pudding|custard|flan|creme brulee|panna cotta|tiramisu|mousse|gelato|ice cream|sorbet|kulfi|kheer|payasam|rasmalai|bingsu|halo[- ]halo|cendol|ais kacang|mishti doi|sutlac|sholeh zard|bastani|trifle|parfait|posset|zabaglione|clafoutis|cheesecake|rice pudding|bread pudding|malva pudding|sticky toffee|leche flan|crema catalana|suspiro|tembleque|mahalabia|muhallebi|riz au lait|risalamande|skyr|kuerchekh)\b",
+        re.I,
+    )),
+    ("sweet_fried_pastry", re.compile(
+        r"\b(churro|churros|beignet|donut|doughnut|jalebi|gulab jamun|lokma|loukoumades|zeppole|paczki|bortsoki|baursak|chak[- ]chak|boortsog|buñuelo|bunuelo|sopapilla|hotteok|taiyaki|pisang goreng|puff puff|chin chin|koeksister|vetkoek|malasada|funnel cake|cannoli|sfogliatella|baklava|knafeh|kunafa|kunefe|qatayef|strudel|croissant|brioche|danish|eclair|profiterole|galette|babka|stollen|kanelbullar|korvapuusti|cardamom bun|concha|pan dulce|pastel de nata|pasteles de nata|egg tart|pineapple tart|mooncake|kuih|kue|kueh|ondeh|klepon|mochi|daifuku|dorayaki|tangyuan|turon)\b",
+        re.I,
+    )),
+    ("cookie_confection", re.compile(
+        r"\b(cookie|cookies|biscuit|biscuits|shortbread|biscotti|macaron|brownie|brownies|fudge|truffle|halwa|halva|helva|ladoo|laddu|barfi|burfi|sandesh|rasgulla|alfajores|brigadeiro|beijinho|maamoul|lokum|marzipan|pryanik|pastila|churchkhela|biscochitos|benne wafer|nanaimo bar|anzac|lamington|scone|muffin|madeleine|financiers?|cantucci|speculoos|lebkuchen|pfeffernusse|polvoron|mantecados|tuile|palmier)\b",
+        re.I,
+    )),
+    ("sweet_cake_tart", re.compile(
+        r"\b(cake|torte|tart|tarts|tarte|pie|cobbler|crumble|crisp|pavlova|chiffon|castella|pandan cake|bibingka|bebinca|basbousa|revani|melktert|milk tart|butter tart|sugar pie|shoofly|smith island|gooey butter|key lime|pecan pie|apple pie|pumpkin pie|tres leches|chocoflan|sachertorte|medovik|napoleon|sernik|makowiec|kugelhopf|panettone|gers ogaily|galaktoboureko|victoria sponge|banoffee|black forest|schwarzwalder)\b",
+        re.I,
+    )),
+    # Savory Archetypes
+    ("dumpling", re.compile(
+        r"\b(dumpling|dumplings|gyoza|jiaozi|wonton|xiao long bao|baozi|dim sum|shumai|siu mai|har gow|pierogi|pelmeni|vareniki|manti|manty|khinkali|momo|momos|buuz|buuzy|berigi|dushbara|chuchvara|ravioli|tortellini|agnolotti|gnocchi|knodel|knoedel|maultaschen|koldunai|cepelinai|pyzy|kopytka|manduguk|mandu|potsticker|kreplach|modak|kuzhi paniyaram|tamale|tamales|hallaca|humita|pasteles|pamonha|zongzi|bánh bột lọc|banh bao)\b",
+        re.I,
+    )),
+    ("noodle_soup", re.compile(
+        r"\b(ramen|pho\b|laksa|asam laksa|curry laksa|sarawak laksa|khao soi|bun bo|hu tieu|mi quang|cao lau|wonton soup|noodle soup|udon soup|soba soup|soto mie|bakso|mami|batchoy|lomi|mohinga|ohn no khao swe|thukpa|thenthuk|lagman|laghman|kuksi|naengmyeon|kalguksu|jjamppong|beef noodle soup|dan dan soup|lanzhou|guilin rice noodle|luosifen|chicken noodle soup|avgolemono orzo|ash reshteh)\b",
+        re.I,
+    )),
+    ("stir_fry_noodle", re.compile(
+        r"\b(pad thai|pad see ew|drunken noodle|pad kee mao|chow mein|lo mein|char kway teow|hokkien mee|kolo mee|mee goreng|mie goreng|bakmi|pancit|bihun|yakisoba|yaki udon|japchae|jajangmyeon|dan dan|zha jiang|zhajiangmian|chow fun|singapore noodles|mazemen|abura soba|tsukemen|tsuivan|fried noodle|stir[- ]?fried noodle|garlic noodle|sesame noodle|peanut noodle|cold noodle|hiyashi|zarusoba)\b",
+        re.I,
+    )),
+    ("dry_pasta", re.compile(
+        r"\b(pasta|spaghetti|linguine|fettuccine|penne|rigatoni|bucatini|tagliatelle|pappardelle|orecchiette|farfalle|fusilli|macaroni|mac and cheese|ziti|lasagn[ae]|cannelloni|manicotti|cacio e pepe|carbonara|amatriciana|puttanesca|bolognese|alfredo|pesto pasta|arrabbiata|pastitsio|spatzle|spaetzle|kasespatzle|fideua|beshbarmak|kesme|noodle kugel|chicken riggies|cincinnati.*chili)\b",
+        re.I,
+    )),
+    ("raw_cured_ceviche", re.compile(
+        r"\b(ceviche|cebiche|tiradito|aguachile|crudo|carpaccio|tartare|sashimi|sushi|poke\b|kokoda|ota ika|kinilaw|kilawin|kelaguen|stroganina|sugudai|indigirka|heh\b|gravlax|gravadlax|pickled herring|sill|matjes|kitfo|kibbeh nayyeh|yukhoe|hoe\b|nam tok|larb|laab|koi pla|cured salmon|cured fish|raw fish)\b",
+        re.I,
+    )),
+    ("taco_wrap_roll", re.compile(
+        r"\b(taco|tacos|burrito|quesadilla|enchilada|tostada|flauta|taquito|chimichanga|gordita|sope|tlacoyo|tlayuda|torta\b|arepa|pupusa|cachapa|banh mi|goi cuon|summer roll|spring roll|egg roll|lumpia|popiah|shawarma|doner|gyro|gyros|souvlaki wrap|falafel wrap|kathi roll|frankie|murtabak|roti john|sandwich|cheesesteak|cubano|medianoche|po'? ?boy|lobster roll|reuben|french dip|beef on weck|hot brown|croque monsieur|croque madame|panini|smorrebrod|bánh cuốn|kimbap|gimbap|onigiri|musubi|burger|slider|hot dog|coney dog|choripan|chivito|doubles|bunny chow|gatsby|vetkoek)\b",
+        re.I,
+    )),
+    ("flatbread_pizza", re.compile(
+        r"\b(pizza|focaccia|flatbread|naan|paratha|roti\b|chapati|dosa|uttapam|appam|injera|lahoh|khachapuri|pide|lahmacun|manakish|manoushe|gozleme|qutab|lavash|tarte flambee|flammkuchen|piadina|farinata|socca|ceci|pane carasau|schiacciata|ciabatta|baguette|sourdough|rye bread|soda bread|damper|bannock|frybread|msemen|meloui|baghrir|harcha|malawach|jachnun|lafa|pita|puri|bhatura|kachori|roti canai|roti prata|scallion pancake|cong you bing|bing\b|lefse|flatbrod|khobz|bolani|shirmal|taftan|sangak|barbari|non\b)\b",
+        re.I,
+    )),
+    ("stuffed_pastry_pie", re.compile(
+        r"\b(empanada|samosa|pasty|meat pie|pot pie|shepherd'?s pie|cottage pie|tourtiere|spanakopita|tiropita|borek|burek|banitsa|gibanica|khachapuri|pirozhki|pirogi|kulebyaka|coulibiac|rybnik|kalitki|elesh|vak[- ]balesh|echpochmak|gubadiya|samsa|sambusa|khuushuur|chebureki|pastilla|bastilla|b'stilla|quiche|galette|vol[- ]au[- ]vent|wellington|en croute|calzone|stromboli|saltena|pastel de choclo|coxinha|pastel de feira|hand pie|sausage roll|pepperoni roll|knish|kolache|curry puff|karipap|fataer|fatayer|sfiha|kibbeh)\b",
+        re.I,
+    )),
+    ("rice_pilaf_biryani", re.compile(
+        r"\b(biryani|pulao|pilaf|plov|palau|polao|paella|risotto|jollof|thieboudienne|ceebu jen|waakye|machboos|majboos|kabsa|mandi|maqluba|mansaf|tahdig|zereshk polo|baghali polo|kabuli pulao|uzbek plov|shah plov|nasi lemak|nasi goreng|nasi kerabu|nasi dagang|nasi kandar|nasi uduk|nasi padang|nasi katok|hainanese chicken rice|claypot rice|bibimbap|donburi|oyakodon|katsudon|gyudon|unadon|omurice|fried rice|arroz con|arroz chaufa|arroz caldo|arroz verde|arroz rojo|gallo pinto|casamiento|moros y cristianos|jambalaya|dirty rice|hoppin john|pelau|cook[- ]up rice|khichdi|pongal|bisi bele bath|pulihora|curd rice|lemon rice|khao pad|khao man gai|khao mok|com tam|sticky rice|glutinous rice|takikomi|ochazuke|kedgeree|mujadara|riz gras|acheke|attieke|couscous|fregola)\b",
+        re.I,
+    )),
+    ("porridge_congee", re.compile(
+        r"\b(congee|jook|juk|bubur|okayu|lugaw|arroz caldo|grits|polenta|mamaliga|ugali|sadza|nshima|pap\b|fufu|banku|kenkey|tuwo|amala|eba|garri|posho|nsima|funge|ambuyat|papeda|poi\b|kasha|kulesh|millet porridge|oatmeal|porridge|upma|poha|haleem|harees|jareesh|asida|genfo|ga'?at|mangu|mofongo|funchi|cou[- ]cou|cornmeal mush|scrapple|goetta)\b",
+        re.I,
+    )),
+    ("egg_savory_pancake", re.compile(
+        r"\b(shakshuka|menemen|omelet|omelette|frittata|tortilla espanola|spanish tortilla|quiche|chawanmushi|tamagoyaki|okonomiyaki|takoyaki|jianbing|pajeon|kimchijeon|bindaetteok|banh xeo|banh khot|crepe|blini|syrniki|oladyi|boxty|latke|draniki|placki|rosti|rösti|kaiserschmarrn|kuku sabzi|kuku|ojja|huevos|chilaquiles|migas|stratta|egg foo young|hangtown fry|scotch egg|deviled egg|cilbir|çılbır|khagina|akuri|bhurji|egg curry|kaygana|socca|farinata|apam)\b",
+        re.I,
+    )),
+    ("grilled_skewer_bbq", re.compile(
+        r"\b(kebab|kabob|kabab|shish|adana|urfa|iskender|koobideh|joojeh|shashlik|khorovats|satay|sate|yakitori|skewer|souvlaki|suya|nyama choma|mishkaki|sosaties|brochette|anticucho|churrasco|asado|picanha|al pastor|carne asada|pollo a la brasa|tandoori|tikka(?!\s+masala)|seekh|galouti|bulgogi|galbi|kalbi|samgyeopsal|dakgalbi|jerk|peri peri|piri piri|ikan bakar|ayam bakar|ayam percik|inihaw|inasal|lechon|barbacoa|bbq|barbecue|brisket|burnt ends|pulled pork|ribs|tri[- ]tip|pit beef|braai|char[- ]?grilled|smoked|grill(?:ed)?)\b",
+        re.I,
+    )),
+    ("fried_crispy_cutlet", re.compile(
+        r"\b(katsu|tonkatsu|karaage|tempura|schnitzel|milanesa|kotlet|pozharsky|frikadeller|kottbullar|meatball|kofta|kofte|falafel|pakora|bhaji|vada|vadai|bhajia|arancini|croquette|croquetas|korokke|fritter|acra|accra|acaraje|akara|bolinho|tostones|patacones|alcapurria|kibbeh|fried chicken|popcorn chicken|buffalo wings?|wings|korean fried|yangnyeom|general tso|orange chicken|sweet and sour|fish and chips|calamari|hushpuppies|cheese curds|toasted ravioli|ayam goreng|ikan goreng|tempeh goreng|lumpia|spring roll|egg roll|crispy|deep[- ]?fried|pan[- ]?fried cutlet)\b",
+        re.I,
+    )),
+    ("braised_legume_dal", re.compile(
+        r"\b(dal|daal|dhal|chana|chole|rajma|sambar|rasam|lobio|ful medames|foul|falafel|hummus|feijoada|cassoulet|fabada|cocido|fasolada|rib?ollita|pasta e fagioli|chilli? con carne|black bean|pinto bean|red beans|baked beans|lentil|chickpea|misir wat|shiro|kik alicha|githeri|maharagwe|waakye|moin moin|gallo pinto|frijoles|charro beans|porotos|locro|menestra|mjaddara|mujadara|koshari|adash|merdimek|mercimek|split pea|pea soup)\b",
+        re.I,
+    )),
+    ("dip_mezze_spread", re.compile(
+        r"\b(hummus|baba ganoush|mutabbal|muhammara|tzatziki|cacik|labneh|taramosalata|skordalia|melitzanosalata|tyrokafteri|guacamole|pico de gallo|salsa|raita|chutney|sambal|pkhali|badrijani|satsivi|zaalouk|taktouka|chermoula|kashke bademjan|mirza ghasemi|mast[- ]o[- ]khiar|borani|tapenade|brandade|rillettes|pate|terrine|bruschetta|crostini|pan con tomate|caponata|eskalivada|escalivada|ajvar|pindjur|lutenitsa|zacusca|obatzda|liptauer|tarator|nam prik|jeow|achard|pikliz|pebre|chimichurri|huancaina|causa|banchan|kimchi|tsukemono|pickled|mezze|dip|spread|pate)\b",
+        re.I,
+    )),
+    ("fresh_salad_slaw", re.compile(
+        r"\b(salad|slaw|coleslaw|som tum|som tam|papaya salad|tabbouleh|fattoush|kisir|horiatiki|caprese|panzanella|nicoise|waldorf|cobb|caesar|olivier|vinegret|okroshka|tarator|gazpacho|salmorejo|ajoblanco|gado[- ]gado|pecel|urap|rojak|kerabu|ulaman|laphet|tea leaf salad|kachumber|kosambari|ensalada|curtido|chakalaka|solterito|pipirrana|shopska|snezhanka|shirazi|shepherd salad|coban|morkovcha|sunomono|goma[- ]ae|namul)\b",
+        re.I,
+    )),
+    ("seafood_stew_roast", re.compile(
+        r"\b(bouillabaisse|cioppino|moqueca|cazuela de mariscos|zarzuela|suquet|caldeirada|bacalhau|pulpo a la gallega|gambas al ajillo|mussels|moules|clams|clam chowder|she[- ]crab|crab cake|frogmore|lowcountry boil|cullen skink|lohikeitto|ukha|plokkfiskur|fiskesuppe|fish curry|fish stew|fish soup|asam pedas|ikan|prawn|shrimp|lobster|crab|salmon|trout|cod|haddock|sardine|mackerel|anchovy|octopus|squid|calamari|scallop|oyster|barramundi|snapper|tilapia|catfish|seafood|mutabbaq samak|cha ca|ca kho|sinigang na isda|mas huni|garudhiya|peixe|pescado|mariscos)\b",
+        re.I,
+    )),
+    ("clear_soup_broth", re.compile(
+        r"\b(soup|broth|chowder|bisque|borscht|borsch|barszcz|shchi|solyanka|rassolnik|zurek|kharcho|chikhirtma|bozbash|piti|shurpa|shorpo|chorba|harira|avgolemono|minestrone|stracciatella|ribollita|pot[- ]au[- ]feu|garbure|french onion|vichyssoise|caldo verde|sopa|pozole|menudo|sancocho|ajiaco|locro|chupe|caldo|gumbo|tom yum|tom kha|sinigang|tinola|nilaga|bulalo|soto|rawon|sop buntut|bak kut teh|samgyetang|seolleongtang|galbitang|jjigae|sundubu|doenjang|miso soup|tonjiru|oden|hot pot|shabu|suimono|canh chua|sup|molokhia|egusi|pepper soup|groundnut soup|light soup|kjotsupa|kara[- ]mun|booyah|burgoo|waterzooi|goulash soup|halaszle|ciorba|tarhana|yayla|ezogelin|mercimek)\b",
+        re.I,
+    )),
+    ("rich_curry_stew", re.compile(
+        r"\b(curry|masala|makhani|butter chicken|korma|vindaloo|rogan josh|xacuti|chettinad|malabar|avial|saag|palak|paneer|kadai|karahi|nihari|qorma|rendang|gulai|masak lemak|kari|kapitan|pongteh|buah keluak|opor|semur|kalio|massaman|panang|green curry|red curry|yellow curry|jungle curry|adobo|kaldereta|caldereta|kare[- ]kare|mechado|afritada|bicol express|laing|mole|tinga|birria|cochinita|chile verde|carne adovada|green chile stew|bourguignon|coq au vin|blanquette|daube|navarin|osso ?buco|ragu|spezzatino|cacciatore|stifado|kleftiko|kokkinisto|tagine|tajine|mrouzia|rfissa|ghormeh|fesenjan|khoresh|khoresht|gheimeh|doro wat|wat\b|wot\b|zigni|mafe|maffe|yassa|ndole|kedjenou|banga|efo riro|ogbono|bobotie|bredie|potjiekos|goulash|gulyas|paprikash|porkolt|stroganoff|bigos|sauerbraten|carbonnade|stamppot|irish stew|lancashire hotpot|scouse|cawl|ropa vieja|seco de|estofado|carne guisada|feijoada|vaca atolada|hong shao|red[- ]braised|mapo tofu|nikujaga|sukiyaki|bo kho|thit kho|etouffee|stew|braise|braised|ragout|fricassee|chasseur|casserole)\b",
+        re.I,
+    )),
+    ("roasted_meat_poultry", re.compile(
+        r"\b(roast|roasted|steak|chop|chops|tenderloin|sirloin|ribeye|filet|cutlet|escalope|piccata|marsala|saltimbocca|confit|rotisserie|spatchcock|porchetta|schweinshaxe|sauerbraten|rouladen|tafelspitz|meatloaf|bangers|toad in the hole|cochinillo|lechazo|pernil|bistek|lomo saltado|stir[- ]?fry|kung pao|three cup|san bei|teriyaki|mongolian|beef and broccoli|cashew chicken|pad kra pao|chili chicken|manchurian|jeyuk|black pepper beef|ginger scallion|shkmeruli|chakhokhbili|tabaka|musakhan|tibs|dibi|griot|vaca frita|rabo encendido|carne mechada|pork belly|duck breast|lamb shank|leg of lamb|chicken|beef|pork|lamb|duck|turkey|venison|goat|rabbit|veal)\b",
+        re.I,
+    )),
+]
+
+_DESSERT_ARCH_IDS = {"sweet_cake_tart", "sweet_fried_pastry", "chilled_custard_pudding", "cookie_confection"}
 
 
-@lru_cache(maxsize=65536)
-def _token_bucket_delta_256(raw: str) -> Tuple[Tuple[int, ...], Tuple[float, ...]]:
-    s = re.sub(r"[\s,.;:!?()\[\]{}\"'/\\|@#$%^&*+=~`<>]+", " ", raw.lower()).strip()
-    if not s:
-        return (), ()
-    has_cjk = any(ord(c) >= 0x3000 for c in s)
-    padded = f"^{s}$"
-    n = len(padded)
-    acc: Dict[int, float] = {}
-    # For CJK/Hangul scripts, 2-grams capture meaningful bi-char compounds (花椒, 豆瓣, 味噌, 고추);
-    # for Latin/Indic/Arabic scripts, 3- and 4-grams capture crisp roots!
-    lens = (2, 3) if has_cjk else (3, 4)
-    for gl in lens:
-        if n < gl:
-            continue
-        for i in range(n - gl + 1):
-            h = fnv1a_32_str(padded[i : i + gl])
-            b = h & 255
-            acc[b] = acc.get(b, 0.0) + (1.0 if (h & 256) else -1.0)
-    return tuple(acc.keys()), tuple(acc.values())
+def classify_archetype(
+    title: str,
+    ingredients: Iterable[str],
+    tech_indices: Iterable[int],
+    fmt_idx: int,
+    base_idx: int,
+    course_idx: int,
+    craft_idx: int,
+) -> int:
+    """
+    Classify dish into one of 24 razor-sharp global culinary archetypes (`ARCHETYPES_24`)
+    for supervised cross-country culinary-twin contrastive training and browser ranking.
+    """
+    t = title.lower()
+    is_dessert = (course_idx == COURSE_TO_IDX["dessert_bakery"])
+    ing_set = set(ingredients)
+    tech_set = set(tech_indices)
+
+    # 1. Dessert course: strictly map to one of the 4 sweet archetypes!
+    if is_dessert:
+        for aid, pat in _ARCH_RULES[:4]:
+            if pat.search(t):
+                return ARCHETYPE_ID_TO_IDX[aid]
+        if craft_idx == CRAFT_ID_TO_IDX["fresh"] or (ing_set & {"heavy cream", "condensed milk", "milk", "egg yolk", "mascarpone"} and T.TECH_TO_IDX["bake"] not in tech_set):
+            return ARCHETYPE_ID_TO_IDX["chilled_custard_pudding"]
+        if craft_idx == CRAFT_ID_TO_IDX["crisp"] or T.TECH_TO_IDX["deep_fry"] in tech_set:
+            return ARCHETYPE_ID_TO_IDX["sweet_fried_pastry"]
+        if any(w in t for w in ("bar", "bite", "ball", "square", "drop", "candy", "sweet")):
+            return ARCHETYPE_ID_TO_IDX["cookie_confection"]
+        return ARCHETYPE_ID_TO_IDX["sweet_cake_tart"]
+
+    # 2. Savory / bowl / side courses: check all 20 savory archetype patterns in priority order
+    for aid, pat in _ARCH_RULES[4:]:
+        if pat.search(t):
+            # Disambiguate noodle soup vs dry pasta/stir-fry noodle
+            if aid == "dry_pasta" and ("soup" in t or "broth" in t):
+                return ARCHETYPE_ID_TO_IDX["noodle_soup"]
+            return ARCHETYPE_ID_TO_IDX[aid]
+
+    # 3. Grounded fallback using format + base + craft + ingredients
+    if fmt_idx == 1:  # soup_broth
+        if ing_set & {"ramen noodle", "rice noodle", "udon", "soba", "egg noodle", "glass noodle", "noodle"}:
+            return ARCHETYPE_ID_TO_IDX["noodle_soup"]
+        if base_idx == 4:  # seafood
+            return ARCHETYPE_ID_TO_IDX["seafood_stew_roast"]
+        return ARCHETYPE_ID_TO_IDX["clear_soup_broth"]
+    if fmt_idx == 2:  # noodles_pasta
+        if ing_set & {"pasta", "parmesan", "pecorino", "ricotta", "mozzarella", "tomato sauce"}:
+            return ARCHETYPE_ID_TO_IDX["dry_pasta"]
+        if craft_idx == CRAFT_ID_TO_IDX["brothy"]:
+            return ARCHETYPE_ID_TO_IDX["noodle_soup"]
+        return ARCHETYPE_ID_TO_IDX["stir_fry_noodle"]
+    if fmt_idx == 3:  # rice_grain
+        return ARCHETYPE_ID_TO_IDX["rice_pilaf_biryani"]
+    if fmt_idx == 4:  # grilled_skewer
+        return ARCHETYPE_ID_TO_IDX["grilled_skewer_bbq"]
+    if fmt_idx == 5:  # crisp_fried
+        return ARCHETYPE_ID_TO_IDX["fried_crispy_cutlet"]
+    if fmt_idx == 6:  # slow_braise
+        if base_idx == 5:
+            return ARCHETYPE_ID_TO_IDX["braised_legume_dal"]
+        return ARCHETYPE_ID_TO_IDX["rich_curry_stew"]
+    if fmt_idx == 7:  # wok_glazed
+        if base_idx == 4:
+            return ARCHETYPE_ID_TO_IDX["seafood_stew_roast"]
+        return ARCHETYPE_ID_TO_IDX["roasted_meat_poultry"]
+    if fmt_idx == 8:  # flatbread_wrap
+        return ARCHETYPE_ID_TO_IDX["flatbread_pizza"]
+    if fmt_idx == 9:  # dumpling_filled
+        return ARCHETYPE_ID_TO_IDX["dumpling"]
+    if fmt_idx == 10:  # baked_savory
+        return ARCHETYPE_ID_TO_IDX["stuffed_pastry_pie"]
+    if fmt_idx == 11:  # salad_fresh
+        return ARCHETYPE_ID_TO_IDX["fresh_salad_slaw"]
+    if fmt_idx == 12:  # dip_mezze
+        return ARCHETYPE_ID_TO_IDX["dip_mezze_spread"]
+    if fmt_idx == 13:  # pancake_egg
+        return ARCHETYPE_ID_TO_IDX["egg_savory_pancake"]
+    if fmt_idx == 14:  # seafood_plate
+        return ARCHETYPE_ID_TO_IDX["seafood_stew_roast"]
+    if fmt_idx == 0:  # simmered_curry
+        if base_idx == 5:
+            return ARCHETYPE_ID_TO_IDX["braised_legume_dal"]
+        return ARCHETYPE_ID_TO_IDX["rich_curry_stew"]
+
+    if craft_idx == CRAFT_ID_TO_IDX["charred"]:
+        return ARCHETYPE_ID_TO_IDX["grilled_skewer_bbq"]
+    if craft_idx == CRAFT_ID_TO_IDX["crisp"]:
+        return ARCHETYPE_ID_TO_IDX["fried_crispy_cutlet"]
+    if craft_idx == CRAFT_ID_TO_IDX["fresh"]:
+        return ARCHETYPE_ID_TO_IDX["fresh_salad_slaw"]
+    if craft_idx == CRAFT_ID_TO_IDX["simmer"]:
+        return ARCHETYPE_ID_TO_IDX["rich_curry_stew"]
+    return ARCHETYPE_ID_TO_IDX["roasted_meat_poultry"]
 
 
-def char_ngram_hash_256(tokens: Iterable[str], scale: float = 0.55) -> np.ndarray:
-    """Hash multilingual ingredient/title tokens into 256 signed L2-normalized buckets."""
-    vec = np.zeros(256, dtype=np.float32)
-    any_hit = False
-    for raw in tokens:
-        if not raw:
-            continue
-        bs, vs = _token_bucket_delta_256(str(raw))
-        if bs:
-            any_hit = True
-            for b, v in zip(bs, vs):
-                vec[b] += v
-    if any_hit:
-        norm = float(np.linalg.norm(vec))
-        if norm > 1e-8:
-            vec *= (scale / norm)
-    return vec
+# ---------------------------------------------------------------------------
+# 5. 8 Culinary Ingredient Roles (for Role-Grouped Swaps in flavorEngine.js!)
+#    0=pantry/neutral, 1=protein, 2=aromatic/herb, 3=spice/chile,
+#    4=acid/citrus, 5=umami/ferment, 6=fat/dairy, 7=starch/veg/sweet
+# ---------------------------------------------------------------------------
+
+ING_ROLE_LABELS = [
+    "pantry", "protein", "aromatic", "spice", "acid", "umami", "fat_dairy", "starch_veg",
+]
+
+_ROLE_PANTRY = {
+    "salt", "water", "oil", "vegetable oil", "canola oil", "cooking oil", "black pepper",
+    "pepper", "sugar", "flour", "all purpose flour", "baking powder", "baking soda",
+    "cornstarch", "ice", "salt pepper", "salt and pepper", "yeast", "breadcrumbs",
+    "bread crumbs", "panko", "white pepper", "brown sugar", "powdered sugar",
+}
+_ROLE_PROTEIN = {
+    "chicken", "chicken breast", "chicken thigh", "chicken wing", "beef", "ground beef",
+    "beef short rib", "steak", "veal", "pork", "ground pork", "pork belly", "pork rib",
+    "bacon", "ham", "prosciutto", "pancetta", "guanciale", "nduja", "chorizo", "andouille",
+    "sausage", "chinese sausage", "pepperoni", "salami", "lamb", "mutton", "goat", "duck",
+    "turkey", "goose", "venison", "rabbit", "quail", "white fish", "salmon", "tuna", "cod",
+    "haddock", "halibut", "snapper", "trout", "sardine", "mackerel", "tilapia", "catfish",
+    "shrimp", "prawn", "crab", "lobster", "clam", "mussel", "oyster", "scallop", "calamari",
+    "squid", "octopus", "fish cake", "tofu", "silken tofu", "fried tofu", "tempeh", "seitan",
+    "paneer", "egg", "egg yolk", "egg white", "century egg", "salted egg yolk", "quail egg",
+    "chickpea", "lentil", "urad dal", "black bean", "kidney bean", "pinto bean", "navy bean",
+    "white bean", "cannellini bean", "fava bean", "edamame", "mung bean", "soybean",
+}
+_ROLE_AROMATIC = {
+    "garlic", "onion", "red onion", "shallot", "scallion", "leek", "chive", "ginger",
+    "galangal", "lemongrass", "kaffir lime leaf", "curry leaf", "pandan", "torch ginger",
+    "laksa leaf", "cilantro", "parsley", "basil", "thai basil", "mint", "dill", "thyme",
+    "rosemary", "oregano", "sage", "tarragon", "marjoram", "bay leaf", "shiso", "epazote",
+    "savory", "fennel", "celery", "lovage", "fenugreek", "rose water", "orange blossom",
+    "vanilla", "coffee", "tea", "matcha", "truffle",
+}
+_ROLE_SPICE = {
+    "cumin", "coriander spice", "turmeric", "paprika", "smoked paprika", "cayenne",
+    "cayenne pepper", "chili powder", "red pepper flakes", "dried chili", "bird eye chili",
+    "jalapeno", "serrano chili", "habanero", "green chili", "chipotle", "ancho chili",
+    "guajillo chili", "kashmiri chili", "aleppo pepper", "gochugaru", "togarashi",
+    "sichuan peppercorn", "sansho pepper", "garam masala", "curry powder", "curry roux",
+    "five spice", "panch phoron", "chaat masala", "sambar powder", "ras el hanout", "zaatar",
+    "berbere", "baharat", "harissa", "achiote paste", "rempah spice paste", "laksa paste",
+    "red curry paste", "green curry paste", "yellow curry paste", "massaman curry paste",
+    "chili paste", "sambal oelek", "chili oil", "cardamom", "black cardamom", "cinnamon",
+    "cloves", "star anise", "nutmeg", "mace", "allspice", "fennel seed", "fenugreek seed",
+    "mustard seed", "nigella seed", "ajwain", "caraway", "anise", "poppy seed", "saffron",
+    "sumac", "juniper berry", "horseradish", "wasabi", "yuzu kosho", "hot sauce", "sriracha",
+}
+_ROLE_ACID = {
+    "lemon", "lime", "calamansi", "yuzu", "preserved lemon", "dried lime", "orange",
+    "grapefruit", "tamarind", "kokum", "amchur", "asam gelugor", "green mango", "vinegar",
+    "rice vinegar", "black vinegar", "apple cider vinegar", "wine vinegar", "balsamic vinegar",
+    "coconut vinegar", "sherry vinegar", "pomegranate molasses", "verjuice", "white wine",
+    "red wine", "sherry", "caper", "umeboshi", "pickle", "sauerkraut", "tomatillo",
+    "sorrel", "rhubarb", "cranberry", "sour cherry", "passion fruit", "hibiscus",
+}
+_ROLE_UMAMI = {
+    "soy sauce", "dark soy sauce", "kecap manis", "fish sauce", "oyster sauce", "hoisin sauce",
+    "miso", "doenjang", "gochujang", "ssamjang", "doubanjiang", "fermented black bean",
+    "fermented bean paste", "fermented tofu", "dashi", "katsuobushi", "kombu", "nori",
+    "wakame", "shrimp paste", "belacan", "dried shrimp", "dried anchovy", "anchovy",
+    "dried scallop", "mentaiko", "buah keluak", "worcestershire", "worcestershire sauce",
+    "shaoxing wine", "sake", "mirin", "ponzu", "tonkatsu sauce", "kimchi", "pickled mustard greens",
+    "shiitake", "mushroom", "porcini", "wood ear", "enoki", "tomato paste", "sun dried tomato",
+    "parmesan", "pecorino", "olive", "marmite", "vegemite", "black salt", "chicken stock",
+    "beef stock", "vegetable stock", "fish stock", "ketchup", "fermented durian",
+}
+_ROLE_FAT_DAIRY = {
+    "butter", "ghee", "heavy cream", "cream", "milk", "buttermilk", "condensed milk",
+    "evaporated milk", "milk solids", "yogurt", "sour cream", "creme fraiche", "labneh",
+    "coconut milk", "coconut cream", "kerisik", "olive oil", "sesame oil", "perilla oil",
+    "mustard oil", "peanut oil", "palm oil", "lard", "duck fat", "tallow", "schmaltz",
+    "mayonnaise", "tahini", "peanut butter", "cheese", "cheddar", "mozzarella", "gruyere",
+    "swiss cheese", "provolone", "fontina", "blue cheese", "feta", "ricotta", "mascarpone",
+    "cream cheese", "goat cheese", "burrata", "halloumi", "cotija", "queso fresco", "avocado",
+    "candlenut", "cashew", "peanut", "almond", "walnut", "pecan", "pistachio", "hazelnut",
+    "pine nut", "macadamia", "sesame seed", "coconut", "chocolate", "cocoa", "cocoa butter",
+}
+
+
+def classify_ingredient_role(ing: str) -> int:
+    """Map canonical ingredient string to role 0..7 for role-grouped swaps in flavorEngine.js."""
+    s = ing.strip().lower()
+    if s in _ROLE_PANTRY:
+        return 0
+    if s in _ROLE_PROTEIN:
+        return 1
+    if s in _ROLE_AROMATIC:
+        return 2
+    if s in _ROLE_SPICE:
+        return 3
+    if s in _ROLE_ACID:
+        return 4
+    if s in _ROLE_UMAMI:
+        return 5
+    if s in _ROLE_FAT_DAIRY:
+        return 6
+    # Substring heuristics for rare canonical ingredients
+    if any(k in s for k in ("chili", "chile", "pepper", "masala", "curry", "spice", "seed", "paprika")):
+        return 3
+    if any(k in s for k in ("vinegar", "lemon", "lime", "citrus", "tamarind", "sour")):
+        return 4
+    if any(k in s for k in ("sauce", "paste", "miso", "stock", "broth", "ferment", "mushroom", "kelp")):
+        return 5
+    if any(k in s for k in ("cheese", "cream", "butter", "milk", "oil", "yogurt", "nut")):
+        return 6
+    if any(k in s for k in ("chicken", "beef", "pork", "lamb", "fish", "shrimp", "crab", "duck", "meat", "sausage", "bean", "lentil")):
+        return 1
+    if any(k in s for k in ("leaf", "leaves", "herb", "mint", "basil", "onion", "garlic", "ginger")):
+        return 2
+    return 7
+
+
+# ---------------------------------------------------------------------------
+# 6. 256-Bucket Multilingual UTF-8 Char 2/3/4-Gram FNV-1a Hasher
+#    Delegates to char_hash.py for exact UTF-8 bit-for-bit parity with JS!
+# ---------------------------------------------------------------------------
+
+from char_hash import char_ngram_hash_256, fnv1a_32_utf8 as fnv1a_32_str  # noqa: E402,F401
