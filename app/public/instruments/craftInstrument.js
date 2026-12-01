@@ -1,0 +1,437 @@
+/**
+ * 03 CRAFT — Full-Canvas Architectural Method × Cook-Time Blueprint Matrix (V5.0)
+ * Completely distinct 2D engineering drafting matrix:
+ * - X-axis: Calibrated Cook-Time Ruler (10m · 20m · 30m · 45m · 60m · 90m · 120m+)
+ * - Y-axis: 6 Horizontal Craft Lanes (FRESH & RAW, QUICK SKILLET, CHARRED & GRILLED,
+ *           CRISP & FRIED, BROTHY & NOODLE, SLOW SIMMER)
+ * - Origin dish pinned at its real (cookMinutes, craftId) coordinate with Swiss corner brackets
+ * - Dragging (or 1-tapping any cell) stretches a BOLD 3.2px luminous trajectory arrow + 14.5px arrowhead
+ *   with explicit "45m SIMMER -> 20m CHARRED" target crosshair telemetry!
+ */
+
+import {
+  drawDraftingGrid,
+  drawBoldVectorArrow,
+  drawTouchFingerRing,
+  drawCommitSonar,
+} from './shared.js?v=9.0';
+
+export const DEFAULT_CRAFT_LANES = [
+  { id: 'fresh',   label: 'FRESH & RAW',       short: 'FRESH',   hint: 'Raw · Toss · Cure' },
+  { id: 'skillet', label: 'QUICK SKILLET',     short: 'SKILLET', hint: 'Wok · Stir-Fry · Pan' },
+  { id: 'charred', label: 'CHARRED & GRILLED', short: 'CHARRED', hint: 'Flame · Broil · Sear' },
+  { id: 'crisp',   label: 'CRISP & FRIED',     short: 'CRISP',   hint: 'Fry · Crunch · Golden' },
+  { id: 'baked',   label: 'BAKED & ROASTED',   short: 'BAKED',   hint: 'Oven · Tart · Roast' },
+  { id: 'brothy',  label: 'BROTHY & NOODLE',   short: 'BROTHY',  hint: 'Broth · Steep · Bowl' },
+  { id: 'simmer',  label: 'SLOW SIMMER',       short: 'SIMMER',  hint: 'Braise · Stew · Curry' },
+];
+
+const TIME_STOPS_DESKTOP = [10, 20, 30, 45, 60, 90, 120];
+const TIME_STOPS_MOBILE = [15, 30, 60, 120];
+const MIN_LOG = Math.log(10);
+const MAX_LOG = Math.log(135);
+
+export function minutesToNormX(minutes) {
+  const m = Math.max(10, Math.min(135, minutes || 35));
+  return (Math.log(m) - MIN_LOG) / (MAX_LOG - MIN_LOG);
+}
+
+export function normXToMinutes(nx) {
+  const clamped = Math.max(0, Math.min(1, nx));
+  const raw = Math.exp(MIN_LOG + clamped * (MAX_LOG - MIN_LOG));
+  return Math.max(10, Math.min(135, Math.round(raw / 5) * 5));
+}
+
+export class CraftInstrument {
+  constructor() {
+    this.lanes = DEFAULT_CRAFT_LANES.filter((l) => l.id !== 'baked'); // Auto-expands to 7 lanes when V6 engine exposes 'baked'
+    this.originPoint = { craftId: 'simmer', craftLabel: 'Slow Simmer', cookMinutes: 45 };
+    this.originDishName = '';
+    this.targetPoint = null;
+    this.isPulling = false;
+    this.inCancelZone = false;
+    this.touchActive = false;
+    this.fingerX = 0;
+    this.fingerY = 0;
+    this.animTime = 0;
+    this.commitPulseAge = 999;
+    this.lastOriginXY = { x: 400, y: 400 };
+  }
+
+  setLanes(lanes) {
+    if (!Array.isArray(lanes) || !lanes.length) return;
+    this.lanes = lanes.map((l) => {
+      const def = DEFAULT_CRAFT_LANES.find((d) => d.id === l.id);
+      return {
+        id: l.id,
+        label: (l.label || def?.label || l.id).toUpperCase(),
+        short: (l.short || l.shortLabel || def?.short || l.label || l.id).toUpperCase().split(' ')[0],
+        hint: l.hint || def?.hint || '',
+      };
+    });
+  }
+
+  setOriginPoint(point, dishName = '') {
+    if (point) {
+      const valid = this.lanes.some((l) => l.id === point.craftId);
+      this.originPoint = {
+        craftId: valid ? point.craftId : this.lanes[this.lanes.length - 1].id,
+        craftLabel: point.craftLabel || 'Slow Simmer',
+        cookMinutes: Math.max(5, Math.round(point.cookMinutes || 35)),
+      };
+    }
+    this.originDishName = dishName;
+  }
+
+  setTarget(targetPoint, { pulling = false, inCancelZone = false } = {}) {
+    this.targetPoint = targetPoint;
+    this.isPulling = pulling;
+    this.inCancelZone = inCancelZone;
+  }
+
+  clearPull() {
+    this.isPulling = false;
+    this.inCancelZone = false;
+    this.targetPoint = null;
+    this.touchActive = false;
+  }
+
+  setTouchFinger(active, x = 0, y = 0) {
+    this.touchActive = active;
+    this.fingerX = x;
+    this.fingerY = y;
+  }
+
+  triggerCommitPulse() {
+    this.commitPulseAge = 0;
+  }
+
+  getLayout(W, H, topSafeY = 64) {
+    const mobile = W < 768;
+    const compact = mobile && H < 720;
+    const padL = mobile ? 8 : 28;
+    const padR = mobile ? 12 : 32;
+    const laneLabelW = mobile ? 84 : 186;
+    const rulerH = mobile ? 28 : 34;
+    const bottomReserve = mobile ? 72 : 76;
+    // Reserve stable HUD clearance so the time ruler NEVER hides behind #live-hud AND never jumps mid-drag!
+    const minHudClear = mobile ? 142 : 146;
+    const topStart = Math.max(minHudClear, topSafeY + 4);
+
+    const gridL = padL + laneLabelW;
+    const gridR = W - padR;
+    const gridW = Math.max(160, gridR - gridL);
+
+    const gridT = topStart + rulerH;
+    const gridB = Math.max(gridT + 220, H - bottomReserve);
+    const gridH = gridB - gridT;
+    const laneH = gridH / this.lanes.length;
+
+    return {
+      mobile,
+      compact,
+      padL,
+      padR,
+      laneLabelW,
+      rulerH,
+      gridL,
+      gridR,
+      gridW,
+      gridT,
+      gridB,
+      gridH,
+      laneH,
+    };
+  }
+
+  pointToScreen(craftId, minutes, W, H, topSafeY) {
+    const lay = this.getLayout(W, H, topSafeY);
+    const laneIdx = Math.max(0, this.lanes.findIndex((l) => l.id === craftId));
+    const nx = minutesToNormX(minutes);
+    const x = lay.gridL + nx * lay.gridW;
+    const y = lay.gridT + (laneIdx + 0.5) * lay.laneH;
+    return { x, y, laneIdx };
+  }
+
+  screenToMatrix(clientX, clientY, W, H, topSafeY) {
+    const lay = this.getLayout(W, H, topSafeY);
+    const nx = Math.max(0, Math.min(1, (clientX - lay.gridL) / lay.gridW));
+    const targetMinutes = normXToMinutes(nx);
+    const rawLane = Math.floor((clientY - lay.gridT) / lay.laneH);
+    const laneIdx = Math.max(0, Math.min(this.lanes.length - 1, rawLane));
+    const lane = this.lanes[laneIdx];
+    const originXY = this.pointToScreen(this.originPoint.craftId, this.originPoint.cookMinutes, W, H, topSafeY);
+    const distPx = Math.hypot(clientX - originXY.x, clientY - originXY.y);
+    return {
+      craftId: lane.id,
+      craftLabel: lane.label,
+      shortLabel: lane.short,
+      targetMinutes,
+      laneIdx,
+      distPx,
+      inMatrix: clientX >= lay.padL && clientX <= lay.gridR + 12 && clientY >= lay.gridT - 12 && clientY <= lay.gridB + 12,
+    };
+  }
+
+  tick(dt) {
+    this.animTime += dt;
+    if (this.commitPulseAge < 0.42) this.commitPulseAge += dt;
+  }
+
+  draw(ctx, W, H, pal, topSafeY) {
+    const lay = this.getLayout(W, H, topSafeY);
+    const { mobile, padL, laneLabelW, gridL, gridR, gridW, gridT, gridB, laneH } = lay;
+
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, W, H);
+    drawDraftingGrid(ctx, W, H, pal);
+
+    const originXY = this.pointToScreen(this.originPoint.craftId, this.originPoint.cookMinutes, W, H, topSafeY);
+    this.lastOriginXY = originXY;
+    const targetXY =
+      this.targetPoint && this.isPulling
+        ? this.pointToScreen(this.targetPoint.craftId, this.targetPoint.targetMinutes, W, H, topSafeY)
+        : null;
+
+    const activeLaneId = this.isPulling && !this.inCancelZone ? this.targetPoint?.craftId : null;
+
+    // 1. Horizontal Craft Lanes (dynamic 6 or 7 crisp architectural bands)
+    ctx.save();
+    for (let i = 0; i < this.lanes.length; i++) {
+      const lane = this.lanes[i];
+      const y0 = gridT + i * laneH;
+      const isOrigLane = lane.id === this.originPoint.craftId;
+      const isTargetLane = lane.id === activeLaneId;
+
+      // Lane band fill
+      if (isTargetLane) {
+        ctx.fillStyle = pal.laneHover;
+        ctx.fillRect(padL, y0, gridR - padL, laneH);
+      } else if (isOrigLane) {
+        ctx.fillStyle = pal.laneOrigin;
+        ctx.fillRect(padL, y0, gridR - padL, laneH);
+      } else if (i % 2 === 1) {
+        ctx.fillStyle = pal.laneBg;
+        ctx.fillRect(padL, y0, gridR - padL, laneH);
+      }
+
+      // Top lane border hairline
+      ctx.strokeStyle = isTargetLane ? pal.signal : pal.axis;
+      ctx.lineWidth = isTargetLane ? 1.1 : 0.75;
+      ctx.beginPath();
+      ctx.moveTo(padL, y0 + 0.5);
+      ctx.lineTo(gridR, y0 + 0.5);
+      ctx.stroke();
+
+      // Left active indicator bar
+      if (isTargetLane || isOrigLane) {
+        ctx.fillStyle = isTargetLane ? pal.signal : pal.ink;
+        ctx.fillRect(padL, y0 + 1, 3, laneH - 2);
+      }
+
+      // Lane Label
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.font = mobile ? '600 9.5px "JetBrains Mono", ui-monospace, monospace' : '600 10.5px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillStyle = isTargetLane ? pal.signal : isOrigLane ? pal.ink : pal.sectorLabel;
+      const labelY = mobile ? y0 + laneH * 0.5 : y0 + laneH * 0.42;
+      ctx.fillText(mobile ? lane.short : lane.label, padL + 10, labelY);
+
+      if (!mobile) {
+        ctx.font = '400 9.5px "JetBrains Mono", ui-monospace, monospace';
+        ctx.fillStyle = pal.ringLabel;
+        ctx.fillText(lane.hint, padL + 10, y0 + laneH * 0.66);
+      }
+    }
+
+    // Bottom matrix hairline + vertical divider between labels and blueprint grid
+    ctx.strokeStyle = pal.ringOuter;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, gridB + 0.5);
+    ctx.lineTo(gridR, gridB + 0.5);
+    ctx.moveTo(gridL + 0.5, gridT - lay.rulerH);
+    ctx.lineTo(gridL + 0.5, gridB);
+    ctx.stroke();
+
+    // 2. Top Calibrated Cook-Time Ruler (10m · 20m · 30m · 45m · 60m · 90m · 120m+)
+    const stops = mobile ? TIME_STOPS_MOBILE : TIME_STOPS_DESKTOP;
+    ctx.font = mobile ? '500 9px "JetBrains Mono", ui-monospace, monospace' : '600 10px "JetBrains Mono", ui-monospace, monospace';
+    ctx.textBaseline = 'bottom';
+
+    // Top-left axis legend
+    ctx.textAlign = 'left';
+    ctx.fillStyle = pal.ringLabel;
+    ctx.fillText(mobile ? 'CRAFT ↓' : 'CRAFT LANE ↓   COOK TIME →', padL + 10, gridT - 10);
+
+    const activeTargetRulerX = this.isPulling && !this.inCancelZone && targetXY ? targetXY.x : null;
+
+    for (const min of stops) {
+      const nx = minutesToNormX(min);
+      const x = gridL + nx * gridW;
+
+      // Vertical blueprint time line
+      ctx.strokeStyle = pal.ring;
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(x + 0.5, gridT);
+      ctx.lineTo(x + 0.5, gridB);
+      ctx.stroke();
+
+      // Ruler tick
+      ctx.strokeStyle = pal.ringOuter;
+      ctx.lineWidth = 1.15;
+      ctx.beginPath();
+      ctx.moveTo(x + 0.5, gridT - 6);
+      ctx.lineTo(x + 0.5, gridT);
+      ctx.stroke();
+
+      // Suppress static stop labels within ±38px of origin or active target pill so zero stray letters peek behind badges!
+      const nearOrigin = Math.abs(x - originXY.x) < 38;
+      const nearTarget = activeTargetRulerX !== null && Math.abs(x - activeTargetRulerX) < 38;
+      if (nearOrigin || nearTarget) continue;
+
+      // Ruler label
+      ctx.textAlign = min === stops[0] ? 'left' : min === stops[stops.length - 1] ? 'right' : 'center';
+      ctx.fillStyle = pal.sectorLabel;
+      ctx.fillText(min >= 120 ? '120m+' : `${min}m`, x, gridT - 9);
+    }
+
+    // Origin vertical time hairline marker
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = pal.crosshair;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(originXY.x + 0.5, gridT);
+    ctx.lineTo(originXY.x + 0.5, gridB);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    const mergeRulerBadges =
+      this.isPulling &&
+      !this.inCancelZone &&
+      targetXY &&
+      Math.abs(targetXY.x - originXY.x) < 46;
+
+    // 3. Origin Coordinate Pin + Top Ruler Origin Badge (suppressed when merged into single "60m -> 65m" pill!)
+    ctx.save();
+    ctx.fillStyle = pal.ink;
+    ctx.beginPath();
+    ctx.arc(originXY.x, originXY.y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = pal.signal;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(originXY.x, originXY.y, 9, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (!mergeRulerBadges) {
+      const origTag = `${Math.round(this.originPoint.cookMinutes)}m`;
+      ctx.font = '600 9px "JetBrains Mono", ui-monospace, monospace';
+      const otw = ctx.measureText(origTag).width + 10;
+      const otx = Math.max(gridL, Math.min(gridR - otw, originXY.x - otw / 2));
+      ctx.fillStyle = pal.ink;
+      ctx.fillRect(otx, gridT - 19, otw, 15);
+      ctx.fillStyle = pal.bg;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(origTag, otx + otw / 2, gridT - 11.5);
+    }
+    ctx.restore();
+
+    // 4. Active Drag Blueprint Trajectory Arrow + Target Cell Crosshair
+    if (this.isPulling && targetXY) {
+      const dx = targetXY.x - originXY.x;
+      const dy = targetXY.y - originXY.y;
+      const dist = Math.hypot(dx, dy);
+
+      // Highlight target vertical time line + ruler badge (merged cleanly if within ±46px of origin!)
+      if (!this.inCancelZone) {
+        ctx.save();
+        ctx.strokeStyle = pal.signal;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(targetXY.x + 0.5, gridT);
+        ctx.lineTo(targetXY.x + 0.5, gridB);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        const oMin = Math.round(this.originPoint.cookMinutes);
+        const tMin = Math.round(this.targetPoint.targetMinutes);
+        const tTag = mergeRulerBadges ? `${oMin}m → ${tMin}m` : `${tMin}m`;
+        const anchorX = mergeRulerBadges ? (originXY.x + targetXY.x) * 0.5 : targetXY.x;
+        ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
+        const ttw = ctx.measureText(tTag).width + 12;
+        const ttx = Math.max(gridL, Math.min(gridR - ttw, anchorX - ttw / 2));
+        ctx.fillStyle = pal.signal;
+        ctx.fillRect(ttx, gridT - 20, ttw, 16);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tTag, ttx + ttw / 2, gridT - 11.5);
+
+        // Target coordinate reticle
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(targetXY.x - 8, targetXY.y - 8, 16, 16);
+        ctx.restore();
+      }
+
+      // Bold 3.2px Luminous Curved Trajectory Vector + Traveling Chevrons + 14.5px Arrowhead
+      const bow = dist > 36 ? Math.min(34, dist * 0.14) * (dx >= 0 ? -1 : 1) : 0;
+      drawBoldVectorArrow(ctx, originXY.x, originXY.y, targetXY.x, targetXY.y, pal, this.animTime, {
+        muted: this.inCancelZone,
+        curveBow: bow,
+      });
+
+      // Target blueprint callout pill positioned cleanly ABOVE reticle & fingertip ring
+      if (!this.inCancelZone) {
+        const dtMin = Math.round(this.targetPoint.targetMinutes - this.originPoint.cookMinutes);
+        const dtStr = dtMin === 0 ? 'SAME TIME' : `${dtMin > 0 ? '+' : '−'}${Math.abs(dtMin)}m`;
+        const pill = `${Math.round(this.targetPoint.targetMinutes)}m ${this.targetPoint.shortLabel || this.targetPoint.craftLabel} · ${dtStr}`;
+        ctx.save();
+        ctx.font = '700 9.5px "JetBrains Mono", ui-monospace, monospace';
+        const pw = ctx.measureText(pill).width + 14;
+        const ph = 20;
+        let px = targetXY.x - pw / 2;
+        const topAnchorY = this.touchActive ? Math.min(targetXY.y, this.fingerY) : targetXY.y;
+        let py = topAnchorY - 34;
+        if (py < gridT + 6) py = Math.max(targetXY.y, this.touchActive ? this.fingerY : targetXY.y) + 22;
+        px = Math.max(gridL + 4, Math.min(gridR - pw - 4, px));
+        ctx.fillStyle = pal.signal;
+        ctx.fillRect(px, py, pw, ph);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pill, px + pw / 2, py + ph / 2 + 0.5);
+        ctx.restore();
+      }
+
+      if (this.touchActive) {
+        drawTouchFingerRing(ctx, this.fingerX, this.fingerY, targetXY.x, targetXY.y, pal, { showTether: false });
+      }
+    }
+
+    // Commit sonar pulse right at the newly pinned blueprint coordinate!
+    if (this.commitPulseAge < 0.40) {
+      drawCommitSonar(ctx, originXY.x, originXY.y, 120, this.commitPulseAge / 0.40, pal);
+    }
+
+    // Anchor #origin-node neatly near the origin pin (clamped cleanly inside the blueprint grid!)
+    const nodeW = mobile ? 148 : 196;
+    const nodeX = Math.max(gridL + nodeW * 0.5 + 6, Math.min(gridR - nodeW * 0.5 - 6, originXY.x));
+    const nodeY = originXY.y;
+
+    return {
+      cx: nodeX,
+      cy: nodeY,
+      originPinX: originXY.x,
+      originPinY: originXY.y,
+      maxR: 160,
+      hasPull: this.isPulling,
+      constellationPoints: [],
+    };
+  }
+}

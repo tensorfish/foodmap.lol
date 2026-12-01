@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>foodmap.lol — World Culinary Steering Instrument</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2309090B'/%3E%3Cpolygon points='16,6 26,24 6,24' fill='%23FFFFFF'/%3E%3Ccircle cx='16' cy='18' r='2.5' fill='%23FF3B30'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=9.1" />
+</head>
+<body>
+  <!-- Full-Viewport High-DPI Culinary Steering Canvas -->
+  <main id="instrument-stage" class="instrument-stage" aria-label="Interactive Culinary Steering Canvas">
+    <canvas id="instrument-canvas" class="instrument-canvas"></canvas>
+  </main>
+
+  <!-- Simplified Top Minimal Architectural Header (V9) -->
+  <header class="top-header">
+    <div class="header-left">
+      <div class="brand-mark" aria-label="foodmap.lol">
+        <span class="brand-tri" aria-hidden="true"></span>
+        <span class="brand-slash" aria-hidden="true">/</span>
+        <span class="brand-name-text">foodmap.lol</span>
+      </div>
+      <button id="current-dish-btn" class="current-dish-btn" type="button" title="Inspect dish spec" aria-label="Inspect current dish">
+        <span id="current-dish-flag" class="current-dish-flag" aria-hidden="true"></span>
+        <span id="current-dish-name" class="current-dish-name">Loading…</span>
+      </button>
+    </div>
+
+    <div class="header-right">
+      <!-- Back / Forward History Controls -->
+      <div class="history-group" role="group" aria-label="Back and forward history">
+        <button id="undo-btn" class="history-btn" type="button" title="Back (⌘Z)" aria-label="Back" disabled>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M9 14L4 9l5-5"></path>
+            <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>
+          </svg>
+        </button>
+        <button id="redo-btn" class="history-btn" type="button" title="Forward (⇧⌘Z)" aria-label="Forward" disabled>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+            <path d="M15 14l5-5-5-5"></path>
+            <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Dice Roll Icon-Only Random World Dish -->
+      <button id="lucky-btn" class="hdr-btn hdr-dice-btn" type="button" title="Roll a random world dish" aria-label="Roll random dish">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18"></rect>
+          <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"></circle>
+          <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"></circle>
+          <circle cx="12" cy="12" r="1.2" fill="currentColor"></circle>
+          <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"></circle>
+          <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"></circle>
+        </svg>
+      </button>
+
+      <!-- Search Trigger -->
+      <button id="search-trigger" class="hdr-search-btn" type="button" aria-label="Search dishes and ideas">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <span class="hdr-search-label">Search</span>
+        <span class="kbd">⌘K</span>
+      </button>
+
+      <!-- Relocated Veg Dietary Filter Toggle -->
+      <button id="veg-btn" class="hdr-btn hdr-veg-btn" type="button" aria-pressed="false" title="Vegetarian only" aria-label="Vegetarian only">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"></path>
+          <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"></path>
+        </svg>
+        <span class="veg-label-desktop">Veg</span>
+      </button>
+
+      <!-- Saved Dishes -->
+      <button id="saved-trigger" class="hdr-btn" type="button" title="Saved dishes" aria-label="Open saved dishes">
+        <span class="saved-label-desktop">SAVED</span>
+        <span class="saved-label-mobile" aria-hidden="true">♡</span>
+        <span id="saved-badge" class="saved-badge">0</span>
+      </button>
+
+      <!-- Tactile Audio (Desktop) -->
+      <button id="sound-toggle" class="hdr-btn" type="button" title="Toggle tactile audio" aria-label="Toggle tactile audio">
+        <svg id="sound-icon-on" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+        <svg id="sound-icon-off" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true" hidden>
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="22" y1="9" x2="16" y2="15"></line>
+          <line x1="16" y1="9" x2="22" y2="15"></line>
+        </svg>
+      </button>
+
+      <!-- Theme Toggle -->
+      <button id="theme-toggle" class="hdr-btn" type="button" title="Toggle Obsidian / Studio White" aria-label="Toggle theme">
+        <svg id="theme-icon-dark" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg id="theme-icon-light" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true" hidden>
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- GLOBE: Slim Single-Row Origin ──▶ Destination Route Bar -->
+  <section id="globe-route-bar" class="globe-route-bar" aria-live="polite" aria-label="Globe dish translation route"></section>
+
+  <!-- Live Transformation Telemetry HUD / Last-Move Bar (Palate & Craft) -->
+  <section id="live-hud" class="live-hud" hidden aria-live="polite"></section>
+
+  <!-- Center Origin Dish Anchor (Palate & Craft) -->
+  <button id="origin-node" class="origin-node" type="button" title="Inspect dish spec">
+    <span id="origin-kicker" class="origin-kicker">ORIGIN</span>
+    <span id="origin-title" class="origin-title">Loading…</span>
+  </button>
+
+  <!-- Post-Commit Layer (kept spotless) -->
+  <div id="constellation-layer" class="constellation-layer"></div>
+
+  <!-- GLOBE: Interactive Zoom Controls (+ / 1x / −) -->
+  <div id="globe-zoom-controls" class="globe-zoom-controls" role="group" aria-label="Globe zoom controls">
+    <button id="globe-zoom-in" class="zoom-btn" type="button" title="Zoom in (+)" aria-label="Zoom in">+</button>
+    <button id="globe-zoom-reset" class="zoom-btn zoom-val" type="button" title="Reset zoom (1×)" aria-label="Reset zoom">1×</button>
+    <button id="globe-zoom-out" class="zoom-btn" type="button" title="Zoom out (−)" aria-label="Zoom out">−</button>
+  </div>
+
+  <!-- GLOBE: Restructured Single-Row Progressive Drill-Down Bar (World -> Continent -> Country) -->
+  <nav id="globe-nav-bar" class="globe-nav-bar" aria-label="World culinary navigation"></nav>
+
+  <!-- PALATE: Live Taste Property Delta Bar Panel (Richness / Heat / Brightness / Spice) -->
+  <section id="palate-delta-strip" class="palate-delta-strip" hidden aria-label="Live taste property deltas"></section>
+
+  <!-- Cold-Open Minimal Drafting Prompt -->
+  <div id="draft-prompt" class="draft-prompt">DRAG ORIGIN DISH TO TRANSLATE · TAP ANY COUNTRY OR ZOOM FOR CITIES</div>
+
+  <!-- Bottom Numberless 3-Tab Mode Switcher (Globe · Palate · Craft) -->
+  <nav id="plane-rail" class="plane-rail" aria-label="Exploration modes">
+    <button class="plane-btn is-active" data-plane="globe" type="button">
+      <svg class="plane-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M3.6 9h16.8M3.6 15h16.8"></path>
+        <ellipse cx="12" cy="12" rx="4.2" ry="9"></ellipse>
+      </svg>
+      <span class="plane-lbl">Globe</span>
+    </button>
+    <button class="plane-btn" data-plane="palate" type="button">
+      <svg class="plane-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M12 12l5.5-5.5M12 3v3M12 18v3M3 12h3M18 12h3"></path>
+      </svg>
+      <span class="plane-lbl">Palate</span>
+    </button>
+    <button class="plane-btn" data-plane="craft" type="button">
+      <svg class="plane-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"></path>
+        <path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"></path>
+      </svg>
+      <span class="plane-lbl">Craft</span>
+    </button>
+  </nav>
+
+  <!-- Dish Spec Sheet Modal -->
+  <div id="spec-backdrop" class="modal-backdrop" hidden>
+    <article class="spec-modal" role="dialog" aria-modal="true" aria-label="Dish specification">
+      <div class="modal-head">
+        <span id="spec-kicker" class="modal-kicker">DISH SPEC</span>
+        <button id="spec-close" class="modal-close modal-close-x" type="button" aria-label="Close">
+          <span class="close-lbl-desktop">ESC</span>
+          <span class="close-lbl-mobile" aria-hidden="true">×</span>
+        </button>
+      </div>
+      <div id="spec-scroll" class="modal-scroll"></div>
+    </article>
+  </div>
+
+  <!-- Search & Ideas Modal (⌘K) -->
+  <div id="search-backdrop" class="modal-backdrop" hidden>
+    <div class="search-modal" role="dialog" aria-modal="true" aria-label="Search dishes and ideas">
+      <div class="search-tabs" role="tablist">
+        <button class="search-tab is-active" data-search-tab="ideas" role="tab" aria-selected="true" type="button">Ideas &amp; Sparks</button>
+        <button id="search-tab-all" class="search-tab" data-search-tab="all" role="tab" aria-selected="false" type="button">Search All</button>
+      </div>
+      <div class="search-input-row">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input id="search-input" class="search-input" type="text" placeholder="Search dishes, countries, cities, or ingredients…" autocomplete="off" spellcheck="false" />
+        <button id="search-close" class="modal-close modal-close-x" type="button" aria-label="Close">
+          <span class="close-lbl-desktop">ESC</span>
+          <span class="close-lbl-mobile" aria-hidden="true">×</span>
+        </button>
+      </div>
+      <div id="search-results" class="modal-scroll" style="padding: 4px 10px 12px"></div>
+    </div>
+  </div>
+
+  <!-- Saved Dishes Drawer -->
+  <div id="saved-backdrop" class="drawer-backdrop" hidden>
+    <aside class="saved-drawer" role="dialog" aria-modal="true" aria-label="Saved dishes">
+      <div class="modal-head">
+        <span class="modal-kicker">SAVED DISHES</span>
+        <button id="saved-close" class="modal-close modal-close-x" type="button" aria-label="Close">
+          <span class="close-lbl-desktop">ESC</span>
+          <span class="close-lbl-mobile" aria-hidden="true">×</span>
+        </button>
+      </div>
+      <div id="saved-body" class="modal-scroll" style="padding: 8px 12px 16px"></div>
+      <div class="drawer-footer">
+        <span id="atlas-meta">FOODMAP.LOL</span>
+        <button id="saved-clear" class="modal-close" type="button" hidden>CLEAR</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Architectural Streaming Download Progress Bar -->
+  <div id="boot-veil" class="boot-veil">
+    <div class="boot-box">
+      <div class="boot-top">
+        <span>foodmap.lol</span>
+        <span id="boot-pct" class="boot-pct">0%</span>
+      </div>
+      <div class="boot-track">
+        <div id="boot-fill" class="boot-fill"></div>
+      </div>
+      <div class="boot-status">
+        <span id="boot-label">LOADING FOODMAP…</span>
+        <span id="boot-bytes">0.0 MB</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js?v=9.1"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Python / ML virtual environments & caches
+ml/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Raw & intermediate ML datasets / checkpoints (regenerated via ml/ scripts)
+ml/raw/
+ml/raw_*/
+ml/processed/
+ml/processed_*/
+*.pt
+*.npz
+*.parquet
+*.jsonl
+*.csv
+*.zip
+
+# Node
+node_modules/
+npm-debug.log*

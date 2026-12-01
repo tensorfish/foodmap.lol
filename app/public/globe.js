@@ -1,0 +1,1233 @@
+/**
+ * 3D Orthographic Full-Screen World Sphere with 2-Tier Progressive Disclosure LOD
+ * & Unmistakable Architectural Origin/Destination Dish Callouts (V9.0)
+ *
+ * - Offline Natural Earth 1,517 Fibonacci land dots, true 3D orthographic projection
+ * - Progressive Disclosure LOD (0.85x -> 4.2x):
+ *   * Tier 1 (zoom < 1.55x): Countries only (5x5 square + UPPERCASE mono + subtle +N outer halo for multi-region nations)
+ *   * Tier 2 (zoom 1.45x -> 1.95x smooth fade): Multi-region countries unfurl States/Regions/Cities as 45° diamonds + Title Case labels
+ *   * Tier 3 (zoom >= 2.45x): Tighter collision padding + 10° graticule for full city detail
+ * - Unmistakable 45° elbow-leader architectural Dish Callouts for Origin & Destination
+ * - Canvas Flag Restraint: flags rendered ONLY on Origin Callout, Destination Callout, and hovered country pin
+ */
+
+import { GLOBE_LAND_DOTS } from './js/globeDots.js?v=9.0';
+import { drawFlagCanvas } from './js/flags.js?v=9.0';
+
+const DEG = Math.PI / 180;
+const MIN_ZOOM = 0.85;
+const MAX_ZOOM = 4.2;
+
+const LAND_COUNT = GLOBE_LAND_DOTS.length / 2;
+const LAND_XYZ = new Float32Array(LAND_COUNT * 3);
+for (let i = 0; i < LAND_COUNT; i++) {
+  const lat = (GLOBE_LAND_DOTS[i * 2] / 10) * DEG;
+  const lon = (GLOBE_LAND_DOTS[i * 2 + 1] / 10) * DEG;
+  const cosLat = Math.cos(lat);
+  LAND_XYZ[i * 3] = cosLat * Math.sin(lon);
+  LAND_XYZ[i * 3 + 1] = Math.sin(lat);
+  LAND_XYZ[i * 3 + 2] = cosLat * Math.cos(lon);
+}
+
+function latLonToXYZ(latDeg, lonDeg) {
+  const lat = latDeg * DEG;
+  const lon = lonDeg * DEG;
+  const c = Math.cos(lat);
+  return [c * Math.sin(lon), Math.sin(lat), c * Math.cos(lon)];
+}
+
+function shortestLonDelta(fromLon, toLon) {
+  return ((toLon - fromLon + 540) % 360) - 180;
+}
+
+function truncText(str, maxLen = 24) {
+  const s = String(str || '').trim();
+  return s.length > maxLen ? `${s.slice(0, maxLen - 1)}…` : s;
+}
+
+const KEEP_UPPER_RE = /\b(nsw|vic|bc|cdmx|nyc|bbq|se|ne|nw|uk|us|usa|dr|uae|kl)\b/gi;
+
+function toTitleCase(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/(^|[\s/\-&(])([a-z\u00c0-\u024f])/g, (m, sep, ch) => sep + ch.toUpperCase())
+    .replace(KEEP_UPPER_RE, (w) => w.toUpperCase());
+}
+
+function clamp(v, lo, hi) {
+  return Math.max(lo, Math.min(hi, v));
+}
+
+export class OrthographicGlobe {
+  constructor() {
+    this.rotLon = 77.21;
+    this.rotLat = 24.0;
+    this.targetLon = 77.21;
+    this.targetLat = 24.0;
+    this.baseLon = 77.21;
+    this.baseLat = 24.0;
+
+    this.zoom = 1.0;
+    this.targetZoom = 1.0;
+
+    this.velLon = 0;
+    this.velLat = 0;
+    this.isSpinning = false;
+    this.animTime = 0;
+
+    // 2-tier world hierarchy
+    this.continents = [];
+    this.continentMap = new Map();
+    this.countries = [];
+    this.countryMap = new Map();
+    this.kitchens = [];
+    this.kitchenMap = new Map();
+
+    // Active navigation filters (synced with single-row bottom bar)
+    this.activeContinentId = null;
+    this.activeCountryId = null;
+
+    // Projected hit-test arrays updated every frame
+    this.projectedCountries = [];
+    this.projectedKitchens = [];
+    this.lastOriginScreen = null;
+    this.lastOriginCardRect = null;
+  }
+
+  /**
+   * Populate 2-tier World Hierarchy (supports V6 native continents/countries/kitchens AND graceful V5 fallback!)
+   */
+  setWorldData({ continents = [], countries = [], kitchens = [], macroRegions = [] } = {}) {
+    this.kitchens = kitchens.map((k) => ({
+      ...k,
+      xyz: latLonToXYZ(k.lat, k.lon),
+    }));
+    this.kitchenMap = new Map(this.kitchens.map((k) => [k.id, k]));
+
+    if (countries.length > 0) {
+      this.countries = countries.map((c) => ({
+        ...c,
+        childIds: Array.isArray(c.childIds) ? c.childIds : [],
+        prominence: Number.isFinite(c.prominence) ? c.prominence : 3,
+        xyz: latLonToXYZ(c.lat, c.lon),
+      }));
+    } else {
+      // Graceful fallback when running against V5 (single-tier kitchens)
+      this.countries = this.kitchens.map((k) => ({
+        id: k.id,
+        name: k.name,
+        shortName: k.shortName || k.name,
+        iso2: k.iso2 || '',
+        flag: k.flag || '',
+        continent: k.continent || k.macroRegion || 'world',
+        lat: k.lat,
+        lon: k.lon,
+        prominence: k.prominence || 3,
+        childIds: [],
+        dishCount: k.dishCount || 0,
+        xyz: k.xyz,
+      }));
+    }
+    this.countryMap = new Map(this.countries.map((c) => [c.id, c]));
+
+    const rawConts = continents.length > 0 ? continents : macroRegions;
+    this.continents = rawConts.map((m) => ({
+      id: m.id || m.name,
+      name: m.name || m.id,
+      shortName: m.shortName || (m.name || m.id || '').toUpperCase(),
+      centerLat: Number.isFinite(m.centerLat) ? m.centerLat : 15,
+      centerLon: Number.isFinite(m.centerLon) ? m.centerLon : 20,
+      zoom: Number.isFinite(m.zoom) ? m.zoom : Number.isFinite(m.zoomFactor) ? m.zoomFactor : 1.75,
+      countryIds: Array.isArray(m.countryIds) ? m.countryIds : [],
+    }));
+    this.continentMap = new Map(this.continents.map((c) => [c.id, c]));
+  }
+
+  // Backwards-compatible alias
+  setKitchens(kitchens, macroRegions = []) {
+    this.setWorldData({ kitchens, macroRegions });
+  }
+
+  centerOnPoint(lat, lon, { instant = false } = {}) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    this.velLon = 0;
+    this.velLat = 0;
+    this.baseLon = lon;
+    this.baseLat = clamp(lat, -50, 56);
+    this.targetLon = this.baseLon;
+    this.targetLat = this.baseLat;
+    if (instant) {
+      this.rotLon = this.targetLon;
+      this.rotLat = this.targetLat;
+    }
+  }
+
+  centerOnKitchen(kitchen, { instant = false } = {}) {
+    if (!kitchen) return;
+    this.centerOnPoint(kitchen.lat, kitchen.lon, { instant });
+  }
+
+  focusContinent(continentId, { mobile = false } = {}) {
+    this.activeContinentId = continentId || null;
+    this.activeCountryId = null;
+    this.velLon = 0;
+    this.velLat = 0;
+    if (!continentId) {
+      this.targetZoom = 1.0;
+      return;
+    }
+    const cont = this.continentMap.get(continentId);
+    if (cont) {
+      this.centerOnPoint(cont.centerLat, cont.centerLon);
+      const rawZ = cont.zoom || 1.7;
+      this.targetZoom = mobile ? clamp(rawZ * 0.85, 1.32, 1.85) : clamp(rawZ, 1.48, 2.25);
+    }
+  }
+
+  focusCountry(countryId, { mobile = false, zoom = null } = {}) {
+    const country = this.countryMap.get(countryId);
+    if (!country) return;
+    this.activeContinentId = country.continent || this.activeContinentId;
+    this.activeCountryId = country.id;
+    this.centerOnPoint(country.lat, country.lon);
+    const hasChildren = country.childIds.length > 0;
+    const defaultZ = hasChildren ? (mobile ? 1.95 : 2.25) : (mobile ? 1.65 : 1.85);
+    this.targetZoom = clamp(zoom ?? defaultZ, MIN_ZOOM, MAX_ZOOM);
+  }
+
+  resetWorld() {
+    this.activeContinentId = null;
+    this.activeCountryId = null;
+    this.targetZoom = 1.0;
+  }
+
+  /** Interactive zoom (wheel / pinch / + − buttons): 0.85x whole Earth -> 4.2x city close-up */
+  zoomBy(factor, { immediate = false } = {}) {
+    const next = clamp(this.targetZoom * factor, MIN_ZOOM, MAX_ZOOM);
+    this.targetZoom = next;
+    if (immediate) this.zoom = next;
+    return next;
+  }
+
+  setZoom(nextZoom, { immediate = false } = {}) {
+    const clamped = clamp(nextZoom, MIN_ZOOM, MAX_ZOOM);
+    this.targetZoom = clamped;
+    if (immediate) this.zoom = clamped;
+    return clamped;
+  }
+
+  getZoom() {
+    return this.zoom;
+  }
+
+  /** Free-spin the full-screen 3D Earth scaled 1:1 with current zoom */
+  spinBy(dLon, dLat) {
+    this.isSpinning = true;
+    const zScale = 1 / Math.max(1, this.zoom);
+    const sLon = dLon * zScale;
+    const sLat = dLat * zScale;
+    this.rotLon = ((this.rotLon + sLon + 540) % 360) - 180;
+    this.rotLat = clamp(this.rotLat + sLat, -56, 62);
+    this.targetLon = this.rotLon;
+    this.targetLat = this.rotLat;
+    this.baseLon = this.rotLon;
+    this.baseLat = this.rotLat;
+    this.velLon = sLon * 24;
+    this.velLat = sLat * 24;
+  }
+
+  endSpin() {
+    this.isSpinning = false;
+  }
+
+  resetTilt() {
+    this.targetLon = this.baseLon;
+    this.targetLat = this.baseLat;
+  }
+
+  rotateTowardPoint(lat, lon) {
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+    this.velLon = 0;
+    this.velLat = 0;
+    const dLon = shortestLonDelta(this.baseLon, lon);
+    this.targetLon = this.baseLon + dLon * 0.42;
+    this.targetLat = clamp(this.baseLat * 0.52 + lat * 0.48, -48, 56);
+  }
+
+  rotateTowardKitchen(kitchen) {
+    if (kitchen) this.rotateTowardPoint(kitchen.lat, kitchen.lon);
+  }
+
+  /** Identify the closest multi-region country near the current camera center (for debounced auto-drill) */
+  getCenteredMultiRegionCountry(maxDeg = 18) {
+    let best = null;
+    let bestAng = maxDeg;
+    const camXYZ = latLonToXYZ(this.rotLat, this.rotLon);
+    for (const c of this.countries) {
+      if (!c.childIds || c.childIds.length === 0) continue;
+      const dot = clamp(camXYZ[0] * c.xyz[0] + camXYZ[1] * c.xyz[1] + camXYZ[2] * c.xyz[2], -1, 1);
+      const deg = Math.acos(dot) / DEG;
+      if (deg < bestAng) {
+        bestAng = deg;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  tick(dt) {
+    this.animTime += dt;
+    const zf = 1 - Math.exp(-6.5 * dt);
+    this.zoom += (this.targetZoom - this.zoom) * zf;
+    if (Math.abs(this.zoom - this.targetZoom) < 0.001) this.zoom = this.targetZoom;
+
+    if (!this.isSpinning && (Math.abs(this.velLon) > 0.2 || Math.abs(this.velLat) > 0.2)) {
+      const damp = Math.exp(-5.2 * dt);
+      this.rotLon = ((this.rotLon + this.velLon * dt + 540) % 360) - 180;
+      this.rotLat = clamp(this.rotLat + this.velLat * dt, -56, 62);
+      this.targetLon = this.rotLon;
+      this.targetLat = this.rotLat;
+      this.baseLon = this.rotLon;
+      this.baseLat = this.rotLat;
+      this.velLon *= damp;
+      this.velLat *= damp;
+      return;
+    }
+    const f = 1 - Math.exp(-8.2 * dt);
+    const dLon = shortestLonDelta(this.rotLon, this.targetLon);
+    this.rotLon = ((this.rotLon + dLon * f + 540) % 360) - 180;
+    this.rotLat += (this.targetLat - this.rotLat) * f;
+  }
+
+  projectXYZ(x, y, z, cx, cy, R) {
+    const lam = -this.rotLon * DEG;
+    const phi = this.rotLat * DEG;
+    const sinL = Math.sin(lam);
+    const cosL = Math.cos(lam);
+    const sinP = Math.sin(phi);
+    const cosP = Math.cos(phi);
+
+    const x1 = x * cosL + z * sinL;
+    const z1 = -x * sinL + z * cosL;
+    const y2 = y * cosP - z1 * sinP;
+    const z2 = y * sinP + z1 * cosP;
+
+    return { sx: cx + x1 * R, sy: cy - y2 * R, x: x1, y: y2, z: z2 };
+  }
+
+  #projectPointToScreen(xyz, cx, cy, R, viewW, topSafeY, bottomSafeY) {
+    const [x, y, z] = xyz;
+    const p = this.projectXYZ(x, y, z, cx, cy, R);
+    const visible = p.z > 0.04;
+    let sx = p.sx;
+    let sy = p.sy;
+    let onRim = false;
+    if (!visible) {
+      onRim = true;
+      const padX = viewW < 768 ? 16 : 24;
+      const mag = Math.hypot(p.x, p.y) || 1;
+      const rx = p.x / mag;
+      const ry = -p.y / mag;
+      let dist = R * 1.015;
+      const maxDx = rx > 0 ? (viewW - padX - cx) / Math.max(0.05, rx) : (padX - cx) / Math.min(-0.05, rx);
+      const maxDy = ry > 0 ? (bottomSafeY - cy) / Math.max(0.05, ry) : (topSafeY - cy) / Math.min(-0.05, ry);
+      dist = Math.min(dist, Math.max(80, Math.min(maxDx, maxDy)));
+      sx = cx + rx * dist;
+      sy = cy + ry * dist;
+    }
+    return { sx, sy, z: p.z, visible, onRim };
+  }
+
+  updateProjections(cx, cy, R, originKitchenId, viewW = 1440, topSafeY = 104, bottomSafeY = 790) {
+    const outK = [];
+    let originScreen = null;
+    for (const k of this.kitchens) {
+      const pr = this.#projectPointToScreen(k.xyz, cx, cy, R, viewW, topSafeY, bottomSafeY);
+      const item = {
+        type: 'kitchen',
+        id: k.id,
+        kitchen: k,
+        countryId: k.countryId || k.id,
+        ...pr,
+        isOrigin: k.id === originKitchenId,
+      };
+      if (item.isOrigin) originScreen = { x: pr.sx, y: pr.sy, visible: pr.visible };
+      outK.push(item);
+    }
+
+    const outC = [];
+    for (const c of this.countries) {
+      const pr = this.#projectPointToScreen(c.xyz, cx, cy, R, viewW, topSafeY, bottomSafeY);
+      outC.push({
+        type: 'country',
+        id: c.id,
+        country: c,
+        ...pr,
+      });
+    }
+
+    this.projectedKitchens = outK;
+    this.projectedCountries = outC;
+    this.lastOriginScreen = originScreen;
+    return { projKitchens: outK, projCountries: outC };
+  }
+
+  /**
+   * LOD-aware target hit-test:
+   * - zoom < 1.55x -> prioritizes visible Countries (returns { type: 'country', country, sx, sy })
+   * - zoom >= 1.55x -> prioritizes visible States/Regions/Cities (returns { type: 'kitchen', kitchen, country, sx, sy }),
+   *   falling back to single-node Countries!
+   */
+  findNearestTarget(px, py, originKitchenId, { maxDist = Infinity } = {}) {
+    const originK = this.kitchenMap.get(originKitchenId);
+    const originCountryId = originK?.countryId || originKitchenId;
+    const isCityTier = this.zoom >= 1.55;
+
+    let best = null;
+    let bestScore = Infinity;
+
+    if (!isCityTier) {
+      // Tier 1: Country View
+      for (const item of this.projectedCountries) {
+        if (item.country.id === originCountryId) continue;
+        if (!item.visible && maxDist < 120) continue;
+        const d = Math.hypot(item.sx - px, item.sy - py);
+        if (d > maxDist) continue;
+        const contPenalty = this.activeContinentId && item.country.continent !== this.activeContinentId ? 24 : 0;
+        const backPenalty = item.visible ? 0 : 28;
+        const score = d + backPenalty + contPenalty;
+        if (score < bestScore) {
+          bestScore = score;
+          best = {
+            type: 'country',
+            id: item.country.id,
+            country: item.country,
+            kitchen: item.country.childIds.length === 0 ? this.kitchenMap.get(item.country.id) : null,
+            sx: item.sx,
+            sy: item.sy,
+            visible: item.visible,
+            dist: d,
+          };
+        }
+      }
+      return best;
+    }
+
+    // Tier 2+: States/Regions/Cities + single-node Countries
+    for (const item of this.projectedKitchens) {
+      if (item.kitchen.id === originKitchenId) continue;
+      if (!item.visible && maxDist < 120) continue;
+      const d = Math.hypot(item.sx - px, item.sy - py);
+      if (d > maxDist) continue;
+      const backPenalty = item.visible ? 0 : 32;
+      const score = d + backPenalty;
+      if (score < bestScore) {
+        bestScore = score;
+        const parentCountry = this.countryMap.get(item.countryId) || null;
+        best = {
+          type: 'kitchen',
+          id: item.kitchen.id,
+          kitchen: item.kitchen,
+          country: parentCountry,
+          sx: item.sx,
+          sy: item.sy,
+          visible: item.visible,
+          dist: d,
+        };
+      }
+    }
+    return best;
+  }
+
+  // Legacy wrapper for any callers
+  findNearestKitchen(px, py, originKitchenId, opts = {}) {
+    return this.findNearestTarget(px, py, originKitchenId, opts);
+  }
+
+  #drawChevron(ctx, x, y, ang, size, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
+    ctx.lineWidth = 1.9;
+    ctx.lineCap = 'square';
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.55, -size * 0.52);
+    ctx.lineTo(size * 0.45, 0);
+    ctx.lineTo(-size * 0.55, size * 0.52);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  #drawHaloText(ctx, text, x, y, fill, haloColor, align = 'left', alpha = 1) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = haloColor;
+    ctx.lineWidth = 3.5;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = fill;
+    ctx.fillText(text, x, y);
+    ctx.restore();
+  }
+
+  #drawDiamond(ctx, x, y, r) {
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r, y);
+    ctx.lineTo(x, y + r);
+    ctx.lineTo(x - r, y);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  /**
+   * Step 1 of 2: Compute 4-quadrant auto-flipping Callout Card layout (so Step 5 idle labels
+   * can reserve its exact bounding box and NEVER peek behind Origin/Destination Callout cards!)
+   */
+  #layoutDishCallout(
+    ctx,
+    {
+      pinX,
+      pinY,
+      variant, // 'origin' | 'dest'
+      dishName,
+      placeLabel,
+      flag,
+      iso2,
+      viewW,
+      topSafeY,
+      bottomSafeY,
+      avoidRect = null,
+      touchPoint = null,
+    }
+  ) {
+    const mobile = viewW < 768;
+    const isDest = variant === 'dest';
+    const maxChars = mobile ? 19 : 25;
+    const shortDish = truncText(dishName, maxChars);
+    const shortPlace = truncText(String(placeLabel || '').toUpperCase(), mobile ? 20 : 26);
+    const padX = mobile ? 8 : 9;
+    const flagSlot = flag || iso2 ? 17 : 0;
+
+    const dishFont = isDest
+      ? (mobile ? '700 12.5px "Inter", -apple-system, sans-serif' : '700 14px "Inter", -apple-system, sans-serif')
+      : (mobile ? '700 12px "Inter", -apple-system, sans-serif' : '700 13.5px "Inter", -apple-system, sans-serif');
+    const kickerFont = isDest
+      ? '700 8.5px "JetBrains Mono", ui-monospace, monospace'
+      : '600 8.5px "JetBrains Mono", ui-monospace, monospace';
+
+    ctx.save();
+    ctx.font = dishFont;
+    const dishW = ctx.measureText(isDest ? `→ ${shortDish}` : shortDish).width;
+    ctx.font = kickerFont;
+    const kickerW = flagSlot + ctx.measureText(shortPlace).width;
+    ctx.restore();
+
+    const maxCardW = mobile ? 174 : 218;
+    const cardW = Math.min(maxCardW, Math.max(mobile ? 112 : 128, Math.ceil(Math.max(dishW, kickerW) + padX * 2 + 4)));
+    const headerH = isDest ? 17 : 0;
+    const cardH = isDest ? (mobile ? 43 : 46) : (mobile ? 37 : 40);
+    const diag = mobile ? 11 : 14;
+    const shelf = mobile ? 7 : 10;
+
+    const quadrants = [
+      { sx: 1, sy: -1 },
+      { sx: -1, sy: -1 },
+      { sx: 1, sy: 1 },
+      { sx: -1, sy: 1 },
+    ];
+    const rectsHit = (a, b, pad = 6) =>
+      b && !(a.right + pad < b.left || a.left - pad > b.right || a.bottom + pad < b.top || a.top - pad > b.bottom);
+
+    let best = null;
+    let bestPenalty = Infinity;
+    for (const q of quadrants) {
+      const ex = pinX + q.sx * diag;
+      const ey = pinY + q.sy * diag;
+      const sx = ex + q.sx * shelf;
+      let cx = q.sx > 0 ? sx : sx - cardW;
+      let cy = q.sy < 0 ? ey - cardH * 0.72 : ey - cardH * 0.28;
+
+      let penalty = 0;
+      const clampedX = clamp(cx, 10, viewW - 10 - cardW);
+      const clampedY = clamp(cy, topSafeY + 6, bottomSafeY - 6 - cardH);
+      penalty += Math.abs(clampedX - cx) * 2 + Math.abs(clampedY - cy) * 2;
+      cx = clampedX;
+      cy = clampedY;
+
+      const rect = { left: cx, right: cx + cardW, top: cy, bottom: cy + cardH };
+      if (avoidRect && rectsHit(rect, avoidRect, 10)) penalty += 500;
+      if (pinX >= rect.left - 8 && pinX <= rect.right + 8 && pinY >= rect.top - 8 && pinY <= rect.bottom + 8) {
+        penalty += 300;
+      }
+      if (touchPoint) {
+        const fingerBox = { left: touchPoint.x - 28, right: touchPoint.x + 28, top: touchPoint.y - 28, bottom: touchPoint.y + 28 };
+        if (rectsHit(rect, fingerBox, 6)) penalty += 400;
+      }
+      if (penalty < bestPenalty) {
+        bestPenalty = penalty;
+        best = { rect, ex, ey, q };
+      }
+    }
+
+    return {
+      ...best,
+      pinX,
+      pinY,
+      variant,
+      shortDish,
+      shortPlace,
+      flag,
+      iso2,
+      padX,
+      dishFont,
+      kickerFont,
+      cardW,
+      cardH,
+      headerH,
+      mobile,
+    };
+  }
+
+  /**
+   * Step 2 of 2: Paint pre-laid-out Elbow-Leader Architectural Dish Callout Card on TOP layer
+   */
+  #paintDishCallout(ctx, layout, pal, { dimmed = false } = {}) {
+    const { rect, ex, ey, q, pinX, pinY, variant, shortDish, shortPlace, flag, iso2, padX, dishFont, kickerFont, cardW, cardH, headerH, mobile } = layout;
+    const isDest = variant === 'dest';
+    const isDark = pal.bg === '#09090B';
+
+    const anchorEdgeX = q.sx > 0 ? rect.left : rect.right;
+    const anchorEdgeY = clamp(ey, rect.top + 6, rect.bottom - 6);
+
+    ctx.save();
+    // 1. Crisp 45° elbow leader line from pin edge to card edge
+    const pinStartR = isDest ? 12 : 9;
+    const leadAng = Math.atan2(ey - pinY, ex - pinX);
+    ctx.strokeStyle = isDest ? pal.signal : dimmed ? pal.axis : pal.signal;
+    ctx.lineWidth = isDest ? 1.5 : 1.25;
+    ctx.beginPath();
+    ctx.moveTo(pinX + Math.cos(leadAng) * pinStartR, pinY + Math.sin(leadAng) * pinStartR);
+    ctx.lineTo(ex, anchorEdgeY);
+    ctx.lineTo(anchorEdgeX, anchorEdgeY);
+    ctx.stroke();
+
+    // 2. Card plate with architectural shadow / crimson bloom
+    ctx.save();
+    if (isDest) {
+      ctx.shadowColor = 'rgba(255, 59, 48, 0.22)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 3;
+    } else {
+      ctx.shadowColor = isDark ? 'rgba(0, 0, 0, 0.48)' : 'rgba(9, 9, 11, 0.12)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 3;
+    }
+    ctx.fillStyle = isDark ? 'rgba(13, 13, 16, 0.94)' : 'rgba(255, 255, 255, 0.96)';
+    ctx.fillRect(rect.left, rect.top, cardW, cardH);
+    ctx.restore();
+
+    if (isDest) {
+      ctx.fillStyle = pal.signal;
+      ctx.fillRect(rect.left, rect.top, cardW, headerH);
+
+      ctx.strokeStyle = pal.signal;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(rect.left + 0.75, rect.top + 0.75, cardW - 1.5, cardH - 1.5);
+
+      let hx = rect.left + padX;
+      const hy = rect.top + headerH / 2 + 0.5;
+      if (flag || iso2) {
+        const fw = drawFlagCanvas(ctx, flag, iso2, hx, hy, 11, pal);
+        hx += fw + 5;
+      }
+      ctx.font = kickerFont;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(shortPlace, hx, hy);
+
+      const bodyY = rect.top + headerH + (cardH - headerH) / 2 + 0.5;
+      ctx.font = dishFont;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = pal.signal;
+      ctx.fillText('→', rect.left + padX, bodyY);
+      const arrW = ctx.measureText('→ ').width;
+      ctx.fillStyle = pal.ink;
+      ctx.fillText(shortDish, rect.left + padX + arrW, bodyY);
+    } else {
+      ctx.strokeStyle = dimmed ? pal.axis : pal.ringOuter;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(rect.left + 0.5, rect.top + 0.5, cardW - 1, cardH - 1);
+
+      ctx.fillStyle = dimmed ? pal.axis : pal.ink;
+      ctx.fillRect(rect.left, rect.top, 2.5, cardH);
+
+      let kx = rect.left + padX + 2;
+      const ky = rect.top + (mobile ? 11.5 : 12.5);
+      if (flag || iso2) {
+        const fw = drawFlagCanvas(ctx, flag, iso2, kx, ky, 11, pal);
+        kx += fw + 5;
+      }
+      ctx.font = kickerFont;
+      ctx.fillStyle = pal.inkMuted;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(shortPlace, kx, ky);
+
+      const dy = rect.top + (mobile ? 26 : 28);
+      ctx.font = dishFont;
+      ctx.fillStyle = dimmed ? pal.inkMuted : pal.ink;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(shortDish, rect.left + padX + 2, dy);
+    }
+
+    ctx.restore();
+  }
+
+  draw(
+    ctx,
+    cx,
+    cy,
+    baseR,
+    pal,
+    {
+      originKitchenId,
+      originDishName = '',
+      originFlag = '',
+      originIso2 = '',
+      originPlaceLabel = '',
+      activeTarget = null, // { type: 'country'|'kitchen', id, lat, lon, xyz, label, flag, iso2, dishName }
+      hoveredTarget = null, // { type: 'country'|'kitchen', id, sx, sy, flag, iso2 }
+      pullStrength = 0,
+      isDragging = false,
+      touchPoint = null,
+      viewW = 1440,
+      viewH = 900,
+      topSafeY = 104,
+      bottomSafeY = 790,
+    }
+  ) {
+    const R = baseR * this.zoom;
+    const { projKitchens, projCountries } = this.updateProjections(
+      cx,
+      cy,
+      R,
+      originKitchenId,
+      viewW,
+      topSafeY,
+      bottomSafeY
+    );
+
+    ctx.save();
+
+    // 1. Subtle immersive sphere interior gradient
+    const sphereGrad = ctx.createRadialGradient(
+      cx - R * 0.24,
+      cy - R * 0.24,
+      R * 0.06,
+      cx,
+      cy,
+      R
+    );
+    sphereGrad.addColorStop(0, pal.globeFillInner);
+    sphereGrad.addColorStop(1, pal.globeFillOuter);
+    ctx.fillStyle = sphereGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Architectural Graticule (20° -> 15° -> 10° as you zoom into states & cities)
+    const gridDeg = this.zoom >= 2.45 ? 10 : this.zoom >= 1.45 ? 15 : 20;
+    ctx.strokeStyle = pal.globeGrid;
+    ctx.lineWidth = 0.75;
+
+    for (let lat = -60; lat <= 60; lat += gridDeg) {
+      ctx.beginPath();
+      let started = false;
+      for (let lon = -180; lon <= 180; lon += 5) {
+        const [x, y, z] = latLonToXYZ(lat, lon);
+        const p = this.projectXYZ(x, y, z, cx, cy, R);
+        if (p.z > 0) {
+          if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+          else ctx.lineTo(p.sx, p.sy);
+        } else started = false;
+      }
+      ctx.stroke();
+    }
+
+    for (let lon = -180; lon < 180; lon += gridDeg) {
+      ctx.beginPath();
+      let started = false;
+      for (let lat = -84; lat <= 84; lat += 5) {
+        const [x, y, z] = latLonToXYZ(lat, lon);
+        const p = this.projectXYZ(x, y, z, cx, cy, R);
+        if (p.z > 0) {
+          if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+          else ctx.lineTo(p.sx, p.sy);
+        } else started = false;
+      }
+      ctx.stroke();
+    }
+
+    // 3. Natural Earth 1,517 Fibonacci Land Dots
+    const lam = -this.rotLon * DEG;
+    const phi = this.rotLat * DEG;
+    const sinL = Math.sin(lam);
+    const cosL = Math.cos(lam);
+    const sinP = Math.sin(phi);
+    const cosP = Math.cos(phi);
+    const dotBase = pal.globeDotBase ?? 0.16;
+    const dotGain = pal.globeDotGain ?? 0.48;
+    const scaleBoost = clamp(R / 290, 0.95, 1.55);
+
+    for (let i = 0; i < LAND_COUNT; i++) {
+      const x = LAND_XYZ[i * 3];
+      const y = LAND_XYZ[i * 3 + 1];
+      const z = LAND_XYZ[i * 3 + 2];
+      const x1 = x * cosL + z * sinL;
+      const z1 = -x * sinL + z * cosL;
+      const y2 = y * cosP - z1 * sinP;
+      const z2 = y * sinP + z1 * cosP;
+      if (z2 <= 0.02) continue;
+
+      const sx = cx + x1 * R;
+      const sy = cy - y2 * R;
+      if (sx < -4 || sx > viewW + 4 || sy < -4 || sy > viewH + 4) continue;
+      const alpha = Math.min(0.80, (dotBase + z2 * dotGain) * (this.zoom > 1.35 ? 0.80 : 0.96));
+      const sz = (1.15 + z2 * 1.15) * scaleBoost;
+      ctx.fillStyle = `rgba(${pal.globeDotRGB}, ${alpha.toFixed(3)})`;
+      ctx.fillRect(sx - sz * 0.5, sy - sz * 0.5, sz, sz);
+    }
+
+    // 4. Crisp 1px architectural sphere perimeter rim + degree ticks
+    ctx.strokeStyle = pal.globeRim;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (this.zoom < 1.35) {
+      ctx.strokeStyle = pal.tick;
+      for (let deg = 0; deg < 360; deg += 15) {
+        const rad = deg * DEG;
+        const len = deg % 45 === 0 ? 8 : 4;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(rad) * (R + 2), cy + Math.sin(rad) * (R + 2));
+        ctx.lineTo(cx + Math.cos(rad) * (R + 2 + len), cy + Math.sin(rad) * (R + 2 + len));
+        ctx.stroke();
+      }
+    }
+
+    // Resolve Origin & Active Destination nodes on screen
+    const origNode = projKitchens.find((p) => p.kitchen.id === originKitchenId) || null;
+    const origCountryId = origNode?.countryId || null;
+
+    let destNode = null;
+    if (activeTarget) {
+      if (activeTarget.type === 'country') {
+        const found = projCountries.find((c) => c.country.id === activeTarget.id);
+        if (found) destNode = { sx: found.sx, sy: found.sy, visible: found.visible, xyz: found.country.xyz, id: found.country.id };
+      } else {
+        const found = projKitchens.find((k) => k.kitchen.id === activeTarget.id);
+        if (found) destNode = { sx: found.sx, sy: found.sy, visible: found.visible, xyz: found.kitchen.xyz, id: found.kitchen.id };
+      }
+    }
+
+    // Pre-layout Origin & Destination Callouts BEFORE Step 5 so idle labels NEVER peek behind either card!
+    let originLayout = null;
+    if (origNode && originDishName) {
+      const inView = origNode.sx >= 10 && origNode.sx <= viewW - 10 && origNode.sy >= topSafeY + 10 && origNode.sy <= bottomSafeY - 10;
+      if (inView) {
+        originLayout = this.#layoutDishCallout(ctx, {
+          pinX: origNode.sx,
+          pinY: origNode.sy,
+          variant: 'origin',
+          dishName: originDishName,
+          placeLabel: originPlaceLabel || origNode.kitchen.shortName || origNode.kitchen.name,
+          flag: originFlag || origNode.kitchen.flag || '',
+          iso2: originIso2 || origNode.kitchen.iso2 || '',
+          viewW,
+          topSafeY,
+          bottomSafeY,
+        });
+      }
+    }
+    this.lastOriginCardRect = originLayout?.rect || null;
+
+    let destLayout = null;
+    if (destNode && activeTarget?.dishName) {
+      destLayout = this.#layoutDishCallout(ctx, {
+        pinX: destNode.sx,
+        pinY: destNode.sy,
+        variant: 'dest',
+        dishName: activeTarget.dishName,
+        placeLabel: activeTarget.label || '',
+        flag: activeTarget.flag || '',
+        iso2: activeTarget.iso2 || '',
+        viewW,
+        topSafeY,
+        bottomSafeY,
+        avoidRect: originLayout?.rect || null,
+        touchPoint,
+      });
+    }
+
+    // 5. Progressive Disclosure LOD Pins & Labels (rendered BEFORE Callouts, reserving Callout boxes!)
+    const regionFade = clamp((this.zoom - 1.45) / 0.45, 0, 1);
+    const parentDim = this.zoom >= 1.75 ? 0.34 : 1 - regionFade * 0.62;
+    const padXBox = this.zoom >= 2.45 ? 2 : this.zoom >= 1.55 ? 3 : 6;
+    const padYBox = this.zoom >= 2.45 ? 1 : this.zoom >= 1.55 ? 2 : 4;
+
+    const labelBoxes = [];
+    // Pre-reserve origin & destination pin cores AND callout card rectangles so idle labels steer cleanly around them!
+    if (origNode?.visible) {
+      labelBoxes.push({ l: origNode.sx - 12, r: origNode.sx + 12, t: origNode.sy - 12, b: origNode.sy + 12, ownerId: '__origin__' });
+    }
+    if (originLayout?.rect) {
+      const r = originLayout.rect;
+      labelBoxes.push({ l: r.left - 4, r: r.right + 4, t: r.top - 4, b: r.bottom + 4, ownerId: '__origin_card__' });
+    }
+    if (destNode) {
+      labelBoxes.push({ l: destNode.sx - 14, r: destNode.sx + 14, t: destNode.sy - 14, b: destNode.sy + 14, ownerId: '__dest__' });
+    }
+    if (destLayout?.rect) {
+      const r = destLayout.rect;
+      labelBoxes.push({ l: r.left - 4, r: r.right + 4, t: r.top - 4, b: r.bottom + 4, ownerId: '__dest_card__' });
+    }
+
+    const overlaps = (box, selfId) =>
+      labelBoxes.some(
+        (b) => b.ownerId !== selfId && !(box.r + padXBox < b.l || box.l - padXBox > b.r || box.b + padYBox < b.t || box.t - padYBox > b.b)
+      );
+
+    // 5a. TIER 1: Country Markers (5x5 filled square + hollow outer square for multi-region countries + UPPERCASE mono)
+    const orderedCountries = [...projCountries].sort((a, b) => {
+      const aSel = this.activeContinentId && a.country.continent === this.activeContinentId ? 1 : 0;
+      const bSel = this.activeContinentId && b.country.continent === this.activeContinentId ? 1 : 0;
+      const aHov = hoveredTarget?.type === 'country' && hoveredTarget.id === a.country.id ? 2 : 0;
+      const bHov = hoveredTarget?.type === 'country' && hoveredTarget.id === b.country.id ? 2 : 0;
+      if (aHov !== bHov) return bHov - aHov;
+      if (aSel !== bSel) return bSel - aSel;
+      if (a.country.prominence !== b.country.prominence) return b.country.prominence - a.country.prominence;
+      return b.z - a.z;
+    });
+
+    for (const node of orderedCountries) {
+      if (!node.visible) continue;
+      const c = node.country;
+      const hasChildren = c.childIds.length > 0;
+      const isDestC = activeTarget?.type === 'country' && activeTarget.id === c.id;
+      const isOrigSingle = !hasChildren && c.id === originKitchenId;
+      const isOrigParent = hasChildren && c.id === origCountryId;
+      const isHovered = hoveredTarget?.type === 'country' && hoveredTarget.id === c.id;
+      const inView = node.sx >= 10 && node.sx <= viewW - 10 && node.sy >= topSafeY + 4 && node.sy <= bottomSafeY - 4;
+      if (!inView || isDestC || isOrigSingle) continue;
+
+      const inContinent = !this.activeContinentId || c.continent === this.activeContinentId;
+      const alpha = hasChildren ? parentDim : (inContinent ? 1 : 0.55);
+      if (alpha < 0.08 && !isHovered) continue;
+
+      // Marker square (5x5 filled; multi-region countries get a subtle 9x9 hollow outer square when zoomed out!)
+      ctx.save();
+      ctx.globalAlpha = isHovered ? 1 : alpha;
+      const sz = isHovered ? 6 : inContinent ? 5 : 3.5;
+      ctx.fillStyle = isHovered ? pal.signal : inContinent ? pal.nodeVis : pal.nodeBack;
+      ctx.fillRect(node.sx - sz * 0.5, node.sy - sz * 0.5, sz, sz);
+
+      if (hasChildren && this.zoom < 1.65) {
+        ctx.strokeStyle = isHovered ? pal.signal : pal.nodeVis;
+        ctx.globalAlpha = isHovered ? 0.85 : 0.34 * alpha;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(node.sx - 4.5, node.sy - 4.5, 9, 9);
+      }
+      ctx.restore();
+
+      // Suppress origin parent watermark when its own origin callout already marks that exact country at 1x
+      if (isOrigParent && this.zoom < 1.55) continue;
+
+      // Country label (UPPERCASE mono; show +N inline when zoomed out on multi-region countries)
+      const baseLbl = (c.shortName || c.name).toUpperCase();
+      const countSuffix = hasChildren && this.zoom < 1.65 ? ` +${c.childIds.length}` : '';
+      const showHoverFlag = isHovered && (c.flag || c.iso2);
+
+      ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+      const baseW = ctx.measureText(baseLbl).width;
+      ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
+      const suffixW = countSuffix ? ctx.measureText(countSuffix).width : 0;
+      const flagW = showHoverFlag ? 16 : 0;
+      const bw = flagW + baseW + suffixW + 6;
+      const bh = 13;
+
+      const preferRight = node.sx >= cx;
+      const candidates = preferRight
+        ? [
+            { lx: node.sx + 9, ly: node.sy, align: 'left' },
+            { lx: node.sx - 9, ly: node.sy, align: 'right' },
+            { lx: node.sx, ly: node.sy - 13, align: 'center' },
+            { lx: node.sx, ly: node.sy + 13, align: 'center' },
+          ]
+        : [
+            { lx: node.sx - 9, ly: node.sy, align: 'right' },
+            { lx: node.sx + 9, ly: node.sy, align: 'left' },
+            { lx: node.sx, ly: node.sy - 13, align: 'center' },
+            { lx: node.sx, ly: node.sy + 13, align: 'center' },
+          ];
+
+      let chosen = null;
+      for (const cand of candidates) {
+        let bx = cand.align === 'left' ? cand.lx : cand.align === 'right' ? cand.lx - bw : cand.lx - bw / 2;
+        let by = cand.ly - bh / 2;
+        if (bx < 8 || bx + bw > viewW - 8 || by < topSafeY + 2 || by + bh > bottomSafeY - 2) continue;
+        const box = { l: bx, r: bx + bw, t: by, b: by + bh, ownerId: `c:${c.id}` };
+        if (isHovered || !overlaps(box, `c:${c.id}`)) {
+          chosen = { box, cy: by + bh / 2 };
+          break;
+        }
+      }
+      if (!chosen) continue;
+
+      labelBoxes.push(chosen.box);
+      let drawX = chosen.box.l + 2;
+      if (showHoverFlag) {
+        const fw = drawFlagCanvas(ctx, c.flag, c.iso2, drawX, chosen.cy, 11, pal);
+        drawX += fw + 4;
+      }
+      ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+      const lblColor = isHovered ? pal.ink : inContinent ? pal.labelVis : pal.labelBack;
+      this.#drawHaloText(ctx, baseLbl, drawX, chosen.cy, lblColor, pal.bg, 'left', isHovered ? 1 : alpha);
+      if (countSuffix) {
+        ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
+        this.#drawHaloText(ctx, countSuffix, drawX + baseW, chosen.cy + 0.5, pal.ringLabel, pal.bg, 'left', isHovered ? 0.9 : alpha * 0.85);
+      }
+    }
+
+    // 5b. TIER 2+: Multi-region States / Regions / Major Cities (smooth unfurl 1.45x -> 1.95x as 45° diamonds!)
+    if (regionFade > 0.04) {
+      const orderedLeaves = projKitchens
+        .filter((item) => {
+          if (!item.visible || item.isOrigin) return false;
+          if (activeTarget?.type === 'kitchen' && activeTarget.id === item.kitchen.id) return false;
+          const parentC = this.countryMap.get(item.countryId);
+          // Single-node countries are already drawn in Tier 1; Tier 2 unfurls multi-region leaves!
+          return parentC && parentC.childIds.length > 0;
+        })
+        .sort((a, b) => {
+          const aAct = this.activeCountryId && a.countryId === this.activeCountryId ? 2 : 0;
+          const bAct = this.activeCountryId && b.countryId === this.activeCountryId ? 2 : 0;
+          if (aAct !== bAct) return bAct - aAct;
+          return b.z - a.z;
+        });
+
+      for (const node of orderedLeaves) {
+        const inView = node.sx >= 10 && node.sx <= viewW - 10 && node.sy >= topSafeY + 4 && node.sy <= bottomSafeY - 4;
+        if (!inView) continue;
+
+        const isHovered = hoveredTarget?.type === 'kitchen' && hoveredTarget.id === node.kitchen.id;
+        const inSelCountry = !this.activeCountryId || node.countryId === this.activeCountryId;
+        const alpha = isHovered ? 1 : regionFade * (inSelCountry ? 1 : 0.72);
+
+        // 3.5px rotated 45° diamond marker (instantly distinct from country squares!)
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = isHovered ? pal.signal : pal.nodeVis;
+        this.#drawDiamond(ctx, node.sx, node.sy, isHovered ? 4.5 : 3.5);
+        ctx.restore();
+
+        const cityLbl = toTitleCase(node.kitchen.shortName || node.kitchen.name);
+        ctx.font = '500 9px "JetBrains Mono", ui-monospace, monospace';
+        const tw = ctx.measureText(cityLbl).width;
+        const bw = tw + 6;
+        const bh = 12;
+
+        const candidates = [
+          { lx: node.sx + 8, ly: node.sy, align: 'left' },
+          { lx: node.sx - 8, ly: node.sy, align: 'right' },
+          { lx: node.sx, ly: node.sy - 11, align: 'center' },
+          { lx: node.sx, ly: node.sy + 11, align: 'center' },
+        ];
+        let chosen = null;
+        for (const cand of candidates) {
+          const bx = cand.align === 'left' ? cand.lx : cand.align === 'right' ? cand.lx - bw : cand.lx - bw / 2;
+          const by = cand.ly - bh / 2;
+          if (bx < 8 || bx + bw > viewW - 8 || by < topSafeY + 2 || by + bh > bottomSafeY - 2) continue;
+          const box = { l: bx, r: bx + bw, t: by, b: by + bh, ownerId: `k:${node.kitchen.id}` };
+          if (isHovered || !overlaps(box, `k:${node.kitchen.id}`)) {
+            chosen = { box, cy: by + bh / 2 };
+            break;
+          }
+        }
+        if (!chosen) continue;
+
+        labelBoxes.push(chosen.box);
+        this.#drawHaloText(
+          ctx,
+          cityLbl,
+          chosen.box.l + 2,
+          chosen.cy,
+          isHovered ? pal.ink : pal.labelVis,
+          pal.bg,
+          'left',
+          alpha
+        );
+      }
+    }
+
+    // 6. Active Geodesic Vector Arc (Origin Pin -> Destination Pin during drag OR desktop hover preview!)
+    if (origNode && destNode && (pullStrength > 0.06 || activeTarget?.isHoverPreview)) {
+      const isPreview = Boolean(activeTarget?.isHoverPreview && !isDragging);
+      const pts = [];
+      let endAng = Math.atan2(destNode.sy - origNode.sy, destNode.sx - origNode.sx);
+
+      if (destNode.visible && origNode.visible && origNode.kitchen?.xyz && destNode.xyz) {
+        const v1 = origNode.kitchen.xyz;
+        const v2 = destNode.xyz;
+        const dot = clamp(v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2], -1, 1);
+        const omega = Math.acos(dot);
+        const steps = 44;
+        for (let s = 0; s <= steps; s++) {
+          const t = s / steps;
+          let ax, ay, az;
+          if (omega < 1e-4) {
+            ax = v1[0]; ay = v1[1]; az = v1[2];
+          } else {
+            const s1 = Math.sin((1 - t) * omega) / Math.sin(omega);
+            const s2 = Math.sin(t * omega) / Math.sin(omega);
+            ax = s1 * v1[0] + s2 * v2[0];
+            ay = s1 * v1[1] + s2 * v2[1];
+            az = s1 * v1[2] + s2 * v2[2];
+          }
+          const lift = 1 + Math.sin(t * Math.PI) * Math.min(0.22, 0.06 + (omega / Math.PI) * 0.20);
+          const pt = this.projectXYZ(ax * lift, ay * lift, az * lift, cx, cy, R);
+          if (pt.z > -0.15) pts.push(pt);
+        }
+        if (pts.length >= 2) {
+          pts.push({ sx: destNode.sx, sy: destNode.sy });
+          const prev = pts[Math.max(0, pts.length - 4)];
+          endAng = Math.atan2(destNode.sy - prev.sy, destNode.sx - prev.sx);
+        }
+      } else {
+        const dx = destNode.sx - origNode.sx;
+        const dy = destNode.sy - origNode.sy;
+        const chord = Math.hypot(dx, dy) || 1;
+        const midX = (origNode.sx + destNode.sx) * 0.5;
+        const midY = (origNode.sy + destNode.sy) * 0.5;
+        let nx = -dy / chord;
+        let ny = dx / chord;
+        if (ny > 0) { nx = -nx; ny = -ny; }
+        const bow = Math.min(baseR * 0.24, chord * 0.2);
+        const ctrlX = midX + nx * bow;
+        const ctrlY = midY + ny * bow;
+        for (let s = 0; s <= 36; s++) {
+          const t = s / 36;
+          const u = 1 - t;
+          pts.push({
+            sx: u * u * origNode.sx + 2 * u * t * ctrlX + t * t * destNode.sx,
+            sy: u * u * origNode.sy + 2 * u * t * ctrlY + t * t * destNode.sy,
+          });
+        }
+        endAng = Math.atan2(destNode.sy - ctrlY, destNode.sx - ctrlX);
+      }
+
+      if (pts.length >= 2) {
+        // Stop arrowhead cleanly at the 12px target reticle rim!
+        const tipX = destNode.sx - Math.cos(endAng) * 12;
+        const tipY = destNode.sy - Math.sin(endAng) * 12;
+
+        ctx.save();
+        ctx.globalAlpha = isPreview ? 0.72 : 1.0;
+        ctx.strokeStyle = pal.signalGlow || 'rgba(255, 59, 48, 0.22)';
+        ctx.lineWidth = isPreview ? 5.5 : 7.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pts[0].sx, pts[0].sy);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+        ctx.stroke();
+
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = isPreview ? 2.0 : 2.8;
+        if (isPreview) ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(pts[0].sx, pts[0].sy);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (!isPreview) {
+          const phase = (this.animTime * 0.9) % 1;
+          for (let k = 0; k < 3; k++) {
+            const frac = (phase + k / 3) % 1;
+            if (frac < 0.14 || frac > 0.86) continue;
+            const idx = Math.min(pts.length - 2, Math.floor(frac * (pts.length - 1)));
+            const a = pts[idx];
+            const b = pts[idx + 1];
+            const segAng = Math.atan2(b.sy - a.sy, b.sx - a.sx);
+            const fade = Math.sin(frac * Math.PI);
+            this.#drawChevron(ctx, a.sx, a.sy, segAng, 5.2, 0.95 * fade);
+          }
+        }
+
+        const headLen = isPreview ? 11 : 13.5;
+        const headAng = 0.44;
+        ctx.fillStyle = pal.signal;
+        ctx.beginPath();
+        ctx.moveTo(tipX, tipY);
+        ctx.lineTo(tipX - headLen * Math.cos(endAng - headAng), tipY - headLen * Math.sin(endAng - headAng));
+        ctx.lineTo(tipX - headLen * 0.62 * Math.cos(endAng), tipY - headLen * 0.62 * Math.sin(endAng));
+        ctx.lineTo(tipX - headLen * Math.cos(endAng + headAng), tipY - headLen * Math.sin(endAng + headAng));
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // 7. TOP LAYER: Unmistakable Architectural Origin & Destination Dish Callouts!
+    if (origNode) {
+      const ox = origNode.sx;
+      const oy = origNode.sy;
+      const inView = ox >= 10 && ox <= viewW - 10 && oy >= topSafeY + 10 && oy <= bottomSafeY - 10;
+      if (inView) {
+        const pulseR = 10 + ((this.animTime * 15) % 13);
+        const pulseAlpha = Math.max(0, 0.56 * (1 - (pulseR - 10) / 13));
+        ctx.strokeStyle = `rgba(255, 59, 48, ${pulseAlpha.toFixed(3)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(ox, oy, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = pal.signal;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = pal.ink;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(ox, oy, 8.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        if (originLayout) {
+          this.#paintDishCallout(ctx, originLayout, pal, { dimmed: isDragging });
+        }
+      }
+    }
+
+    if (destNode && destLayout) {
+      ctx.fillStyle = pal.signal;
+      ctx.fillRect(destNode.sx - 4, destNode.sy - 4, 8, 8);
+      ctx.strokeStyle = pal.signal;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(destNode.sx, destNode.sy, 12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      this.#paintDishCallout(ctx, destLayout, pal);
+    }
+
+    ctx.restore();
+  }
+}

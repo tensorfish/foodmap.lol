@@ -1,0 +1,2445 @@
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=9.1';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=9.1';
+import { audio } from '/js/audio.js?v=9.1';
+import { renderFlagHtml } from '/js/flags.js?v=9.1';
+
+const STORAGE_SAVED = 'foodmap-saved-v1';
+const STORAGE_THEME = 'foodmap-theme-v1';
+
+const COMMIT_THRESHOLD = 0.20;
+const CANCEL_THRESHOLD = 0.15;
+const CRAFT_CANCEL_PX = 24;
+const QUICK_SEARCH_CHIPS = ['Ramen', 'Laksa', 'Biryani', 'Tacos', 'Pasta', 'Rendang'];
+
+const BLOG_CHATTER_RE =
+  /[?!]|\b(picky|sneak|company|great for|great-tasting|family|kids|husband|wife|mom|yummy|delicious|best ever|recipe|this dish|this is a|my |i made|i love|i developed|easy |quick and easy|try this|everyone loves|crowd pleaser|leftovers|baked potato|super easy)\b/i;
+
+const SPARK_TEMPLATES = [
+  {
+    query: 'Butter Chicken',
+    plane: 'globe',
+    targetKitchenId: 'penang_north_malay',
+    kicker: 'GLOBE · REGIONAL SHIFT',
+    title: 'Take Butter Chicken to Penang',
+    sub: 'India → Malaysia (Penang) · ghee & cream for belacan & lemongrass',
+  },
+  {
+    query: 'Cacio e Pepe',
+    plane: 'palate',
+    dx: 0.45,
+    dy: -0.78,
+    kicker: 'PALATE · FLAVOR SHIFT',
+    title: 'Push Cacio e Pepe fiery & bold',
+    sub: 'Dialing up chili heat & aromatic spice',
+  },
+  {
+    query: 'Butter Chicken',
+    plane: 'craft',
+    craftId: 'charred',
+    targetMinutes: 20,
+    kicker: 'CRAFT · BLUEPRINT MATRIX',
+    title: 'Char & grill Butter Chicken in 20 min',
+    sub: '45m Slow Simmer → 20m Charred & Grilled',
+  },
+  {
+    query: 'Chicken Curry',
+    plane: 'globe',
+    targetCountryId: 'za',
+    targetKitchenId: 'south_african_cape_malay',
+    kicker: 'GLOBE · CONTINENTAL LEAP',
+    title: 'Fly Chicken Curry to South Africa',
+    sub: 'Global Curry → Cape Malay · warm spice, clove & apricot',
+  },
+];
+
+// ==========================================================================
+// Immutable Transformation State Machine (V9 World Atlas)
+// ==========================================================================
+const state = {
+  engine: null,
+  canvas: null,
+
+  plane: 'globe', // 'globe' | 'palate' | 'craft'
+  vegOnly: false,
+
+  // V9 Single-Row Globe Progressive Drill-Down State Machine
+  globeNavLevel: 'world', // 'world' | 'continent' | 'country'
+  globeContinentId: null,
+  globeCountryId: null,
+  programmaticZoomUntil: 0,
+
+  // Active Hover Preview (Desktop idle pointer over a Globe pin)
+  hoverTarget: null, // { type: 'country'|'kitchen', id, label, flag, iso2, dishName, isHoverPreview: true }
+  hoverResult: null,
+  hoverCache: new Map(),
+
+  history: [],
+  historyIndex: -1,
+  lastMoveVisible: false,
+
+  // Active live drag state (Globe / Palate / Craft)
+  isPulling: false,
+  pullDx: 0,
+  pullDy: 0,
+  inCancelZone: false,
+  activeTarget: null, // { type: 'country'|'kitchen', id, label, flag, iso2, dishName }
+  activeCraftTarget: null,
+  liveResult: null,
+  lastLivePrimaryId: null,
+  hasInteracted: false,
+
+  featuredDishes: [],
+  curatedIdeas: [],
+  savedIds: loadSavedIds(),
+  searchTab: 'ideas',
+  searchQuery: '',
+  searchResults: [],
+  searchIdx: 0,
+  activeSpecDishId: null,
+};
+
+// ==========================================================================
+// DOM References
+// ==========================================================================
+const els = {
+  topHeader: document.querySelector('.top-header'),
+  stage: document.getElementById('instrument-stage'),
+  canvas: document.getElementById('instrument-canvas'),
+  currentDishBtn: document.getElementById('current-dish-btn'),
+  currentDishFlag: document.getElementById('current-dish-flag'),
+  currentDishName: document.getElementById('current-dish-name'),
+  undoBtn: document.getElementById('undo-btn'),
+  redoBtn: document.getElementById('redo-btn'),
+  luckyBtn: document.getElementById('lucky-btn'),
+
+  globeRouteBar: document.getElementById('globe-route-bar'),
+  globeZoomControls: document.getElementById('globe-zoom-controls'),
+  globeZoomIn: document.getElementById('globe-zoom-in'),
+  globeZoomOut: document.getElementById('globe-zoom-out'),
+  globeZoomReset: document.getElementById('globe-zoom-reset'),
+  globeNavBar: document.getElementById('globe-nav-bar'),
+
+  liveHud: document.getElementById('live-hud'),
+  originNode: document.getElementById('origin-node'),
+  originKicker: document.getElementById('origin-kicker'),
+  originTitle: document.getElementById('origin-title'),
+  constellationLayer: document.getElementById('constellation-layer'),
+  palateDeltaStrip: document.getElementById('palate-delta-strip'),
+  draftPrompt: document.getElementById('draft-prompt'),
+
+  planeBtns: [...document.querySelectorAll('.plane-btn[data-plane]')],
+  vegBtn: document.getElementById('veg-btn'),
+
+  searchTrigger: document.getElementById('search-trigger'),
+  searchBackdrop: document.getElementById('search-backdrop'),
+  searchTabs: [...document.querySelectorAll('.search-tab')],
+  searchTabAll: document.getElementById('search-tab-all'),
+  searchInput: document.getElementById('search-input'),
+  searchResults: document.getElementById('search-results'),
+  searchClose: document.getElementById('search-close'),
+
+  specBackdrop: document.getElementById('spec-backdrop'),
+  specKicker: document.getElementById('spec-kicker'),
+  specScroll: document.getElementById('spec-scroll'),
+  specClose: document.getElementById('spec-close'),
+
+  savedTrigger: document.getElementById('saved-trigger'),
+  savedBadge: document.getElementById('saved-badge'),
+  savedBackdrop: document.getElementById('saved-backdrop'),
+  savedBody: document.getElementById('saved-body'),
+  savedClose: document.getElementById('saved-close'),
+  savedClear: document.getElementById('saved-clear'),
+  atlasMeta: document.getElementById('atlas-meta'),
+
+  themeToggle: document.getElementById('theme-toggle'),
+  themeIconDark: document.getElementById('theme-icon-dark'),
+  themeIconLight: document.getElementById('theme-icon-light'),
+  soundToggle: document.getElementById('sound-toggle'),
+  soundIconOn: document.getElementById('sound-icon-on'),
+  soundIconOff: document.getElementById('sound-icon-off'),
+
+  bootVeil: document.getElementById('boot-veil'),
+  bootPct: document.getElementById('boot-pct'),
+  bootFill: document.getElementById('boot-fill'),
+  bootLabel: document.getElementById('boot-label'),
+  bootBytes: document.getElementById('boot-bytes'),
+};
+
+// ==========================================================================
+// Helpers & V6/V5 World Hierarchy Accessors
+// ==========================================================================
+function esc(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function fixArticleGrammar(text) {
+  return String(text || '').replace(/\bin a ([AEIOUaeiou])/g, 'in an $1');
+}
+
+function cleanCulinaryNote(dish) {
+  if (!dish) return '';
+  const raw = (dish.blurb || '')
+    .trim()
+    .replace(/\bsimmered curry simmered with\b/gi, 'simmered curry built with')
+    .replace(/\bstir-fry stir-fried with\b/gi, 'stir-fry tossed with')
+    .replace(/\b(\w+)\s+\1\b/gi, '$1');
+  if (raw.length >= 22 && raw.length <= 130 && !BLOG_CHATTER_RE.test(raw)) {
+    return raw;
+  }
+  const skip = new Set(['salt', 'pepper', 'water', 'oil', 'vegetable oil', 'olive oil', 'sugar']);
+  const stars = (dish.ingredients || []).filter((i) => !skip.has(i.toLowerCase())).slice(0, 3);
+  const fmt = (dish.format || 'dish').toLowerCase();
+  const fmtLabel = fmt.includes('&') ? `${dish.kitchenName} dish` : fmt;
+  if (stars.length >= 2) {
+    return `${dish.kitchenName} ${fmtLabel} built around ${stars.join(', ')}.`;
+  }
+  return `${dish.kitchenName} ${fmtLabel}.`;
+}
+
+function getDishPlace(dish) {
+  if (!dish) return { flag: '', iso2: '', countryName: '', regionName: '', shortLabel: '' };
+  const kitchen = state.engine?.getKitchen?.(dish.kitchenId);
+  const countryId = dish.countryId || kitchen?.countryId;
+  const country = countryId ? state.canvas?.globe?.countryMap?.get(countryId) : null;
+  const flag = dish.flag || kitchen?.flag || country?.flag || '';
+  const iso2 = dish.iso2 || kitchen?.iso2 || country?.iso2 || '';
+  const countryName = dish.countryName || country?.name || '';
+  const regionName = dish.shortKitchenName || kitchen?.shortName || dish.kitchenName || '';
+  const shortLabel =
+    countryName && regionName && countryName.toLowerCase() !== regionName.toLowerCase()
+      ? `${countryName.toUpperCase()} · ${regionName.toUpperCase()}`
+      : (regionName || countryName).toUpperCase();
+  return { flag, iso2, countryId: country?.id || countryId || dish.kitchenId, countryName, regionName, shortLabel };
+}
+
+function getContinents() {
+  return state.canvas?.globe?.continents || [];
+}
+
+function getCountries() {
+  return state.canvas?.globe?.countries || [];
+}
+
+function getCountryById(id) {
+  return state.canvas?.globe?.countryMap?.get(id) || null;
+}
+
+function getKitchensForCountry(countryId) {
+  if (typeof state.engine?.getKitchensForCountry === 'function') {
+    return state.engine.getKitchensForCountry(countryId);
+  }
+  const c = getCountryById(countryId);
+  if (!c) return [];
+  if (c.childIds?.length) {
+    return c.childIds.map((id) => state.engine?.getKitchen?.(id)).filter(Boolean);
+  }
+  const k = state.engine?.getKitchen?.(countryId);
+  return k ? [k] : [];
+}
+
+function transformToGlobeTarget(originId, target, { limit = 4 } = {}) {
+  if (!state.engine || !target) return null;
+  if (target.type === 'country') {
+    const c = target.country || getCountryById(target.id);
+    // V6 engine supports targetCountryId natively; V5 fallback uses childIds[0] or id
+    const supportsCountry = typeof state.engine.getCountries === 'function';
+    const opts = {
+      plane: 'globe',
+      dx: 0.72,
+      dy: -0.15,
+      vegOnly: state.vegOnly,
+      limit,
+    };
+    if (supportsCountry) {
+      opts.targetCountryId = target.id;
+    } else {
+      opts.targetKitchenId = c?.childIds?.[0] || target.id;
+    }
+    return state.engine.transformFromOrigin(originId, opts);
+  }
+  return state.engine.transformFromOrigin(originId, {
+    plane: 'globe',
+    dx: 0.72,
+    dy: -0.15,
+    targetKitchenId: target.id,
+    vegOnly: state.vegOnly,
+    limit,
+  });
+}
+
+function buildTargetMeta(target, res) {
+  const dish = res?.primary?.dish || null;
+  const c = target.type === 'country' ? (target.country || getCountryById(target.id)) : (target.country || getCountryById(target.kitchen?.countryId));
+  const k = target.type === 'kitchen' ? (target.kitchen || state.engine?.getKitchen?.(target.id)) : res?.targetKitchen || null;
+  const flag = c?.flag || k?.flag || dish?.flag || '';
+  const iso2 = c?.iso2 || k?.iso2 || dish?.iso2 || '';
+  let label = '';
+  if (target.type === 'country') {
+    label = (c?.shortName || c?.name || k?.shortName || '').toUpperCase();
+  } else {
+    const kLbl = k?.shortName || k?.name || '';
+    const cLbl = c?.shortName || c?.name || '';
+    label = cLbl && kLbl && cLbl.toLowerCase() !== kLbl.toLowerCase()
+      ? `${cLbl.toUpperCase()} · ${kLbl.toUpperCase()}`
+      : (kLbl || cLbl).toUpperCase();
+  }
+  return {
+    type: target.type,
+    id: target.id,
+    label,
+    flag,
+    iso2,
+    dishName: dish?.name || '',
+  };
+}
+
+function loadSavedIds() {
+  try {
+    const raw = localStorage.getItem(STORAGE_SAVED);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter((x) => Number.isFinite(Number(x))).map(Number) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistSaved() {
+  try { localStorage.setItem(STORAGE_SAVED, JSON.stringify(state.savedIds)); } catch {}
+}
+
+function dismissPrompt() {
+  if (!state.hasInteracted) {
+    state.hasInteracted = true;
+    els.draftPrompt.classList.add('is-gone');
+  }
+}
+
+function getCurrentState() {
+  return state.history[state.historyIndex] || null;
+}
+
+function getCurrentDish() {
+  return getCurrentState()?.dish || null;
+}
+
+function getTopSafeY() {
+  const headerBottom = els.topHeader ? els.topHeader.getBoundingClientRect().bottom : 50;
+  if (state.plane === 'globe' && els.globeRouteBar && !els.globeRouteBar.hidden) {
+    const barRect = els.globeRouteBar.getBoundingClientRect();
+    return Math.round(Math.max(headerBottom, barRect.bottom) + 8);
+  }
+  if (els.liveHud.hidden) return Math.round(headerBottom + 10);
+  const hudRect = els.liveHud.getBoundingClientRect();
+  return Math.round(Math.max(headerBottom, hudRect.bottom) + 10);
+}
+
+function syncTopSafeZone() {
+  if (!state.canvas || state.isPulling) return;
+  requestAnimationFrame(() => {
+    if (!state.isPulling) {
+      state.canvas.setTopSafeY(getTopSafeY());
+    }
+  });
+}
+
+function formatForceLabels(res) {
+  const pct = res.intensityPct || 0;
+  if (res.plane === 'globe') {
+    const toPlace = res.targetCountry?.name || res.targetKitchen?.name || res.sectorLabel || '';
+    return {
+      hudForce: `${res.origin?.kitchenName || ''} → ${toPlace}`,
+      viaShort: `${res.origin?.kitchenName || ''} → ${toPlace}`,
+    };
+  }
+  if (res.plane === 'palate') {
+    const sec = (res.sectorLabel || '').toUpperCase();
+    return {
+      hudForce: `+${pct}% ${sec}`,
+      viaShort: `Flavor Shift (+${pct}% ${res.sectorLabel})`,
+    };
+  }
+  if (res.methodShiftLabel || res.targetPoint) {
+    const oMin = Math.round(res.originPoint?.cookMinutes || res.origin?.cookMinutes || 35);
+    const tMin = Math.round(res.targetPoint?.targetMinutes || res.primary?.dish?.cookMinutes || 30);
+    return {
+      hudForce: `${oMin}m → ${tMin}m`,
+      viaShort: `Craft Shift (${oMin}m → ${tMin}m)`,
+    };
+  }
+  return { hudForce: res.sectorLabel || 'Shift', viaShort: res.sectorLabel || 'Shift' };
+}
+
+function buildDeltaChipsHtml(res, plane = state.plane) {
+  if (!res || plane === 'globe') return '';
+  const chips = [];
+  const mobile = window.innerWidth < 768;
+
+  if (plane === 'craft' && res.targetPoint) {
+    const oMin = Math.round(res.originPoint?.cookMinutes || res.origin?.cookMinutes || 35);
+    const tMin = Math.round(res.primary?.dish?.cookMinutes || res.targetPoint.targetMinutes || 30);
+    const diff = tMin - oMin;
+    chips.push(
+      `<span class="prop-delta-chip is-time">${oMin}M → ${tMin}M${diff !== 0 ? ` (${diff > 0 ? '+' : '−'}${Math.abs(diff)}M)` : ''}</span>`
+    );
+    for (const t of (res.addedTechniques || []).slice(0, 2)) {
+      chips.push(`<span class="prop-delta-chip is-add">+ ${esc(t)}</span>`);
+    }
+    for (const t of (res.removedTechniques || []).slice(0, 1)) {
+      chips.push(`<span class="prop-delta-chip is-out">− ${esc(t)}</span>`);
+    }
+    return chips.length ? `<div class="hud-deltas">${chips.slice(0, mobile ? 3 : 4).join('')}</div>` : '';
+  }
+
+  if (plane === 'palate') {
+    if (res.addedProperties?.length || res.reducedProperties?.length) {
+      for (const p of (res.addedProperties || []).slice(0, mobile ? 2 : 3)) {
+        chips.push(`<span class="prop-delta-chip is-up">${esc(p)}</span>`);
+      }
+      for (const p of (res.reducedProperties || []).slice(0, mobile ? 1 : 2)) {
+        chips.push(`<span class="prop-delta-chip is-down">${esc(p)}</span>`);
+      }
+    }
+    return chips.length ? `<div class="hud-deltas">${chips.slice(0, mobile ? 3 : 4).join('')}</div>` : '';
+  }
+
+  return '';
+}
+
+// ==========================================================================
+// Theme, Sound & Zoom Sync
+// ==========================================================================
+function applyTheme(theme) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  els.themeIconDark.toggleAttribute('hidden', next === 'light');
+  els.themeIconLight.toggleAttribute('hidden', next === 'dark');
+  state.canvas?.setTheme(next);
+  try { localStorage.setItem(STORAGE_THEME, next); } catch {}
+}
+
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(STORAGE_THEME); } catch {}
+  applyTheme(saved || 'dark');
+}
+
+function syncSoundUI() {
+  els.soundIconOn.toggleAttribute('hidden', !audio.enabled);
+  els.soundIconOff.toggleAttribute('hidden', audio.enabled);
+  els.soundToggle.classList.toggle('is-muted', !audio.enabled);
+}
+
+let _zoomSyncTimer = null;
+
+function syncZoomReadout({ userGesture = false } = {}) {
+  if (!els.globeZoomReset || !state.canvas?.globe) return;
+  const z = state.canvas.globe.targetZoom || 1;
+  const isZoomed = Math.abs(z - 1) > 0.06;
+  els.globeZoomReset.textContent = isZoomed ? `${z.toFixed(1)}×` : '1×';
+  els.globeZoomReset.classList.toggle('is-zoomed', isZoomed);
+
+  if (!userGesture || performance.now() < state.programmaticZoomUntil) return;
+
+  // Bidirectional zoom-out auto-step-up (immediate!)
+  if (z < 1.12 && state.globeNavLevel !== 'world') {
+    state.globeNavLevel = 'world';
+    state.globeContinentId = null;
+    state.globeCountryId = null;
+    state.canvas.globe.activeContinentId = null;
+    state.canvas.globe.activeCountryId = null;
+    renderGlobeNavBar();
+  } else if (z < 1.40 && state.globeNavLevel === 'country') {
+    state.globeNavLevel = state.globeContinentId ? 'continent' : 'world';
+    state.globeCountryId = null;
+    state.canvas.globe.activeCountryId = null;
+    renderGlobeNavBar();
+  }
+
+  // Debounced zoom-in auto-drill when centered over a multi-region country (>= 1.75x)
+  clearTimeout(_zoomSyncTimer);
+  if (z >= 1.75) {
+    _zoomSyncTimer = setTimeout(() => {
+      if (state.plane !== 'globe' || state.isPulling || performance.now() < state.programmaticZoomUntil) return;
+      const g = state.canvas?.globe;
+      if (!g || g.targetZoom < 1.75) return;
+      const centered = g.getCenteredMultiRegionCountry(18);
+      if (centered && (state.globeNavLevel !== 'country' || state.globeCountryId !== centered.id)) {
+        state.globeNavLevel = 'country';
+        state.globeContinentId = centered.continent || state.globeContinentId;
+        state.globeCountryId = centered.id;
+        g.activeContinentId = state.globeContinentId;
+        g.activeCountryId = centered.id;
+        renderGlobeNavBar();
+      }
+    }, 280);
+  }
+}
+
+// ==========================================================================
+// GLOBE: Slim Single-Row Route Bar (flag Origin ──▶ flag Target [SPEC])
+// ==========================================================================
+function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = false } = {}) {
+  if (!els.globeRouteBar) return;
+  const cur = getCurrentState();
+  const origin = cur?.dish;
+  if (!origin || state.plane !== 'globe') {
+    els.globeRouteBar.hidden = true;
+    return;
+  }
+
+  els.globeRouteBar.hidden = false;
+  const isPull = state.isPulling && state.plane === 'globe';
+  els.globeRouteBar.classList.toggle('is-pulling', isPull);
+  els.globeRouteBar.classList.toggle('is-preview', isHover && !isPull);
+  els.globeRouteBar.classList.toggle('is-cancel', isPull && inCancelZone);
+
+  const oPlace = getDishPlace(origin);
+  const oFlag = renderFlagHtml(oPlace.flag, oPlace.iso2, 'md');
+
+  if (isPull && (inCancelZone || !liveRes?.primary?.dish)) {
+    els.globeRouteBar.innerHTML = `
+      <div class="groute-main">
+        <div class="groute-flow">
+          <span class="groute-origin-btn">${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span></span>
+          <span class="groute-prompt">Cancel</span>
+        </div>
+      </div>
+    `;
+    syncTopSafeZone();
+    return;
+  }
+
+  if ((isPull || isHover) && liveRes?.primary?.dish) {
+    const target = liveRes.primary.dish;
+    const tPlace = getDishPlace(target);
+    const tFlag = renderFlagHtml(tPlace.flag, tPlace.iso2, 'md');
+    els.globeRouteBar.innerHTML = `
+      <div class="groute-main">
+        <div class="groute-flow">
+          <span class="groute-origin-btn is-muted">${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span></span>
+          <span class="groute-arrow" aria-hidden="true">→</span>
+          <span class="groute-target">${tFlag}<span class="groute-target-name">${esc(target.name)}</span></span>
+        </div>
+      </div>
+    `;
+    if (!isHover) syncTopSafeZone();
+    return;
+  }
+
+  const prevDish = cur.fromDish;
+  const hasRecent = state.lastMoveVisible && prevDish && prevDish.name !== origin.name;
+
+  if (hasRecent) {
+    const pPlace = getDishPlace(prevDish);
+    const pFlag = renderFlagHtml(pPlace.flag, pPlace.iso2, 'md');
+    els.globeRouteBar.innerHTML = `
+      <div class="groute-main">
+        <div class="groute-flow">
+          <span class="groute-origin-btn is-muted">${pFlag}<span class="groute-origin-name">${esc(prevDish.name)}</span></span>
+          <span class="groute-arrow" aria-hidden="true">→</span>
+          <button class="groute-origin-btn" data-route-action="spec" type="button" title="Inspect ${esc(origin.name)}">
+            ${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
+          </button>
+        </div>
+        <button class="groute-spec-btn" data-route-action="spec" type="button">Spec</button>
+      </div>
+    `;
+  } else {
+    els.globeRouteBar.innerHTML = `
+      <div class="groute-main">
+        <div class="groute-flow">
+          <button class="groute-origin-btn" data-route-action="spec" type="button" title="Inspect ${esc(origin.name)}">
+            ${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
+          </button>
+          <span class="groute-arrow" aria-hidden="true">→</span>
+          <span class="groute-prompt">${window.innerWidth < 768 ? 'Drag dish or tap any country' : 'Drag origin dish or tap any country'}</span>
+        </div>
+        <button class="groute-spec-btn" data-route-action="spec" type="button">Spec</button>
+      </div>
+    `;
+  }
+  syncTopSafeZone();
+}
+
+// ==========================================================================
+// GLOBE: Restructured Single-Row Progressive Drill-Down Bar (#globe-nav-bar)
+// Level 0: World (Continents) -> Level 1: Continent (Countries w/ Flags) -> Level 2: Country (States/Cities)
+// ==========================================================================
+function renderGlobeNavBar() {
+  if (!els.globeNavBar || !state.engine) return;
+  const curDish = getCurrentDish();
+  const curPlace = getDishPlace(curDish);
+  const continents = getContinents();
+  const countries = getCountries();
+
+  let backHtml = '';
+  let chipsHtml = '';
+  let isWorldLevel = state.globeNavLevel === 'world';
+
+  if (state.globeNavLevel === 'country' && state.globeCountryId) {
+    const country = getCountryById(state.globeCountryId);
+    const cont = continents.find((c) => c.id === (country?.continent || state.globeContinentId));
+    if (!country) {
+      state.globeNavLevel = 'world';
+      isWorldLevel = true;
+    } else {
+      const backLabel = cont?.shortName || cont?.name || 'World';
+      backHtml = `<button class="gnav-back" data-nav-back="continent" type="button" aria-label="Back to ${esc(backLabel)}"><span class="gnav-back-chev" aria-hidden="true">‹</span><span>${esc(backLabel)}</span></button>`;
+      const leaves = getKitchensForCountry(country.id);
+      const flagHtml = renderFlagHtml(country.flag, country.iso2, 'sm');
+      const allActive = state.activeTarget?.type === 'country' && state.activeTarget.id === country.id;
+      const allChip = `<button class="gnav-chip ${allActive ? 'is-target' : ''}" data-nav-country-all="${esc(country.id)}" type="button">${flagHtml}<span>All ${esc(country.name)}</span></button>`;
+      const leafChips = leaves
+        .map((k) => {
+          const isOrig = curDish?.kitchenId === k.id;
+          const isTarget = state.activeTarget?.type === 'kitchen' && state.activeTarget.id === k.id;
+          return `<button class="gnav-chip ${isOrig ? 'is-origin' : ''} ${isTarget ? 'is-target' : ''}" data-nav-kitchen="${esc(k.id)}" type="button"><span>${esc(k.shortName || k.name)}</span></button>`;
+        })
+        .join('');
+      chipsHtml = allChip + leafChips;
+    }
+  }
+
+  if (state.globeNavLevel === 'continent' && state.globeContinentId) {
+    const cont = continents.find((c) => c.id === state.globeContinentId);
+    if (!cont) {
+      state.globeNavLevel = 'world';
+      isWorldLevel = true;
+    } else {
+      backHtml = `<button class="gnav-back" data-nav-back="world" type="button" aria-label="Back to World"><span class="gnav-back-chev" aria-hidden="true">‹</span><span>World</span></button>`;
+      const list = countries
+        .filter((c) => c.continent === cont.id)
+        .sort((a, b) => (b.prominence || 0) - (a.prominence || 0) || a.name.localeCompare(b.name));
+      chipsHtml = list
+        .map((c) => {
+          const isOrig = curPlace.countryId === c.id;
+          const isTarget = state.activeTarget?.type === 'country' && state.activeTarget.id === c.id;
+          const flagHtml = renderFlagHtml(c.flag, c.iso2, 'sm');
+          const cnt = c.childIds?.length ? `<span class="gnav-count">·${c.childIds.length}</span>` : '';
+          return `<button class="gnav-chip ${isOrig ? 'is-origin' : ''} ${isTarget ? 'is-target' : ''}" data-nav-country="${esc(c.id)}" type="button">${flagHtml}<span>${esc(c.name)}</span>${cnt}</button>`;
+        })
+        .join('');
+    }
+  }
+
+  if (isWorldLevel) {
+    const worldChip = `<button class="gnav-chip is-active" data-nav-world="1" type="button"><span>World</span></button>`;
+    const contChips = continents
+      .map((c) => `<button class="gnav-chip" data-nav-continent="${esc(c.id)}" type="button"><span>${esc(c.shortName || c.name)}</span></button>`)
+      .join('');
+    chipsHtml = worldChip + contChips;
+  }
+
+  els.globeNavBar.innerHTML = `${backHtml}<div class="gnav-track">${chipsHtml}</div>`;
+
+  const track = els.globeNavBar.querySelector('.gnav-track');
+  if (track) {
+    const fitsAll = track.scrollWidth <= track.clientWidth + 4;
+    track.classList.toggle('no-fade', fitsAll);
+    const focusChip = track.querySelector('.gnav-chip.is-target') || track.querySelector('.gnav-chip.is-origin');
+    if (focusChip && !fitsAll) {
+      focusChip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
+    }
+  }
+}
+
+// ==========================================================================
+// PALATE: Live Taste Property Delta Bar Strip (V7.2 key-memoized)
+// ==========================================================================
+let _lastPalateStripKey = '';
+
+function renderPalateDeltaStrip(res = null) {
+  const origin = getCurrentDish();
+  if (!origin) return;
+
+  const isShifting = Boolean(res?.primary?.dish && state.isPulling && !state.inCancelZone);
+  const stripKey = `${origin.id}:${isShifting ? res.primary.dish.id : 'idle'}:${window.innerWidth < 768 ? 1 : 0}`;
+  if (stripKey === _lastPalateStripKey) return;
+  _lastPalateStripKey = stripKey;
+
+  els.palateDeltaStrip.classList.toggle('is-shifting', isShifting);
+
+  let rows;
+  if (isShifting && res.flavorDeltas?.length) {
+    const want = ['rich', 'fiery', 'bright', 'aromatic'];
+    rows = want.map((k) => res.flavorDeltas.find((d) => d.key === k)).filter(Boolean);
+  } else {
+    const fl = origin.flavor || {};
+    rows = [
+      { key: 'rich', label: 'Richness', fromPct: Math.round((fl.rich ?? 0.5) * 100), toPct: Math.round((fl.rich ?? 0.5) * 100), deltaPct: 0 },
+      { key: 'fiery', label: 'Heat', fromPct: Math.round((fl.fiery ?? 0.25) * 100), toPct: Math.round((fl.fiery ?? 0.25) * 100), deltaPct: 0 },
+      { key: 'bright', label: 'Brightness', fromPct: Math.round((fl.bright ?? 0.45) * 100), toPct: Math.round((fl.bright ?? 0.45) * 100), deltaPct: 0 },
+      { key: 'aromatic', label: 'Spice', fromPct: Math.round((fl.aromatic ?? 0.5) * 100), toPct: Math.round((fl.aromatic ?? 0.5) * 100), deltaPct: 0 },
+    ];
+  }
+
+  const mobile = window.innerWidth < 768;
+  const headerLeft = mobile
+    ? (isShifting ? 'TASTE DELTA' : 'TASTE PROFILE')
+    : isShifting
+      ? `LIVE TASTE DELTA · ${esc(origin.name)} → ${esc(res.primary.dish.name)}`
+      : `TASTE PROFILE · ${esc(origin.name)} (DRAG OUTWARD TO SHIFT)`;
+
+  els.palateDeltaStrip.innerHTML = `
+    <div class="pdelta-head">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${headerLeft}</span>
+      <span>${isShifting ? 'BEFORE → AFTER' : 'CURRENT ORIGIN'}</span>
+    </div>
+    <div class="pdelta-grid">
+      ${rows
+        .map((r) => {
+          const isUp = r.deltaPct > 2;
+          const isDown = r.deltaPct < -2;
+          const valStr = isShifting && Math.abs(r.deltaPct) >= 2
+            ? `${r.deltaPct > 0 ? '+' : '−'}${Math.abs(r.deltaPct)}%`
+            : `${r.toPct}%`;
+          return `
+            <div class="pdelta-item">
+              <div class="pdelta-row">
+                <span class="pdelta-lbl">${esc(r.label)}</span>
+                <span class="pdelta-val ${isUp ? 'is-up' : isDown ? 'is-down' : ''}">${valStr}</span>
+              </div>
+              <div class="pdelta-track">
+                <div class="pdelta-base" style="width:${Math.max(4, Math.min(100, r.fromPct))}%"></div>
+                <div class="pdelta-next ${isUp ? 'is-up' : ''}" style="width:${Math.max(4, Math.min(100, r.toPct))}%"></div>
+                ${isShifting ? `<div class="pdelta-marker" style="left:${Math.max(2, Math.min(98, r.fromPct))}%"></div>` : ''}
+              </div>
+            </div>`;
+        })
+        .join('')}
+    </div>
+  `;
+}
+
+// ==========================================================================
+// Plane Visibility & Mode Sync (3 Numberless Modes: Globe · Palate · Craft)
+// ==========================================================================
+function syncPlaneChrome() {
+  const p = state.plane;
+  const isGlobe = p === 'globe';
+  const isCraft = p === 'craft';
+
+  els.globeNavBar.hidden = !isGlobe;
+  els.globeRouteBar.hidden = !isGlobe;
+  if (els.globeZoomControls) els.globeZoomControls.hidden = !isGlobe;
+  els.palateDeltaStrip.hidden = p !== 'palate';
+
+  // Hide DOM #origin-node on Globe (Globe draws crisp 45° elbow-leader Origin Callout directly on Earth!)
+  els.originNode.hidden = isGlobe;
+  els.originNode.classList.toggle('is-craft-pin', isCraft);
+  els.draftPrompt.classList.toggle('is-top-slot', isCraft);
+
+  if (isGlobe) {
+    els.liveHud.hidden = true;
+    els.constellationLayer.innerHTML = '';
+    renderGlobeRouteBar();
+    renderGlobeNavBar();
+    els.draftPrompt.textContent = window.innerWidth < 768
+      ? 'DRAG ORIGIN DISH TO TRANSLATE · TAP ANY COUNTRY'
+      : 'DRAG ORIGIN DISH TO TRANSLATE · TAP COUNTRY OR ZOOM FOR CITIES';
+  } else {
+    clearHoverPreview();
+    renderLastMoveHud();
+    if (!els.liveHud.hidden) {
+      els.draftPrompt.classList.add('is-gone');
+    }
+    if (p === 'palate') {
+      els.draftPrompt.textContent = 'DRAG OUTWARD TO SHIFT TASTE PROPERTIES';
+      renderPalateDeltaStrip();
+    } else if (isCraft) {
+      els.draftPrompt.textContent = 'DRAG OR TAP ANY (TIME, CRAFT) CELL';
+    }
+  }
+
+  syncTopSafeZone();
+}
+
+// ==========================================================================
+// Immutable State Machine Transitions (Commit / Back / Forward)
+// ==========================================================================
+function applyCurrentState({ instantGlobe = false, animateOrigin = false } = {}) {
+  const cur = getCurrentState();
+  if (!cur || !state.engine) return;
+  const dish = cur.dish;
+  const place = getDishPlace(dish);
+
+  state.hoverCache.clear();
+  clearHoverPreview();
+
+  const kitchen = state.engine.getKitchen(dish.kitchenId);
+  state.canvas.setOriginKitchen(kitchen, {
+    instant: instantGlobe,
+    dishName: dish.name,
+    flag: place.flag,
+    iso2: place.iso2,
+    placeLabel: place.shortLabel,
+  });
+
+  if (typeof state.engine.getDishCraftPoint === 'function') {
+    const pt = state.engine.getDishCraftPoint(dish.id);
+    state.canvas.setOriginCraftPoint(pt, dish.name);
+    if (state.plane === 'craft') {
+      els.originKicker.textContent = `${Math.round(pt.cookMinutes)}M · ${pt.craftLabel.toUpperCase()}`;
+    } else {
+      els.originKicker.textContent = `ORIGIN · ${place.shortLabel}`;
+    }
+  } else {
+    els.originKicker.textContent = `ORIGIN · ${place.shortLabel}`;
+  }
+
+  els.originTitle.textContent = dish.name;
+
+  // Pre-warm neural kinship cache on idle so first drag frame on Palate has 0 ms stall!
+  if (typeof state.engine.warmOriginCache === 'function') {
+    const warmId = dish.id;
+    setTimeout(() => {
+      if (getCurrentDish()?.id === warmId) state.engine.warmOriginCache(warmId);
+    }, 35);
+  }
+
+  if (animateOrigin) {
+    els.originNode.classList.remove('is-committed');
+    void els.originNode.offsetWidth;
+    els.originNode.classList.add('is-committed');
+    state.canvas.triggerCommitPulse();
+  }
+
+  state.canvas.clearPull();
+  els.constellationLayer.innerHTML = '';
+
+  renderHeaderDishAndHistory();
+  renderGlobeNavBar();
+  renderGlobeRouteBar();
+  renderPalateDeltaStrip();
+  renderLastMoveHud();
+}
+
+function commitTransition(dish, meta = {}) {
+  if (!dish || !state.engine) return;
+  const prev = getCurrentDish();
+
+  if (state.historyIndex < state.history.length - 1) {
+    state.history = state.history.slice(0, state.historyIndex + 1);
+  }
+
+  state.history.push({
+    dish,
+    fromDish: meta.fromDish !== undefined ? meta.fromDish : prev,
+    viaPlane: meta.viaPlane || state.plane,
+    viaForce: meta.viaForce || '',
+    viaSummary: fixArticleGrammar(meta.viaSummary || ''),
+    deltaHtml: meta.deltaHtml || '',
+    leaving: meta.leaving || [],
+    arriving: meta.arriving || [],
+    relation: meta.relation || null,
+  });
+
+  if (state.history.length > 24) {
+    state.history.shift();
+  }
+  state.historyIndex = state.history.length - 1;
+  state.lastMoveVisible = Boolean(meta.showLastMove);
+
+  if (meta.playSound !== false) {
+    audio.warmChime();
+  }
+
+  applyCurrentState({
+    instantGlobe: Boolean(meta.instantGlobe),
+    animateOrigin: Boolean(meta.animateOrigin),
+  });
+}
+
+function undo() {
+  if (state.historyIndex <= 0) return;
+  state.historyIndex -= 1;
+  state.lastMoveVisible = state.historyIndex > 0;
+  audio.tick(0.92);
+  applyCurrentState({ animateOrigin: true });
+}
+
+function redo() {
+  if (state.historyIndex >= state.history.length - 1) return;
+  state.historyIndex += 1;
+  state.lastMoveVisible = true;
+  audio.tick(1.08);
+  applyCurrentState({ animateOrigin: true });
+}
+
+function renderHeaderDishAndHistory() {
+  els.undoBtn.disabled = state.historyIndex <= 0;
+  els.redoBtn.disabled = state.historyIndex >= state.history.length - 1;
+
+  const dish = getCurrentDish();
+  if (!dish) return;
+  const place = getDishPlace(dish);
+  els.currentDishFlag.innerHTML = renderFlagHtml(place.flag, place.iso2, 'sm');
+  els.currentDishName.textContent = dish.name;
+  els.currentDishBtn.setAttribute('aria-label', `Inspect ${dish.name}`);
+}
+
+// ==========================================================================
+// Live Transformation HUD (Palate & Craft — section-pure V7.1 rules!)
+// ==========================================================================
+let _lastPullHudKey = '';
+
+function renderPullHud(res, inCancelZone) {
+  if (state.plane === 'globe') {
+    els.liveHud.hidden = true;
+    _lastPullHudKey = '';
+    renderGlobeRouteBar(res, inCancelZone);
+    return;
+  }
+  const origin = getCurrentDish();
+  if (!origin) return;
+
+  const wasHidden = els.liveHud.hidden;
+  const target = !inCancelZone ? res?.primary?.dish : null;
+  const hudKey = target
+    ? `${state.plane}:${origin.id}:${target.id}:${res.sectorLabel || ''}:${state.plane === 'craft' ? res.targetPoint?.targetMinutes || '' : ''}`
+    : `${state.plane}:${origin.id}:cancel`;
+
+  if (!wasHidden && hudKey === _lastPullHudKey) return;
+  _lastPullHudKey = hudKey;
+
+  els.liveHud.hidden = false;
+  els.liveHud.classList.add('is-pulling');
+  els.liveHud.classList.toggle('is-cancel', inCancelZone);
+
+  if (inCancelZone || !target) {
+    els.liveHud.innerHTML = `
+      <div class="hud-main">
+        <div class="hud-flow">
+          <div class="hud-dishes">
+            <span class="hud-target">${esc(origin.name)}</span>
+            <span class="hud-meta">Cancel</span>
+          </div>
+        </div>
+      </div>
+    `;
+    if (wasHidden) syncTopSafeZone();
+    return;
+  }
+
+  const isCraft = state.plane === 'craft';
+  const deltaChips = buildDeltaChipsHtml(res, state.plane);
+  const tPlace = getDishPlace(target);
+  const metaRight = isCraft
+    ? `${esc(tPlace.regionName)}${target.cookMinutes ? ` · ${target.cookMinutes}m` : ''}`
+    : `${esc(res.sectorLabel || tPlace.regionName)}`;
+
+  els.liveHud.innerHTML = `
+    <div class="hud-main">
+      <div class="hud-flow">
+        <div class="hud-dishes">
+          <span class="hud-origin">${esc(origin.name)}</span>
+          <span class="hud-arrow" aria-hidden="true">→</span>
+          <span class="hud-target">${esc(target.name)}</span>
+          <span class="hud-meta">${metaRight}</span>
+        </div>
+        ${deltaChips}
+      </div>
+    </div>
+  `;
+  if (wasHidden) syncTopSafeZone();
+}
+
+function renderLastMoveHud() {
+  _lastPullHudKey = '';
+  if (state.isPulling || state.plane === 'globe') {
+    if (state.plane === 'globe') els.liveHud.hidden = true;
+    if (state.plane === 'globe' && !state.isPulling) renderGlobeRouteBar();
+    return;
+  }
+  const cur = getCurrentState();
+  if (!state.lastMoveVisible || !cur || !cur.viaForce) {
+    els.liveHud.hidden = true;
+    els.liveHud.classList.remove('is-pulling', 'is-cancel');
+    syncTopSafeZone();
+    return;
+  }
+
+  els.liveHud.hidden = false;
+  els.liveHud.classList.remove('is-pulling', 'is-cancel');
+  const fromName = cur.fromDish?.name;
+  const toDish = cur.dish;
+  const isCraft = state.plane === 'craft';
+  const tPlace = getDishPlace(toDish);
+  const metaRight = isCraft
+    ? `${esc(tPlace.regionName)}${toDish.cookMinutes ? ` · ${toDish.cookMinutes}m` : ''}`
+    : `${esc(tPlace.regionName)}`;
+  const sectionDeltas = cur.viaPlane === state.plane ? (cur.deltaHtml || '') : '';
+
+  els.liveHud.innerHTML = `
+    <div class="hud-main">
+      <div class="hud-flow">
+        <div class="hud-dishes">
+          ${fromName ? `<span class="hud-origin">${esc(fromName)}</span><span class="hud-arrow" aria-hidden="true">→</span>` : ''}
+          <span class="hud-target">${esc(toDish.name)}</span>
+          <span class="hud-meta">${metaRight}</span>
+        </div>
+        ${sectionDeltas}
+      </div>
+      <div class="hud-actions">
+        <button class="hud-btn" data-hud-action="spec" type="button">SPEC</button>
+        <button class="hud-btn is-ghost" data-hud-action="dismiss" type="button" aria-label="Dismiss">×</button>
+      </div>
+    </div>
+  `;
+  syncTopSafeZone();
+}
+
+// ==========================================================================
+// Desktop Hover Preview on Globe (0ms cached destination callout before drag!)
+// ==========================================================================
+function clearHoverPreview() {
+  if (!state.hoverTarget && !state.hoverResult) return;
+  state.hoverTarget = null;
+  state.hoverResult = null;
+  state.canvas?.setHoveredTarget(null);
+  if (!state.isPulling) {
+    state.canvas?.setActiveTarget(null);
+    if (state.plane === 'globe') renderGlobeRouteBar();
+  }
+}
+
+function updateGlobeHover(clientX, clientY) {
+  if (state.plane !== 'globe' || state.isPulling || !state.engine) return;
+  const origin = getCurrentDish();
+  if (!origin) return;
+
+  // Don't hover-preview if pointer is right over the Origin Callout card
+  const oRect = state.canvas.globe.lastOriginCardRect;
+  if (oRect && clientX >= oRect.left && clientX <= oRect.right && clientY >= oRect.top && clientY <= oRect.bottom) {
+    clearHoverPreview();
+    return;
+  }
+
+  const hit = state.canvas.globe.findNearestTarget(clientX, clientY, origin.kitchenId, { maxDist: 28 });
+  if (!hit || !hit.visible) {
+    clearHoverPreview();
+    return;
+  }
+
+  if (state.hoverTarget && state.hoverTarget.type === hit.type && state.hoverTarget.id === hit.id) {
+    return;
+  }
+
+  const cacheKey = `${origin.id}:${hit.type}:${hit.id}:${state.vegOnly ? 1 : 0}`;
+  let res = state.hoverCache.get(cacheKey);
+  if (!res) {
+    res = transformToGlobeTarget(origin.id, hit, { limit: 1 });
+    if (res) {
+      if (state.hoverCache.size > 160) state.hoverCache.clear();
+      state.hoverCache.set(cacheKey, res);
+    }
+  }
+
+  if (!res?.primary?.dish) {
+    clearHoverPreview();
+    return;
+  }
+
+  const meta = { ...buildTargetMeta(hit, res), isHoverPreview: true };
+  state.hoverTarget = meta;
+  state.hoverResult = res;
+  state.canvas.setHoveredTarget({ type: hit.type, id: hit.id });
+  state.canvas.setActiveTarget(meta);
+  renderGlobeRouteBar(res, false, { isHover: true });
+}
+
+// ==========================================================================
+// Live Pull Evaluation (Globe / Palate / Craft Blueprint Matrix)
+// ==========================================================================
+function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, tipX = null, tipY = null } = {}) {
+  const origin = getCurrentDish();
+  if (!state.engine || !origin) return;
+
+  const mag = Math.hypot(dx, dy);
+  const effectiveR = rawFingerR !== null ? rawFingerR : mag;
+  state.pullDx = dx;
+  state.pullDy = dy;
+  state.isPulling = true;
+
+  let resolvedTarget = null;
+  if (state.plane === 'globe' && effectiveR >= CANCEL_THRESHOLD) {
+    const { cx, cy, maxR } = state.canvas.getGeometry();
+    const px = tipX !== null ? tipX : cx + dx * maxR;
+    const py = tipY !== null ? tipY : cy + dy * maxR;
+    resolvedTarget = state.canvas.globe.findNearestTarget(px, py, origin.kitchenId);
+  }
+
+  const inCancel = state.plane === 'globe' ? !resolvedTarget || effectiveR < CANCEL_THRESHOLD : effectiveR < CANCEL_THRESHOLD;
+  state.inCancelZone = inCancel;
+
+  if (inCancel) {
+    state.liveResult = null;
+    state.activeTarget = null;
+    state.canvas.setPull(dx, dy, { pulling: true, inCancelZone: true });
+    state.canvas.setActiveTarget(null);
+    state.canvas.setReadout({ sectorLabel: '', intensityPct: 0 });
+    els.originNode.classList.remove('is-dimmed');
+    renderPullHud(null, true);
+    if (state.plane === 'palate') renderPalateDeltaStrip(null);
+    if (state.plane === 'globe') renderGlobeNavBar();
+    return;
+  }
+
+  const res =
+    state.plane === 'globe'
+      ? transformToGlobeTarget(origin.id, resolvedTarget, { limit: 4 })
+      : state.engine.transformFromOrigin(origin.id, {
+          plane: state.plane,
+          dx,
+          dy,
+          vegOnly: state.vegOnly,
+          limit: 1,
+        });
+
+  if (!res?.primary?.dish) return;
+  state.liveResult = res;
+
+  const nextId = res.primary.dish.id;
+  if (nextId !== state.lastLivePrimaryId) {
+    if (state.lastLivePrimaryId !== null) audio.focusShift();
+    state.lastLivePrimaryId = nextId;
+  }
+
+  state.canvas.setPull(dx, dy, { pulling: true, inCancelZone: false });
+  if (state.plane === 'globe' && resolvedTarget) {
+    const targetMeta = buildTargetMeta(resolvedTarget, res);
+    state.activeTarget = targetMeta;
+    state.canvas.setActiveTarget(targetMeta);
+    renderGlobeNavBar();
+  } else {
+    state.activeTarget = null;
+    state.canvas.setActiveTarget(null);
+  }
+
+  if (state.plane === 'palate') {
+    state.canvas.setReadout({ sectorLabel: res.sectorLabel, intensityPct: res.intensityPct });
+    renderPalateDeltaStrip(res);
+  }
+
+  els.originNode.classList.add('is-dimmed');
+  renderPullHud(res, false);
+}
+
+function evaluateCraftPull(clientX, clientY, { rawDistPx = null } = {}) {
+  const origin = getCurrentDish();
+  if (!state.engine || !origin) return;
+
+  const cell = state.canvas.screenToCraftMatrix(clientX, clientY);
+  const dist = rawDistPx !== null ? rawDistPx : cell.distPx;
+  const inCancel = dist < CRAFT_CANCEL_PX;
+
+  state.isPulling = true;
+  state.inCancelZone = inCancel;
+  state.activeCraftTarget = cell;
+
+  if (inCancel) {
+    state.liveResult = null;
+    state.canvas.setCraftTarget(cell, { pulling: true, inCancelZone: true });
+    els.originNode.classList.remove('is-dimmed');
+    renderPullHud(null, true);
+    return;
+  }
+
+  const res =
+    typeof state.engine.transformByCraftMatrix === 'function'
+      ? state.engine.transformByCraftMatrix(origin.id, {
+          craftId: cell.craftId,
+          targetMinutes: cell.targetMinutes,
+          vegOnly: state.vegOnly,
+          limit: 4,
+        })
+      : state.engine.transformFromOrigin(origin.id, {
+          plane: 'craft',
+          dx: 0.5,
+          dy: -0.5,
+          vegOnly: state.vegOnly,
+          limit: 4,
+        });
+
+  state.liveResult = res;
+  const nextId = res.primary?.dish?.id ?? null;
+  if (nextId !== null && nextId !== state.lastLivePrimaryId) {
+    if (state.lastLivePrimaryId !== null) audio.focusShift();
+    state.lastLivePrimaryId = nextId;
+  }
+
+  state.canvas.setCraftTarget(cell, { pulling: true, inCancelZone: false });
+  els.originNode.classList.add('is-dimmed');
+  renderPullHud(res, false);
+}
+
+function finishLivePull() {
+  const res = state.liveResult;
+  const mag = Math.hypot(state.pullDx, state.pullDy);
+  const shouldCommit =
+    !state.inCancelZone &&
+    res?.primary?.dish &&
+    (state.plane === 'craft' || mag >= COMMIT_THRESHOLD || Boolean(state.activeTarget));
+
+  state.isPulling = false;
+  state.inCancelZone = false;
+  state.liveResult = null;
+  state.lastLivePrimaryId = null;
+  state.activeTarget = null;
+  state.activeCraftTarget = null;
+  state.canvas.setTouchFinger(false);
+  els.originNode.classList.remove('is-dimmed');
+
+  if (shouldCommit) {
+    const labels = formatForceLabels(res);
+    commitTransition(res.primary.dish, {
+      viaPlane: state.plane,
+      viaForce: labels.viaShort.toUpperCase(),
+      viaSummary: res.transformationSummary,
+      deltaHtml: buildDeltaChipsHtml(res, state.plane),
+      leaving: res.leaving,
+      arriving: res.arriving,
+      relation: res.relation,
+      showLastMove: true,
+      animateOrigin: true,
+    });
+  } else {
+    audio.tick(0.86);
+    state.canvas.clearPull();
+    renderGlobeNavBar();
+    renderGlobeRouteBar();
+    renderPalateDeltaStrip();
+    renderLastMoveHud();
+  }
+}
+
+function jumpToGlobeTarget(target, { autoZoomCountry = false } = {}) {
+  const origin = getCurrentDish();
+  if (!state.engine || !origin || !target) return;
+  dismissPrompt();
+  clearHoverPreview();
+
+  const res = transformToGlobeTarget(origin.id, target, { limit: 4 });
+  if (!res?.primary?.dish) return;
+
+  const labels = formatForceLabels(res);
+  commitTransition(res.primary.dish, {
+    viaPlane: 'globe',
+    viaForce: labels.viaShort.toUpperCase(),
+    viaSummary: res.transformationSummary,
+    deltaHtml: '',
+    leaving: res.leaving,
+    arriving: res.arriving,
+    relation: res.relation,
+    showLastMove: true,
+    animateOrigin: true,
+  });
+
+  if (autoZoomCountry && target.type === 'country') {
+    const c = getCountryById(target.id);
+    if (c && c.childIds?.length > 0) {
+      state.programmaticZoomUntil = performance.now() + 900;
+      state.globeNavLevel = 'country';
+      state.globeContinentId = c.continent || state.globeContinentId;
+      state.globeCountryId = c.id;
+      state.canvas.globe.focusCountry(c.id, { mobile: window.innerWidth < 768 });
+      renderGlobeNavBar();
+      syncZoomReadout();
+    }
+  }
+}
+
+function setPlane(planeId) {
+  if (!state.engine) return;
+  state.plane = planeId;
+  const cfg = state.engine.getPlaneConfig(planeId);
+  state.canvas.setPlane(planeId, cfg);
+
+  for (const btn of els.planeBtns) {
+    btn.classList.toggle('is-active', btn.dataset.plane === planeId);
+  }
+
+  const curDish = getCurrentDish();
+  state.canvas.clearPull();
+  els.constellationLayer.innerHTML = '';
+
+  if (curDish) {
+    const place = getDishPlace(curDish);
+    if (planeId === 'globe') {
+      state.canvas.setOriginKitchen(state.engine.getKitchen(curDish.kitchenId), {
+        dishName: curDish.name,
+        flag: place.flag,
+        iso2: place.iso2,
+        placeLabel: place.shortLabel,
+      });
+    } else if (planeId === 'craft' && typeof state.engine.getDishCraftPoint === 'function') {
+      const pt = state.engine.getDishCraftPoint(curDish.id);
+      state.canvas.setOriginCraftPoint(pt, curDish.name);
+      els.originKicker.textContent = `${Math.round(pt.cookMinutes)}M · ${pt.craftLabel.toUpperCase()}`;
+    } else {
+      els.originKicker.textContent = `ORIGIN · ${place.shortLabel}`;
+    }
+  }
+
+  syncPlaneChrome();
+  audio.tick(1.06);
+}
+
+function handleCanvasFrame({ cx, cy }) {
+  if (state.plane === 'globe') {
+    els.originNode.hidden = true;
+    state.canvas.setOriginRect(null);
+  } else {
+    els.originNode.hidden = false;
+    els.originNode.style.left = `${cx.toFixed(1)}px`;
+    els.originNode.style.top = `${cy.toFixed(1)}px`;
+    state.canvas.setOriginRect(els.originNode.getBoundingClientRect());
+  }
+}
+
+// ==========================================================================
+// Dynamic Cold Open, Dice Roll Randomizer, Curated Ideas & Spark Cards
+// ==========================================================================
+function sampleDiverseDishes(count = 8, excludeId = null) {
+  const kitchens = state.engine.getKitchens();
+  const shuffledK = [...kitchens].sort(() => Math.random() - 0.5);
+  const picked = [];
+  const used = new Set(excludeId != null ? [excludeId] : []);
+
+  const shuffledFeat = [...state.featuredDishes].sort(() => Math.random() - 0.5);
+  for (const d of shuffledFeat) {
+    if (used.has(d.id)) continue;
+    if (state.vegOnly && !d.isVegetarian) continue;
+    picked.push(d);
+    used.add(d.id);
+    if (picked.length >= Math.min(4, count)) break;
+  }
+
+  for (const k of shuffledK) {
+    if (picked.length >= count) break;
+    if (picked.some((p) => p.kitchenId === k.id)) continue;
+    const cands = state.engine.searchDishes('', { kitchenId: k.id, vegetarianOnly: state.vegOnly, limit: 35 });
+    const good = cands.filter(
+      (d) =>
+        !used.has(d.id) &&
+        d.name.length >= 6 &&
+        d.name.length <= 32 &&
+        d.ingredients.length >= 5 &&
+        d.format !== 'Dip & Small Plate' &&
+        !/\b(seasoning|marinade|dressing|rub|mix|sauce|glaze|dip|easy)\b/i.test(d.name)
+    );
+    if (good.length) {
+      const pick = good[Math.floor(Math.random() * Math.min(12, good.length))];
+      picked.push(pick);
+      used.add(pick.id);
+    }
+  }
+  return picked;
+}
+
+function triggerRandomDishRoll() {
+  if (!state.engine) return;
+  dismissPrompt();
+  const cur = getCurrentDish();
+  const kitchens = state.engine.getKitchens().filter((k) => k.id !== cur?.kitchenId);
+  const randKitchen = kitchens[Math.floor(Math.random() * kitchens.length)];
+  const cands = state.engine.searchDishes('', {
+    kitchenId: randKitchen.id,
+    vegetarianOnly: state.vegOnly,
+    limit: 60,
+  });
+  const quality = cands.filter(
+    (d) =>
+      d.id !== cur?.id &&
+      d.name.length >= 6 &&
+      d.name.length <= 34 &&
+      d.ingredients.length >= 5 &&
+      d.format !== 'Dip & Small Plate' &&
+      !/\b(seasoning|marinade|dressing|rub|mix|sauce|dip)\b/i.test(d.name)
+  );
+  const pool = quality.length ? quality : cands;
+  const pick = pool[Math.floor(Math.random() * Math.min(25, pool.length))] || state.featuredDishes[0];
+  if (!pick) return;
+
+  commitTransition(pick, {
+    viaPlane: state.plane,
+    viaForce: pick.kitchenName.toUpperCase(),
+    viaSummary: cleanCulinaryNote(pick),
+    showLastMove: true,
+    animateOrigin: true,
+  });
+}
+
+function runSparkCard(sparkIdx) {
+  const tpl = SPARK_TEMPLATES[sparkIdx];
+  if (!tpl || !state.engine) return;
+
+  const origin =
+    state.engine.searchDishes(tpl.query, { limit: 1 })[0] ||
+    state.featuredDishes[sparkIdx % state.featuredDishes.length];
+  if (!origin) return;
+
+  closeSearch();
+  dismissPrompt();
+
+  setPlane(tpl.plane);
+  commitTransition(origin, {
+    viaForce: '',
+    showLastMove: false,
+    playSound: false,
+    instantGlobe: true,
+  });
+
+  let res = null;
+  if (tpl.plane === 'craft' && typeof state.engine.transformByCraftMatrix === 'function') {
+    res = state.engine.transformByCraftMatrix(origin.id, {
+      craftId: tpl.craftId || 'charred',
+      targetMinutes: tpl.targetMinutes || 20,
+      vegOnly: state.vegOnly,
+      limit: 4,
+    });
+  } else if (tpl.plane === 'globe' && tpl.targetCountryId && typeof state.engine.getCountries === 'function') {
+    res = state.engine.transformFromOrigin(origin.id, {
+      plane: 'globe',
+      dx: 0.72,
+      dy: -0.15,
+      targetCountryId: tpl.targetCountryId,
+      vegOnly: state.vegOnly,
+      limit: 4,
+    });
+  } else {
+    let resolvedKitchenId = tpl.targetKitchenId || null;
+    if (resolvedKitchenId && state.engine.getKitchens) {
+      const ks = state.engine.getKitchens();
+      if (!ks.some((k) => k.id === resolvedKitchenId)) {
+        const hit = ks.find(
+          (k) =>
+            k.id.includes(resolvedKitchenId) ||
+            (k.name || '').toLowerCase().includes(resolvedKitchenId)
+        );
+        resolvedKitchenId = hit?.id || ks[0]?.id || null;
+      }
+    }
+    res = state.engine.transformFromOrigin(origin.id, {
+      plane: tpl.plane,
+      dx: tpl.dx ?? 0.72,
+      dy: tpl.dy ?? -0.15,
+      targetKitchenId: resolvedKitchenId,
+      vegOnly: state.vegOnly,
+      limit: 4,
+    });
+  }
+
+  if (res?.primary?.dish) {
+    const labels = formatForceLabels(res);
+    commitTransition(res.primary.dish, {
+      fromDish: origin,
+      viaPlane: tpl.plane,
+      viaForce: labels.viaShort.toUpperCase(),
+      viaSummary: res.transformationSummary,
+      deltaHtml: buildDeltaChipsHtml(res, tpl.plane),
+      leaving: res.leaving,
+      arriving: res.arriving,
+      relation: res.relation,
+      showLastMove: true,
+      animateOrigin: true,
+    });
+  }
+}
+
+// ==========================================================================
+// Dish Spec Sheet Modal (with Country Flag + Cook Time preserved here!)
+// ==========================================================================
+function openSpecSheet(dish, relation = null) {
+  if (!dish) return;
+  state.activeSpecDishId = dish.id;
+  audio.tick(1.06);
+
+  const cur = getCurrentState();
+  const isSaved = state.savedIds.includes(dish.id);
+  const isOrigin = cur?.dish?.id === dish.id;
+  const rel =
+    relation ||
+    (isOrigin ? cur?.relation : cur?.dish ? state.engine.getDishRelation(cur.dish.id, dish.id) : null);
+  const fromName = isOrigin ? cur?.fromDish?.name : cur?.dish?.name;
+  const place = getDishPlace(dish);
+  const flagHtml = renderFlagHtml(place.flag, place.iso2, 'md');
+
+  els.specKicker.innerHTML = `${flagHtml} <span>${esc(place.shortLabel)} · ${esc(dish.format.toUpperCase())}${dish.cookMinutes ? ` · ${dish.cookMinutes}M` : ''}</span>`;
+
+  const bars = [
+    { label: 'Richness', val: dish.flavor?.rich ?? 0.5 },
+    { label: 'Heat', val: dish.flavor?.fiery ?? 0.25 },
+    { label: 'Brightness', val: dish.flavor?.bright ?? 0.45 },
+    { label: 'Spice', val: dish.flavor?.aromatic ?? 0.5 },
+  ];
+
+  els.specScroll.innerHTML = `
+    <h2 class="spec-title">${esc(dish.name)}</h2>
+    <p class="spec-blurb">${esc(cleanCulinaryNote(dish))}</p>
+
+    ${rel && fromName ? `
+      <div class="spec-bridge">
+        <div class="spec-bridge-line">
+          <span class="spec-bridge-k">RELATION</span>
+          <span>${esc(rel.kinshipLabel)} from ${esc(fromName)}</span>
+        </div>
+        ${rel.whatStays?.length ? `
+          <div class="spec-bridge-line">
+            <span class="spec-bridge-k">STAYS</span>
+            <span>${esc(rel.whatStays.join(' · '))}</span>
+          </div>
+        ` : ''}
+        ${rel.leaving?.length ? `
+          <div class="spec-bridge-line">
+            <span class="spec-bridge-k out">SWAPS OUT</span>
+            <span style="text-transform:capitalize">${esc(rel.leaving.join(', '))}</span>
+          </div>
+        ` : ''}
+        ${rel.arriving?.length ? `
+          <div class="spec-bridge-line">
+            <span class="spec-bridge-k in">STEPS IN</span>
+            <span style="text-transform:capitalize">${esc(rel.arriving.join(', '))}</span>
+          </div>
+        ` : ''}
+      </div>
+    ` : ''}
+
+    <div class="spec-section-lbl">Taste Profile</div>
+    <div class="spec-bars">
+      ${bars
+        .map((b) => {
+          const pct = Math.max(4, Math.min(100, Math.round(b.val * 100)));
+          return `
+        <div class="sbar-row">
+          <div class="sbar-head">
+            <span class="sbar-lbl">${b.label}</span>
+            <span class="sbar-val">${pct}%</span>
+          </div>
+          <div class="sbar-track"><div class="sbar-fill" style="width:${Math.max(8, pct)}%"></div></div>
+        </div>`;
+        })
+        .join('')}
+    </div>
+
+    ${dish.techniques?.length ? `
+      <div class="spec-section-lbl">Craft</div>
+      <div class="tag-grid">
+        ${dish.techniques.map((t) => `<span class="sharp-tag">${esc(t)}</span>`).join('')}
+      </div>
+    ` : ''}
+
+    ${dish.ingredients?.length ? `
+      <div class="spec-section-lbl">Ingredients (${dish.ingredients.length})</div>
+      <div class="tag-grid">
+        ${dish.ingredients.map((i) => `<span class="sharp-tag">${esc(i)}</span>`).join('')}
+      </div>
+    ` : ''}
+
+    <div class="spec-actions">
+      <button class="btn-land ${isOrigin ? 'is-disabled' : ''}" data-action="spec-set-origin" data-dish-id="${dish.id}" type="button" ${isOrigin ? 'disabled' : ''}>
+        <span>${isOrigin ? 'CENTERED AT ORIGIN' : 'SET AS ORIGIN ↵'}</span>
+      </button>
+      <button class="btn-spec ${isOrigin ? 'is-promoted' : ''}" data-action="spec-toggle-save" data-dish-id="${dish.id}" type="button">
+        ${isSaved ? 'SAVED ✓' : 'SAVE'}
+      </button>
+    </div>
+  `;
+
+  els.specBackdrop.hidden = false;
+}
+
+function closeSpecSheet() {
+  state.activeSpecDishId = null;
+  els.specBackdrop.hidden = true;
+}
+
+// ==========================================================================
+// Search & Ideas Modal (⌘K, with Country Flags)
+// ==========================================================================
+function openSearch(tab = 'ideas') {
+  state.searchTab = tab;
+  state.searchQuery = '';
+  state.searchIdx = 0;
+  els.searchInput.value = '';
+  if (!state.curatedIdeas.length && state.engine) {
+    state.curatedIdeas = sampleDiverseDishes(8, getCurrentDish()?.id);
+  }
+  syncSearchTabs();
+  els.searchBackdrop.hidden = false;
+  renderSearchBody();
+  const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (!isTouch) {
+    requestAnimationFrame(() => els.searchInput.focus());
+  }
+  audio.tick(1.06);
+}
+
+function closeSearch() {
+  els.searchBackdrop.hidden = true;
+}
+
+function syncSearchTabs() {
+  for (const btn of els.searchTabs) {
+    const active = btn.dataset.searchTab === state.searchTab;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+}
+
+function renderSearchRow(d, selected = false) {
+  const place = getDishPlace(d);
+  const flagHtml = renderFlagHtml(place.flag, place.iso2, 'sm');
+  return `
+    <button class="search-row ${selected ? 'is-selected' : ''}" data-search-id="${d.id}" type="button">
+      <span>
+        <div class="search-row-title">${esc(d.name)}</div>
+        <div class="search-row-sub">${flagHtml} ${esc(d.countryName && d.countryName !== d.kitchenName ? `${d.countryName} · ${d.kitchenName}` : d.kitchenName)} · ${esc(d.format)}${d.cookMinutes ? ` · ${d.cookMinutes}m` : ''}</div>
+      </span>
+      <span class="search-row-cta">SELECT ↵</span>
+    </button>`;
+}
+
+function renderSearchBody() {
+  const q = state.searchQuery.trim();
+  if (q.length > 0 || state.searchTab === 'all') {
+    const list = q
+      ? state.engine.searchDishes(q, { vegetarianOnly: state.vegOnly, limit: 18 })
+      : state.curatedIdeas;
+    state.searchResults = list;
+    state.searchIdx = Math.min(state.searchIdx, Math.max(0, list.length - 1));
+
+    const totalDishes = state.engine?.getStats?.()?.dishCount?.toLocaleString() || '';
+    const quickBar = !q
+      ? `
+      <div class="ideas-section-head">
+        <span>POPULAR QUERIES</span>
+        <span>${totalDishes} DISHES</span>
+      </div>
+      <div class="quick-chips-bar">
+        ${QUICK_SEARCH_CHIPS.map((c) => `<button class="quick-chip" data-quick-query="${esc(c)}" type="button">${esc(c)}</button>`).join('')}
+      </div>
+      <div class="ideas-section-head">
+        <span>SUGGESTED STARTING POINTS</span>
+      </div>`
+      : '';
+
+    if (!list.length) {
+      els.searchResults.innerHTML = `${quickBar}<div class="spec-blurb" style="padding:18px 8px">No matching dishes found.</div>`;
+      return;
+    }
+
+    els.searchResults.innerHTML = quickBar + list.map((d, i) => renderSearchRow(d, i === state.searchIdx)).join('');
+    return;
+  }
+
+  state.searchResults = state.curatedIdeas;
+  els.searchResults.innerHTML = `
+    <div class="ideas-section-head">
+      <span>TRY A TRANSFORMATION</span>
+      <span>1-TAP SPARKS</span>
+    </div>
+    <div class="spark-grid">
+      ${SPARK_TEMPLATES.map(
+        (s, i) => `
+        <button class="spark-card" data-spark-idx="${i}" type="button">
+          <span class="spark-kicker">${esc(s.kicker)}</span>
+          <span class="spark-text">${esc(s.title)}</span>
+          <span class="spark-sub">${esc(s.sub)}</span>
+        </button>`
+      ).join('')}
+    </div>
+
+    <div class="ideas-section-head">
+      <span>STARTING POINTS ACROSS WORLD KITCHENS</span>
+      <button class="modal-close" data-action="shuffle-ideas" type="button">SHUFFLE ↻</button>
+    </div>
+    ${state.curatedIdeas.map((d) => renderSearchRow(d, false)).join('')}
+  `;
+}
+
+// ==========================================================================
+// Saved Drawer
+// ==========================================================================
+function syncSavedBadge() {
+  els.savedBadge.textContent = String(state.savedIds.length);
+  els.savedBadge.classList.toggle('has-items', state.savedIds.length > 0);
+}
+
+function toggleSaveDish(dishId) {
+  const idx = state.savedIds.indexOf(dishId);
+  if (idx >= 0) {
+    state.savedIds.splice(idx, 1);
+    audio.tick(0.92);
+  } else {
+    state.savedIds.unshift(dishId);
+    audio.warmChime();
+  }
+  persistSaved();
+  syncSavedBadge();
+  if (state.activeSpecDishId === dishId) openSpecSheet(state.engine.getDish(dishId));
+  if (!els.savedBackdrop.hidden) renderSavedDrawer();
+}
+
+function openSavedDrawer() {
+  renderSavedDrawer();
+  els.savedBackdrop.hidden = false;
+  audio.tick(1.04);
+}
+
+function closeSavedDrawer() {
+  els.savedBackdrop.hidden = true;
+}
+
+function renderSavedDrawer() {
+  els.savedClear.hidden = state.savedIds.length === 0;
+  if (!state.savedIds.length) {
+    els.savedBody.innerHTML = `<div class="spec-blurb" style="padding:18px 6px">No saved dishes yet. Tap the current dish or Spec to save any dish here.</div>`;
+    return;
+  }
+  const dishes = state.savedIds.map((id) => state.engine.getDish(id)).filter(Boolean);
+  els.savedBody.innerHTML = dishes
+    .map((d) => {
+      const place = getDishPlace(d);
+      const flagHtml = renderFlagHtml(place.flag, place.iso2, 'sm');
+      return `
+        <button class="search-row" data-saved-id="${d.id}" type="button">
+          <span>
+            <div class="search-row-title">${esc(d.name)}</div>
+            <div class="search-row-sub">${flagHtml} ${esc(d.kitchenName)} · ${esc(d.format)}</div>
+          </span>
+          <span class="search-row-cta">SELECT ↵</span>
+        </button>`;
+    })
+    .join('');
+}
+
+// ==========================================================================
+// Property-Native Gesture Controller:
+// - Globe: Drag from Origin Pin OR Origin Callout Card -> geodesic arrow; drag open Earth -> spin;
+//          1-tap Country/City -> translate immediately; double-tap multi-region Country -> zoom to cities;
+//          desktop hover -> 0ms cached Destination Callout preview!
+// - Palate: rAF-coalesced drag + progressive touch lift + bold MIT polar vector!
+// - Craft: Drag or 1-tap any (Time, Craft) cell!
+// ==========================================================================
+function bindPullInteractions() {
+  let activePointerId = null;
+  let pointerType = 'mouse';
+  let downX = 0;
+  let downY = 0;
+  let dragOriginX = 0;
+  let dragOriginY = 0;
+  let lastX = 0;
+  let lastY = 0;
+  let moved = false;
+  let startedOnOrigin = false;
+  let mode = 'pull'; // 'pull' | 'spin' | 'pinch'
+  let lastOriginPointerOpenTs = 0;
+  let lastTapCountryId = null;
+  let lastTapTs = 0;
+
+  const activeTouches = new Map();
+  let lastPinchDist = 0;
+
+  const pointerToTip = (clientX, clientY, pType) => {
+    const { cx, cy, maxR } = state.canvas.getGeometry();
+    const refX = startedOnOrigin ? dragOriginX : cx;
+    const refY = startedOnOrigin ? dragOriginY : cy;
+    const rawDxPx = clientX - refX;
+    const rawDyPx = clientY - refY;
+    const rawDistPx = Math.hypot(rawDxPx, rawDyPx);
+    const rawFingerR = maxR > 0 ? rawDistPx / maxR : 0;
+
+    if (pType !== 'touch' || state.plane === 'craft') {
+      return { tx: clientX, ty: clientY, rawFingerR, rawDistPx };
+    }
+
+    const topSafe = getTopSafeY();
+    const distFrac = Math.max(0, Math.min(1, (rawDistPx - 16) / 60));
+    const downFrac = Math.max(0, Math.min(1, rawDyPx / 52));
+    const maxLift = 42 - 26 * downFrac;
+    const topEase = Math.max(0, Math.min(1, (clientY - topSafe) / 72));
+    const lift = maxLift * distFrac * (0.3 + 0.7 * topEase);
+    let ty = Math.max(topSafe, clientY - lift);
+    if (state.plane === 'palate' && rawDyPx > 14) {
+      ty = Math.max(refY + 8, ty);
+    }
+    return { tx: clientX, ty, rawFingerR, rawDistPx };
+  };
+
+  const startDrag = (e, fromOrigin = false) => {
+    if (e.button && e.button !== 0) return;
+
+    if (e.pointerType === 'touch') {
+      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (state.plane === 'globe' && activeTouches.size === 2) {
+        if (state.isPulling) {
+          state.isPulling = false;
+          state.inCancelZone = false;
+          state.liveResult = null;
+          state.activeTarget = null;
+          state.canvas.clearPull();
+          renderGlobeRouteBar();
+        }
+        mode = 'pinch';
+        activePointerId = null;
+        const pts = [...activeTouches.values()];
+        lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        return;
+      }
+    }
+
+    clearHoverPreview();
+    const geom = state.canvas.getGeometry();
+    activePointerId = e.pointerId;
+    pointerType = e.pointerType || 'mouse';
+    downX = e.clientX;
+    downY = e.clientY;
+    dragOriginX = fromOrigin ? e.clientX : geom.cx;
+    dragOriginY = fromOrigin ? e.clientY : geom.cy;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    moved = false;
+    startedOnOrigin = fromOrigin;
+
+    // On Globe: unified hit-test on BOTH pulsing Origin Pin AND Origin Callout Card!
+    if (state.plane === 'globe' && !fromOrigin) {
+      const origin = getCurrentDish();
+      const origPin = state.canvas.globe.projectedKitchens.find((p) => p.kitchen.id === origin?.kitchenId);
+      const grabR = pointerType === 'touch' ? 58 : 42;
+      const nearOrigPin = origPin && origPin.visible && Math.hypot(origPin.sx - e.clientX, origPin.sy - e.clientY) < grabR;
+      const cRect = state.canvas.globe.lastOriginCardRect;
+      const pad = pointerType === 'touch' ? 10 : 6;
+      const inOrigCard =
+        cRect &&
+        e.clientX >= cRect.left - pad &&
+        e.clientX <= cRect.right + pad &&
+        e.clientY >= cRect.top - pad &&
+        e.clientY <= cRect.bottom + pad;
+
+      if (nearOrigPin || inOrigCard) {
+        mode = 'pull';
+        startedOnOrigin = true;
+        dragOriginX = origPin ? origPin.sx : e.clientX;
+        dragOriginY = origPin ? origPin.sy : e.clientY;
+      } else {
+        mode = 'spin';
+      }
+    } else {
+      mode = 'pull';
+    }
+
+    try {
+      e.currentTarget?.setPointerCapture?.(e.pointerId);
+    } catch {}
+  };
+
+  els.stage.addEventListener('pointerdown', (e) => {
+    if (e.target !== els.canvas) return;
+    startDrag(e, false);
+  });
+
+  els.originNode.addEventListener('pointerdown', (e) => {
+    startDrag(e, true);
+  });
+
+  els.originNode.addEventListener('click', () => {
+    if (performance.now() - lastOriginPointerOpenTs < 400) return;
+    openSpecSheet(getCurrentDish());
+  });
+
+  let pendingMove = null;
+  let moveRafId = 0;
+
+  const flushPendingMove = () => {
+    moveRafId = 0;
+    if (!pendingMove || activePointerId === null) return;
+    const { clientX, clientY } = pendingMove;
+    pendingMove = null;
+
+    if (state.plane === 'globe' && mode === 'spin') {
+      const dxPx = clientX - lastX;
+      const dyPx = clientY - lastY;
+      lastX = clientX;
+      lastY = clientY;
+      state.canvas.globe.spinBy(-dxPx * 0.28, dyPx * 0.24);
+      return;
+    }
+
+    const { tx, ty, rawFingerR, rawDistPx } = pointerToTip(clientX, clientY, pointerType);
+    if (pointerType === 'touch') {
+      state.canvas.setTouchFinger(true, clientX, clientY);
+    }
+
+    if (state.plane === 'craft') {
+      evaluateCraftPull(tx, ty, { rawDistPx });
+    } else {
+      const { dx, dy } = state.canvas.screenToPull(tx, ty);
+      evaluateGlobeOrPalatePull(dx, dy, { rawFingerR, tipX: tx, tipY: ty });
+    }
+  };
+
+  window.addEventListener('pointermove', (e) => {
+    if (state.plane === 'globe' && activeTouches.has(e.pointerId)) {
+      activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activeTouches.size === 2) {
+        const pts = [...activeTouches.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist > 10 && dist > 10) {
+          state.canvas.globe.zoomBy(dist / lastPinchDist, { immediate: true });
+          syncZoomReadout({ userGesture: true });
+        }
+        lastPinchDist = dist;
+        return;
+      }
+    }
+
+    // Desktop idle hover preview on Globe (0ms cached destination callout!)
+    if (activePointerId === null) {
+      if (
+        state.plane === 'globe' &&
+        e.pointerType === 'mouse' &&
+        e.target === els.canvas &&
+        els.specBackdrop.hidden &&
+        els.searchBackdrop.hidden &&
+        els.savedBackdrop.hidden
+      ) {
+        updateGlobeHover(e.clientX, e.clientY);
+      } else if (state.hoverTarget) {
+        clearHoverPreview();
+      }
+      return;
+    }
+
+    if (e.pointerId !== activePointerId) return;
+    const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
+    if (dist > 7) {
+      moved = true;
+      dismissPrompt();
+    }
+    if (!moved) return;
+
+    pendingMove = { clientX: e.clientX, clientY: e.clientY };
+    if (!moveRafId) {
+      moveRafId = requestAnimationFrame(flushPendingMove);
+    }
+  });
+
+  const endDrag = (e) => {
+    if (moveRafId) {
+      cancelAnimationFrame(moveRafId);
+      moveRafId = 0;
+    }
+    if (pendingMove && activePointerId !== null && e.pointerId === activePointerId) {
+      flushPendingMove();
+    }
+    pendingMove = null;
+    if (activeTouches.has(e.pointerId)) {
+      activeTouches.delete(e.pointerId);
+      if (mode === 'pinch') {
+        if (activeTouches.size < 2) {
+          lastPinchDist = 0;
+          if (activeTouches.size === 0) mode = 'pull';
+        }
+        return;
+      }
+    }
+    if (activePointerId === null || e.pointerId !== activePointerId) return;
+    activePointerId = null;
+
+    if (startedOnOrigin) {
+      lastOriginPointerOpenTs = performance.now();
+    }
+
+    if (!moved && startedOnOrigin) {
+      openSpecSheet(getCurrentDish());
+      return;
+    }
+
+    if (!moved && !startedOnOrigin) {
+      const origin = getCurrentDish();
+      if (state.plane === 'globe' && origin) {
+        const hit = state.canvas.globe.findNearestTarget(e.clientX, e.clientY, origin.kitchenId, { maxDist: 52 });
+        if (hit) {
+          const now = performance.now();
+          const isDoubleTap = hit.type === 'country' && hit.id === lastTapCountryId && now - lastTapTs < 340;
+          lastTapCountryId = hit.type === 'country' ? hit.id : null;
+          lastTapTs = now;
+
+          if (isDoubleTap && hit.country?.childIds?.length > 0) {
+            // Double-tap a multi-region country -> smoothly zoom in (~2.2x) to unfurl its states & cities!
+            state.programmaticZoomUntil = performance.now() + 900;
+            state.globeNavLevel = 'country';
+            state.globeContinentId = hit.country.continent || state.globeContinentId;
+            state.globeCountryId = hit.country.id;
+            state.canvas.globe.focusCountry(hit.country.id, { mobile: window.innerWidth < 768 });
+            renderGlobeNavBar();
+            syncZoomReadout();
+            audio.tick(1.12);
+          } else {
+            jumpToGlobeTarget(hit);
+          }
+        }
+        return;
+      }
+
+      if (state.plane === 'craft' && origin) {
+        const cell = state.canvas.screenToCraftMatrix(e.clientX, e.clientY);
+        if (cell.inMatrix && cell.distPx >= CRAFT_CANCEL_PX) {
+          dismissPrompt();
+          evaluateCraftPull(e.clientX, e.clientY, { rawDistPx: cell.distPx });
+          finishLivePull();
+        }
+        return;
+      }
+      return;
+    }
+
+    if (state.plane === 'globe' && mode === 'spin') {
+      state.canvas.globe.endSpin();
+      syncZoomReadout({ userGesture: true });
+      return;
+    }
+
+    finishLivePull();
+  };
+
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+}
+
+// ==========================================================================
+// Event Wiring
+// ==========================================================================
+function bindEvents() {
+  bindPullInteractions();
+
+  els.currentDishBtn.addEventListener('click', () => openSpecSheet(getCurrentDish()));
+  els.undoBtn.addEventListener('click', undo);
+  els.redoBtn.addEventListener('click', redo);
+  els.luckyBtn.addEventListener('click', triggerRandomDishRoll);
+
+  for (const btn of els.planeBtns) {
+    btn.addEventListener('click', () => setPlane(btn.dataset.plane));
+  }
+
+  els.vegBtn.addEventListener('click', () => {
+    state.vegOnly = !state.vegOnly;
+    els.vegBtn.classList.toggle('is-on', state.vegOnly);
+    els.vegBtn.setAttribute('aria-pressed', String(state.vegOnly));
+    state.hoverCache.clear();
+    audio.tick(state.vegOnly ? 1.12 : 0.92);
+  });
+
+  // Globe Route Bar Spec click
+  els.globeRouteBar.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-route-action="spec"]');
+    if (!btn) return;
+    openSpecSheet(getCurrentDish());
+  });
+
+  // Globe Wheel / Trackpad Pinch Zoom + Zoom Controls (+ / 1x / −)
+  els.stage.addEventListener(
+    'wheel',
+    (e) => {
+      if (state.plane !== 'globe') return;
+      if (!els.specBackdrop.hidden || !els.searchBackdrop.hidden || !els.savedBackdrop.hidden) return;
+      e.preventDefault();
+      dismissPrompt();
+      const rawDelta = Math.max(-140, Math.min(140, e.deltaY));
+      const sensitivity = e.ctrlKey ? 0.0085 : 0.0022;
+      const factor = Math.exp(-rawDelta * sensitivity);
+      state.canvas.globe.zoomBy(factor);
+      syncZoomReadout({ userGesture: true });
+    },
+    { passive: false }
+  );
+
+  els.globeZoomIn?.addEventListener('click', () => {
+    dismissPrompt();
+    state.canvas.globe.zoomBy(1.32);
+    syncZoomReadout({ userGesture: true });
+    audio.tick(1.08);
+  });
+  els.globeZoomOut?.addEventListener('click', () => {
+    dismissPrompt();
+    state.canvas.globe.zoomBy(1 / 1.32);
+    syncZoomReadout({ userGesture: true });
+    audio.tick(0.94);
+  });
+  els.globeZoomReset?.addEventListener('click', () => {
+    state.programmaticZoomUntil = performance.now() + 700;
+    state.globeNavLevel = 'world';
+    state.globeContinentId = null;
+    state.globeCountryId = null;
+    state.canvas.globe.resetWorld();
+    renderGlobeNavBar();
+    syncZoomReadout();
+    audio.tick(1.0);
+  });
+
+  // V9 Single-Row Progressive Drill-Down Bar Clicks
+  els.globeNavBar.addEventListener('click', (e) => {
+    const mobile = window.innerWidth < 768;
+
+    const backBtn = e.target.closest('[data-nav-back]');
+    if (backBtn) {
+      const dest = backBtn.dataset.navBack;
+      state.programmaticZoomUntil = performance.now() + 800;
+      if (dest === 'world') {
+        state.globeNavLevel = 'world';
+        state.globeContinentId = null;
+        state.globeCountryId = null;
+        state.canvas.globe.resetWorld();
+      } else if (dest === 'continent') {
+        state.globeNavLevel = state.globeContinentId ? 'continent' : 'world';
+        state.globeCountryId = null;
+        if (state.globeContinentId) {
+          state.canvas.globe.focusContinent(state.globeContinentId, { mobile });
+        } else {
+          state.canvas.globe.resetWorld();
+        }
+      }
+      renderGlobeNavBar();
+      syncZoomReadout();
+      audio.tick(0.96);
+      return;
+    }
+
+    const worldBtn = e.target.closest('[data-nav-world]');
+    if (worldBtn) {
+      state.programmaticZoomUntil = performance.now() + 700;
+      state.globeNavLevel = 'world';
+      state.globeContinentId = null;
+      state.globeCountryId = null;
+      state.canvas.globe.resetWorld();
+      renderGlobeNavBar();
+      syncZoomReadout();
+      audio.tick(1.0);
+      return;
+    }
+
+    const contBtn = e.target.closest('[data-nav-continent]');
+    if (contBtn) {
+      const cid = contBtn.dataset.navContinent;
+      state.programmaticZoomUntil = performance.now() + 800;
+      state.globeNavLevel = 'continent';
+      state.globeContinentId = cid;
+      state.globeCountryId = null;
+      state.canvas.globe.focusContinent(cid, { mobile });
+      renderGlobeNavBar();
+      syncZoomReadout();
+      audio.tick(1.04);
+      return;
+    }
+
+    const countryBtn = e.target.closest('[data-nav-country]');
+    if (countryBtn) {
+      const cid = countryBtn.dataset.navCountry;
+      const country = getCountryById(cid);
+      if (!country) return;
+      jumpToGlobeTarget({ type: 'country', id: cid, country }, { autoZoomCountry: true });
+      return;
+    }
+
+    const countryAllBtn = e.target.closest('[data-nav-country-all]');
+    if (countryAllBtn) {
+      const cid = countryAllBtn.dataset.navCountryAll;
+      const country = getCountryById(cid);
+      if (!country) return;
+      jumpToGlobeTarget({ type: 'country', id: cid, country }, { autoZoomCountry: false });
+      return;
+    }
+
+    const kitchenBtn = e.target.closest('[data-nav-kitchen]');
+    if (kitchenBtn) {
+      const kid = kitchenBtn.dataset.navKitchen;
+      const kitchen = state.engine.getKitchen(kid);
+      if (!kitchen) return;
+      const country = getCountryById(kitchen.countryId);
+      jumpToGlobeTarget({ type: 'kitchen', id: kid, kitchen, country }, { autoZoomCountry: false });
+    }
+  });
+
+  els.liveHud.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-hud-action]');
+    if (!btn) return;
+    const act = btn.dataset.hudAction;
+    if (act === 'spec') openSpecSheet(getCurrentDish());
+    else if (act === 'dismiss') {
+      state.lastMoveVisible = false;
+      renderLastMoveHud();
+    }
+  });
+
+  // Dish Spec Sheet
+  els.specClose.addEventListener('click', closeSpecSheet);
+  els.specBackdrop.addEventListener('click', (e) => {
+    if (e.target === els.specBackdrop) closeSpecSheet();
+  });
+  els.specScroll.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const id = Number(btn.dataset.dishId);
+    if (btn.dataset.action === 'spec-set-origin') {
+      const dish = state.engine.getDish(id);
+      closeSpecSheet();
+      if (dish && dish.id !== getCurrentDish()?.id) {
+        commitTransition(dish, {
+          viaForce: dish.kitchenName.toUpperCase(),
+          viaSummary: cleanCulinaryNote(dish),
+          showLastMove: true,
+          animateOrigin: true,
+        });
+      }
+    } else if (btn.dataset.action === 'spec-toggle-save') {
+      toggleSaveDish(id);
+    }
+  });
+
+  // Search Modal (⌘K)
+  els.searchTrigger.addEventListener('click', () => openSearch('ideas'));
+  els.searchClose.addEventListener('click', closeSearch);
+  els.searchBackdrop.addEventListener('click', (e) => {
+    if (e.target === els.searchBackdrop) closeSearch();
+  });
+
+  for (const tabBtn of els.searchTabs) {
+    tabBtn.addEventListener('click', () => {
+      state.searchTab = tabBtn.dataset.searchTab;
+      syncSearchTabs();
+      renderSearchBody();
+      audio.tick(1.02);
+    });
+  }
+
+  els.searchInput.addEventListener('input', (e) => {
+    state.searchQuery = e.target.value;
+    state.searchIdx = 0;
+    if (state.searchQuery.trim().length > 0 && state.searchTab !== 'all') {
+      state.searchTab = 'all';
+      syncSearchTabs();
+    }
+    renderSearchBody();
+  });
+
+  els.searchInput.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' && state.searchResults.length) {
+      e.preventDefault();
+      state.searchIdx = (state.searchIdx + 1) % state.searchResults.length;
+      renderSearchBody();
+    } else if (e.key === 'ArrowUp' && state.searchResults.length) {
+      e.preventDefault();
+      state.searchIdx = (state.searchIdx - 1 + state.searchResults.length) % state.searchResults.length;
+      renderSearchBody();
+    } else if (e.key === 'Enter' && state.searchResults.length) {
+      e.preventDefault();
+      const dish = state.searchResults[state.searchIdx];
+      closeSearch();
+      if (dish) {
+        dismissPrompt();
+        commitTransition(dish, {
+          viaForce: dish.kitchenName.toUpperCase(),
+          viaSummary: cleanCulinaryNote(dish),
+          showLastMove: true,
+          animateOrigin: true,
+        });
+      }
+    }
+  });
+
+  els.searchResults.addEventListener('click', (e) => {
+    const quickBtn = e.target.closest('[data-quick-query]');
+    if (quickBtn) {
+      const q = quickBtn.dataset.quickQuery || '';
+      state.searchQuery = q;
+      state.searchTab = 'all';
+      state.searchIdx = 0;
+      els.searchInput.value = q;
+      syncSearchTabs();
+      renderSearchBody();
+      audio.tick(1.04);
+      return;
+    }
+
+    const sparkBtn = e.target.closest('[data-spark-idx]');
+    if (sparkBtn) {
+      runSparkCard(Number(sparkBtn.dataset.sparkIdx));
+      return;
+    }
+
+    const shuffleBtn = e.target.closest('[data-action="shuffle-ideas"]');
+    if (shuffleBtn) {
+      state.curatedIdeas = sampleDiverseDishes(8, getCurrentDish()?.id);
+      audio.tick(1.08);
+      renderSearchBody();
+      return;
+    }
+
+    const row = e.target.closest('[data-search-id]');
+    if (!row) return;
+    const dish = state.engine.getDish(Number(row.dataset.searchId));
+    closeSearch();
+    if (dish) {
+      dismissPrompt();
+      commitTransition(dish, {
+        viaForce: dish.kitchenName.toUpperCase(),
+        viaSummary: cleanCulinaryNote(dish),
+        showLastMove: true,
+        animateOrigin: true,
+      });
+    }
+  });
+
+  // Saved Drawer
+  els.savedTrigger.addEventListener('click', openSavedDrawer);
+  els.savedClose.addEventListener('click', closeSavedDrawer);
+  els.savedBackdrop.addEventListener('click', (e) => {
+    if (e.target === els.savedBackdrop) closeSavedDrawer();
+  });
+  els.savedBody.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-saved-id]');
+    if (!row) return;
+    const dish = state.engine.getDish(Number(row.dataset.savedId));
+    closeSavedDrawer();
+    if (dish) {
+      dismissPrompt();
+      commitTransition(dish, {
+        viaForce: dish.kitchenName.toUpperCase(),
+        viaSummary: cleanCulinaryNote(dish),
+        showLastMove: true,
+        animateOrigin: true,
+      });
+    }
+  });
+  els.savedClear.addEventListener('click', () => {
+    state.savedIds = [];
+    persistSaved();
+    syncSavedBadge();
+    renderSavedDrawer();
+  });
+
+  els.themeToggle.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+    audio.tick(1.04);
+  });
+  els.soundToggle.addEventListener('click', () => {
+    audio.toggle();
+    syncSoundUI();
+  });
+
+  window.addEventListener('resize', () => {
+    syncTopSafeZone();
+    if (state.plane === 'globe') renderGlobeNavBar();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    const mod = e.metaKey || e.ctrlKey;
+    const inInput = e.target.matches('input, textarea');
+
+    if (mod && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (els.searchBackdrop.hidden) openSearch('ideas');
+      else closeSearch();
+    } else if (mod && !inInput && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      undo();
+    } else if (mod && !inInput && ((e.key.toLowerCase() === 'z' && e.shiftKey) || e.key.toLowerCase() === 'y')) {
+      e.preventDefault();
+      redo();
+    } else if (e.key === '/' && !inInput) {
+      e.preventDefault();
+      openSearch('all');
+    } else if (e.key === 'Escape') {
+      if (!els.specBackdrop.hidden) closeSpecSheet();
+      else if (!els.searchBackdrop.hidden) closeSearch();
+      else if (!els.savedBackdrop.hidden) closeSavedDrawer();
+    }
+  });
+}
+
+// ==========================================================================
+// Bootstrapping
+// ==========================================================================
+async function init() {
+  state.canvas = new VectorInstrumentCanvas(els.canvas, handleCanvasFrame);
+
+  initTheme();
+  syncSoundUI();
+  syncSavedBadge();
+  bindEvents();
+
+  try {
+    const engine = await loadFlavorEngine('/model', {
+      onProgress: ({ progress, loadedBytes, totalBytes, label }) => {
+        const pct = Math.max(4, Math.min(100, Math.round((progress || 0) * 100)));
+        els.bootPct.textContent = `${pct}%`;
+        els.bootFill.style.width = `${pct}%`;
+        if (label) els.bootLabel.textContent = label.toUpperCase();
+        if (totalBytes) {
+          els.bootBytes.textContent = `${(loadedBytes / 1048576).toFixed(2)} / ${(totalBytes / 1048576).toFixed(2)} MB`;
+        }
+      },
+    });
+    state.engine = engine;
+
+    const stats = engine.getStats();
+    const kitchens = engine.getKitchens();
+    const continents = typeof engine.getContinents === 'function' ? engine.getContinents() : [];
+    const countries = typeof engine.getCountries === 'function' ? engine.getCountries() : [];
+    const macroRegions = typeof engine.getMacroRegions === 'function' ? engine.getMacroRegions() : [];
+
+    state.featuredDishes = engine.getFeaturedDishes();
+    const countryCount = stats.countryCount || countries.length || stats.kitchenCount;
+    els.atlasMeta.textContent = countries.length
+      ? `FOODMAP.LOL · ${stats.dishCount.toLocaleString()} DISHES · ${countryCount} COUNTRIES · ${stats.kitchenCount} REGIONS`
+      : `FOODMAP.LOL · ${stats.dishCount.toLocaleString()} DISHES · ${stats.kitchenCount} REGIONS`;
+    if (els.searchTabAll) {
+      els.searchTabAll.textContent = `Search All ${stats.dishCount.toLocaleString()}`;
+    }
+
+    state.canvas.setWorldData({ continents, countries, kitchens, macroRegions });
+    if (typeof engine.getCraftLanes === 'function') {
+      state.canvas.setCraftLanes(engine.getCraftLanes());
+    }
+    state.canvas.setPlane('globe', engine.getPlaneConfig('globe'));
+
+    const diversePool = sampleDiverseDishes(12);
+    const initialDish =
+      diversePool[Math.floor(Math.random() * diversePool.length)] ||
+      state.featuredDishes[Math.floor(Math.random() * state.featuredDishes.length)];
+
+    state.curatedIdeas = sampleDiverseDishes(8, initialDish?.id);
+
+    if (initialDish) {
+      commitTransition(initialDish, {
+        fromDish: null,
+        viaForce: '',
+        showLastMove: false,
+        playSound: false,
+        instantGlobe: true,
+        animateOrigin: false,
+      });
+    }
+
+    syncPlaneChrome();
+
+    els.bootPct.textContent = '100%';
+    els.bootFill.style.width = '100%';
+    els.bootVeil.classList.add('is-gone');
+    setTimeout(() => {
+      els.bootVeil.hidden = true;
+    }, 260);
+  } catch (err) {
+    console.error('Failed to load foodmap.lol:', err);
+    els.bootLabel.textContent = 'UNABLE TO LOAD FOODMAP';
+  }
+}
+
+init();

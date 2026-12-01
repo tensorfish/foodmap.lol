@@ -1,0 +1,161 @@
+/**
+ * GLOBE — Full-Screen Interactive 3D World Sphere Instrument (V9.0)
+ * - 2-tier Progressive Disclosure LOD (Country -> State/Region -> Major City, 0.85x -> 4.2x)
+ * - Unmistakable 45° elbow-leader architectural Origin & Destination Dish Callouts on the Earth
+ * - Unified Origin Pin + Origin Callout Card drag handle -> animated #FF3B30 geodesic arrow
+ * - Desktop hover preview arc + Destination Callout card before dragging!
+ */
+
+import { OrthographicGlobe } from '../globe.js?v=9.0';
+import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=9.0';
+
+export class GlobeInstrument {
+  constructor() {
+    this.globe = new OrthographicGlobe();
+    this.originKitchenId = null;
+    this.originDishName = '';
+    this.originFlag = '';
+    this.originIso2 = '';
+    this.originPlaceLabel = '';
+
+    this.activeTarget = null; // { type, id, label, flag, iso2, dishName, isHoverPreview }
+    this.hoveredTarget = null; // { type, id }
+
+    this.pullStrength = 0;
+    this.isPulling = false;
+    this.inCancelZone = false;
+    this.touchActive = false;
+    this.fingerX = 0;
+    this.fingerY = 0;
+    this.commitPulseAge = 999;
+  }
+
+  setWorldData(data) {
+    this.globe.setWorldData(data);
+  }
+
+  setKitchens(kitchens, macroRegions = []) {
+    this.globe.setKitchens(kitchens, macroRegions);
+  }
+
+  setOriginKitchen(kitchen, { instant = false, dishName = '', flag = '', iso2 = '', placeLabel = '' } = {}) {
+    if (dishName) this.originDishName = dishName;
+    if (flag !== undefined) this.originFlag = flag;
+    if (iso2 !== undefined) this.originIso2 = iso2;
+    if (placeLabel) this.originPlaceLabel = placeLabel;
+    if (!kitchen) return;
+    this.originKitchenId = kitchen.id;
+    this.globe.centerOnKitchen(kitchen, { instant });
+  }
+
+  setActiveTarget(target) {
+    this.activeTarget = target || null;
+  }
+
+  setHoveredTarget(target) {
+    this.hoveredTarget = target || null;
+  }
+
+  setPull(dx, dy, { pulling = false, inCancelZone = false } = {}) {
+    this.isPulling = pulling;
+    this.inCancelZone = inCancelZone;
+    this.pullStrength = Math.min(1, Math.hypot(dx, dy));
+  }
+
+  clearPull() {
+    this.isPulling = false;
+    this.inCancelZone = false;
+    this.pullStrength = 0;
+    this.activeTarget = null;
+    this.touchActive = false;
+    this.globe.resetTilt();
+  }
+
+  setTouchFinger(active, x = 0, y = 0) {
+    this.touchActive = active;
+    this.fingerX = x;
+    this.fingerY = y;
+  }
+
+  setConstellation() {}
+  setConstellationExcludeRects() {}
+
+  triggerCommitPulse() {
+    this.commitPulseAge = 0;
+  }
+
+  getGeometry(W, H, topSafeY = 102) {
+    const mobile = W < 768;
+    // Reclaimed +30px vertical globe space thanks to V9 single-row bottom drill-down bar!
+    const bottomReserve = mobile ? 102 : 104;
+    const topReserve = Math.max(mobile ? 94 : 98, Math.min(topSafeY, mobile ? 132 : 130));
+    const cx = W * 0.5;
+    const availH = Math.max(250, H - topReserve - bottomReserve);
+    const cy = topReserve + availH * 0.5;
+
+    let R;
+    if (mobile) {
+      R = Math.max(W * 0.54, Math.min(W * 0.64, availH * 0.49));
+    } else {
+      R = Math.min(W * 0.44, (H - 110) * 0.47);
+      R = Math.max(255, Math.min(425, R));
+    }
+
+    const bottomSafeY = H - bottomReserve;
+    return { cx, cy, R, maxR: Math.min(W * 0.44, R * 0.88), topSafeY: topReserve, bottomSafeY, mobile };
+  }
+
+  tick(dt) {
+    this.globe.tick(dt);
+    if (this.commitPulseAge < 0.42) this.commitPulseAge += dt;
+  }
+
+  draw(ctx, W, H, pal, topSafeY) {
+    const geom = this.getGeometry(W, H, topSafeY);
+    const { cx, cy, R, maxR, bottomSafeY } = geom;
+
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, W, H);
+    drawDraftingGrid(ctx, W, H, pal);
+
+    // Subtle full-viewport equatorial + meridian hairlines
+    ctx.save();
+    ctx.strokeStyle = pal.axis;
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(0, cy + 0.5);
+    ctx.lineTo(W, cy + 0.5);
+    ctx.moveTo(cx + 0.5, 48);
+    ctx.lineTo(cx + 0.5, H - 54);
+    ctx.stroke();
+    ctx.restore();
+
+    this.globe.draw(ctx, cx, cy, R, pal, {
+      originKitchenId: this.originKitchenId,
+      originDishName: this.originDishName,
+      originFlag: this.originFlag,
+      originIso2: this.originIso2,
+      originPlaceLabel: this.originPlaceLabel,
+      activeTarget: this.activeTarget,
+      hoveredTarget: this.hoveredTarget,
+      pullStrength: this.isPulling ? Math.max(0.25, this.pullStrength) : 0,
+      isDragging: this.isPulling,
+      touchPoint: this.touchActive && this.isPulling ? { x: this.fingerX, y: this.fingerY } : null,
+      viewW: W,
+      viewH: H,
+      topSafeY: geom.topSafeY,
+      bottomSafeY,
+    });
+
+    const pulseOrigin = this.globe.lastOriginScreen || { x: cx, y: cy };
+    if (this.commitPulseAge < 0.40) {
+      drawCommitSonar(ctx, pulseOrigin.x, pulseOrigin.y, R * 0.62, this.commitPulseAge / 0.40, pal);
+    }
+
+    if (this.touchActive && this.isPulling) {
+      drawTouchFingerRing(ctx, this.fingerX, this.fingerY, this.fingerX, this.fingerY, pal, { showTether: false });
+    }
+
+    return { cx, cy, maxR, R, hasPull: this.isPulling, constellationPoints: [] };
+  }
+}
