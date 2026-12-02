@@ -87,6 +87,118 @@ const TEST_GROUPS = [
   },
 ];
 
+// Dedicated Hero-Ingredient Lock Test Suite (asserts >= 95% hero retention whenever target country has a same-polarity hero dish!)
+const HERO_LOCK_CASES = [
+  {
+    query: 'Apple Pie',
+    preferExact: true,
+    hero: 'apple',
+    titleRe: /\b(apples?|apfel\w*|pommes?|mela|mele|manzanas?|milopita|appel\w*|tarte tatin|sharlotka)\b/i,
+    ingRe: /\b(apple|applesauce|bramley apple|smith apple|apple butter|apple cider(?!\s+vinegar)|apple juice)\b/i,
+    targets: ['fr', 'de', 'at', 'gb', 'nl', 'gr', 'es', 'au', 'ca', 'tr', 'br', 'in', 'pl', 'us', 'it', 'jp', 'ru', 'mx', 'ch', 'se'],
+  },
+  {
+    query: 'Michigan Apple Pie',
+    preferExact: true,
+    hero: 'apple',
+    titleRe: /\b(apples?|apfel\w*|pommes?|mela|mele|manzanas?|milopita|appel\w*|tarte tatin|sharlotka)\b/i,
+    ingRe: /\b(apple|applesauce|bramley apple|smith apple|apple butter|apple cider(?!\s+vinegar)|apple juice)\b/i,
+    targets: ['fr', 'de', 'at', 'gb', 'nl', 'gr', 'es', 'au', 'ca', 'tr', 'br', 'in', 'pl'],
+  },
+  {
+    query: 'Lemon Butter Tarts',
+    preferExact: true,
+    hero: 'lemon',
+    titleRe: /\b(lemons?|citron|zitron\w*|limon\w*|yuzu)\b/i,
+    ingRe: /\b(lemon(?!\s*(grass|pepper))|zest lemon|juice lemon|lemon rind|lemon peel|preserved lemon|one lemon|yuzu)\b/i,
+    targets: ['fr', 'de', 'at', 'gb', 'it', 'es', 'gr', 'jp', 'us', 'ch', 'tr', 'au'],
+  },
+  {
+    query: 'Warm Chocolate Cake a la Kiev',
+    preferExact: true,
+    hero: 'chocolate',
+    titleRe: /\b(choc\w*|cocoa|cacao|gianduja|nutella|brownies?|brigadeiros?|sachertorte|fudge|bonet|mocha)\b/i,
+    ingRe: /\b(chocolate|white chocolate|semi-sweet chocolate|cocoa)\b/i,
+    targets: ['fr', 'de', 'at', 'gb', 'it', 'es', 'us', 'mx', 'jp', 'br', 'in', 'au'],
+  },
+  {
+    query: 'Honduran Banana Bread',
+    preferExact: true,
+    hero: 'banana',
+    titleRe: /\b(bananas?|plantains?|banoffee|platano|muzlu|pisang)\b/i,
+    ingRe: /\b(banana|green banana|plantain)\b/i,
+    targets: ['us', 'gb', 'au', 'id', 'ng', 'br', 'jp', 'fr', 'ph', 'in', 'ca', 'uy'],
+  },
+  {
+    query: 'Strawberry Roll',
+    preferExact: true,
+    hero: 'strawberry',
+    titleRe: /\b(strawberr\w*|fraise\w*|fraisier|erdbeer\w*|fragol\w*|fresa\w*|cilek\w*)\b/i,
+    ingRe: /\b(strawberry)\b/i,
+    targets: ['fr', 'gb', 'it', 'jp', 'us', 'ca', 'au', 'de', 'ru', 'es', 'nz', 'tr'],
+  },
+  {
+    query: 'Thai Pumpkin Custard',
+    preferExact: true,
+    hero: 'pumpkin',
+    titleRe: /\b(pumpkin|butternut|kabocha|calabaza|kurbis|zucca|kabak)\b/i,
+    ingRe: /\b(pumpkin|butternut squash)\b/i,
+    targets: ['us', 'ca', 'it', 'jp', 'ng', 'mx', 'fr', 'de', 'tr', 'in', 'au', 'gb'],
+  },
+  {
+    query: 'Mango Sticky Rice',
+    preferExact: true,
+    hero: 'mango_or_sweet_rice',
+    titleRe: /\b(mango\w*|sticky rice|arroz con leche|arroz doce|sutlac\w*|kheer|payasam|rice pudding|biko|bilo|sago|tapioca|risotto pudding|sweet rice)\b/i,
+    ingRe: /\b(mango|green mango|dried mango|glutinous rice)\b/i,
+    targets: ['in', 'es', 'mx', 'jp', 'ph', 'br', 'tr', 'fr', 'it', 'id'],
+  },
+  {
+    query: 'Tiramisu',
+    preferExact: true,
+    hero: 'coffee',
+    titleRe: /\b(tiramisu|coffee|caffe|espresso|mocha|kaffee|kahve)\b/i,
+    ingRe: /\b(coffee|strong coffee)\b/i,
+    targets: ['fr', 'es', 'mx', 'jp', 'in', 'tr', 'gr', 'de', 'br', 'au'],
+  },
+  {
+    query: 'Michigan Cherry Pie',
+    preferExact: true,
+    hero: 'cherry',
+    titleRe: /\b(cherr\w*|kirsch|cerise\w*|cilieg\w*|cereza\w*|visne|black forest)\b/i,
+    ingRe: /\b(cherry(?!\s+(tomato|pepper))|tart cherry|kirsch)\b/i,
+    targets: ['fr', 'de', 'at', 'gb', 'es', 'it', 'ca', 'pl', 'tr', 'nz'],
+  },
+  {
+    query: 'Mushroom Risotto',
+    preferExact: true,
+    hero: 'mushroom',
+    titleRe: /\b(mushrooms?|shiitake|porcini|chanterelle|portobello|enoki|funghi|morel|matsutake|huitlacoche)\b/i,
+    ingRe: /\b(mushroom|wild mushroom|black mushroom|shiitake|porcini|enoki|wood ear|huitlacoche)\b/i,
+    targets: ['fr', 'es', 'jp', 'cn', 'de', 'pl', 'ru', 'in', 'mx', 'us'],
+  },
+  {
+    query: 'Potato Rosti',
+    preferExact: true,
+    hero: 'potato',
+    titleRe: /\b((?<!sweet\s)potato\w*|rosti|latkes?|boxty|kartoffel\w*|papas|patatas|aloo|colcannon|gnocchi|hash browns?|kartopilis|reibekuchen|rievkooche|tortilla espanola)\b/i,
+    ingRe: /\b((?<!sweet\s)potato|hash brown|tater tot|french fry)\b/i,
+    targets: ['de', 'es', 'pl', 'ie', 'fr', 'in', 'kr', 'it', 'us', 'il'],
+  },
+  {
+    query: 'Baingan Bharta',
+    preferExact: true,
+    hero: 'eggplant',
+    titleRe: /\b(eggplants?|aubergine|baingan|brinjal|nasu|berenjena|melanzane|baba ghanoush|imam bayildi|caponata|moussaka|zaalouk|mirza ghasemi|kashke bademjan|hunkar begendi)\b/i,
+    ingRe: /\b(eggplant)\b/i,
+    targets: ['lb', 'tr', 'it', 'gr', 'cn', 'jp', 'fr', 'es', 'ir', 'ma'],
+  },
+];
+
+function foldText(s) {
+  return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
 async function main() {
   const eng = await loadFlavorEngine(MODEL_DIR);
 
@@ -197,6 +309,74 @@ async function main() {
   }
   const elapsedMs = performance.now() - t0;
 
+  // --- Dedicated Hero-Ingredient Lock Suite ---
+  const totalCatalog = eng.getStats().dishCount;
+  const dishesByCountry = new Map();
+  for (let i = 0; i < totalCatalog; i++) {
+    const d = eng.getDish(i);
+    if (!d) continue;
+    let arr = dishesByCountry.get(d.countryId);
+    if (!arr) { arr = []; dishesByCountry.set(d.countryId, arr); }
+    arr.push(d);
+  }
+
+  let heroTotalPairs = 0;
+  let heroAvailablePairs = 0;
+  let heroRetainedPairs = 0;
+  let appleAvailablePairs = 0;
+  let appleRetainedPairs = 0;
+  const heroSuiteReport = [];
+
+  for (const hc of HERO_LOCK_CASES) {
+    const origin = findOrigin(hc);
+    if (!origin) {
+      console.warn(`Hero origin not found: ${hc.query}`);
+      continue;
+    }
+    const oSweet = origin.course === 'Sweet & Bakery';
+    const hcPairs = [];
+    for (const cid of hc.targets) {
+      if (cid === origin.countryId) continue;
+      const cList = dishesByCountry.get(cid) || [];
+      const countryHasHero = cList.some((cand) => {
+        if ((cand.course === 'Sweet & Bakery') !== oSweet) return false;
+        return hc.titleRe.test(foldText(cand.name)) || cand.ingredients.some((ing) => hc.ingRe.test(ing));
+      });
+      const r = eng.flyDishToCountry(origin.id, cid, { limit: 3 });
+      const d = r?.primary?.dish;
+      if (!d) continue;
+      const rel = r.primary.relation;
+      const matched = hc.titleRe.test(foldText(d.name)) || d.ingredients.some((ing) => hc.ingRe.test(ing));
+      heroTotalPairs++;
+      if (countryHasHero) {
+        heroAvailablePairs++;
+        if (matched) heroRetainedPairs++;
+        if (hc.hero === 'apple') {
+          appleAvailablePairs++;
+          if (matched) appleRetainedPairs++;
+        }
+      }
+      hcPairs.push({
+        targetCountry: cid,
+        destName: d.name,
+        countryHasHero,
+        heroRetained: matched,
+        keeps: rel?.whatStays || [],
+        alts: (r.alternates || []).slice(0, 2).map((a) => a.dish.name),
+      });
+    }
+    heroSuiteReport.push({
+      query: hc.query,
+      hero: hc.hero,
+      origin: { id: origin.id, name: origin.name, country: origin.countryId },
+      pairs: hcPairs,
+    });
+  }
+
+  const heroRetentionPct = +((100 * heroRetainedPairs) / Math.max(1, heroAvailablePairs)).toFixed(1);
+  const appleRetentionPct = +((100 * appleRetainedPairs) / Math.max(1, appleAvailablePairs)).toFixed(1);
+
+  report.heroLockSuite = heroSuiteReport;
   report.summary = {
     totalPairs,
     msPerPair: +(elapsedMs / Math.max(1, totalPairs)).toFixed(3),
@@ -205,12 +385,34 @@ async function main() {
     exactCategoryPct: +((100 * sameCatOk) / Math.max(1, totalPairs)).toFixed(1),
     lowSpiceCleanPct: +((100 * lowSpiceCleanOk) / Math.max(1, lowSpiceTotal)).toFixed(1),
     highSpiceRichPct: +((100 * highSpiceOk) / Math.max(1, highSpiceTotal)).toFixed(1),
+    heroSuitePairs: heroTotalPairs,
+    heroAvailablePairs,
+    heroRetainedPairs,
+    heroRetentionPct,
+    appleRetentionPct,
   };
 
   fs.writeFileSync(OUT_JSON, JSON.stringify(report, null, 2));
   console.log('=== GLOBE TRANSLATION BENCHMARK SUMMARY ===');
   console.log(JSON.stringify(report.summary, null, 2));
-  console.log(`Saved full ${totalPairs}-pair benchmark to ${OUT_JSON}`);
+  console.log('\n=== APPLE PIE (20 COUNTRIES) ===');
+  const appleEntry = heroSuiteReport.find((h) => h.query === 'Apple Pie');
+  if (appleEntry) {
+    for (const p of appleEntry.pairs) {
+      const tag = p.countryHasHero ? (p.heroRetained ? 'OK' : 'MISS') : 'FALLBACK';
+      console.log(`  ${p.targetCountry.toUpperCase()} [${tag.padEnd(8)}]: ${p.destName} | keeps: ${p.keeps.join('; ')}`);
+    }
+  }
+  console.log(`\nSaved full ${totalPairs}-pair + ${heroTotalPairs}-pair hero benchmark to ${OUT_JSON}`);
+  if (heroRetentionPct < 95.0) {
+    console.error(`❌ Hero-ingredient retention dropped below 95.0%: ${heroRetentionPct}% (${heroRetainedPairs}/${heroAvailablePairs})`);
+    process.exit(1);
+  }
+  if (appleRetentionPct < 100.0) {
+    console.error(`❌ Apple Pie hero retention dropped below 100.0%: ${appleRetentionPct}% (${appleRetainedPairs}/${appleAvailablePairs})`);
+    process.exit(1);
+  }
+  console.log(`✅ Hero-Ingredient Lock Suite PASSED: ${heroRetentionPct}% (${heroRetainedPairs}/${heroAvailablePairs}), Apple Pie: ${appleRetentionPct}% (${appleRetainedPairs}/${appleAvailablePairs})`);
 }
 
 main().catch((err) => {
