@@ -1,9 +1,8 @@
 /**
- * 02 PALATE — Bold MIT Polar Vector + Live Property Delta Instrument (V5.0)
- * - 6 radial taste sectors (FIERY, RICH, SAVORY, SPICED, BRIGHT, LIGHT)
- * - Unmistakably bold 3.2px glowing vector shaft + streaming directional chevrons + 14.5px #FF3B30 arrowhead
- * - Bold 4px MIT #FF3B30 steering arc gauge + crisp sector intensity pill
- * - Works hand-in-hand with the Live Taste Property Delta Bar Strip (Richness / Heat / Brightness / Spice)
+ * 02 PALATE: Polar Flavor Vector Instrument (V11)
+ * - 6 radial taste sectors (SPICY, RICH, SAVORY, SWEET, TANGY, AROMATIC)
+ * - Cached cartographic dial body + bold vector arrow + MIT steering arc gauge
+ * - Pairs with the Live Taste Property Delta Strip & context-rich Flavor HUD
  */
 
 import {
@@ -11,7 +10,7 @@ import {
   drawBoldVectorArrow,
   drawTouchFingerRing,
   drawCommitSonar,
-} from './shared.js?v=11.29';
+} from './shared.js?v=11.32';
 
 const DEFAULT_SECTORS = [
   { angleDeg: -90, label: 'SPICY', shortLabel: 'SPICY' },
@@ -21,6 +20,8 @@ const DEFAULT_SECTORS = [
   { angleDeg: 150, label: 'TANGY', shortLabel: 'TANGY' },
   { angleDeg: -150, label: 'AROMATIC', shortLabel: 'AROMATIC' },
 ];
+
+const MONO = '"JetBrains Mono", ui-monospace, monospace';
 
 export class PalateInstrument {
   constructor() {
@@ -39,8 +40,6 @@ export class PalateInstrument {
     this.tourSpotlight = false;
     this.animTime = 0;
     this.commitPulseAge = 999;
-    this.constellationCount = 0;
-    this.constellationAngle = -Math.PI * 0.25;
     this._dialCache = null;
     this._dialCacheKey = '';
   }
@@ -54,12 +53,11 @@ export class PalateInstrument {
 
   setPull(dx, dy, { pulling = false, inCancelZone = false } = {}) {
     const mag = Math.hypot(dx, dy);
-    const clamped = mag > 1 ? 1 / mag : 1;
-    this.targetDx = dx * clamped;
-    this.targetDy = dy * clamped;
+    const k = mag > 1 ? 1 / mag : 1;
+    this.targetDx = dx * k;
+    this.targetDy = dy * k;
     this.isPulling = pulling;
     this.inCancelZone = inCancelZone;
-    // Lock 1:1 to cursor/finger while dragging (zero rubber-band spring lag!)
     if (pulling) {
       this.currDx = this.targetDx;
       this.currDy = this.targetDy;
@@ -81,10 +79,6 @@ export class PalateInstrument {
     this.tourSpotlight = Boolean(on);
   }
 
-  setConstellation() {
-    this.constellationCount = 0;
-  }
-
   clearPull() {
     this.targetDx = 0;
     this.targetDy = 0;
@@ -95,7 +89,6 @@ export class PalateInstrument {
     this.sectorLabel = '';
     this.intensityPct = 0;
     this.touchActive = false;
-    this.constellationCount = 0;
   }
 
   triggerCommitPulse() {
@@ -105,15 +98,15 @@ export class PalateInstrument {
   getGeometry(W, H, topSafeY = 64) {
     const mobile = W < 768;
     const compact = mobile && H < 720;
-    // Leave clean room for the Live Taste Property Delta Strip above the bottom dock!
     const bottomReserve = compact ? 132 : mobile ? 148 : 136;
     const topReserve = Math.max(mobile ? 62 : 70, topSafeY);
     const cx = W * 0.5;
     const availH = Math.max(190, H - topReserve - bottomReserve);
     const labelClear = compact ? 28 : mobile ? 32 : 40;
-    const maxRByH = (availH - labelClear * 2) * 0.5;
-    const maxRByW = mobile ? W * 0.36 : W * 0.25;
-    const maxR = Math.max(compact ? 84 : mobile ? 104 : 155, Math.min(255, maxRByH, maxRByW));
+    const maxR = Math.max(
+      compact ? 84 : mobile ? 104 : 155,
+      Math.min(255, (availH - labelClear * 2) * 0.5, mobile ? W * 0.36 : W * 0.25)
+    );
     const cy = Math.round(topReserve + availH * 0.5);
     return { cx, cy, maxR, topSafeY: topReserve, bottomSafeY: H - bottomReserve, mobile, compact };
   }
@@ -145,13 +138,64 @@ export class PalateInstrument {
     if (this.commitPulseAge < 0.42) this.commitPulseAge += dt;
   }
 
+  #drawSectorLabel(ctx, sec, geom, W, pal, { active = false, drawHalo = true, tickOnly = false } = {}) {
+    const { cx, cy, maxR, mobile } = geom;
+    const rad = (sec.angleDeg * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const txt = (mobile ? (sec.shortLabel || sec.label) : sec.label).toUpperCase();
+
+    ctx.font = active
+      ? (mobile ? `700 10px ${MONO}` : `700 11px ${MONO}`)
+      : (mobile ? `600 9.5px ${MONO}` : `600 10.5px ${MONO}`);
+
+    const labelDist = maxR + (mobile ? 17 : 22);
+    let lx = cx + cos * labelDist;
+    let ly = cy + sin * labelDist;
+    if (Math.abs(cos) < 0.22) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = sin < 0 ? 'bottom' : 'top';
+      ly = sin < 0 ? Math.max(geom.topSafeY + 12, cy - maxR - (mobile ? 11 : 15)) : cy + maxR + (mobile ? 11 : 15);
+    } else {
+      ctx.textAlign = cos > 0 ? 'left' : 'right';
+      ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(txt).width;
+      if (cos > 0 && lx + tw > W - 8) lx = W - 8 - tw;
+      if (cos < 0 && lx - tw < 8) lx = 8 + tw;
+    }
+
+    if (active || tickOnly) {
+      const px = cx + cos * maxR;
+      const py = cy + sin * maxR;
+      ctx.strokeStyle = active ? pal.signal : pal.ringOuter;
+      ctx.lineWidth = active ? 2.2 : 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx + cos * (maxR - 6), cy + sin * (maxR - 6));
+      ctx.lineTo(cx + cos * (maxR + 5), cy + sin * (maxR + 5));
+      ctx.stroke();
+      if (active) {
+        ctx.fillStyle = pal.signal;
+        ctx.fillRect(px - 3, py - 3, 6, 6);
+      }
+    }
+
+    if (drawHalo) {
+      ctx.strokeStyle = pal.globeLabelHalo;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(txt, lx, ly);
+    }
+    ctx.fillStyle = active ? pal.signal : tickOnly ? pal.ink : (pal.dialLabel || pal.sectorLabel);
+    ctx.fillText(txt, lx, ly);
+  }
+
   #ensureDialCache(W, H, pal, geom) {
     const { cx, cy, maxR } = geom;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const key = `${W}x${H}x${dpr}x${Math.round(cy)}x${Math.round(maxR)}x${pal.bg}`;
     if (this._dialCache && this._dialCacheKey === key) return this._dialCache;
-
     if (typeof document === 'undefined') return null;
+
     const c = this._dialCache || document.createElement('canvas');
     c.width = Math.round(W * dpr);
     c.height = Math.round(H * dpr);
@@ -162,7 +206,6 @@ export class PalateInstrument {
     g.fillRect(0, 0, W, H);
     drawDraftingGrid(g, W, H, pal);
 
-    // 1. Spherical Cartographic Dial Body (matches Globe ocean-slate depth & atmospheric rim!)
     g.save();
     const glowGrad = g.createRadialGradient(cx, cy, maxR * 0.84, cx, cy, maxR * 1.12);
     glowGrad.addColorStop(0, pal.dialRimGlow || pal.globeFillInner);
@@ -172,14 +215,7 @@ export class PalateInstrument {
     g.arc(cx, cy, maxR * 1.12, 0, Math.PI * 2);
     g.fill();
 
-    const sphereGrad = g.createRadialGradient(
-      cx - maxR * 0.24,
-      cy - maxR * 0.26,
-      maxR * 0.08,
-      cx,
-      cy,
-      maxR
-    );
+    const sphereGrad = g.createRadialGradient(cx - maxR * 0.24, cy - maxR * 0.26, maxR * 0.08, cx, cy, maxR);
     sphereGrad.addColorStop(0, pal.globeOceanInner);
     sphereGrad.addColorStop(0.62, pal.globeOceanMid);
     sphereGrad.addColorStop(1, pal.globeOceanOuter);
@@ -188,7 +224,6 @@ export class PalateInstrument {
     g.arc(cx, cy, maxR, 0, Math.PI * 2);
     g.fill();
 
-    // Subtle hexagonal cartographic land-slate contour inside the 50% ring
     if (this.sectors.length >= 3) {
       g.fillStyle = pal.dialContourFill || pal.laneBg;
       g.beginPath();
@@ -203,25 +238,21 @@ export class PalateInstrument {
       g.fill();
     }
 
-    // Fine 15-degree cartographic azimuth ticks around the compass rim
     g.strokeStyle = pal.dialTick || pal.tick;
     g.lineWidth = 0.85;
     g.beginPath();
     for (let deg = 0; deg < 360; deg += 15) {
       const rad = (deg * Math.PI) / 180;
-      const major = deg % 30 === 0;
-      const rIn = maxR - (major ? 5.5 : 3);
+      const rIn = maxR - (deg % 30 === 0 ? 5.5 : 3);
       g.moveTo(cx + Math.cos(rad) * rIn, cy + Math.sin(rad) * rIn);
       g.lineTo(cx + Math.cos(rad) * maxR, cy + Math.sin(rad) * maxR);
     }
     g.stroke();
 
-    // Static concentric magnitude rings + 25/50/75/100 indices in Globe graticule ink
-    const rings = [0.25, 0.5, 0.75, 1.0];
-    g.font = '500 9px "JetBrains Mono", ui-monospace, monospace';
+    g.font = `500 9px ${MONO}`;
     g.textAlign = 'right';
     g.textBaseline = 'middle';
-    for (const frac of rings) {
+    for (const frac of [0.25, 0.5, 0.75, 1.0]) {
       const r = maxR * frac;
       g.strokeStyle = frac === 1 ? (pal.dialRim || pal.globeRim) : (pal.dialGrid || pal.globeGrid);
       g.lineWidth = frac === 1 ? 1.5 : 0.9;
@@ -229,18 +260,14 @@ export class PalateInstrument {
       g.arc(cx, cy, r, 0, Math.PI * 2);
       g.stroke();
 
-      const lx = cx + Math.cos(-Math.PI * 0.72) * (r + 3);
-      const ly = cy + Math.sin(-Math.PI * 0.72) * (r + 3);
       g.fillStyle = pal.dialLabelMuted || pal.ringLabel;
-      g.fillText(String(Math.round(frac * 100)), lx - 3, ly);
+      g.fillText(String(Math.round(frac * 100)), cx + Math.cos(-Math.PI * 0.72) * (r + 3) - 3, cy + Math.sin(-Math.PI * 0.72) * (r + 3));
     }
 
-    // Static radial spokes + square cartographic anchor pins at the outer rim
     for (const sec of this.sectors) {
       const rad = (sec.angleDeg * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
-
       g.strokeStyle = pal.dialGrid || pal.globeGrid;
       g.lineWidth = 0.9;
       g.beginPath();
@@ -255,11 +282,8 @@ export class PalateInstrument {
       g.lineTo(cx + cos * (maxR + 4), cy + sin * (maxR + 4));
       g.stroke();
 
-      // Square pin matching Globe's country nodes
-      const px = cx + cos * maxR;
-      const py = cy + sin * maxR;
       g.fillStyle = pal.dialLabel || pal.nodeVis;
-      g.fillRect(px - 2.2, py - 2.2, 4.4, 4.4);
+      g.fillRect(cx + cos * maxR - 2.2, cy + sin * maxR - 2.2, 4.4, 4.4);
     }
     g.restore();
 
@@ -270,9 +294,8 @@ export class PalateInstrument {
 
   draw(ctx, W, H, pal, topSafeY) {
     const geom = this.getGeometry(W, H, topSafeY);
-    const { cx, cy, maxR, mobile } = geom;
+    const { cx, cy, maxR } = geom;
 
-    // 1. Single fast GPU blit of cached background + grid + concentric rings + spokes!
     const dial = this.#ensureDialCache(W, H, pal, geom);
     if (dial) {
       ctx.drawImage(dial, 0, 0, W, H);
@@ -286,7 +309,6 @@ export class PalateInstrument {
     const hasPull = mag > 0.025;
     const pullAngle = Math.atan2(this.currDy, this.currDx);
 
-    // 2. Soft illuminated active sector wedge + permanent 6 outer compass labels
     ctx.save();
     if (hasPull && !this.inCancelZone) {
       ctx.fillStyle = pal.signalSoft;
@@ -297,70 +319,22 @@ export class PalateInstrument {
       ctx.fill();
     }
 
-    const labelFont = mobile ? '600 9.5px "JetBrains Mono", ui-monospace, monospace' : '600 10.5px "JetBrains Mono", ui-monospace, monospace';
-
     for (const sec of this.sectors) {
       const rad = (sec.angleDeg * Math.PI) / 180;
-      const cos = Math.cos(rad);
-      const sin = Math.sin(rad);
-
-      const labelDist = maxR + (mobile ? 17 : 22);
-      let lx = cx + cos * labelDist;
-      let ly = cy + sin * labelDist;
-
       let active = false;
       if (hasPull && !this.inCancelZone) {
         let diff = Math.abs(pullAngle - rad);
         if (diff > Math.PI) diff = Math.PI * 2 - diff;
         active = diff < 0.58;
       }
-
-      const txt = (mobile ? (sec.shortLabel || sec.label) : sec.label).toUpperCase();
-      ctx.font = active
-        ? (mobile ? '700 10px "JetBrains Mono", ui-monospace, monospace' : '700 11px "JetBrains Mono", ui-monospace, monospace')
-        : labelFont;
-
-      if (Math.abs(cos) < 0.22) {
-        ctx.textAlign = 'center';
-        ctx.textBaseline = sin < 0 ? 'bottom' : 'top';
-        ly = sin < 0 ? Math.max(geom.topSafeY + 12, cy - maxR - (mobile ? 11 : 15)) : cy + maxR + (mobile ? 11 : 15);
-      } else {
-        ctx.textAlign = cos > 0 ? 'left' : 'right';
-        ctx.textBaseline = 'middle';
-        const tw = ctx.measureText(txt).width;
-        if (cos > 0 && lx + tw > W - 8) lx = W - 8 - tw;
-        if (cos < 0 && lx - tw < 8) lx = 8 + tw;
-      }
-
-      if (active) {
-        // Highlight outer ring tick + square pin in signal red while keeping the compass label permanently visible
-        const px = cx + cos * maxR;
-        const py = cy + sin * maxR;
-        ctx.strokeStyle = pal.signal;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(cx + cos * (maxR - 6), cy + sin * (maxR - 6));
-        ctx.lineTo(cx + cos * (maxR + 5), cy + sin * (maxR + 5));
-        ctx.stroke();
-        ctx.fillStyle = pal.signal;
-        ctx.fillRect(px - 3, py - 3, 6, 6);
-      }
-
-      ctx.strokeStyle = pal.globeLabelHalo;
-      ctx.lineWidth = 3;
-      ctx.lineJoin = 'round';
-      ctx.strokeText(txt, lx, ly);
-      ctx.fillStyle = active ? pal.signal : (pal.dialLabel || pal.sectorLabel);
-      ctx.fillText(txt, lx, ly);
+      this.#drawSectorLabel(ctx, sec, geom, W, pal, { active, drawHalo: true });
     }
     ctx.restore();
 
-    // 3. Active Vector + Bold MIT Arc Gauge + High-Contrast Intensity Pill
     if (hasPull) {
       const tipX = cx + this.currDx * maxR;
       const tipY = cy + this.currDy * maxR;
 
-      // Crosshair projections
       ctx.save();
       ctx.strokeStyle = pal.gridMajor;
       ctx.lineWidth = 0.85;
@@ -370,84 +344,70 @@ export class PalateInstrument {
       ctx.moveTo(0, tipY + 0.5);
       ctx.lineTo(W, tipY + 0.5);
       ctx.stroke();
-      ctx.restore();
 
-      // MIT Steering Arc Gauge (bold 4px crimson highlight!)
       if (!this.inCancelZone && mag * maxR >= 26) {
         const arcR = mag * maxR;
-        const totalSpan = 1.04;
-        const activeSpan = 0.34;
-        ctx.save();
+        const halfTotal = 0.52;
+        const halfActive = 0.17;
         ctx.strokeStyle = pal.arcTrack;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(cx, cy, arcR, pullAngle - totalSpan / 2, pullAngle + totalSpan / 2);
+        ctx.arc(cx, cy, arcR, pullAngle - halfTotal, pullAngle + halfTotal);
         ctx.stroke();
 
         ctx.strokeStyle = pal.signal;
         ctx.lineWidth = 4.2;
         ctx.beginPath();
-        ctx.arc(cx, cy, arcR, pullAngle - activeSpan / 2, pullAngle + activeSpan / 2);
+        ctx.arc(cx, cy, arcR, pullAngle - halfActive, pullAngle + halfActive);
         ctx.stroke();
 
-        // End ticks
-        for (const tAng of [pullAngle - totalSpan / 2, pullAngle + totalSpan / 2]) {
-          ctx.strokeStyle = pal.arcTrack;
-          ctx.lineWidth = 1.3;
+        ctx.strokeStyle = pal.arcTrack;
+        ctx.lineWidth = 1.3;
+        for (const tAng of [pullAngle - halfTotal, pullAngle + halfTotal]) {
           ctx.beginPath();
           ctx.moveTo(cx + Math.cos(tAng) * (arcR - 5), cy + Math.sin(tAng) * (arcR - 5));
           ctx.lineTo(cx + Math.cos(tAng) * (arcR + 5), cy + Math.sin(tAng) * (arcR + 5));
           ctx.stroke();
         }
-        ctx.restore();
       }
+      ctx.restore();
 
-      // BOLD 3.2px Luminous Vector Arrow + Streaming Chevrons + 14.5px Arrowhead!
       drawBoldVectorArrow(ctx, cx, cy, tipX, tipY, pal, this.animTime, { muted: this.inCancelZone });
 
-      // Tip crisp badge (+82% SPICY & RICH) — placed INWARD/LATERAL of outer ring so outer axis labels NEVER disappear or collide!
       if (!this.inCancelZone && this.sectorLabel) {
         const badgeText = `+${this.intensityPct}% ${this.sectorLabel.toUpperCase()}`;
         ctx.save();
-        ctx.font = '700 10px "JetBrains Mono", ui-monospace, monospace';
-        const tw = ctx.measureText(badgeText).width;
-        const bw = tw + 14;
+        ctx.font = `700 10px ${MONO}`;
+        const bw = ctx.measureText(badgeText).width + 14;
         const bh = 20;
-
-        // Keep pill inside the compass circle (inward from tip when near rim) so all 6 outer labels stay 100% clear!
         const cosP = Math.cos(pullAngle);
         const sinP = Math.sin(pullAngle);
         let bx;
         let by;
 
         if (mag > 0.58) {
-          // Sit cleanly inside the rim, offset laterally from the shaft so it never covers the arrow tip or outer tag
           const anchorR = Math.min(mag * maxR - 22, maxR - 28);
           const ax = cx + cosP * anchorR;
           const ay = cy + sinP * anchorR;
-          // Perpendicular offset away from vertical center line on near-vertical pulls, or inward on side pulls
           if (Math.abs(cosP) < 0.35) {
-            bx = ax + 16;
-            if (bx + bw > W - 12) bx = ax - bw - 16;
-            by = ay - bh / 2;
+            bx = ax + 16 + bw > W - 12 ? ax - bw - 16 : ax + 16;
+            by = ay - bh * 0.5;
           } else {
             bx = cosP > 0 ? ax - bw - 10 : ax + 10;
-            by = ay - bh / 2 + (sinP > 0 ? -14 : 14);
+            by = ay - bh * 0.5 + (sinP > 0 ? -14 : 14);
           }
         } else {
-          bx = tipX - bw / 2;
+          bx = tipX - bw * 0.5;
           by = tipY + (sinP < 0 ? -28 : 14);
           if (this.touchActive && sinP > 0.12) {
             by = tipY - 28;
             if (Math.abs(tipX - cx) < 64 && by < cy + 42) {
-              bx = tipX + 20;
-              by = tipY - bh / 2;
-              if (bx + bw > W - 10) bx = tipX - bw - 20;
+              bx = tipX + 20 + bw > W - 10 ? tipX - bw - 20 : tipX + 20;
+              by = tipY - bh * 0.5;
             }
           }
         }
 
-        // Clamp strictly inside the compass vertical bounds so it never touches top/bottom compass labels
         const safeTop = Math.max(geom.topSafeY + 4, cy - maxR + 6);
         const safeBot = Math.min(geom.bottomSafeY - bh - 4, cy + maxR - bh - 6);
         bx = Math.max(10, Math.min(W - 10 - bw, bx));
@@ -458,130 +418,93 @@ export class PalateInstrument {
         ctx.fillStyle = '#FFFFFF';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(badgeText, bx + bw / 2, by + bh / 2 + 0.5);
+        ctx.fillText(badgeText, bx + bw * 0.5, by + bh * 0.5 + 0.5);
         ctx.restore();
       }
 
-      // Dashed touch fingertip tether ring
       if (this.touchActive && this.isPulling) {
         drawTouchFingerRing(ctx, this.fingerX, this.fingerY, tipX, tipY, pal, { showTether: true });
       }
     }
 
-    // Commit sonar pulse
     if (this.commitPulseAge < 0.40) {
       drawCommitSonar(ctx, cx, cy, maxR, this.commitPulseAge / 0.40, pal);
     }
 
-    // 4. First-time show-don't-tell spotlight & animated ghost drag hint on Flavor (consistent with Globe!)
     if (this.tourSpotlight && !this.isPulling && !hasPull) {
-      const isDark = pal.bg === '#09090B';
-      // Pick an upper-right taste sector (e.g. -30° RICH) so the ghost drag stays completely clear of #tour-card!
-      const demoSec =
-        this.sectors.find((s) => Math.abs(s.angleDeg - -30) < 20) ||
-        this.sectors.find((s) => s.angleDeg < 0 && s.angleDeg > -160) ||
-        this.sectors[0];
-
-      ctx.save();
-      // Soft radial spotlight dimming the rest of the compass so the center dish & drag path pop unmistakably
-      const spotGrad = ctx.createRadialGradient(cx, cy, Math.max(42, maxR * 0.24), cx, cy, Math.max(200, maxR * 1.18));
-      spotGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      spotGrad.addColorStop(1, isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(250, 250, 250, 0.54)');
-      ctx.fillStyle = spotGrad;
-      ctx.fillRect(0, 0, W, H);
-
-      if (demoSec) {
-        const rad = (demoSec.angleDeg * Math.PI) / 180;
-        const cos = Math.cos(rad);
-        const sin = Math.sin(rad);
-        const targetR = maxR * 0.80;
-        const endX = cx + cos * targetR;
-        const endY = cy + sin * targetR;
-
-        const cycle = (this.animTime % 2.4) / 2.4;
-        // 0..0.62 glide out, 0.62..0.82 hold at target, 0.80..1.0 fade out (identical rhythm to Globe!)
-        const glide = cycle < 0.62 ? cycle / 0.62 : 1;
-        const eased = glide < 0.5 ? 2 * glide * glide : 1 - Math.pow(-2 * glide + 2, 2) / 2;
-        const fadeOut = cycle > 0.80 ? Math.max(0, 1 - (cycle - 0.80) / 0.20) : Math.min(1, cycle / 0.12);
-
-        // Re-brighten the demo sector tick & label above the dim veil so the target taste reads crisply
-        const arrived = cycle >= 0.52;
-        const labelDist = maxR + (mobile ? 17 : 22);
-        let lx = cx + cos * labelDist;
-        let ly = cy + sin * labelDist;
-        const txt = (mobile ? (demoSec.shortLabel || demoSec.label) : demoSec.label).toUpperCase();
-        ctx.font = arrived
-          ? (mobile ? '700 10px "JetBrains Mono", ui-monospace, monospace' : '700 11px "JetBrains Mono", ui-monospace, monospace')
-          : labelFont;
-        if (Math.abs(cos) < 0.22) {
-          ctx.textAlign = 'center';
-          ctx.textBaseline = sin < 0 ? 'bottom' : 'top';
-          ly = sin < 0 ? Math.max(geom.topSafeY + 12, cy - maxR - (mobile ? 11 : 15)) : cy + maxR + (mobile ? 11 : 15);
-        } else {
-          ctx.textAlign = cos > 0 ? 'left' : 'right';
-          ctx.textBaseline = 'middle';
-          const tw = ctx.measureText(txt).width;
-          if (cos > 0 && lx + tw > W - 8) lx = W - 8 - tw;
-          if (cos < 0 && lx - tw < 8) lx = 8 + tw;
-        }
-        ctx.strokeStyle = arrived ? pal.signal : pal.ringOuter;
-        ctx.lineWidth = arrived ? 2.2 : 1.4;
-        ctx.beginPath();
-        ctx.moveTo(cx + cos * (maxR - 5), cy + sin * (maxR - 5));
-        ctx.lineTo(cx + cos * (maxR + 5), cy + sin * (maxR + 5));
-        ctx.stroke();
-        ctx.fillStyle = arrived ? pal.signal : pal.ink;
-        ctx.fillText(txt, lx, ly);
-
-        // Curved dashed crimson ghost drag path emerging from the center dish
-        const midX = (cx + endX) * 0.5 - sin * 18;
-        const midY = (cy + endY) * 0.5 + cos * 18;
-        const steps = 28;
-        const maxStep = Math.max(1, Math.round(eased * steps));
-
-        ctx.globalAlpha = 0.88 * fadeOut;
-        ctx.strokeStyle = pal.signal;
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        let tipX = cx;
-        let tipY = cy;
-        for (let s = 0; s <= maxStep; s++) {
-          const t = s / steps;
-          const u = 1 - t;
-          const px = u * u * cx + 2 * u * t * midX + t * t * endX;
-          const py = u * u * cy + 2 * u * t * midY + t * t * endY;
-          if (s === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-          tipX = px;
-          tipY = py;
-        }
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Animated gliding cursor dot
-        ctx.fillStyle = pal.signal;
-        ctx.beginPath();
-        ctx.arc(tipX, tipY, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        // Subtle target pulse when glide reaches the taste direction
-        if (arrived) {
-          ctx.globalAlpha = 0.72 * fadeOut;
-          ctx.strokeStyle = pal.signal;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.arc(endX, endY, 10 + (cycle - 0.52) * 14, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
+      this.#drawTourSpotlight(ctx, W, H, pal, geom);
     }
 
-    // Spotless post-commit canvas (no dashed radial constellation lines or angle artefacts)
     return { cx, cy, maxR, hasPull, constellationPoints: [] };
+  }
+
+  #drawTourSpotlight(ctx, W, H, pal, geom) {
+    const { cx, cy, maxR } = geom;
+    const isDark = pal.bg === '#09090B';
+    const demoSec =
+      this.sectors.find((s) => Math.abs(s.angleDeg - -30) < 20) ||
+      this.sectors.find((s) => s.angleDeg < 0 && s.angleDeg > -160) ||
+      this.sectors[0];
+
+    ctx.save();
+    const spotGrad = ctx.createRadialGradient(cx, cy, Math.max(42, maxR * 0.24), cx, cy, Math.max(200, maxR * 1.18));
+    spotGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    spotGrad.addColorStop(1, isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(250, 250, 250, 0.54)');
+    ctx.fillStyle = spotGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    if (demoSec) {
+      const rad = (demoSec.angleDeg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const endX = cx + cos * (maxR * 0.80);
+      const endY = cy + sin * (maxR * 0.80);
+      const cycle = (this.animTime % 2.4) / 2.4;
+      const glide = cycle < 0.62 ? cycle / 0.62 : 1;
+      const eased = glide < 0.5 ? 2 * glide * glide : 1 - Math.pow(-2 * glide + 2, 2) * 0.5;
+      const fadeOut = cycle > 0.80 ? Math.max(0, 1 - (cycle - 0.80) / 0.20) : Math.min(1, cycle / 0.12);
+      const arrived = cycle >= 0.52;
+
+      this.#drawSectorLabel(ctx, demoSec, geom, W, pal, { active: arrived, drawHalo: false, tickOnly: true });
+
+      const midX = (cx + endX) * 0.5 - sin * 18;
+      const midY = (cy + endY) * 0.5 + cos * 18;
+      const maxStep = Math.max(1, Math.round(eased * 28));
+      ctx.globalAlpha = 0.88 * fadeOut;
+      ctx.strokeStyle = pal.signal;
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      let tipX = cx;
+      let tipY = cy;
+      for (let s = 0; s <= maxStep; s++) {
+        const t = s / 28;
+        const u = 1 - t;
+        tipX = u * u * cx + 2 * u * t * midX + t * t * endX;
+        tipY = u * u * cy + 2 * u * t * midY + t * t * endY;
+        if (s === 0) ctx.moveTo(tipX, tipY);
+        else ctx.lineTo(tipX, tipY);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = pal.signal;
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      if (arrived) {
+        ctx.globalAlpha = 0.72 * fadeOut;
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(endX, endY, 10 + (cycle - 0.52) * 14, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 }

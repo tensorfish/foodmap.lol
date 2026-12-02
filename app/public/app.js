@@ -1,7 +1,7 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.28';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.31';
-import { audio } from '/js/audio.js?v=11.3';
-import { renderFlagHtml } from '/js/flags.js?v=11.3';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.32';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.32';
+import { audio } from '/js/audio.js?v=11.32';
+import { renderFlagHtml } from '/js/flags.js?v=11.32';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_SAVED_PLACES = 'foodmap-saved-places-v1';
@@ -430,6 +430,13 @@ function syncTopSafeZone() {
   });
 }
 
+function formatTimeShort(mins) {
+  const m = Math.max(5, Math.round(mins || 30));
+  if (m < 60) return `${m}m`;
+  if (m % 60 === 0) return `${m / 60}h`;
+  return m === 90 ? '1.5h' : m < 120 ? `${m}m` : `${(m / 60).toFixed(1)}h`;
+}
+
 function formatForceLabels(res) {
   const pct = res.intensityPct || 0;
   if (res.plane === 'globe') {
@@ -447,11 +454,11 @@ function formatForceLabels(res) {
     };
   }
   if (res.methodShiftLabel || res.targetPoint) {
-    const oMin = Math.round(res.originPoint?.cookMinutes || res.origin?.cookMinutes || 35);
-    const tMin = Math.round(res.targetPoint?.targetMinutes || res.primary?.dish?.cookMinutes || 30);
+    const oMin = formatTimeShort(res.originPoint?.cookMinutes || res.origin?.cookMinutes || 35);
+    const tMin = formatTimeShort(res.primary?.dish?.cookMinutes || res.targetPoint?.targetMinutes || 30);
     return {
-      hudForce: `${oMin}m → ${tMin}m`,
-      viaShort: `Method Shift (${oMin}m → ${tMin}m)`,
+      hudForce: `${oMin} → ${tMin}`,
+      viaShort: `Method Shift (${oMin} → ${tMin})`,
     };
   }
   return { hudForce: res.sectorLabel || 'Shift', viaShort: res.sectorLabel || 'Shift' };
@@ -461,36 +468,36 @@ function buildDeltaChipsHtml(res, plane = state.plane) {
   if (!res || plane === 'globe') return '';
   const chips = [];
   const mobile = window.innerWidth < 768;
+  const targetDish = res.primary?.dish || null;
+  const ctxTags = Array.isArray(targetDish?.contextTags) ? targetDish.contextTags.slice(0, mobile ? 1 : 2) : [];
 
   if (plane === 'craft' && res.targetPoint) {
-    const oMin = Math.round(res.originPoint?.cookMinutes || res.origin?.cookMinutes || 35);
-    const tMin = Math.round(res.primary?.dish?.cookMinutes || res.targetPoint.targetMinutes || 30);
-    const diff = tMin - oMin;
+    const oRaw = Math.round(res.originPoint?.cookMinutes || res.origin?.cookMinutes || 35);
+    const tRaw = Math.round(targetDish?.cookMinutes || res.targetPoint.targetMinutes || 30);
+    const diff = tRaw - oRaw;
     chips.push(
-      `<span class="prop-delta-chip is-time">${oMin}M → ${tMin}M${diff !== 0 ? ` (${diff > 0 ? '+' : '−'}${Math.abs(diff)}M)` : ''}</span>`
+      `<span class="prop-delta-chip is-time">${formatTimeShort(oRaw).toUpperCase()} → ${formatTimeShort(tRaw).toUpperCase()}${diff !== 0 ? ` (${diff > 0 ? '+' : '−'}${formatTimeShort(Math.abs(diff)).toUpperCase()})` : ''}</span>`
     );
-    for (const t of (res.addedTechniques || []).slice(0, 2)) {
+    for (const t of (res.addedTechniques || []).slice(0, mobile ? 1 : 2)) {
       chips.push(`<span class="prop-delta-chip is-add">+ ${esc(t)}</span>`);
     }
-    for (const t of (res.removedTechniques || []).slice(0, 1)) {
+    for (const t of (res.removedTechniques || []).slice(0, mobile ? 0 : 1)) {
       chips.push(`<span class="prop-delta-chip is-out">− ${esc(t)}</span>`);
     }
-    return chips.length ? `<div class="hud-deltas">${chips.slice(0, mobile ? 3 : 4).join('')}</div>` : '';
-  }
-
-  if (plane === 'palate') {
-    if (res.addedProperties?.length || res.reducedProperties?.length) {
-      for (const p of (res.addedProperties || []).slice(0, mobile ? 2 : 3)) {
-        chips.push(`<span class="prop-delta-chip is-up">${esc(p)}</span>`);
-      }
-      for (const p of (res.reducedProperties || []).slice(0, mobile ? 1 : 2)) {
-        chips.push(`<span class="prop-delta-chip is-down">${esc(p)}</span>`);
-      }
+  } else if (plane === 'palate') {
+    for (const p of (res.addedProperties || []).slice(0, mobile ? 2 : 2)) {
+      chips.push(`<span class="prop-delta-chip is-up">${esc(p)}</span>`);
     }
-    return chips.length ? `<div class="hud-deltas">${chips.slice(0, mobile ? 3 : 4).join('')}</div>` : '';
+    for (const p of (res.reducedProperties || []).slice(0, mobile ? 0 : 1)) {
+      chips.push(`<span class="prop-delta-chip is-down">${esc(p)}</span>`);
+    }
   }
 
-  return '';
+  for (const tag of ctxTags) {
+    const isNat = tag === 'National Dish';
+    chips.push(`<span class="gcmp-ctx-chip is-hud${isNat ? ' is-national' : ''}">${esc(tag)}</span>`);
+  }
+  return chips.length ? `<div class="hud-deltas">${chips.slice(0, mobile ? 3 : 5).join('')}</div>` : '';
 }
 
 // ==========================================================================
@@ -1406,7 +1413,7 @@ function restoreOriginNode() {
   const place = getDishPlace(dish);
   if (state.plane === 'craft' && typeof state.engine?.getDishCraftPoint === 'function') {
     const pt = state.engine.getDishCraftPoint(dish.id);
-    els.originKicker.textContent = `${Math.round(pt.cookMinutes)}M · ${pt.craftLabel.toUpperCase()}`;
+    els.originKicker.textContent = `${formatTimeShort(pt.cookMinutes).toUpperCase()} · ${pt.craftLabel.toUpperCase()}`;
   } else {
     els.originKicker.textContent = `${place.shortLabel}`;
   }
@@ -1498,7 +1505,7 @@ function applyCurrentState({ instantGlobe = false, animateOrigin = false } = {})
     const pt = state.engine.getDishCraftPoint(dish.id);
     state.canvas.setOriginCraftPoint(pt, dish.name);
     if (state.plane === 'craft') {
-      els.originKicker.textContent = `${Math.round(pt.cookMinutes)}M · ${pt.craftLabel.toUpperCase()}`;
+      els.originKicker.textContent = `${formatTimeShort(pt.cookMinutes).toUpperCase()} · ${pt.craftLabel.toUpperCase()}`;
       syncCraftTimeReadout();
     } else {
       els.originKicker.textContent = `${place.shortLabel}`;
@@ -1606,7 +1613,7 @@ function renderHeaderDishAndHistory() {
 }
 
 // ==========================================================================
-// Live Transformation HUD (Palate & Craft — section-pure V7.1 rules!)
+// Live Transformation HUD (Palate & Craft, context-rich V11)
 // ==========================================================================
 let _lastPullHudKey = '';
 
@@ -1651,9 +1658,11 @@ function renderPullHud(res, inCancelZone) {
   const isCraft = state.plane === 'craft';
   const deltaChips = buildDeltaChipsHtml(res, state.plane);
   const tPlace = getDishPlace(target);
+  const flagHtml = renderFlagHtml(tPlace.flag, tPlace.iso2, 'sm');
   const metaRight = isCraft
-    ? `${esc(tPlace.regionName)}${target.cookMinutes ? ` · ${target.cookMinutes}m` : ''}`
-    : `${esc(res.sectorLabel || tPlace.regionName)}`;
+    ? `${esc(tPlace.regionName)}${target.cookMinutes ? ` · ${formatTimeShort(target.cookMinutes)}` : ''}`
+    : `${esc(tPlace.regionName)}${res.sectorLabel ? ` · ${esc(res.sectorLabel)}` : ''}`;
+  const whyLine = res.transformationSummary ? fixArticleGrammar(res.transformationSummary) : '';
 
   els.liveHud.innerHTML = `
     <div class="hud-main">
@@ -1661,9 +1670,10 @@ function renderPullHud(res, inCancelZone) {
         <div class="hud-dishes">
           <span class="hud-origin">${esc(origin.name)}</span>
           <span class="hud-arrow" aria-hidden="true">→</span>
-          <span class="hud-target">${esc(target.name)}</span>
+          ${flagHtml}<span class="hud-target">${esc(target.name)}</span>
           <span class="hud-meta">${metaRight}</span>
         </div>
+        ${whyLine ? `<div class="hud-subrow"><span class="hud-summary">${esc(whyLine)}</span></div>` : ''}
         ${deltaChips}
       </div>
     </div>
@@ -1692,19 +1702,24 @@ function renderLastMoveHud() {
   const toDish = cur.dish;
   const isCraft = state.plane === 'craft';
   const tPlace = getDishPlace(toDish);
+  const flagHtml = renderFlagHtml(tPlace.flag, tPlace.iso2, 'sm');
   const metaRight = isCraft
-    ? `${esc(tPlace.regionName)}${toDish.cookMinutes ? ` · ${toDish.cookMinutes}m` : ''}`
+    ? `${esc(tPlace.regionName)}${toDish.cookMinutes ? ` · ${formatTimeShort(toDish.cookMinutes)}` : ''}`
     : `${esc(tPlace.regionName)}`;
-  const sectionDeltas = cur.viaPlane === state.plane ? (cur.deltaHtml || '') : '';
+  const sectionDeltas = cur.viaPlane === state.plane
+    ? (cur.deltaHtml || '')
+    : renderContextChipsHtml(toDish, { max: window.innerWidth < 768 ? 1 : 2, extraClass: 'is-hud' });
+  const whyLine = cur.viaPlane === state.plane && cur.viaSummary ? cur.viaSummary : '';
 
   els.liveHud.innerHTML = `
     <div class="hud-main">
       <div class="hud-flow">
         <div class="hud-dishes">
           ${fromName ? `<span class="hud-origin">${esc(fromName)}</span><span class="hud-arrow" aria-hidden="true">→</span>` : ''}
-          <span class="hud-target">${esc(toDish.name)}</span>
+          ${flagHtml}<span class="hud-target">${esc(toDish.name)}</span>
           <span class="hud-meta">${metaRight}</span>
         </div>
+        ${whyLine ? `<div class="hud-subrow"><span class="hud-summary">${esc(whyLine)}</span></div>` : ''}
         ${sectionDeltas}
       </div>
       <div class="hud-actions">
@@ -2079,7 +2094,7 @@ function setPlane(planeId) {
     } else if (planeId === 'craft' && typeof state.engine.getDishCraftPoint === 'function') {
       const pt = state.engine.getDishCraftPoint(curDish.id);
       state.canvas.setOriginCraftPoint(pt, curDish.name);
-      els.originKicker.textContent = `${Math.round(pt.cookMinutes)}M · ${pt.craftLabel.toUpperCase()}`;
+      els.originKicker.textContent = `${formatTimeShort(pt.cookMinutes).toUpperCase()} · ${pt.craftLabel.toUpperCase()}`;
     } else {
       els.originKicker.textContent = `${place.shortLabel}`;
     }
@@ -2300,6 +2315,12 @@ function openSpecSheet(dish, relation = null) {
 
     ${rel && fromName ? `
       <div class="spec-bridge">
+        ${isOrigin && cur?.viaSummary ? `
+          <div class="spec-bridge-line">
+            <span class="spec-bridge-k">WHY IT MATCHES</span>
+            <span>${esc(cur.viaSummary)}</span>
+          </div>
+        ` : ''}
         <div class="spec-bridge-line">
           <span class="spec-bridge-k">VIBE MATCH</span>
           <span>${esc(rel.kinshipLabel)} with ${esc(fromName)}</span>

@@ -4010,6 +4010,21 @@ input:focus-visible {
   padding: 2.5px 7px;
 }
 
+.gcmp-ctx-chip.is-hud {
+  font-size: 9px;
+  padding: 1.5px 5.5px;
+  letter-spacing: 0.04em;
+}
+
+.gcmp-ctx-row.is-hud {
+  margin-top: 4px;
+}
+
+.hud-dishes .flag-ico {
+  flex-shrink: 0;
+  align-self: center;
+}
+
 .gcmp-ctx-chip.is-national {
   border-color: var(--signal);
   background: var(--signal-soft);
