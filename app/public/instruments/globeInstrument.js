@@ -6,7 +6,7 @@
  * - Desktop hover preview arc + Destination Callout card before dragging!
  */
 
-import { OrthographicGlobe } from '../globe.js?v=11.15';
+import { OrthographicGlobe } from '../globe.js?v=11.18';
 import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=11.14';
 
 export class GlobeInstrument {

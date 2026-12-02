@@ -1449,19 +1449,36 @@ export class OrthographicGlobe {
     }
     this.lastOriginCardRect = originLayout?.rect || null;
 
-    // Layout non-overlapping callouts for pinned compared targets (newest first; cap at 1 on mobile, 3 on desktop)
-    const maxCompareCallouts = isMobile ? 1 : 3;
+    // Layout ALL visible pinned compared targets: active target first (full opaque, reserves label space),
+    // then all other pinned targets (faded into background, never blocking neighboring countries!).
     const placedCalloutRects = [];
     if (originLayout?.rect) placedCalloutRects.push(originLayout.rect);
 
-    const rectsOverlap = (a, b, pad = 6) =>
-      a && b && !(a.right + pad < b.left || a.left - pad > b.right || a.bottom + pad < b.top || a.top - pad > b.bottom);
+    const activeCompareNode = comparedNodes.find((cn) => cn.ct.isActive) || comparedNodes[0] || null;
+    const mobileBottomSafe = isMobile && comparedNodes.length > 0 ? Math.max(topSafeY + 140, bottomSafeY - 122) : bottomSafeY;
 
-    let shownCompareCallouts = 0;
+    if (activeCompareNode && activeCompareNode.visible && activeCompareNode.ct.dishName) {
+      const cand = this.#layoutDishCallout(ctx, {
+        pinX: activeCompareNode.sx,
+        pinY: activeCompareNode.sy,
+        variant: 'dest',
+        dishName: activeCompareNode.ct.dishName,
+        placeLabel: activeCompareNode.ct.label || '',
+        flag: activeCompareNode.ct.flag || '',
+        iso2: activeCompareNode.ct.iso2 || '',
+        viewW: compareSafeRight,
+        topSafeY,
+        bottomSafeY: mobileBottomSafe,
+        avoidRect: originLayout?.rect || null,
+      });
+      if (cand?.rect) {
+        activeCompareNode.layout = cand;
+        placedCalloutRects.push(cand.rect);
+      }
+    }
+
     for (const item of comparedNodes) {
-      if (!item.visible || !item.ct.dishName || shownCompareCallouts >= maxCompareCallouts) continue;
-      // On desktop, avoid colliding with right-side comparison tray (width ~330px)
-      const safeRight = !isMobile && comparedNodes.length > 0 ? Math.max(360, viewW - 344) : viewW;
+      if (item === activeCompareNode || !item.visible || !item.ct.dishName) continue;
       const cand = this.#layoutDishCallout(ctx, {
         pinX: item.sx,
         pinY: item.sy,
@@ -1470,18 +1487,13 @@ export class OrthographicGlobe {
         placeLabel: item.ct.label || '',
         flag: item.ct.flag || '',
         iso2: item.ct.iso2 || '',
-        viewW: safeRight,
+        viewW: compareSafeRight,
         topSafeY,
-        bottomSafeY: isMobile && comparedNodes.length > 0 ? Math.max(topSafeY + 140, bottomSafeY - 122) : bottomSafeY,
-        avoidRect: placedCalloutRects[0] || null,
+        bottomSafeY: mobileBottomSafe,
+        avoidRect: activeCompareNode?.layout?.rect || originLayout?.rect || null,
       });
       if (cand?.rect) {
-        const collides = placedCalloutRects.some((r) => rectsOverlap(cand.rect, r, 4));
-        if (!collides || shownCompareCallouts === 0) {
-          item.layout = cand;
-          placedCalloutRects.push(cand.rect);
-          shownCompareCallouts++;
-        }
+        item.layout = cand;
       }
     }
 
@@ -1539,10 +1551,13 @@ export class OrthographicGlobe {
     for (let ci = 0; ci < comparedNodes.length; ci++) {
       const cn = comparedNodes[ci];
       if (!cn.visible) continue;
-      labelBoxes.push({ l: cn.sx - 13, r: cn.sx + 13, t: cn.sy - 13, b: cn.sy + 13, ownerId: `__cmp_${ci}__` });
-      if (cn.layout?.rect) {
-        const r = cn.layout.rect;
-        labelBoxes.push({ l: r.left - 4, r: r.right + 4, t: r.top - 4, b: r.bottom + 4, ownerId: `__cmp_card_${ci}__` });
+      // Only the active compared card reserves label space so faded background results never hide neighboring countries!
+      if (cn === activeCompareNode) {
+        labelBoxes.push({ l: cn.sx - 13, r: cn.sx + 13, t: cn.sy - 13, b: cn.sy + 13, ownerId: `__cmp_${ci}__` });
+        if (cn.layout?.rect) {
+          const r = cn.layout.rect;
+          labelBoxes.push({ l: r.left - 4, r: r.right + 4, t: r.top - 4, b: r.bottom + 4, ownerId: `__cmp_card_${ci}__` });
+        }
       }
     }
     if (destNode && destNode.visible) {
@@ -1616,7 +1631,10 @@ export class OrthographicGlobe {
     }
     for (const cn of comparedNodes) {
       if (!cn.visible) continue;
-      placedPins.push({ x: cn.sx, y: cn.sy });
+      // Only push the active compared pin into placedPins so faded pins never cull adjacent unpinned countries!
+      if (cn === activeCompareNode) {
+        placedPins.push({ x: cn.sx, y: cn.sy });
+      }
       if (cn.type === 'country') {
         this.shownCountryIds.add(cn.id);
         const pc = this.countryMap.get(cn.id);
@@ -2078,21 +2096,33 @@ export class OrthographicGlobe {
         return;
       }
 
-      ctx.globalAlpha = isPrimary ? 0.96 : 0.72;
-      ctx.strokeStyle = pal.signalGlow || 'rgba(255, 59, 48, 0.22)';
-      ctx.lineWidth = isPrimary ? 6.5 : 4.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(pts[0].sx, pts[0].sy);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
-      ctx.stroke();
+      if (isPrimary) {
+        ctx.globalAlpha = 0.96;
+        ctx.strokeStyle = pal.signalGlow || 'rgba(255, 59, 48, 0.22)';
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pts[0].sx, pts[0].sy);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+        ctx.stroke();
 
-      ctx.strokeStyle = pal.signal;
-      ctx.lineWidth = isPrimary ? 2.3 : 1.55;
-      ctx.beginPath();
-      ctx.moveTo(pts[0].sx, pts[0].sy);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
-      ctx.stroke();
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = 2.3;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].sx, pts[0].sy);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+        ctx.stroke();
+      } else {
+        // Inactive pinned arcs fade softly into the background so only the active result commands full visual focus
+        ctx.globalAlpha = 0.26;
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = 1.35;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pts[0].sx, pts[0].sy);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+        ctx.stroke();
+      }
 
       if (showChevrons) {
         const phase = (this.animTime * 0.65) % 1;
@@ -2110,15 +2140,14 @@ export class OrthographicGlobe {
       ctx.restore();
     };
 
-    // Draw secondary pinned arcs first, then primary (newest) pinned arc on top
+    // Draw faded background arcs for inactive pinned countries first, then active arc on top!
     for (let ci = comparedNodes.length - 1; ci >= 0; ci--) {
       const cn = comparedNodes[ci];
-      if (!cn.visible) continue;
-      drawGeodesicConnection(cn, {
-        isPrimary: ci === 0,
-        dashed: false,
-        showChevrons: ci === 0,
-      });
+      if (!cn.visible || cn === activeCompareNode) continue;
+      drawGeodesicConnection(cn, { isPrimary: false, dashed: false, showChevrons: false });
+    }
+    if (activeCompareNode && activeCompareNode.visible) {
+      drawGeodesicConnection(activeCompareNode, { isPrimary: true, dashed: false, showChevrons: true });
     }
 
     // Desktop hover preview arc (subtle dashed line before user clicks to pin)
@@ -2126,7 +2155,26 @@ export class OrthographicGlobe {
       drawGeodesicConnection(destNode, { isPrimary: false, dashed: true, showChevrons: false });
     }
 
-    // 7. TOP LAYER: Origin Anchor Pin + Pinned Multi-Country Similar Dish Reticles & Callouts
+    // 7. TOP LAYER: Faded Background Compared Results -> Origin Anchor -> Active Full-Opaque Result
+    for (let ci = comparedNodes.length - 1; ci >= 0; ci--) {
+      const cn = comparedNodes[ci];
+      if (!cn.visible || cn === activeCompareNode) continue;
+      ctx.save();
+      ctx.globalAlpha = 0.42;
+      ctx.fillStyle = pal.signal;
+      ctx.fillRect(cn.sx - 2.75, cn.sy - 2.75, 5.5, 5.5);
+      ctx.strokeStyle = pal.signal;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(cn.sx, cn.sy, 8, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      if (cn.layout) {
+        this.#paintDishCallout(ctx, cn.layout, pal, { alpha: 0.36 });
+      }
+    }
+
     if (origNode && originHandle) {
       const ox = originHandle.x;
       const oy = originHandle.y;
@@ -2175,35 +2223,21 @@ export class OrthographicGlobe {
       }
     }
 
-    // Draw all visible pinned multi-country targets (secondary first, active newest on top!)
-    for (let ci = comparedNodes.length - 1; ci >= 0; ci--) {
-      const cn = comparedNodes[ci];
-      if (!cn.visible) continue;
-      const isPrimary = ci === 0;
-      const rRing = isPrimary ? 11.5 : 8.5;
-      const sq = isPrimary ? 7.5 : 6;
+    // Active selected comparison result drawn last at full 1.0 opacity!
+    if (activeCompareNode && activeCompareNode.visible) {
       ctx.save();
-      ctx.globalAlpha = isPrimary ? 1 : 0.9;
+      ctx.globalAlpha = 1;
       ctx.fillStyle = pal.signal;
-      ctx.fillRect(cn.sx - sq * 0.5, cn.sy - sq * 0.5, sq, sq);
+      ctx.fillRect(activeCompareNode.sx - 3.75, activeCompareNode.sy - 3.75, 7.5, 7.5);
       ctx.strokeStyle = pal.signal;
-      ctx.lineWidth = isPrimary ? 1.6 : 1.25;
+      ctx.lineWidth = 1.65;
       ctx.beginPath();
-      ctx.arc(cn.sx, cn.sy, rRing, 0, Math.PI * 2);
+      ctx.arc(activeCompareNode.sx, activeCompareNode.sy, 11.5, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
 
-      if (cn.layout) {
-        this.#paintDishCallout(ctx, cn.layout, pal, {
-          alpha: isPrimary ? 1 : 0.92,
-        });
-      } else {
-        // Compact country tag for secondary pinned nodes whose full dish card lives in the tray
-        const lbl = (cn.ct.label || '').split(' · ')[0];
-        if (lbl) {
-          ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
-          this.#drawHaloText(ctx, lbl, cn.sx + 11, cn.sy, pal.signal, labelHalo, 'left', 0.96);
-        }
+      if (activeCompareNode.layout) {
+        this.#paintDishCallout(ctx, activeCompareNode.layout, pal, { alpha: 1 });
       }
     }
 

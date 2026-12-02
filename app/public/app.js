@@ -1,5 +1,5 @@
 import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.17';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.15';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.18';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
 
@@ -105,6 +105,7 @@ const state = {
   tourActive: false,
   tourStep: 0,
   comparedTargets: [],
+  activeCompareKey: null,
   compareExpanded: false,
 };
 
@@ -597,7 +598,12 @@ function syncGlobeComparisons() {
     state.canvas.setComparedTargets([]);
     return;
   }
-  const items = state.comparedTargets.map((entry, idx) => ({
+  const activeKey =
+    state.activeCompareKey && state.comparedTargets.some((c) => c.key === state.activeCompareKey)
+      ? state.activeCompareKey
+      : state.comparedTargets[0]?.key || null;
+  state.activeCompareKey = activeKey;
+  const items = state.comparedTargets.map((entry) => ({
     key: entry.key,
     type: entry.type,
     id: entry.id,
@@ -605,7 +611,7 @@ function syncGlobeComparisons() {
     flag: entry.flag,
     iso2: entry.iso2,
     dishName: entry.dish?.name || '',
-    isActive: idx === 0,
+    isActive: entry.key === activeKey,
   }));
   state.canvas.setComparedTargets(items);
 }
@@ -662,9 +668,7 @@ function toggleCompareTarget(target, { forceAdd = false } = {}) {
   const existingIdx = state.comparedTargets.findIndex((c) => c.key === key);
   if (existingIdx >= 0) {
     if (forceAdd) {
-      // Promote existing item to top (newest) cleanly
-      const [item] = state.comparedTargets.splice(existingIdx, 1);
-      state.comparedTargets.unshift(item);
+      state.activeCompareKey = key;
       syncGlobeComparisons();
       renderGlobeCompareTray();
       renderGlobeRouteBar();
@@ -673,6 +677,9 @@ function toggleCompareTarget(target, { forceAdd = false } = {}) {
       return;
     }
     state.comparedTargets.splice(existingIdx, 1);
+    if (state.activeCompareKey === key) {
+      state.activeCompareKey = state.comparedTargets[0]?.key || null;
+    }
     if (state.comparedTargets.length === 0) state.compareExpanded = false;
     syncGlobeComparisons();
     renderGlobeCompareTray();
@@ -696,6 +703,7 @@ function toggleCompareTarget(target, { forceAdd = false } = {}) {
   if (state.comparedTargets.length > MAX_COMPARED_COUNTRIES) {
     state.comparedTargets.length = MAX_COMPARED_COUNTRIES;
   }
+  state.activeCompareKey = entry.key;
   dismissPrompt();
   syncGlobeComparisons();
   renderGlobeCompareTray();
@@ -704,10 +712,34 @@ function toggleCompareTarget(target, { forceAdd = false } = {}) {
   audio.tick(1.10);
 }
 
+function focusComparedTarget(key, { collapseMobile = true } = {}) {
+  const entry = state.comparedTargets.find((c) => c.key === key);
+  if (!entry) return;
+  state.activeCompareKey = entry.key;
+  clearHoverPreview();
+  if (entry.type === 'kitchen' && entry.kitchen) {
+    state.canvas?.globe?.centerOnKitchen(entry.kitchen);
+  } else if (entry.country) {
+    state.canvas?.globe?.centerOnPoint(entry.country.lat, entry.country.lon);
+  }
+  if (collapseMobile && window.innerWidth < 768 && state.compareExpanded) {
+    state.compareExpanded = false;
+  }
+  syncGlobeComparisons();
+  renderGlobeCompareTray();
+  renderGlobeNavBar();
+  audio.tick(1.06);
+  const activeCard = els.globeCompareTray?.querySelector('.gcmp-card.is-active');
+  activeCard?.scrollIntoView?.({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+}
+
 function removeComparedTarget(key) {
   const idx = state.comparedTargets.findIndex((c) => c.key === key);
   if (idx < 0) return;
   state.comparedTargets.splice(idx, 1);
+  if (state.activeCompareKey === key) {
+    state.activeCompareKey = state.comparedTargets[0]?.key || null;
+  }
   if (state.comparedTargets.length === 0) state.compareExpanded = false;
   syncGlobeComparisons();
   renderGlobeCompareTray();
@@ -719,6 +751,7 @@ function removeComparedTarget(key) {
 function clearComparedTargets({ silent = false } = {}) {
   if (state.comparedTargets.length === 0) return;
   state.comparedTargets = [];
+  state.activeCompareKey = null;
   state.compareExpanded = false;
   syncGlobeComparisons();
   renderGlobeCompareTray();
@@ -730,6 +763,7 @@ function clearComparedTargets({ silent = false } = {}) {
 function refreshComparedTargets() {
   const origin = getCurrentDish();
   if (!origin || !state.engine || state.comparedTargets.length === 0) {
+    state.activeCompareKey = null;
     syncGlobeComparisons();
     renderGlobeCompareTray();
     return;
@@ -742,6 +776,9 @@ function refreshComparedTargets() {
     if (updated) next.push(updated);
   }
   state.comparedTargets = next;
+  if (!next.some((c) => c.key === state.activeCompareKey)) {
+    state.activeCompareKey = next[0]?.key || null;
+  }
   if (next.length === 0) state.compareExpanded = false;
   syncGlobeComparisons();
   renderGlobeCompareTray();
@@ -767,9 +804,11 @@ function renderGlobeCompareTray() {
   tray.classList.toggle('is-expanded', state.compareExpanded);
   const count = state.comparedTargets.length;
   const countLbl = `${count} ${count === 1 ? 'COUNTRY' : 'COUNTRIES'}`;
+  const activeKey = state.activeCompareKey || state.comparedTargets[0]?.key || null;
 
   const cardsHtml = state.comparedTargets
-    .map((entry, idx) => {
+    .map((entry) => {
+      const isActive = entry.key === activeKey;
       const flagHtml = renderFlagHtml(entry.flag, entry.iso2, 'sm');
       const badge = entry.relation?.kinshipLabel || 'Similar match';
       const stays = entry.relation?.whatStays?.length
@@ -782,7 +821,7 @@ function renderGlobeCompareTray() {
             ${entry.alts
               .map(
                 (a) =>
-                  `<button class="gcmp-alt-chip" data-cmp-dish="${a.id}" type="button" title="${esc(a.name)}">${esc(a.name)}</button>`
+                  `<button class="gcmp-alt-chip" data-cmp-details="${a.id}" type="button" title="${esc(a.name)}">${esc(a.name)}</button>`
               )
               .join('')}
           </div>
@@ -790,7 +829,7 @@ function renderGlobeCompareTray() {
         : '';
 
       return `
-        <article class="gcmp-card${idx === 0 ? ' is-newest' : ''}" data-cmp-key="${esc(entry.key)}">
+        <article class="gcmp-card${isActive ? ' is-active' : ' is-faded'}" data-cmp-focus="${esc(entry.key)}" tabindex="0" aria-current="${isActive ? 'true' : 'false'}">
           <div class="gcmp-card-top">
             <span class="gcmp-place">${flagHtml}<span class="gcmp-place-name">${esc(entry.label)}</span></span>
             <div class="gcmp-top-right">
@@ -798,11 +837,11 @@ function renderGlobeCompareTray() {
               <button class="gcmp-remove" data-cmp-remove="${esc(entry.key)}" type="button" title="Remove ${esc(entry.label)}" aria-label="Remove ${esc(entry.label)}">×</button>
             </div>
           </div>
-          <button class="gcmp-dish-btn" data-cmp-dish="${entry.dish.id}" type="button">${esc(entry.dish.name)}</button>
+          <div class="gcmp-dish-title">${esc(entry.dish.name)}</div>
           ${stays ? `<div class="gcmp-why">${esc(stays)}</div>` : ''}
           ${altsHtml}
           <div class="gcmp-actions">
-            <button class="gcmp-act-btn" data-cmp-dish="${entry.dish.id}" type="button">Details</button>
+            <button class="gcmp-act-btn" data-cmp-details="${entry.dish.id}" type="button">Details</button>
             <button class="gcmp-act-btn is-primary" data-cmp-origin="${entry.dish.id}" type="button">Jump Here</button>
             <button class="gcmp-act-btn" data-cmp-browse="${esc(entry.key)}" type="button">All Dishes</button>
           </div>
@@ -813,16 +852,16 @@ function renderGlobeCompareTray() {
 
   tray.innerHTML = `
     <div class="gcmp-head">
-      <div class="gcmp-head-left">
+      <button class="gcmp-head-left gcmp-head-toggle" data-cmp-action="toggle-expand" type="button" aria-expanded="${state.compareExpanded}">
         <span class="gcmp-dot" aria-hidden="true"></span>
         <span class="gcmp-title">SIMILAR IN ${countLbl}</span>
-      </div>
+      </button>
       <div class="gcmp-head-actions">
         <button class="gcmp-head-btn gcmp-expand-btn" data-cmp-action="toggle-expand" type="button">${state.compareExpanded ? 'Collapse' : 'Expand'}</button>
         <button class="gcmp-head-btn" data-cmp-action="clear" type="button">Clear</button>
       </div>
     </div>
-    <div class="gcmp-subbar">Comparing to ${esc(origin.name)} · Click more countries</div>
+    <div class="gcmp-subbar">Comparing to ${esc(origin.name)} · Click a card to jump to it</div>
     <div class="gcmp-list">${cardsHtml}</div>
   `;
 }
@@ -3160,9 +3199,11 @@ function bindEvents() {
       if (headAct.dataset.cmpAction === 'clear') {
         clearComparedTargets();
       } else if (headAct.dataset.cmpAction === 'toggle-expand') {
-        state.compareExpanded = !state.compareExpanded;
-        renderGlobeCompareTray();
-        audio.tick(state.compareExpanded ? 1.06 : 0.96);
+        if (window.innerWidth < 768) {
+          state.compareExpanded = !state.compareExpanded;
+          renderGlobeCompareTray();
+          audio.tick(state.compareExpanded ? 1.06 : 0.96);
+        }
       }
       return;
     }
@@ -3200,10 +3241,18 @@ function bindEvents() {
       return;
     }
 
-    const dishBtn = e.target.closest('[data-cmp-dish]');
-    if (dishBtn) {
-      const dish = state.engine.getDish(Number(dishBtn.dataset.cmpDish));
+    // Only explicit Details button (or runner-up chip) opens the Dish Details modal!
+    const detailsBtn = e.target.closest('[data-cmp-details]');
+    if (detailsBtn) {
+      const dish = state.engine.getDish(Number(detailsBtn.dataset.cmpDetails));
       if (dish) openSpecSheet(dish);
+      return;
+    }
+
+    // Tapping anywhere else on a compared card jumps the globe to that location & selects it as the active opaque card!
+    const card = e.target.closest('[data-cmp-focus]');
+    if (card) {
+      focusComparedTarget(card.dataset.cmpFocus);
     }
   });
 

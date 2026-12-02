@@ -3669,6 +3669,20 @@ input:focus-visible {
   min-width: 0;
 }
 
+.gcmp-head-toggle {
+  padding: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: default;
+}
+
+@media (max-width: 767px) {
+  .gcmp-head-toggle {
+    cursor: pointer;
+  }
+}
+
 .gcmp-dot {
   width: 6px;
   height: 6px;
@@ -3751,11 +3765,22 @@ input:focus-visible {
   border: 1px solid var(--border);
   border-radius: var(--r-sharp);
   background: var(--bg-solid);
-  transition: border-color var(--dur-fast) ease;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease, opacity 160ms ease, background var(--dur-fast) ease;
 }
 
-.gcmp-card.is-newest {
+.gcmp-card.is-active {
+  opacity: 1;
   border-color: var(--signal);
+}
+
+.gcmp-card.is-faded {
+  opacity: 0.54;
+}
+
+.gcmp-card.is-faded:hover {
+  opacity: 0.88;
+  border-color: var(--border-strong);
 }
 
 .gcmp-card-top {
@@ -3824,21 +3849,12 @@ input:focus-visible {
   background: var(--bg-hover);
 }
 
-.gcmp-dish-btn {
-  text-align: left;
-  padding: 0;
-  border: none;
-  background: transparent;
+.gcmp-dish-title {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.25;
-  cursor: pointer;
-}
-
-.gcmp-dish-btn:hover {
-  color: var(--signal);
 }
 
 .gcmp-why {
