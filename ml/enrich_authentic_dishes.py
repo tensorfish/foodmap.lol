@@ -696,6 +696,7 @@ def main() -> None:
                     d["ing_ids"] = [ing_to_idx[g] for g in mapped]
             if fix.get("featured"):
                 featured_keys.add((cid, d["name"]))
+                d["popularity"] = max(float(d.get("popularity") or 0), 9.8)
 
         kept_catalog.append(d)
         existing_keys.add((cid, d["name"].lower()))

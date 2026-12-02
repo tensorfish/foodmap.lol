@@ -1,4 +1,4 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.22';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.23';
 import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.20';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
@@ -235,7 +235,7 @@ function cleanCulinaryNote(dish) {
     .replace(/\bsimmered curry simmered with\b/gi, 'simmered curry built with')
     .replace(/\bstir-fry stir-fried with\b/gi, 'stir-fry tossed with')
     .replace(/\b(\w+)\s+\1\b/gi, '$1');
-  if (raw.length >= 22 && raw.length <= 130 && !BLOG_CHATTER_RE.test(raw)) {
+  if (raw.length >= 22 && raw.length <= 240 && !BLOG_CHATTER_RE.test(raw)) {
     return raw;
   }
   const skip = new Set(['salt', 'pepper', 'water', 'oil', 'vegetable oil', 'olive oil', 'sugar']);

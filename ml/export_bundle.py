@@ -294,12 +294,13 @@ def main() -> None:
     def safe_blurb(d: dict) -> str:
         b = html.unescape(html.unescape(str(d.get("blurb") or ""))).replace("\xa0", " ")
         b = re.sub(r"\s*[—–]\s*", ", ", b).strip()
+        is_curated = float(d.get("popularity") or 0) >= 9.5
         if (
             b
             and not BANNED_BLURB_RE.search(b)
             and not _NON_LATIN_RE.search(b)
             and not _BLURB_BAD_RE.search(b)
-            and not OHR.has_blurb_tautology(b)
+            and (is_curated or not OHR.has_blurb_tautology(b))
         ):
             return b
         lf = leaves[d["reg_idx"]]
