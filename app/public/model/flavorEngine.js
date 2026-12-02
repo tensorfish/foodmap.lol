@@ -4609,7 +4609,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         iso2: targetKitchen.iso2 || targetCountry?.iso2 || '',
         distanceKm,
         primary: destinations[0],
-        alternates: destinations.slice(1, 4),
+        alternates: destinations.slice(1, want),
       };
       lruSet(routeCache, rKey, res, 160);
       return res;
@@ -4671,7 +4671,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         iso2: country.iso2 || winningKitchen?.iso2 || '',
         distanceKm,
         primary: destinations[0],
-        alternates: destinations.slice(1, 4),
+        alternates: destinations.slice(1, want),
       };
       lruSet(routeCache, rKey, res, 120);
       return res;

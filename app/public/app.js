@@ -1,4 +1,4 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.24';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.25';
 import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.20';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
@@ -619,15 +619,23 @@ function syncGlobeComparisons() {
 
 function evaluateCompareEntry(origin, target) {
   if (!origin || !target || !state.engine) return null;
-  const res = transformToGlobeTarget(origin.id, target, { limit: 4 });
-  const dish = res?.primary?.dish || null;
+  const res = transformToGlobeTarget(origin.id, target, { limit: 6 });
+  const primaryItem = res?.primary?.dish ? res.primary : null;
+  const dish = primaryItem?.dish || null;
   if (!dish) return null;
   const meta = buildTargetMeta(target, res);
-  const relation = res.relation || state.engine.getDishRelation?.(origin.id, dish.id) || null;
-  const alts = (res.alternates || res.alternatives || [])
-    .map((a) => a?.dish || a)
-    .filter((d) => d && d.id !== dish.id)
-    .slice(0, 2);
+  const relation = res.relation || primaryItem.relation || state.engine.getDishRelation?.(origin.id, dish.id) || null;
+  const seenIds = new Set([dish.id]);
+  const ranked = [{ dish, relation }];
+  for (const a of (res.alternates || res.alternatives || [])) {
+    const aDish = a?.dish || a;
+    if (!aDish || seenIds.has(aDish.id)) continue;
+    seenIds.add(aDish.id);
+    const aRel = a?.relation || state.engine.getDishRelation?.(origin.id, aDish.id) || null;
+    ranked.push({ dish: aDish, relation: aRel });
+    if (ranked.length >= 6) break;
+  }
+  const alts = ranked.slice(1).map((r) => r.dish);
   const country = target.type === 'country'
     ? (target.country || getCountryById(target.id))
     : (target.country || getCountryById(target.kitchen?.countryId || dish.countryId));
@@ -645,6 +653,8 @@ function evaluateCompareEntry(origin, target) {
     iso2: meta.iso2,
     dish,
     alts,
+    ranked,
+    selectedIndex: 0,
     relation,
   };
 }
@@ -796,6 +806,23 @@ function renderContextChipsHtml(dish, { max = 3, extraClass = '' } = {}) {
     .join('')}</div>`;
 }
 
+function selectComparedDish(key, idx) {
+  const entry = state.comparedTargets.find((c) => c.key === key);
+  if (!entry || !Array.isArray(entry.ranked) || !entry.ranked[idx]) return;
+  entry.selectedIndex = idx;
+  entry.dish = entry.ranked[idx].dish;
+  entry.relation = entry.ranked[idx].relation;
+  state.activeCompareKey = entry.key;
+  if (entry.type === 'kitchen' && entry.kitchen) {
+    state.canvas?.globe?.centerOnKitchen(entry.kitchen);
+  } else if (entry.country) {
+    state.canvas?.globe?.centerOnPoint(entry.country.lat, entry.country.lon);
+  }
+  syncGlobeComparisons();
+  renderGlobeCompareTray();
+  audio.tick(1.08);
+}
+
 function renderGlobeCompareTray() {
   const tray = els.globeCompareTray;
   if (!tray) return;
@@ -818,37 +845,99 @@ function renderGlobeCompareTray() {
   const countLbl = `${count} ${count === 1 ? 'COUNTRY' : 'COUNTRIES'}`;
   const activeKey = state.activeCompareKey || state.comparedTargets[0]?.key || null;
 
+  // Compact country switcher tabs so users can jump between multiple selected countries instantly
+  const tabsHtml =
+    count > 1
+      ? `<div class="gcmp-tabs" role="tablist" aria-label="Selected countries">${state.comparedTargets
+          .map((entry) => {
+            const isActive = entry.key === activeKey;
+            const flagHtml = renderFlagHtml(entry.flag, entry.iso2, 'sm');
+            const nSim = entry.ranked?.length || 1;
+            return `
+              <div class="gcmp-tab${isActive ? ' is-active' : ''}" role="tab" aria-selected="${isActive ? 'true' : 'false'}">
+                <button class="gcmp-tab-main" data-cmp-tab="${esc(entry.key)}" type="button" title="Show similar dishes in ${esc(entry.label)}">
+                  ${flagHtml}<span class="gcmp-tab-name">${esc(entry.label)}</span><span class="gcmp-tab-cnt">${nSim}</span>
+                </button>
+                <button class="gcmp-tab-x" data-cmp-remove="${esc(entry.key)}" type="button" aria-label="Remove ${esc(entry.label)}">×</button>
+              </div>`;
+          })
+          .join('')}</div>`
+      : '';
+
   const cardsHtml = state.comparedTargets
     .map((entry) => {
       const isActive = entry.key === activeKey;
       const flagHtml = renderFlagHtml(entry.flag, entry.iso2, 'sm');
-      const tier = entry.relation?.kinshipTier || 2;
-      const badge = entry.relation?.kinshipLabel || 'Close Equivalent';
-      const blurb = cleanCulinaryNote(entry.dish);
-      const stays = entry.relation?.whatStays?.length
-        ? `Matches: ${entry.relation.whatStays.slice(0, 3).join(' · ')}`
+      const ranked = Array.isArray(entry.ranked) && entry.ranked.length
+        ? entry.ranked
+        : [{ dish: entry.dish, relation: entry.relation }];
+      const selIdx = Math.max(0, Math.min(ranked.length - 1, entry.selectedIndex || 0));
+      const curItem = ranked[selIdx] || ranked[0];
+      const curDish = curItem.dish;
+      const curRel = curItem.relation || entry.relation;
+      const tier = curRel?.kinshipTier || 2;
+      const badge = curRel?.kinshipLabel || 'Close Equivalent';
+      const blurb = cleanCulinaryNote(curDish);
+      const stays = curRel?.whatStays?.length
+        ? `Matches: ${curRel.whatStays.slice(0, 3).join(' · ')}`
         : '';
-      const leaving = (entry.relation?.leaving || []).slice(0, 2);
-      const arriving = (entry.relation?.arriving || []).slice(0, 2);
+      const leaving = (curRel?.leaving || []).slice(0, 2);
+      const arriving = (curRel?.arriving || []).slice(0, 2);
       const twistText =
         isActive && arriving.length
           ? leaving.length
             ? `Local twist: swaps ${leaving.join(', ')} for ${arriving.join(', ')}`
             : `Local twist: brings in ${arriving.join(', ')}`
           : '';
-      const altsHtml = entry.alts.length
-        ? `
-          <div class="gcmp-alts">
-            <span class="gcmp-alts-lbl">Also similar:</span>
-            ${entry.alts
-              .map(
-                (a) =>
-                  `<button class="gcmp-alt-chip" data-cmp-details="${a.id}" type="button" title="${esc(a.name)}">${esc(a.name)}</button>`
-              )
-              .join('')}
-          </div>
-        `
-        : '';
+
+      // Ranked list of similar dishes for THIS country
+      let simListHtml = '';
+      if (ranked.length > 1) {
+        if (isActive) {
+          const rowsHtml = ranked
+            .map((item, idx) => {
+              const d = item.dish;
+              const r = item.relation;
+              const isSel = idx === selIdx;
+              const tLabel = r?.kinshipLabel || 'Similar';
+              const tagPreview = Array.isArray(d.contextTags) && d.contextTags.length
+                ? ` · ${d.contextTags[0]}`
+                : '';
+              return `
+                <div class="gcmp-sim-row${isSel ? ' is-selected' : ''}">
+                  <button class="gcmp-sim-pick" data-cmp-pick-key="${esc(entry.key)}" data-cmp-pick-idx="${idx}" type="button" title="Highlight ${esc(d.name)}">
+                    <span class="gcmp-sim-rank">#${idx + 1}</span>
+                    <span class="gcmp-sim-copy">
+                      <span class="gcmp-sim-name">${esc(d.name)}</span>
+                      <span class="gcmp-sim-meta">${esc(tLabel)}${esc(tagPreview)}</span>
+                    </span>
+                  </button>
+                  <button class="gcmp-sim-info" data-cmp-details="${d.id}" type="button" aria-label="Details for ${esc(d.name)}">Info</button>
+                </div>`;
+            })
+            .join('');
+          simListHtml = `
+            <div class="gcmp-sim-block">
+              <div class="gcmp-sim-hdr">SIMILAR IN ${esc(entry.label.toUpperCase())} (${ranked.length})</div>
+              <div class="gcmp-sim-list">${rowsHtml}</div>
+            </div>`;
+        } else {
+          // Compact numbered preview of similar dishes on background countries so every country's list stays visible at a glance
+          const compactRows = ranked
+            .slice(1, 5)
+            .map((item, i) => `
+              <button class="gcmp-mini-row" data-cmp-pick-key="${esc(entry.key)}" data-cmp-pick-idx="${i + 1}" type="button" title="Jump to ${esc(entry.label)}: ${esc(item.dish.name)}">
+                <span class="gcmp-mini-rank">#${i + 2}</span>
+                <span class="gcmp-mini-name">${esc(item.dish.name)}</span>
+              </button>`)
+            .join('');
+          simListHtml = `
+            <div class="gcmp-mini-list">
+              <div class="gcmp-mini-hdr">ALSO SIMILAR (${ranked.length - 1})</div>
+              ${compactRows}
+            </div>`;
+        }
+      }
 
       return `
         <article class="gcmp-card${isActive ? ' is-active' : ' is-faded'}" data-cmp-focus="${esc(entry.key)}" tabindex="0" aria-current="${isActive ? 'true' : 'false'}">
@@ -859,15 +948,15 @@ function renderGlobeCompareTray() {
               <button class="gcmp-remove" data-cmp-remove="${esc(entry.key)}" type="button" title="Remove ${esc(entry.label)}" aria-label="Remove ${esc(entry.label)}">×</button>
             </div>
           </div>
-          <div class="gcmp-dish-title">${esc(entry.dish.name)}</div>
-          ${renderContextChipsHtml(entry.dish)}
+          <div class="gcmp-dish-title">${esc(curDish.name)}</div>
+          ${renderContextChipsHtml(curDish)}
           ${blurb ? `<div class="gcmp-blurb">${esc(blurb)}</div>` : ''}
           ${stays ? `<div class="gcmp-why">${esc(stays)}</div>` : ''}
           ${twistText ? `<div class="gcmp-twist">${esc(twistText)}</div>` : ''}
-          ${altsHtml}
+          ${simListHtml}
           <div class="gcmp-actions">
-            <button class="gcmp-act-btn" data-cmp-details="${entry.dish.id}" type="button">Details</button>
-            <button class="gcmp-act-btn is-primary" data-cmp-origin="${entry.dish.id}" type="button">Jump Here</button>
+            <button class="gcmp-act-btn" data-cmp-details="${curDish.id}" type="button">Details</button>
+            <button class="gcmp-act-btn is-primary" data-cmp-origin="${curDish.id}" type="button">Jump Here</button>
             <button class="gcmp-act-btn" data-cmp-browse="${esc(entry.key)}" type="button">All Dishes</button>
           </div>
         </article>
@@ -886,7 +975,8 @@ function renderGlobeCompareTray() {
         <button class="gcmp-head-btn" data-cmp-action="clear" type="button">Clear</button>
       </div>
     </div>
-    <div class="gcmp-subbar">Comparing to ${esc(origin.name)} · Click a card to jump to it</div>
+    <div class="gcmp-subbar">Comparing to ${esc(origin.name)} · Pick a country or dish below</div>
+    ${tabsHtml}
     <div class="gcmp-list">${cardsHtml}</div>
   `;
 }
@@ -3285,6 +3375,18 @@ function bindEvents() {
     const remBtn = e.target.closest('[data-cmp-remove]');
     if (remBtn) {
       removeComparedTarget(remBtn.dataset.cmpRemove);
+      return;
+    }
+
+    const tabBtn = e.target.closest('[data-cmp-tab]');
+    if (tabBtn) {
+      focusComparedTarget(tabBtn.dataset.cmpTab, { collapseMobile: false });
+      return;
+    }
+
+    const pickBtn = e.target.closest('[data-cmp-pick-key]');
+    if (pickBtn) {
+      selectComparedDish(pickBtn.dataset.cmpPickKey, Number(pickBtn.dataset.cmpPickIdx));
       return;
     }
 
