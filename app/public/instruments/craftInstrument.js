@@ -14,7 +14,7 @@ import {
   drawBoldVectorArrow,
   drawTouchFingerRing,
   drawCommitSonar,
-} from './shared.js?v=9.4';
+} from './shared.js?v=11.29';
 
 export const DEFAULT_CRAFT_LANES = [
   { id: 'fresh',   label: 'FRESH & RAW',       short: 'FRESH',   hint: 'Raw · Toss · Cure' },
@@ -336,7 +336,37 @@ export class CraftInstrument {
 
     const activeLaneId = this.isPulling && !this.inCancelZone ? this.targetPoint?.craftId : null;
 
-    // 1. Horizontal Craft Lanes (dynamic 6 or 7 crisp architectural bands)
+    // 0. Cartographic Marine-Slate Instrument Chassis (matches Globe's ocean/land contrast & luminous rim!)
+    ctx.save();
+    const chartTop = gridT - lay.rulerH;
+    const chartW = gridR - padL;
+    const chartH = gridB - chartTop;
+
+    // Deep ocean-slate gradient inside the cook-time plotting chart
+    const oceanGrad = ctx.createRadialGradient(
+      gridL + gridW * 0.35,
+      gridT + (gridB - gridT) * 0.32,
+      Math.min(gridW, gridB - gridT) * 0.08,
+      gridL + gridW * 0.5,
+      gridT + (gridB - gridT) * 0.5,
+      Math.max(gridW, gridB - gridT) * 0.82
+    );
+    oceanGrad.addColorStop(0, pal.globeOceanInner);
+    oceanGrad.addColorStop(0.62, pal.globeOceanMid);
+    oceanGrad.addColorStop(1, pal.globeOceanOuter);
+    ctx.fillStyle = oceanGrad;
+    ctx.fillRect(gridL, gridT, gridW, gridB - gridT);
+
+    // Distinct cartographic land-slate sidebar for method lanes (mirrors Globe land vs sea contrast!)
+    ctx.fillStyle = pal.dialSidebarBg || pal.globeLandShade;
+    ctx.fillRect(padL, gridT, laneLabelW, gridB - gridT);
+
+    // Top cook-time scale ruler strip
+    ctx.fillStyle = pal.dialRulerBg || pal.surface;
+    ctx.fillRect(padL, chartTop, chartW, lay.rulerH);
+    ctx.restore();
+
+    // 1. Horizontal Craft Lanes (dynamic 6 or 7 crisp cartographic bands)
     ctx.save();
     for (let i = 0; i < this.lanes.length; i++) {
       const lane = this.lanes[i];
@@ -344,21 +374,23 @@ export class CraftInstrument {
       const isOrigLane = lane.id === this.originPoint.craftId;
       const isTargetLane = lane.id === activeLaneId;
 
-      // Lane band fill
+      // Lane band fill (subtle marine tint across chart + emphasized land-slate on origin/target sidebar)
       if (isTargetLane) {
         ctx.fillStyle = pal.laneHover;
         ctx.fillRect(padL, y0, gridR - padL, laneH);
       } else if (isOrigLane) {
+        ctx.fillStyle = pal.dialSidebarOrigin || pal.laneOrigin;
+        ctx.fillRect(padL, y0, laneLabelW, laneH);
         ctx.fillStyle = pal.laneOrigin;
-        ctx.fillRect(padL, y0, gridR - padL, laneH);
+        ctx.fillRect(gridL, y0, gridW, laneH);
       } else if (i % 2 === 1) {
         ctx.fillStyle = pal.laneBg;
-        ctx.fillRect(padL, y0, gridR - padL, laneH);
+        ctx.fillRect(gridL, y0, gridW, laneH);
       }
 
-      // Top lane border hairline
-      ctx.strokeStyle = isTargetLane ? pal.signal : pal.axis;
-      ctx.lineWidth = isTargetLane ? 1.1 : 0.75;
+      // Top lane border hairline in Globe graticule tone
+      ctx.strokeStyle = isTargetLane ? pal.signal : (pal.dialGrid || pal.axis);
+      ctx.lineWidth = isTargetLane ? 1.15 : 0.85;
       ctx.beginPath();
       ctx.moveTo(padL, y0 + 0.5);
       ctx.lineTo(gridR, y0 + 0.5);
@@ -366,43 +398,47 @@ export class CraftInstrument {
 
       // Left active indicator bar
       if (isTargetLane || isOrigLane) {
-        ctx.fillStyle = isTargetLane ? pal.signal : pal.ink;
-        ctx.fillRect(padL, y0 + 1, 3, laneH - 2);
+        ctx.fillStyle = isTargetLane ? pal.signal : (pal.dialRim || pal.ink);
+        ctx.fillRect(padL + 1, y0 + 1, 3, laneH - 2);
       }
 
       // Lane Label
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.font = mobile ? '600 9.5px "JetBrains Mono", ui-monospace, monospace' : '600 10.5px "JetBrains Mono", ui-monospace, monospace';
-      ctx.fillStyle = isTargetLane ? pal.signal : isOrigLane ? pal.ink : pal.sectorLabel;
+      ctx.fillStyle = isTargetLane ? pal.signal : isOrigLane ? pal.ink : (pal.dialLabel || pal.sectorLabel);
       const labelY = mobile ? y0 + laneH * 0.5 : y0 + laneH * 0.42;
-      ctx.fillText(mobile ? lane.short : lane.label, padL + 10, labelY);
+      ctx.fillText(mobile ? lane.short : lane.label, padL + 11, labelY);
 
       if (!mobile) {
         ctx.font = '400 9.5px "JetBrains Mono", ui-monospace, monospace';
-        ctx.fillStyle = pal.ringLabel;
-        ctx.fillText(lane.hint, padL + 10, y0 + laneH * 0.66);
+        ctx.fillStyle = pal.dialLabelMuted || pal.ringLabel;
+        ctx.fillText(lane.hint, padL + 11, y0 + laneH * 0.66);
       }
     }
 
-    // Bottom matrix hairline + vertical divider between labels and blueprint grid
-    ctx.strokeStyle = pal.ringOuter;
+    // Outer luminous cartographic frame + divider between sidebar and chart
+    ctx.strokeStyle = pal.dialRim || pal.globeRim;
+    ctx.lineWidth = 1.25;
+    ctx.strokeRect(padL + 0.5, chartTop + 0.5, chartW - 1, chartH - 1);
+
+    ctx.strokeStyle = pal.dialStroke || pal.globeCoastStroke;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(padL, gridB + 0.5);
-    ctx.lineTo(gridR, gridB + 0.5);
-    ctx.moveTo(gridL + 0.5, gridT - lay.rulerH);
+    ctx.moveTo(gridL + 0.5, chartTop);
     ctx.lineTo(gridL + 0.5, gridB);
+    ctx.moveTo(padL, gridT + 0.5);
+    ctx.lineTo(gridR, gridT + 0.5);
     ctx.stroke();
 
-    // 2. Top Zoomable & Scrollable Cook-Time Ruler (5m .. 8h adaptive stops!)
+    // 2. Top Zoomable & Scrollable Cook-Time Ruler (5m .. 6h adaptive stops!)
     ctx.font = mobile ? '500 9px "JetBrains Mono", ui-monospace, monospace' : '600 10px "JetBrains Mono", ui-monospace, monospace';
     ctx.textBaseline = 'bottom';
 
     // Top-left axis legend
     ctx.textAlign = 'left';
-    ctx.fillStyle = pal.ringLabel;
-    ctx.fillText(mobile ? 'METHOD ↓' : 'METHOD ↓   COOK TIME ↔', padL + 10, gridT - 10);
+    ctx.fillStyle = pal.dialLabelMuted || pal.ringLabel;
+    ctx.fillText(mobile ? 'METHOD ↓' : 'METHOD ↓   COOK TIME ↔', padL + 11, gridT - 10);
 
     const activeTargetRulerX = this.isPulling && !this.inCancelZone && targetXY ? targetXY.x : null;
     const minLabelGap = mobile ? 48 : 42;
@@ -413,16 +449,20 @@ export class CraftInstrument {
       if (nx < -0.01 || nx > 1.01) continue;
       const x = gridL + nx * gridW;
 
-      // Vertical blueprint time line
-      ctx.strokeStyle = pal.ring;
-      ctx.lineWidth = 0.8;
+      // Vertical cartographic time meridian (matches Globe graticule!)
+      ctx.strokeStyle = pal.dialGrid || pal.globeGrid;
+      ctx.lineWidth = 0.85;
       ctx.beginPath();
       ctx.moveTo(x + 0.5, gridT);
       ctx.lineTo(x + 0.5, gridB);
       ctx.stroke();
 
+      // Subtle square coordinate dot on origin lane intersections (echoes Globe country nodes)
+      ctx.fillStyle = pal.dialTick || pal.tick;
+      ctx.fillRect(x - 1.5, originXY.y - 1.5, 3, 3);
+
       // Ruler tick
-      ctx.strokeStyle = pal.ringOuter;
+      ctx.strokeStyle = pal.dialStroke || pal.ringOuter;
       ctx.lineWidth = 1.15;
       ctx.beginPath();
       ctx.moveTo(x + 0.5, gridT - 6);
@@ -437,7 +477,7 @@ export class CraftInstrument {
 
       // Ruler label
       ctx.textAlign = nx < 0.04 ? 'left' : nx > 0.96 ? 'right' : 'center';
-      ctx.fillStyle = pal.sectorLabel;
+      ctx.fillStyle = pal.dialLabel || pal.sectorLabel;
       ctx.fillText(formatTimeStop(min), x, gridT - 9);
     }
 

@@ -1,5 +1,5 @@
 import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.28';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.28';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.29';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
 

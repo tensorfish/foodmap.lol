@@ -11,7 +11,7 @@ import {
   drawBoldVectorArrow,
   drawTouchFingerRing,
   drawCommitSonar,
-} from './shared.js?v=9.0';
+} from './shared.js?v=11.29';
 
 const DEFAULT_SECTORS = [
   { angleDeg: -90, label: 'SPICY', shortLabel: 'SPICY' },
@@ -162,45 +162,106 @@ export class PalateInstrument {
     g.fillRect(0, 0, W, H);
     drawDraftingGrid(g, W, H, pal);
 
-    // Static concentric magnitude rings + 25/50/75/100 indices
+    // 1. Spherical Cartographic Dial Body (matches Globe ocean-slate depth & atmospheric rim!)
+    g.save();
+    const glowGrad = g.createRadialGradient(cx, cy, maxR * 0.84, cx, cy, maxR * 1.12);
+    glowGrad.addColorStop(0, pal.dialRimGlow || pal.globeFillInner);
+    glowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    g.fillStyle = glowGrad;
+    g.beginPath();
+    g.arc(cx, cy, maxR * 1.12, 0, Math.PI * 2);
+    g.fill();
+
+    const sphereGrad = g.createRadialGradient(
+      cx - maxR * 0.24,
+      cy - maxR * 0.26,
+      maxR * 0.08,
+      cx,
+      cy,
+      maxR
+    );
+    sphereGrad.addColorStop(0, pal.globeOceanInner);
+    sphereGrad.addColorStop(0.62, pal.globeOceanMid);
+    sphereGrad.addColorStop(1, pal.globeOceanOuter);
+    g.fillStyle = sphereGrad;
+    g.beginPath();
+    g.arc(cx, cy, maxR, 0, Math.PI * 2);
+    g.fill();
+
+    // Subtle hexagonal cartographic land-slate contour inside the 50% ring
+    if (this.sectors.length >= 3) {
+      g.fillStyle = pal.dialContourFill || pal.laneBg;
+      g.beginPath();
+      for (let i = 0; i < this.sectors.length; i++) {
+        const rad = (this.sectors[i].angleDeg * Math.PI) / 180;
+        const hx = cx + Math.cos(rad) * (maxR * 0.50);
+        const hy = cy + Math.sin(rad) * (maxR * 0.50);
+        if (i === 0) g.moveTo(hx, hy);
+        else g.lineTo(hx, hy);
+      }
+      g.closePath();
+      g.fill();
+    }
+
+    // Fine 15-degree cartographic azimuth ticks around the compass rim
+    g.strokeStyle = pal.dialTick || pal.tick;
+    g.lineWidth = 0.85;
+    g.beginPath();
+    for (let deg = 0; deg < 360; deg += 15) {
+      const rad = (deg * Math.PI) / 180;
+      const major = deg % 30 === 0;
+      const rIn = maxR - (major ? 5.5 : 3);
+      g.moveTo(cx + Math.cos(rad) * rIn, cy + Math.sin(rad) * rIn);
+      g.lineTo(cx + Math.cos(rad) * maxR, cy + Math.sin(rad) * maxR);
+    }
+    g.stroke();
+
+    // Static concentric magnitude rings + 25/50/75/100 indices in Globe graticule ink
     const rings = [0.25, 0.5, 0.75, 1.0];
     g.font = '500 9px "JetBrains Mono", ui-monospace, monospace';
     g.textAlign = 'right';
     g.textBaseline = 'middle';
     for (const frac of rings) {
       const r = maxR * frac;
-      g.strokeStyle = frac === 1 ? pal.ringOuter : pal.ring;
-      g.lineWidth = frac === 1 ? 1.15 : 0.85;
+      g.strokeStyle = frac === 1 ? (pal.dialRim || pal.globeRim) : (pal.dialGrid || pal.globeGrid);
+      g.lineWidth = frac === 1 ? 1.5 : 0.9;
       g.beginPath();
       g.arc(cx, cy, r, 0, Math.PI * 2);
       g.stroke();
 
       const lx = cx + Math.cos(-Math.PI * 0.72) * (r + 3);
       const ly = cy + Math.sin(-Math.PI * 0.72) * (r + 3);
-      g.fillStyle = pal.ringLabel;
+      g.fillStyle = pal.dialLabelMuted || pal.ringLabel;
       g.fillText(String(Math.round(frac * 100)), lx - 3, ly);
     }
 
-    // Static radial spokes + outer rim ticks
+    // Static radial spokes + square cartographic anchor pins at the outer rim
     for (const sec of this.sectors) {
       const rad = (sec.angleDeg * Math.PI) / 180;
       const cos = Math.cos(rad);
       const sin = Math.sin(rad);
 
-      g.strokeStyle = pal.axis;
-      g.lineWidth = 0.8;
+      g.strokeStyle = pal.dialGrid || pal.globeGrid;
+      g.lineWidth = 0.9;
       g.beginPath();
       g.moveTo(cx + cos * (maxR * 0.22), cy + sin * (maxR * 0.22));
       g.lineTo(cx + cos * maxR, cy + sin * maxR);
       g.stroke();
 
-      g.strokeStyle = pal.ringOuter;
+      g.strokeStyle = pal.dialStroke || pal.globeCoastStroke;
       g.lineWidth = 1.25;
       g.beginPath();
-      g.moveTo(cx + cos * (maxR - 4), cy + sin * (maxR - 4));
+      g.moveTo(cx + cos * (maxR - 5), cy + sin * (maxR - 5));
       g.lineTo(cx + cos * (maxR + 4), cy + sin * (maxR + 4));
       g.stroke();
+
+      // Square pin matching Globe's country nodes
+      const px = cx + cos * maxR;
+      const py = cy + sin * maxR;
+      g.fillStyle = pal.dialLabel || pal.nodeVis;
+      g.fillRect(px - 2.2, py - 2.2, 4.4, 4.4);
     }
+    g.restore();
 
     this._dialCache = c;
     this._dialCacheKey = key;
@@ -272,16 +333,24 @@ export class PalateInstrument {
       }
 
       if (active) {
-        // Highlight outer ring tick in signal red while keeping the compass label permanently visible
+        // Highlight outer ring tick + square pin in signal red while keeping the compass label permanently visible
+        const px = cx + cos * maxR;
+        const py = cy + sin * maxR;
         ctx.strokeStyle = pal.signal;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(cx + cos * (maxR - 5), cy + sin * (maxR - 5));
+        ctx.moveTo(cx + cos * (maxR - 6), cy + sin * (maxR - 6));
         ctx.lineTo(cx + cos * (maxR + 5), cy + sin * (maxR + 5));
         ctx.stroke();
+        ctx.fillStyle = pal.signal;
+        ctx.fillRect(px - 3, py - 3, 6, 6);
       }
 
-      ctx.fillStyle = active ? pal.signal : pal.sectorLabel;
+      ctx.strokeStyle = pal.globeLabelHalo;
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeText(txt, lx, ly);
+      ctx.fillStyle = active ? pal.signal : (pal.dialLabel || pal.sectorLabel);
       ctx.fillText(txt, lx, ly);
     }
     ctx.restore();

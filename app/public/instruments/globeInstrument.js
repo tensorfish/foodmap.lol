@@ -7,7 +7,7 @@
  */
 
 import { OrthographicGlobe } from '../globe.js?v=11.20';
-import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=11.14';
+import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=11.29';
 
 export class GlobeInstrument {
   constructor() {
