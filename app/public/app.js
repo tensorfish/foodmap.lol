@@ -959,12 +959,12 @@ function renderGlobeCompareTray() {
           ${blurb ? `<div class="gcmp-blurb">${esc(blurb)}</div>` : ''}
           ${stays ? `<div class="gcmp-why">${esc(stays)}</div>` : ''}
           ${twistText ? `<div class="gcmp-twist">${esc(twistText)}</div>` : ''}
-          ${simListHtml}
           <div class="gcmp-actions">
             <button class="gcmp-act-btn" data-cmp-details="${curDish.id}" type="button">Details</button>
             <button class="gcmp-act-btn is-primary" data-cmp-origin="${curDish.id}" type="button">Jump Here</button>
             <button class="gcmp-act-btn" data-cmp-browse="${esc(entry.key)}" type="button">All Dishes</button>
           </div>
+          ${simListHtml}
         </article>
       `;
     })
