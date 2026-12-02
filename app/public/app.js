@@ -864,7 +864,13 @@ function renderGlobeCompareTray() {
           .join('')}</div>`
       : '';
 
-  const cardsHtml = state.comparedTargets
+  // Order cards so the active country's full ranked list is always immediately visible at top,
+  // while keeping the country switcher tabs in stable selection order.
+  const orderedCards = [...state.comparedTargets].sort((a, b) =>
+    a.key === activeKey ? -1 : b.key === activeKey ? 1 : 0
+  );
+
+  const cardsHtml = orderedCards
     .map((entry) => {
       const isActive = entry.key === activeKey;
       const flagHtml = renderFlagHtml(entry.flag, entry.iso2, 'sm');
