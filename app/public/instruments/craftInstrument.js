@@ -26,13 +26,13 @@ export const DEFAULT_CRAFT_LANES = [
   { id: 'simmer',  label: 'SLOW SIMMER',       short: 'SIMMER',  hint: 'Braise · Stew · Curry' },
 ];
 
-const ALL_TIME_STOPS = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480];
+const ALL_TIME_STOPS = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360];
 const ABS_MIN_MIN = 5;
-const ABS_MAX_MIN = 480;
+const ABS_MAX_MIN = 360;
 const ABS_MIN_LOG = Math.log(ABS_MIN_MIN);
 const ABS_MAX_LOG = Math.log(ABS_MAX_MIN);
 const DEFAULT_MIN_LOG = Math.log(10);
-const DEFAULT_MAX_LOG = Math.log(135);
+const DEFAULT_MAX_LOG = Math.log(240);
 const MIN_SPAN_LOG = 0.65;
 const MAX_SPAN_LOG = ABS_MAX_LOG - ABS_MIN_LOG;
 

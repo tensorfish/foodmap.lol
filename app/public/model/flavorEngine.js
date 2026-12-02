@@ -2252,7 +2252,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   let curStamp = 1;
 
   // Fixed-size top-K selection scratch buffers
-  const TOP_CAP = 32;
+  const TOP_CAP = 64;
   const scratchTopIds = new Int32Array(TOP_CAP);
   const scratchTopVals = new Float32Array(TOP_CAP);
 
@@ -3945,7 +3945,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
 
   // --- Core Globe Scorers (Leaf & Multi-Region Country) ---
 
-  function scoreLeafCandidates(originId, targetKitIdx, vegOnly) {
+  function scoreLeafCandidates(originId, targetKitIdx, vegOnly, want = 4) {
     const pool = leafDishes[targetKitIdx];
     const poolLen = pool.length;
     const decState = getDecoderState(originId, targetKitIdx);
@@ -3962,9 +3962,9 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const o0 = flavors[oF], o1 = flavors[oF + 1], o2 = flavors[oF + 2];
     const o3 = flavors[oF + 3], o4 = flavors[oF + 4], o5 = flavors[oF + 5];
 
-    // Two-stage scoring for large leaves (>24 dishes): pre-filter top 20 before sparse dec2!
-    const useTwoStage = poolLen > 24;
-    const TOP_N = Math.min(20, poolLen);
+    // Two-stage scoring for large leaves: pre-filter top candidates before sparse dec2!
+    const TOP_N = Math.min(TOP_CAP, poolLen, Math.max(20, want * 2));
+    const useTwoStage = poolLen > TOP_N;
     if (useTwoStage) scratchTopVals.fill(-1e9, 0, TOP_N);
     let minSlot = 0;
     let minVal = -1e9;
@@ -4049,7 +4049,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   // Two-stage blazing-fast country scorer (<0.08 ms even on 23-leaf USA!):
   // Stage 1 scores countryDishes[cIdx] without decoder -> top 24 candidates
   // Stage 2 refines top 24 with sparse neural decoder only for their leaves!
-  function scoreCountryCandidates(originId, countryIdx, vegOnly) {
+  function scoreCountryCandidates(originId, countryIdx, vegOnly, want = 4) {
     const pool = countryDishes[countryIdx];
     const poolLen = pool.length;
     const cachedOrigin = originCache.get(originId);
@@ -4065,7 +4065,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const o0 = flavors[oF], o1 = flavors[oF + 1], o2 = flavors[oF + 2];
     const o3 = flavors[oF + 3], o4 = flavors[oF + 4], o5 = flavors[oF + 5];
 
-    const TOP_N = Math.min(28, poolLen);
+    const TOP_N = Math.min(TOP_CAP, poolLen, Math.max(28, want * 2));
     scratchTopVals.fill(-1e9, 0, TOP_N);
     let minSlot = 0;
     let minVal = -1e9;
@@ -4585,7 +4585,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       const originKitchen = kitchens[dishKit[dishId]];
       const distanceKm = haversineKm(originKitchen.lat, originKitchen.lon, targetKitchen.lat, targetKitchen.lon);
 
-      const { scored, decState } = scoreLeafCandidates(dishId, targetKitchen.index, vegOnly);
+      const { scored, decState } = scoreLeafCandidates(dishId, targetKitchen.index, vegOnly, want);
       const picked = selectDiverseTop(scored, want);
 
       const destinations = picked.map((cand) => {
@@ -4642,7 +4642,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       const hit = routeCache.get(rKey);
       if (hit) return hit;
 
-      const refined = scoreCountryCandidates(dishId, cIdx, vegOnly);
+      const refined = scoreCountryCandidates(dishId, cIdx, vegOnly, want);
       const picked = selectDiverseTop(refined, want);
 
       const destinations = picked.map((cand) => {
@@ -4963,7 +4963,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       if (!origin) throw new Error(`Invalid originId=${originId}`);
 
       const lane = CRAFT_LANE_BY_ID.get(opts.craftId) || CRAFT_LANE_DEFS[1];
-      const targetMinutes = Math.max(10, Math.min(150, Number(opts.targetMinutes) || 30));
+      const targetMinutes = Math.max(5, Math.min(360, Number(opts.targetMinutes) || 30));
       const vegOnly = Boolean(opts.vegOnly);
       const limit = Math.max(1, opts.limit || 4);
 

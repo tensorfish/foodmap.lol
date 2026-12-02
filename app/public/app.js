@@ -1,5 +1,5 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.25';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.20';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.28';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.28';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
 
@@ -617,13 +617,13 @@ function syncGlobeComparisons() {
   state.canvas.setComparedTargets(items);
 }
 
-function evaluateCompareEntry(origin, target) {
-  if (!origin || !target || !state.engine) return null;
-  const res = transformToGlobeTarget(origin.id, target, { limit: 6 });
+const COMPARE_PAGE_SIZE = 5;
+const COMPARE_MAX_RESULTS = 25;
+
+function buildRankedFromRoute(origin, res, maxItems) {
   const primaryItem = res?.primary?.dish ? res.primary : null;
   const dish = primaryItem?.dish || null;
-  if (!dish) return null;
-  const meta = buildTargetMeta(target, res);
+  if (!dish) return [];
   const relation = res.relation || primaryItem.relation || state.engine.getDishRelation?.(origin.id, dish.id) || null;
   const seenIds = new Set([dish.id]);
   const ranked = [{ dish, relation }];
@@ -633,8 +633,20 @@ function evaluateCompareEntry(origin, target) {
     seenIds.add(aDish.id);
     const aRel = a?.relation || state.engine.getDishRelation?.(origin.id, aDish.id) || null;
     ranked.push({ dish: aDish, relation: aRel });
-    if (ranked.length >= 6) break;
+    if (ranked.length >= maxItems) break;
   }
+  return ranked;
+}
+
+function evaluateCompareEntry(origin, target, { limit = COMPARE_PAGE_SIZE } = {}) {
+  if (!origin || !target || !state.engine) return null;
+  const want = Math.min(COMPARE_MAX_RESULTS, Math.max(COMPARE_PAGE_SIZE, limit));
+  const res = transformToGlobeTarget(origin.id, target, { limit: want });
+  const ranked = buildRankedFromRoute(origin, res, want);
+  if (!ranked.length) return null;
+  const dish = ranked[0].dish;
+  const relation = ranked[0].relation;
+  const meta = buildTargetMeta(target, res);
   const alts = ranked.slice(1).map((r) => r.dish);
   const country = target.type === 'country'
     ? (target.country || getCountryById(target.id))
@@ -642,6 +654,8 @@ function evaluateCompareEntry(origin, target) {
   const kitchen = target.type === 'kitchen'
     ? (target.kitchen || state.engine.getKitchen(target.id))
     : state.engine.getKitchen(dish.kitchenId);
+  const countryTotal = Math.max(ranked.length, Number(country?.dishCount || kitchen?.dishCount || ranked.length));
+  const maxAllowed = Math.min(COMPARE_MAX_RESULTS, countryTotal);
   return {
     key: `${target.type}:${target.id}`,
     type: target.type,
@@ -655,6 +669,9 @@ function evaluateCompareEntry(origin, target) {
     alts,
     ranked,
     selectedIndex: 0,
+    page: 0,
+    hasMore: ranked.length >= want && ranked.length < maxAllowed,
+    maxAllowed,
     relation,
   };
 }
@@ -809,21 +826,59 @@ function renderContextChipsHtml(dish, { max = 3, extraClass = '' } = {}) {
 function selectComparedDish(key, idx) {
   const entry = state.comparedTargets.find((c) => c.key === key);
   if (!entry || !Array.isArray(entry.ranked) || !entry.ranked[idx]) return;
+  const prevActiveKey = state.activeCompareKey;
+  const sameCountry = prevActiveKey === entry.key;
   entry.selectedIndex = idx;
+  entry.page = Math.floor(idx / COMPARE_PAGE_SIZE);
   entry.dish = entry.ranked[idx].dish;
   entry.relation = entry.ranked[idx].relation;
   state.activeCompareKey = entry.key;
-  if (entry.type === 'kitchen' && entry.kitchen) {
-    state.canvas?.globe?.centerOnKitchen(entry.kitchen);
-  } else if (entry.country) {
-    state.canvas?.globe?.centerOnPoint(entry.country.lat, entry.country.lon);
+  if (!sameCountry) {
+    if (entry.type === 'kitchen' && entry.kitchen) {
+      state.canvas?.globe?.centerOnKitchen(entry.kitchen);
+    } else if (entry.country) {
+      state.canvas?.globe?.centerOnPoint(entry.country.lat, entry.country.lon);
+    }
   }
   syncGlobeComparisons();
-  renderGlobeCompareTray();
+  renderGlobeCompareTray({ preserveScroll: sameCountry });
   audio.tick(1.08);
 }
 
-function renderGlobeCompareTray() {
+function paginateComparedCountry(key, delta) {
+  const origin = getCurrentDish();
+  const entry = state.comparedTargets.find((c) => c.key === key);
+  if (!origin || !entry || !state.engine) return;
+  const curPage = entry.page || 0;
+  const nextPage = Math.max(0, curPage + delta);
+  if (nextPage === curPage) return;
+
+  const needCount = Math.min(entry.maxAllowed || COMPARE_MAX_RESULTS, (nextPage + 1) * COMPARE_PAGE_SIZE);
+  if (needCount > entry.ranked.length && entry.hasMore) {
+    const target = { type: entry.type, id: entry.id, country: entry.country, kitchen: entry.kitchen };
+    const res = transformToGlobeTarget(origin.id, target, { limit: needCount });
+    const nextRanked = buildRankedFromRoute(origin, res, needCount);
+    if (nextRanked.length > entry.ranked.length) {
+      entry.ranked = nextRanked;
+      entry.alts = nextRanked.slice(1).map((r) => r.dish);
+      entry.hasMore = nextRanked.length >= needCount && nextRanked.length < (entry.maxAllowed || COMPARE_MAX_RESULTS);
+    } else {
+      entry.hasMore = false;
+    }
+  }
+
+  const maxPage = Math.max(0, Math.ceil(entry.ranked.length / COMPARE_PAGE_SIZE) - 1);
+  const clampedPage = Math.min(nextPage, maxPage);
+  if (clampedPage === curPage) {
+    renderGlobeCompareTray({ preserveScroll: true });
+    return;
+  }
+  entry.page = clampedPage;
+  renderGlobeCompareTray({ preserveScroll: true });
+  audio.tick(delta > 0 ? 1.06 : 0.96);
+}
+
+function renderGlobeCompareTray({ preserveScroll = false } = {}) {
   const tray = els.globeCompareTray;
   if (!tray) return;
   const origin = getCurrentDish();
@@ -840,6 +895,9 @@ function renderGlobeCompareTray() {
     return;
   }
 
+  const prevTabsLeft = tray.querySelector('.gcmp-tabs')?.scrollLeft || 0;
+  const prevListTop = tray.querySelector('.gcmp-list')?.scrollTop || 0;
+
   tray.classList.toggle('is-expanded', state.compareExpanded);
   const count = state.comparedTargets.length;
   const countLbl = `${count} ${count === 1 ? 'COUNTRY' : 'COUNTRIES'}`;
@@ -853,10 +911,11 @@ function renderGlobeCompareTray() {
             const isActive = entry.key === activeKey;
             const flagHtml = renderFlagHtml(entry.flag, entry.iso2, 'sm');
             const nSim = entry.ranked?.length || 1;
+            const cntLabel = entry.hasMore ? `${nSim}+` : `${nSim}`;
             return `
               <div class="gcmp-tab${isActive ? ' is-active' : ''}" role="tab" aria-selected="${isActive ? 'true' : 'false'}">
                 <button class="gcmp-tab-main" data-cmp-tab="${esc(entry.key)}" type="button" title="Show similar dishes in ${esc(entry.label)}">
-                  ${flagHtml}<span class="gcmp-tab-name">${esc(entry.label)}</span><span class="gcmp-tab-cnt">${nSim}</span>
+                  ${flagHtml}<span class="gcmp-tab-name">${esc(entry.label)}</span><span class="gcmp-tab-cnt">${cntLabel}</span>
                 </button>
                 <button class="gcmp-tab-x" data-cmp-remove="${esc(entry.key)}" type="button" aria-label="Remove ${esc(entry.label)}">×</button>
               </div>`;
@@ -896,12 +955,21 @@ function renderGlobeCompareTray() {
             : `Local twist: brings in ${arriving.join(', ')}`
           : '';
 
-      // Ranked list of similar dishes for THIS country
+      // Ranked list of similar dishes for THIS country (top 5 per page, paginated!)
       let simListHtml = '';
       if (ranked.length > 1) {
         if (isActive) {
-          const rowsHtml = ranked
-            .map((item, idx) => {
+          const maxLoadedPage = Math.max(0, Math.ceil(ranked.length / COMPARE_PAGE_SIZE) - 1);
+          const page = Math.max(0, Math.min(maxLoadedPage, entry.page || 0));
+          const startIdx = page * COMPARE_PAGE_SIZE;
+          const endIdx = Math.min(ranked.length, startIdx + COMPARE_PAGE_SIZE);
+          const pageSlice = ranked.slice(startIdx, endIdx);
+          const canPrev = page > 0;
+          const canNext = endIdx < ranked.length || Boolean(entry.hasMore);
+
+          const rowsHtml = pageSlice
+            .map((item, offset) => {
+              const idx = startIdx + offset;
               const d = item.dish;
               const r = item.relation;
               const isSel = idx === selIdx;
@@ -922,15 +990,27 @@ function renderGlobeCompareTray() {
                 </div>`;
             })
             .join('');
+
+          const pagerHtml =
+            canPrev || canNext
+              ? `
+                <div class="gcmp-pager">
+                  <button class="gcmp-page-btn" data-cmp-page-key="${esc(entry.key)}" data-cmp-page-delta="-1" type="button"${canPrev ? '' : ' disabled'}>Prev</button>
+                  <span class="gcmp-page-ind">${startIdx + 1}-${endIdx} · Page ${page + 1}</span>
+                  <button class="gcmp-page-btn" data-cmp-page-key="${esc(entry.key)}" data-cmp-page-delta="1" type="button"${canNext ? '' : ' disabled'}>${endIdx < ranked.length ? 'Next' : 'More'}</button>
+                </div>`
+              : '';
+
           simListHtml = `
             <div class="gcmp-sim-block">
-              <div class="gcmp-sim-hdr">SIMILAR IN ${esc(entry.label.toUpperCase())} (${ranked.length})</div>
+              <div class="gcmp-sim-hdr">TOP SIMILAR IN ${esc(entry.label.toUpperCase())} (${startIdx + 1}-${endIdx})</div>
               <div class="gcmp-sim-list">${rowsHtml}</div>
+              ${pagerHtml}
             </div>`;
         } else {
-          // Compact numbered preview of similar dishes on background countries so every country's list stays visible at a glance
+          // Compact numbered preview of top 5 similar dishes on background countries
           const compactRows = ranked
-            .slice(1, 5)
+            .slice(1, COMPARE_PAGE_SIZE)
             .map((item, i) => `
               <button class="gcmp-mini-row" data-cmp-pick-key="${esc(entry.key)}" data-cmp-pick-idx="${i + 1}" type="button" title="Jump to ${esc(entry.label)}: ${esc(item.dish.name)}">
                 <span class="gcmp-mini-rank">#${i + 2}</span>
@@ -939,7 +1019,7 @@ function renderGlobeCompareTray() {
             .join('');
           simListHtml = `
             <div class="gcmp-mini-list">
-              <div class="gcmp-mini-hdr">ALSO SIMILAR (${ranked.length - 1})</div>
+              <div class="gcmp-mini-hdr">ALSO SIMILAR (TOP ${Math.min(COMPARE_PAGE_SIZE, ranked.length)})</div>
               ${compactRows}
             </div>`;
         }
@@ -985,6 +1065,13 @@ function renderGlobeCompareTray() {
     ${tabsHtml}
     <div class="gcmp-list">${cardsHtml}</div>
   `;
+
+  const nextTabs = tray.querySelector('.gcmp-tabs');
+  if (nextTabs && prevTabsLeft) nextTabs.scrollLeft = prevTabsLeft;
+  if (preserveScroll) {
+    const nextList = tray.querySelector('.gcmp-list');
+    if (nextList) nextList.scrollTop = prevListTop;
+  }
 }
 
 // ==========================================================================
@@ -3387,6 +3474,12 @@ function bindEvents() {
     const tabBtn = e.target.closest('[data-cmp-tab]');
     if (tabBtn) {
       focusComparedTarget(tabBtn.dataset.cmpTab, { collapseMobile: false });
+      return;
+    }
+
+    const pageBtn = e.target.closest('[data-cmp-page-key]');
+    if (pageBtn) {
+      paginateComparedCountry(pageBtn.dataset.cmpPageKey, Number(pageBtn.dataset.cmpPageDelta));
       return;
     }
 
