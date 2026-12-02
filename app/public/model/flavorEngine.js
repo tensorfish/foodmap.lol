@@ -1456,6 +1456,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const kitchenCountryIdx = new Int16Array(nKitchens);
   const kitchenMacroIdx = new Int8Array(nKitchens);
   const kitchenSearchLow = new Array(nKitchens);
+  const kitchenSearchFold = new Array(nKitchens);
   for (let i = 0; i < nKitchens; i++) {
     const k = kitchens[i];
     kitchenById.set(k.id, k);
@@ -1463,6 +1464,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     kitchenCountryIdx[i] = countryIdxById.has(cid) ? countryIdxById.get(cid) : -1;
     kitchenMacroIdx[i] = macroRegionIdxMap.has(k.macroRegion) ? macroRegionIdxMap.get(k.macroRegion) : -1;
     kitchenSearchLow[i] = `${k.name} ${k.shortName || ''} ${k.countryName || k.country || ''} ${k.continent || k.macroRegion || ''} ${k.iso2 || ''} ${k.code || ''}`.toLowerCase();
+    kitchenSearchFold[i] = foldAscii(kitchenSearchLow[i]).replace(/[^a-z0-9]+/g, ' ').trim();
     if (cid) {
       let arr = kitchensByCountryId.get(cid);
       if (!arr) { arr = []; kitchensByCountryId.set(cid, arr); }
@@ -1690,6 +1692,157 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     craftCounts[cLane]++;
     craftCourseCounts[cLane * 4 + effCourse]++;
     totalIngEntries += rec[7].length;
+  }
+
+  // Precompute normalized search tokens & popularity prior (featured + country prominence/depth + title cleanliness)
+  const dishSearchClean = new Array(nDishes);
+  const dishSearchWords = new Array(nDishes);
+  const dishSearchNoSpace = new Array(nDishes);
+  const dishSearchPop = new Float32Array(nDishes);
+  const countryPopBase = new Float32Array(Math.max(1, countries.length));
+  for (let c = 0; c < countries.length; c++) {
+    const co = countries[c];
+    const prom = Number.isFinite(co?.prominence) ? co.prominence : 3;
+    const cDishes = Math.max(1, co?.dishCount || countryCounts[c] || 1);
+    const multiReg = co?.childIds?.length ? Math.min(3.5, Math.log2(co.childIds.length + 1) * 0.9) : 0;
+    countryPopBase[c] = (prom - 1) * 2.2 + Math.log10(cDishes) * 4.2 + multiReg;
+  }
+  for (let i = 0; i < nDishes; i++) {
+    const clean = dishNameFold[i].replace(/[^a-z0-9]+/g, ' ').trim();
+    const words = clean ? clean.split(' ') : [];
+    dishSearchClean[i] = clean;
+    dishSearchWords[i] = words;
+    dishSearchNoSpace[i] = clean.replace(/ /g, '');
+
+    const cIdx = dishCountry[i];
+    let pop = cIdx >= 0 ? countryPopBase[cIdx] : 4;
+    if (featuredFlags[i]) pop += 15;
+    // Curated anchor dishes (packed at start of corpus) carry mild editorial authority
+    if (i < 550) pop += 3.5;
+    const wc = words.length;
+    if (wc <= 2) pop += 3.2;
+    else if (wc === 3) pop += 2.2;
+    else if (wc === 4) pop += 0.8;
+    else pop -= Math.min(7.5, (wc - 4) * 1.5);
+    dishSearchPop[i] = pop;
+  }
+
+  // Fast bounded Damerau-Levenshtein distance (returns > maxD immediately on mismatch)
+  function damerauBounded(a, b, maxD) {
+    const la = a.length;
+    const lb = b.length;
+    if (la === lb && a === b) return 0;
+    if (Math.abs(la - lb) > maxD) return maxD + 1;
+    if (maxD <= 0) return maxD + 1;
+    // Fast 1-edit path for maxD === 1 (covers >90% of typos in O(n) with zero allocations!)
+    if (maxD === 1) {
+      if (la === lb) {
+        let d1 = -1;
+        let d2 = -1;
+        for (let k = 0; k < la; k++) {
+          if (a.charCodeAt(k) !== b.charCodeAt(k)) {
+            if (d1 < 0) d1 = k;
+            else if (d2 < 0) d2 = k;
+            else return 2;
+          }
+        }
+        if (d2 < 0) return 1; // single substitution
+        // single adjacent transposition (e.g. ramne <-> ramen)
+        return (d2 === d1 + 1 && a.charCodeAt(d1) === b.charCodeAt(d2) && a.charCodeAt(d2) === b.charCodeAt(d1)) ? 1 : 2;
+      }
+      const sh = la < lb ? a : b;
+      const lg = la < lb ? b : a;
+      let i = 0;
+      let j = 0;
+      let diffs = 0;
+      while (i < sh.length && j < lg.length) {
+        if (sh.charCodeAt(i) === lg.charCodeAt(j)) {
+          i++;
+          j++;
+        } else {
+          if (++diffs > 1) return 2;
+          j++;
+        }
+      }
+      return 1;
+    }
+    // General small-string Damerau-Levenshtein for maxD === 2 (words <= 28 chars)
+    const cols = lb + 1;
+    const dp = new Uint8Array((la + 1) * cols);
+    for (let i = 0; i <= la; i++) dp[i * cols] = i;
+    for (let j = 0; j <= lb; j++) dp[j] = j;
+    for (let i = 1; i <= la; i++) {
+      let rowMin = maxD + 1;
+      const ai = a.charCodeAt(i - 1);
+      for (let j = 1; j <= lb; j++) {
+        const bj = b.charCodeAt(j - 1);
+        const cost = ai === bj ? 0 : 1;
+        let v = Math.min(
+          dp[(i - 1) * cols + j] + 1,
+          dp[i * cols + (j - 1)] + 1,
+          dp[(i - 1) * cols + (j - 1)] + cost
+        );
+        if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === bj) {
+          const trans = dp[(i - 2) * cols + (j - 2)] + 1;
+          if (trans < v) v = trans;
+        }
+        dp[i * cols + j] = v;
+        if (v < rowMin) rowMin = v;
+      }
+      if (rowMin > maxD) return maxD + 1;
+    }
+    return dp[la * cols + lb];
+  }
+
+  // Words that indicate a derivative/mashup dish when NOT present in the user's query
+  const SEARCH_DERIVATIVE_HEADS = new Set([
+    'salad', 'pizza', 'soup', 'cheesecake', 'cookie', 'cookies', 'cupcake', 'cupcakes',
+    'icecream', 'parfait', 'dip', 'fries', 'puff', 'frittata', 'sandwich', 'sandwiches',
+    'toast', 'bites', 'skewer', 'skewers', 'pie', 'pies', 'cake', 'cakes', 'lasagna',
+    'lasagne', 'pudding', 'roll', 'rolls', 'wrap', 'wraps', 'taco', 'tacos', 'burger',
+    'burgers', 'bake', 'casserole', 'cannolo', 'puri', 'squares', 'cups', 'yoghurt',
+    'yogurt', 'bowl', 'muffin', 'muffins', 'pancake', 'pancakes', 'waffle', 'waffles',
+    'pasta', 'noodles', 'noodle', 'rice', 'sauce', 'masala', 'chammanthi', 'stuffed',
+  ]);
+  const SEARCH_MASHUP_ANYWHERE = new Set([
+    'salad', 'pizza', 'cheesecake', 'cookie', 'cookies', 'cupcake', 'cupcakes',
+    'icecream', 'parfait', 'puff', 'frittata', 'sandwich', 'sandwiches', 'toast',
+    'bites', 'skewer', 'skewers', 'dip', 'pudding', 'cannolo', 'puri', 'bake',
+    'casserole', 'squares', 'cups', 'yoghurt', 'yogurt', 'bowl', 'stuffed', 'pie',
+  ]);
+  const SEARCH_STOP_WORDS = new Set(['a', 'an', 'the', 'of', 'with', 'in', 'and', 'style', 'classic']);
+
+  function wordFuzzyScore(tok, words) {
+    const tLen = tok.length;
+    const maxD = tLen >= 7 ? 2 : tLen >= 4 ? 1 : 0;
+    const t0 = tok.charCodeAt(0);
+    let best = 0;
+    for (let wIdx = 0; wIdx < words.length; wIdx++) {
+      const w = words[wIdx];
+      if (w === tok) return 1.0;
+      if (tLen >= 2 && w.startsWith(tok)) {
+        const extra = w.length - tLen;
+        // Guard short tokens ("pho" vs "phoolkopi") and compound prefixes ("butter" vs "buttermilk")
+        const sc = extra <= 2 ? (0.82 + 0.10 * (tLen / w.length)) : (tLen <= 3 ? 0.42 : 0.56);
+        if (sc > best) best = sc;
+        continue;
+      }
+      if (maxD > 0 && Math.abs(w.length - tLen) <= maxD) {
+        const d = damerauBounded(tok, w, maxD);
+        if (d <= maxD) {
+          const sameStart = w.charCodeAt(0) === t0;
+          const sc = d === 1 ? (sameStart ? 0.80 : 0.62) : (sameStart ? 0.66 : 0.48);
+          if (sc > best) best = sc;
+          continue;
+        }
+      }
+      // Substring inside a longer word only as low-confidence fallback (never outranks true fuzzy matches like aple->apple!)
+      if (tLen >= 5 && w.length > tLen + 1 && w.includes(tok)) {
+        const sc = 0.44;
+        if (sc > best) best = sc;
+      }
+    }
+    return best;
   }
 
   // Fill CSR ingredient arrays, IDF norms, 64-bit ingredient bitmasks, and precomputed dishRegSpec
@@ -3583,7 +3736,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     },
 
     searchDishes(query, opts = {}) {
-      const q = String(query || '').toLowerCase().trim();
+      const rawQ = String(query || '').trim();
       const limit = opts.limit || 20;
       const kFilter = opts.kitchenId ? kitchenById.get(opts.kitchenId) : null;
       const kIdxFilter = kFilter ? kFilter.index : -1;
@@ -3593,7 +3746,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       const scanPool = kIdxFilter >= 0 ? leafDishes[kIdxFilter] : null;
       const scanLen = scanPool ? scanPool.length : nDishes;
 
-      if (!q) {
+      if (!rawQ) {
         const out = [];
         for (let idx = 0; idx < scanLen && out.length < limit; idx++) {
           const i = scanPool ? scanPool[idx] : idx;
@@ -3603,49 +3756,165 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         return out;
       }
 
-      const tokens = q.split(/\s+/).filter(Boolean);
-      const nTok = tokens.length;
+      const qFold = foldAscii(rawQ).replace(/[^a-z0-9]+/g, ' ').trim();
+      if (!qFold) return [];
+      const qNoSpace = qFold.replace(/ /g, '');
+      const rawTokens = qFold.split(' ').filter(Boolean);
+      const tokens = rawTokens.filter((t) => !SEARCH_STOP_WORDS.has(t));
+      const effTokens = tokens.length > 0 ? tokens : rawTokens;
+      const nTok = effTokens.length;
+      const qTokSet = new Set(effTokens);
+      const qLastTok = effTokens[nTok - 1];
+
       const matches = [];
+      const countryHits = new Uint16Array(Math.max(1, countries.length));
 
       for (let idx = 0; idx < scanLen; idx++) {
         const i = scanPool ? scanPool[idx] : idx;
         if (vegOnly && dishVeg[i] !== 1) continue;
 
-        const nameLow = dishNameLow[i];
-        let s = 0;
-        if (nameLow === q) {
-          s = 100;
-        } else if (nameLow.startsWith(q)) {
-          s = 70;
-        } else if (nameLow.includes(q)) {
-          s = 50;
+        const nameClean = dishSearchClean[i];
+        const words = dishSearchWords[i];
+        const nWords = words.length;
+        const kFold = kitchenSearchFold[dishKit[i]];
+
+        // 1. Phrase & Head-Noun Relevance (word-boundary aware; contiguous phrase beats split tokens!)
+        let textScore = 0;
+        let strongNameMatch = false;
+        let isExactTitle = false;
+
+        if (nameClean === qFold) {
+          textScore = 82;
+          strongNameMatch = true;
+          isExactTitle = true;
+        } else if (nameClean.endsWith(' ' + qFold)) {
+          // Head-noun phrase match: "Michigan Apple Pie", "New York Cheesecake", "Pasta alla Carbonara", "Tonkotsu Ramen"
+          textScore = 78;
+          strongNameMatch = true;
+        } else if (nameClean.startsWith(qFold + ' ')) {
+          // Canonical style prefix: "Pizza Margherita", "Tacos al Pastor", "Pho Bo", "Paella Valenciana"
+          textScore = 76;
+          strongNameMatch = true;
+        } else if (nameClean.includes(' ' + qFold + ' ')) {
+          textScore = 68;
+          strongNameMatch = true;
+        } else if (nTok === 1 && qNoSpace.length >= 6 && (dishSearchNoSpace[i] === qNoSpace || dishSearchNoSpace[i].endsWith(qNoSpace))) {
+          // Concatenated compound queries like "padthai" -> "Pad Thai", "applepie" -> "Apple Pie"
+          textScore = 76;
+          strongNameMatch = true;
+        } else if (qFold.length >= 4 && nameClean.startsWith(qFold)) {
+          textScore = 60;
+          strongNameMatch = true;
         } else {
-          let hits = 0;
-          const kStr = kitchenSearchLow[dishKit[i]];
+          // Token-level exact + prefix + fuzzy matching (handles typos, transpositions, reordered words, + country/ingredient queries!)
+          let nameHits = 0;
+          let nameQualSum = 0;
+          let kitHits = 0;
+          let ingHits = 0;
           const iS = ingOff[i];
           const iE = ingOff[i + 1];
+          const kPadded = ' ' + kFold;
+
           for (let t = 0; t < nTok; t++) {
-            const tok = tokens[t];
-            if (nameLow.includes(tok)) {
-              hits += 2;
-            } else if (kStr.includes(tok)) {
-              hits += 1.2;
-            } else {
+            const tok = effTokens[t];
+            const wf = wordFuzzyScore(tok, words);
+            if (wf >= 0.46) {
+              nameHits++;
+              nameQualSum += wf;
+              continue;
+            }
+            // Word-start match on country/region name ("bosnia", "japan", "italy"; never lets "aple" match "naples"!)
+            if (tok.length >= 2 && kPadded.includes(' ' + tok)) {
+              kitHits++;
+              continue;
+            }
+            if (tok.length >= 3) {
               for (let p = iS; p < iE; p++) {
                 if (ingredients[ingData[p]].includes(tok)) {
-                  hits += 0.9;
+                  ingHits++;
                   break;
                 }
               }
             }
           }
-          if (hits >= nTok) s = 20 + hits * 4;
+
+          if (nameHits === nTok) {
+            const avgQ = nameQualSum / nTok;
+            textScore = 34 + avgQ * 34; // up to 68 for split/reordered exact tokens, ~61 for 1-typo fuzzy match
+            // Exact word-count precision bonus ("tiramissu" -> "Tiramisu" beats "Panettone Tiramisù"!)
+            if (nWords === nTok && avgQ >= 0.65) textScore += 7;
+            // Head-noun alignment bonus ("aple pie" -> "Michigan Apple Pie")
+            if (nWords > 0 && wordFuzzyScore(qLastTok, [words[nWords - 1]]) >= 0.78) {
+              textScore += 5;
+            }
+            if (avgQ >= 0.62) strongNameMatch = true;
+          } else if (nameHits + kitHits + ingHits === nTok) {
+            // Country-qualified or ingredient-assisted query ("bosnia apple pie", "japanese curry")
+            // Intentionally stays below full-name exact matches so "pad thai" NEVER loses to "Khao Pad [Central Thai]"!
+            textScore = 20 + nameQualSum * 20 + kitHits * 15 + ingHits * 7;
+            if (nameHits > 0 && kitHits > 0 && nameHits >= nTok - 1) {
+              textScore += 10;
+            }
+          } else if (nTok === 1 && qFold.length >= 5) {
+            // Single long compound typo fallback (e.g., "butterchiken", "cheescake")
+            const ns = dishSearchNoSpace[i];
+            const maxD = qNoSpace.length >= 8 ? 2 : 1;
+            if (Math.abs(ns.length - qNoSpace.length) <= maxD) {
+              const d = damerauBounded(qNoSpace, ns, maxD);
+              if (d <= maxD) {
+                textScore = d === 1 ? 66 : 54;
+                strongNameMatch = true;
+              }
+            }
+          }
         }
 
-        if (s > 0) {
-          if (featuredFlags[i]) s += 8;
-          s -= nameLow.length * 0.05;
-          matches.push({ i, s });
+        if (textScore <= 0) continue;
+
+        // 2. Derivative / Mashup Penalty (prevent "Carbonara Pizza", "Apple Pie Caramel Cheesecake", "Pizza Puff", "Pad Thai Salad" beating classics!)
+        let derivPen = 0;
+        if (!isExactTitle && strongNameMatch && nWords > 1) {
+          const lastW = words[nWords - 1];
+          const lastInQuery = qTokSet.has(lastW) || effTokens.some((t) => wordFuzzyScore(t, [lastW]) >= 0.72);
+          if (!lastInQuery && SEARCH_DERIVATIVE_HEADS.has(lastW)) {
+            derivPen += 15;
+          } else {
+            for (let wIdx = 0; wIdx < nWords - 1; wIdx++) {
+              const w = words[wIdx];
+              if (SEARCH_MASHUP_ANYWHERE.has(w) && !qTokSet.has(w) && !effTokens.some((t) => wordFuzzyScore(t, [w]) >= 0.72)) {
+                derivPen += 10;
+                break;
+              }
+            }
+          }
+        }
+
+        const cIdx = dishCountry[i];
+        if (strongNameMatch && derivPen === 0 && cIdx >= 0) {
+          countryHits[cIdx]++;
+        }
+
+        matches.push({
+          i,
+          cIdx,
+          strongNameMatch,
+          s: textScore + dishSearchPop[i] - derivPen,
+        });
+      }
+
+      // 3. Query-Time Country Culinary Authority (log match volume + Bayesian-smoothed country density!)
+      if (kIdxFilter < 0 && matches.length > 1) {
+        for (let m = 0; m < matches.length; m++) {
+          const item = matches[m];
+          if (item.strongNameMatch && item.cIdx >= 0) {
+            const ch = countryHits[item.cIdx];
+            if (ch > 0) {
+              const cTotal = Math.max(1, countries[item.cIdx]?.dishCount || countryCounts[item.cIdx] || 1);
+              const volBoost = Math.min(13, Math.log1p(ch) * 3.8);
+              const densityBoost = Math.min(14, (ch / (cTotal + 120)) * 340);
+              item.s += volBoost + densityBoost;
+            }
+          }
         }
       }
 
