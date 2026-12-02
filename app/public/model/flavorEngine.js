@@ -667,7 +667,7 @@ function popcount32(v) {
 }
 
 // --- Concrete Primary Protein & Visual Carrier Classifiers (Innate Culinary Kinship) ---
-const RE_SEASONING_ONLY = /\b(broth|stock|sauce|paste|oil|fat|lard|schmaltz|tallow|powder|bouillon|seasoning|extract|essence|dripping|worcestershire|dashi|bonito|katsuobushi|nam pla|nuoc mam|belacan|terasi|dried shrimp|anchovy|anchovies|fish cake)\b/;
+const RE_SEASONING_ONLY = /\b(broth|stock|sauce|paste|oil|fat|lard|schmaltz|tallow|powder|bouillon|seasoning|extract|essence|dripping|worcestershire|dashi|bonito|katsuobushi|nam pla|nuoc mam|belacan|terasi|dried shrimp|anchovy|anchovies|fish cake|goat cheese|chevre|clam juice|shrimp flavor)\b/;
 
 function foldAscii(str) {
   return String(str || '')
@@ -683,19 +683,97 @@ function foldAscii(str) {
 }
 
 const PROTEIN_PATTERNS = [
-  { bit: 1 << 0,  label: 'Same chicken base',      re: /\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|hen|capon|poussin|coq|manok|tavuk)\b/ },
-  { bit: 1 << 1,  label: 'Same duck base',         re: /\b(duck|canard|pato|goose|quail|pheasant|pigeon|squab|guinea fowl)\b/ },
-  { bit: 1 << 2,  label: 'Same beef & veal base',  re: /\b(beef|veal|brisket|oxtail|short ribs?|sirloin|ribeye|filet|boeuf|carne|gyu|kalbi|galbi|bulgogi|rendang|venison|deer|elk|bison|osso ?buco|sauerbraten|goulash|stroganoff|pastrami|corned beef|rabbit|hare|boar|meatball|meatballs|keema|kibbeh|sucuk|\bmeat\b)\b|(?<!cauliflower |mushroom |tofu |eggplant |cabbage |tuna |salmon |swordfish |shark |halibut )\bsteak\b/ },
-  { bit: 1 << 3,  label: 'Same lamb & goat base',  re: /\b(lamb|mutton|goat|chivo|cabrito|cordero|agneau|gosht|kleftiko|birria|haggis|kuzu)\b|(?<!mushroom |vegetable |veg |paneer |tofu )\brogan josh\b/ },
-  { bit: 1 << 4,  label: 'Same pork base',         re: /\b(pork|bacon|ham|prosciutto|pancetta|panceta|lomo|sausage|chorizo|salami|pepperoni|mortadella|trotters?|pork feet|pig feet|baboy|pork belly|carnitas|char siu|tonkatsu|chashu|kielbasa|bratwurst|lardon|jamon|guanciale|nduja|spare ?ribs?|al pastor|cochinita|lechon|sisig|kassler|andouille|porchetta)\b/ },
-  { bit: 1 << 5,  label: 'Same fish base',         re: /\b(fish|salmon|lox|tuna|cod|halibut|trout|sea bass|bass|snapper|mackerel|sardines?|sarde|alici|xoubas|anchovy|herring|catfish|tilapia|haddock|swordfish|mahi|bacalhau|bacalao|pescado|poisson|ikan|saba|unagi|eel|flounder|sole|perch|carp|pike|barramundi|pollock|whitefish|monkfish|dorade|dorada|pomfret|bream|turbot|pla|bottarga|mentaiko|smoked haddock)\b/ },
-  { bit: 1 << 6,  label: 'Same shellfish base',    re: /\b(shrimp|prawn|prawns|crab|lobster|clam|clams|mussel|mussels|oyster|oysters|squid|calamari|octopus|scallop|scallops|crawfish|crayfish|langoustine|scampi|cuttlefish|vongole|gambas|camaron|crevette|uni)\b/ },
+  { bit: 1 << 0,  label: 'Same chicken base',      re: /\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|hen|capon|poussin|coq|manok|tavuk|frango|kurczak)\b/ },
+  { bit: 1 << 1,  label: 'Same duck base',         re: /\b(duck|canard|pato|ente|anatra|kamo|bebek|magret|foie gras|goose|quail|pheasant|pigeon|squab|guinea fowl)\b/ },
+  { bit: 1 << 2,  label: 'Same beef & veal base',  re: /\b(beef|veal|veau|vitello|kalb|ternera|brisket|oxtail|short ribs?|sirloin|ribeye|filet|boeuf|manzo|rind|gyu|kalbi|galbi|venison|deer|elk|reindeer|bison|osso ?buco|sauerbraten|stroganoff|pastrami|corned beef|rabbit|hare|lapin|conejo|coniglio|boar|cinghiale|sanglier|meatball|meatballs|keema|kibbeh|sucuk|rabo de toro|matambre|lomo saltado|\bmeat\b)\b|(?<!dwaeji |pork |chicken |duck )\bbulgogi\b|(?<!lamb |chicken |pork |duck |tempeh |tofu |mushroom |veg )\brendang\b|(?<!pork |veal |chicken |lamb |mushroom |veg )\bgoulash\b|(?<!cauliflower |mushroom |tofu |eggplant |cabbage |tuna |salmon |swordfish |shark |halibut |pork )\bsteak\b/ },
+  { bit: 1 << 3,  label: 'Same lamb & goat base',  re: /\b(lamb|mutton|goat(?!\s+cheese)|chivo|cabrito|cordero|agneau|agnello|lamm|gosht|kleftiko|haggis|kuzu|laal maa?s|isi ewu)\b|(?<!mushroom |vegetable |veg |paneer |tofu )\brogan josh\b/ },
+  { bit: 1 << 4,  label: 'Same pork base',         re: /\b(pork|schwein|schweinshaxe|cerdo|maiale|porc|schabowy|dwaeji|buta|bacon|ham|prosciutto|pancetta|panceta|lomo(?!\s+saltado)|chorizo|salami|pepperoni|mortadella|trotters?|pork feet|pig feet|baboy|pork belly|carnitas|char siu|tonkatsu|chashu|kielbasa|bratwurst|lardon|jamon|guanciale|nduja|spare ?ribs?|al pastor|cochinita|lechon|sisig|kassler|andouille|porchetta|salsiccia|coppa)\b|(?<!turkey |chicken |beef |lamb |veal |vegan |veggie |soy )\bsausage\b/ },
+  { bit: 1 << 5,  label: 'Same fish base',         re: /\b(fish|salmon|saumon|salmone|lachs|lox|gravlax|gravadlax|tuna|thon|tonno|atun|maguro|ahi|marmitako|cod|halibut|trout|forelle|sea bass|branzino|bass|snapper|mackerel|sardines?|sarde|alici|xoubas|anchovy|herring|catfish|tilapia|haddock|swordfish|mahi|bacalhau|bacalao|morue|merluzzo|kabeljau|pescado|poisson|ikan|saba|unagi|anago|eel|flounder|sole|perch|carp|pike|barramundi|pollock|whitefish|monkfish|dorade|dorada|pomfret|bream|turbot|fluke|tilefish|pla|bottarga|mentaiko|smoked haddock)\b/ },
+  { bit: 1 << 6,  label: 'Same shellfish base',    re: /\b(shrimp|prawn|prawns|ebi|crab|crabs|crabe|granchio|cangrejo|kani|jaiba|lobster|lobsters|homard|astice|langosta|bogavante|clam|clams|almejas?|palourdes?|asari|hamaguri|cockles?|mussel|mussels|moules|cozze|mejillones|midye|oyster|oysters|huitres?|ostrica|squid|calamari|calamares|ika|chipirones|sepia|sotong|octopus|pulpo|polpo|tako|takoyaki|poulpe|khtapodi|oktopus|nakji|scallop|scallops|hotate|crawfish|crayfish|langoustine|scampi|cuttlefish|vongole|gambas|camaron|camarones|crevettes?|uni)\b/ },
   { bit: 1 << 7,  label: 'Same egg base',          re: /\b(egg|eggs|omelet|omelette|frittata|shakshuka|quiche|tamago|oyako|huevos|menemen|tortilla espanola)\b/ },
   { bit: 1 << 8,  label: 'Same tofu base',         re: /\b(tofu|tempeh|seitan)\b/ },
   { bit: 1 << 9,  label: 'Same bean & lentil base',re: /\b(lentil|dal|daal|dahl|chickpea|garbanzo|black bean|kidney bean|pinto bean|white bean|cannellini|fava|broad bean|split pea|mung bean|black-eyed pea|hummus|falafel|chana|channa|chole|rajma|ful medames|cassoulet|feijoada|frijoles)\b/ },
   { bit: 1 << 10, label: 'Same cheese base',       re: /\b(paneer|halloumi|ricotta|mozzarella|burrata|feta|cheddar|parmesan|pecorino|gruyere|brie|queso|cheese|fontina|raclette|fondue|cacio)\b/ },
-  { bit: 1 << 11, label: 'Same turkey base',       re: /\b(turkey|dinde|pavo)\b/ },
+  { bit: 1 << 11, label: 'Same turkey base',       re: /\b(turkey|dinde|pavo|tacchino|pute|hindi)\b/ },
 ];
+
+// --- 26-Bit Granular Concrete Meat & Seafood Identity Engine (never lumps Duck/Chicken, Rabbit/Beef, Veal/Beef, Goat/Lamb, Salmon/Tuna/Cod, Shrimp/Crab/Lobster/Clam/Mussel/Octopus/Squid!) ---
+const MEAT_HERO_PATTERNS = [
+  { bit: 1 << 0,  label: 'Same chicken base',         re: /\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|hen|capon|poussin|coq|manok|tavuk|frango|kurczak)\b/ },
+  { bit: 1 << 1,  label: 'Same duck base',            re: /\b(duck(?!\s+eggs?)|canard|pato|ente|anatra|kamo|bebek|magret|foie gras)\b/ },
+  { bit: 1 << 2,  label: 'Same turkey base',          re: /\b(turkey|dinde|pavo|tacchino|pute|hindi)\b/ },
+  { bit: 1 << 3,  label: 'Same game bird base',       re: /\b(goose|quail|pheasant|pigeon|squab|guinea fowl|partridge|grouse)\b/ },
+  { bit: 1 << 4,  label: 'Same beef base',            re: /\b(beef|brisket|oxtail|short ribs?|sirloin|ribeye|filet|boeuf|carne asada|carne guisada|manzo|rind|gyu|kalbi|galbi|bison|sauerbraten|stroganoff|pastrami|corned beef|sucuk|rabo de toro|matambre|bistecca|entrecote|lomo saltado)\b|(?<!dwaeji |pork |chicken |duck )\bbulgogi\b|(?<!lamb |chicken |pork |duck |tempeh |tofu |mushroom |veg )\brendang\b|(?<!pork |veal |chicken |lamb |mushroom |veg )\bgoulash\b|(?<!cauliflower |mushroom |tofu |eggplant |cabbage |tuna |salmon |swordfish |shark |halibut |veal |pork |venison |lamb )\bsteak\b/ },
+  { bit: 1 << 5,  label: 'Same veal base',            re: /\b(veal|veau|vitello|kalb|kalbfleisch|ternera|osso ?buco|blanquette de veau|geschnetzeltes)\b/ },
+  { bit: 1 << 6,  label: 'Same lamb base',            re: /\b(lamb|mutton|agneau|cordero|agnello|lamm|kuzu|gosht|kleftiko|haggis|laal maa?s)\b|(?<!mushroom |vegetable |veg |paneer |tofu )\brogan josh\b/ },
+  { bit: 1 << 7,  label: 'Same goat base',            re: /\b(goat(?!\s+cheese)|cabrito|chivo|capretto|ziege|isi ewu|kadai goat|curry goat)\b/ },
+  { bit: 1 << 8,  label: 'Same pork base',            re: /\b(pork|schwein|schweinshaxe|cerdo|maiale|porc|schabowy|dwaeji|buta|bacon|ham|prosciutto|pancetta|panceta|lomo(?!\s+saltado)|chorizo|salami|pepperoni|mortadella|trotters?|pork feet|pig feet|baboy|pork belly|carnitas|char siu|tonkatsu|chashu|kielbasa|bratwurst|lardon|jamon|guanciale|nduja|spare ?ribs?|al pastor|cochinita|lechon|sisig|kassler|andouille|porchetta|salsiccia|coppa)\b|(?<!turkey |chicken |beef |lamb |veal |vegan |veggie |soy )\bsausage\b/ },
+  { bit: 1 << 9,  label: 'Same rabbit base',          re: /\b(rabbit|hare|lapin|conejo|coniglio|kaninchen|krolik)\b/ },
+  { bit: 1 << 10, label: 'Same venison base',         re: /\b(venison|deer|elk|reindeer|moose|cervo|chevreuil|hirsch|reh|ciervo)\b/ },
+  { bit: 1 << 11, label: 'Same wild boar base',       re: /\b(wild boar|boar|cinghiale|sanglier|jabali|wildschwein)\b/ },
+  { bit: 1 << 12, label: 'Same salmon base',          re: /\b(salmon|saumon|salmone|lachs|lox|gravlax|gravadlax|shiozake)\b/ },
+  { bit: 1 << 13, label: 'Same tuna base',            re: /\b(tuna|thon|tonno|atun|maguro|ahi|albacore|marmitako)\b/ },
+  { bit: 1 << 14, label: 'Same cod base',             re: /\b(cod|bacalhau|bacalao|morue|merluzzo|kabeljau|haddock|smoked haddock)\b/ },
+  { bit: 1 << 15, label: 'Same sardine & herring base', re: /\b(sardines?|sarde|xoubas|alici|herring|mackerel|saba|kipper|sprat)\b/ },
+  { bit: 1 << 16, label: 'Same trout & eel base',     re: /\b(trout|forelle|truite|trota|eel|unagi|anago|arctic char)\b/ },
+  { bit: 1 << 17, label: 'Same whitefish base',       re: /\b(halibut|flounder|sole|plaice|turbot|monkfish|sea bass|branzino|bass|barramundi|snapper|tilapia|catfish|carp|pike|perch|mahi|swordfish|dorade|dorada|pomfret|bream|fluke|tilefish|pollock|whitefish)\b/ },
+  { bit: 1 << 18, label: 'Same shrimp & prawn base',  re: /\b(shrimp|prawn|prawns|gambas|camaron|camarones|crevettes?|ebi|scampi|langoustine|crawfish|crayfish)\b/ },
+  { bit: 1 << 19, label: 'Same crab base',            re: /\b(crab|crabs|crabe|granchio|cangrejo|kani|jaiba|dungeness)\b/ },
+  { bit: 1 << 20, label: 'Same lobster base',         re: /\b(lobster|lobsters|homard|astice|langosta|bogavante)\b/ },
+  { bit: 1 << 21, label: 'Same clam base',            re: /\b(clam|clams|vongole|almejas?|palourdes?|asari|hamaguri|quahog|cockles?)\b/ },
+  { bit: 1 << 22, label: 'Same mussel base',          re: /\b(mussel|mussels|moules|cozze|mejillones|midye)\b/ },
+  { bit: 1 << 23, label: 'Same oyster & scallop base', re: /\b(oyster|oysters|huitres?|ostrica|ostras|scallop|scallops|coquilles saint[- ]jacques|hotate)\b/ },
+  { bit: 1 << 24, label: 'Same squid & calamari base', re: /\b(squid|calamari|calamares|ika|chipirones|sepia|cuttlefish|sotong)\b/ },
+  { bit: 1 << 25, label: 'Same octopus base',         re: /\b(octopus|pulpo|polpo|tako|takoyaki|poulpe|khtapodi|oktopus|nakji|jjukkumi)\b/ },
+];
+
+const MEAT_POULTRY_BITS = 0x0000000F; // bits 0..3
+const MEAT_BOVINE_BITS  = 0x00000030; // bits 4..5 (beef, veal)
+const MEAT_OVINE_BITS   = 0x000000C0; // bits 6..7 (lamb, goat)
+const MEAT_PORK_BITS    = 0x00000100; // bit 8 (pork)
+const MEAT_GAME_BITS    = 0x00000E00; // bits 9..11 (rabbit, venison, boar)
+const MEAT_RED_ALL_BITS = 0x00000FF0; // bits 4..11
+const MEAT_LAND_BITS    = 0x00000FFF; // bits 0..11
+const MEAT_FISH_BITS    = 0x0003F000; // bits 12..17
+const MEAT_CRUST_BITS   = 0x001C0000; // bits 18..20 (shrimp, crab, lobster)
+const MEAT_BIVALVE_BITS = 0x00E00000; // bits 21..23 (clam, mussel, oyster/scallop)
+const MEAT_CEPH_BITS    = 0x03000000; // bits 24..25 (squid, octopus)
+const MEAT_SHELL_BITS   = 0x03FC0000; // bits 18..25
+const MEAT_SEA_BITS     = 0x03FFF000; // bits 12..25
+
+function classifyMeatMask(text, skipSeasonings = false) {
+  if (!text) return 0;
+  if (skipSeasonings && RE_SEASONING_ONLY.test(text)) return 0;
+  let m = 0;
+  for (let i = 0; i < MEAT_HERO_PATTERNS.length; i++) {
+    if (MEAT_HERO_PATTERNS[i].re.test(text)) m |= MEAT_HERO_PATTERNS[i].bit;
+  }
+  return m >>> 0;
+}
+
+const RE_MEAT_GARNISH_SPLIT = /\b(wrapped in|topped with|garnished with|served with|stuffed with|over |on |with )\b/;
+function classifyTitleMeatMask(nFold) {
+  if (!nFold) return 0;
+  const idx = nFold.search(RE_MEAT_GARNISH_SPLIT);
+  if (idx > 0) {
+    const headM = classifyMeatMask(nFold.slice(0, idx), false);
+    if (headM !== 0) return headM;
+  }
+  return classifyMeatMask(nFold, false);
+}
+
+function meatSubFamilyMask(m) {
+  let fam = 0;
+  if (m & MEAT_POULTRY_BITS) fam |= MEAT_POULTRY_BITS;
+  if (m & MEAT_BOVINE_BITS)  fam |= MEAT_BOVINE_BITS;
+  if (m & MEAT_OVINE_BITS)   fam |= MEAT_OVINE_BITS;
+  if (m & MEAT_GAME_BITS)    fam |= MEAT_GAME_BITS | MEAT_BOVINE_BITS;
+  if (m & MEAT_FISH_BITS)    fam |= MEAT_FISH_BITS;
+  if (m & MEAT_CRUST_BITS)   fam |= MEAT_CRUST_BITS;
+  if (m & MEAT_BIVALVE_BITS) fam |= MEAT_BIVALVE_BITS;
+  if (m & MEAT_CEPH_BITS)    fam |= MEAT_CEPH_BITS;
+  return fam >>> 0;
+}
 
 const CARRIER_PATTERNS = [
   { bit: 1 << 0, label: 'Both rice dishes',              re: /\b(rice|risotto|paella|pilaf|pulao|biryani|congee|jook|arroz|donburi|don|bibimbap|nasi|jollof|khichdi|onigiri|sushi|kimbap|plov|kabsa|mandi|tahdig|oyakodon|katsudon|gyudon|chirashi|ochazuke|kedgeree|jambalaya|pelau)\b/ },
@@ -1412,6 +1490,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const dishRegSpec = new Float32Array(nDishes);
   const dishProteinMask = new Uint16Array(nDishes);
   const dishTitleProteinMask = new Uint16Array(nDishes);
+  const dishMeatMask = new Uint32Array(nDishes);
+  const dishTitleMeatMask = new Uint32Array(nDishes);
   const dishCarrierMask = new Uint16Array(nDishes);
   const dishVegMask = new Uint16Array(nDishes);
   const dishTitleVegMask = new Uint16Array(nDishes);
@@ -1429,8 +1509,9 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const dishNameLow = new Array(nDishes);
   const dishNameFold = new Array(nDishes);
 
-  // Precompute concrete primary protein, starch/carrier, vegetable/produce, spice, dessert & 64-bit hero bitmasks on 1,024 vocab ingredients
+  // Precompute concrete primary protein, meat/seafood, starch/carrier, vegetable/produce, spice, dessert & 64-bit hero bitmasks on 1,024 vocab ingredients
   const ingProteinMask = new Uint16Array(nIng);
+  const ingMeatMask = new Uint32Array(nIng);
   const ingCarrierMask = new Uint16Array(nIng);
   const ingVegMask = new Uint16Array(nIng);
   const ingSpiceMask = new Uint16Array(nIng);
@@ -1448,6 +1529,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   for (let i = 0; i < nIng; i++) {
     const iFold = foldAscii(ingredients[i]);
     ingProteinMask[i] = classifyProteinMask(iFold, true);
+    ingMeatMask[i] = classifyMeatMask(iFold, true);
     ingVegMask[i] = classifyVegProduceMask(iFold, true);
     ingSpiceMask[i] = classifySpiceMask(iFold);
     ingDessertFlavMask[i] = classifyDessertMask(iFold) & DESSERT_FLAV_MASK;
@@ -1611,6 +1693,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     let top1 = -10, top2 = -10, top3 = -10;
     let stapleHits = 0;
     let ingProt = 0;
+    let ingMeat = 0;
     let ingCarr = 0;
     let ingVeg = 0;
     let ingSpice = 0;
@@ -1627,6 +1710,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       const iid = ings[j];
       ingData[curIngPos++] = iid;
       ingProt |= ingProteinMask[iid];
+      ingMeat |= ingMeatMask[iid];
       ingCarr |= ingCarrierMask[iid];
       ingVeg |= ingVegMask[iid];
       ingHLo |= ingHeroLo[iid];
@@ -1689,6 +1773,9 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     }
     dishTitleProteinMask[i] = tProt;
     dishProteinMask[i] = pMask;
+    const tMeat = dishIsSweet[i] === 0 ? classifyTitleMeatMask(nFold) : 0;
+    dishTitleMeatMask[i] = tMeat >>> 0;
+    dishMeatMask[i] = dishIsSweet[i] === 0 ? ((tMeat | classifyMeatMask(nFold, false) | ingMeat) >>> 0) : 0;
     const tVeg = classifyVegProduceMask(nFold, false);
     dishTitleVegMask[i] = tVeg;
     dishVegMask[i] = tVeg | ingVeg;
@@ -2133,20 +2220,31 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       return notes.slice(0, 4);
     }
 
-    // 1. Concrete primary protein match FIRST (what you immediately recognize on the plate!)
+    // 1. Concrete primary meat/seafood/protein match FIRST (what you immediately recognize on the plate!)
     if (dishIsSweet[origId] === 0 && dishIsSweet[destId] === 0) {
-      const sharedTP = dishTitleProteinMask[origId] & dishTitleProteinMask[destId];
-      const sharedP = sharedTP || (dishProteinMask[origId] & dishProteinMask[destId]);
-      if (sharedP) {
-        for (let i = 0; i < PROTEIN_PATTERNS.length; i++) {
-          if (sharedP & PROTEIN_PATTERNS[i].bit) {
-            notes.push(PROTEIN_PATTERNS[i].label);
+      const sharedTM = (dishTitleMeatMask[origId] & dishTitleMeatMask[destId]) >>> 0;
+      const sharedM = sharedTM || ((dishTitleMeatMask[origId] & dishMeatMask[destId]) >>> 0) || ((dishMeatMask[origId] & dishMeatMask[destId]) >>> 0);
+      if (sharedM) {
+        for (let i = 0; i < MEAT_HERO_PATTERNS.length; i++) {
+          if (sharedM & MEAT_HERO_PATTERNS[i].bit) {
+            notes.push(MEAT_HERO_PATTERNS[i].label);
             break;
           }
         }
-      } else if (oBase === dBase && oBase !== 7) {
-        const bothMeatless = (dishProteinMask[origId] & ANIMAL_PROTEIN_MASK) === 0 && (dishProteinMask[destId] & ANIMAL_PROTEIN_MASK) === 0;
-        if (oBase !== 5 || bothMeatless) notes.push(BASE_PHRASES[oBase]);
+      } else {
+        const sharedTP = dishTitleProteinMask[origId] & dishTitleProteinMask[destId];
+        const sharedP = sharedTP || (dishProteinMask[origId] & dishProteinMask[destId]);
+        if (sharedP) {
+          for (let i = 0; i < PROTEIN_PATTERNS.length; i++) {
+            if (sharedP & PROTEIN_PATTERNS[i].bit) {
+              notes.push(PROTEIN_PATTERNS[i].label);
+              break;
+            }
+          }
+        } else if (oBase === dBase && oBase !== 7) {
+          const bothMeatless = (dishProteinMask[origId] & ANIMAL_PROTEIN_MASK) === 0 && (dishProteinMask[destId] & ANIMAL_PROTEIN_MASK) === 0;
+          if (oBase !== 5 || bothMeatless) notes.push(BASE_PHRASES[oBase]);
+        }
       }
     }
 
@@ -2403,7 +2501,18 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const oHeadAnim = oTP & ANIMAL_PROTEIN_MASK;
     const dHeadAnim = dTP & ANIMAL_PROTEIN_MASK;
 
-    // Exact protein named in BOTH titles (Chicken <-> Chicken, Duck <-> Duck, Fish <-> Fish, Beef <-> Beef, Lamb <-> Lamb, Tofu <-> Tofu)
+    // Exact concrete meat/seafood named in BOTH titles (Duck<->Duck, Salmon<->Salmon, Lobster<->Lobster, Rabbit<->Rabbit, Veal<->Veal)
+    const oTM = dishTitleMeatMask[o];
+    const dTM = dishTitleMeatMask[d];
+    if (oTM && dTM) {
+      if (oTM & dTM) return 1.00;
+      const subFam = meatSubFamilyMask(oTM);
+      if (subFam && (dTM & subFam)) return 0.60;
+      if (((oTM & MEAT_LAND_BITS) && (dTM & MEAT_LAND_BITS)) || ((oTM & MEAT_SEA_BITS) && (dTM & MEAT_SEA_BITS))) return 0.34;
+      return -0.15;
+    }
+
+    // Exact protein named in BOTH titles (Egg<->Egg, Tofu<->Tofu, Cheese<->Cheese, Beans<->Beans)
     if (oTP && dTP && (oTP & dTP)) return 1.00;
 
     // Headline Tofu/Tempeh priority (e.g. Mapo Tofu): require tofu/tempeh for top protein score instead of letting secondary pork hijack!
@@ -2727,12 +2836,43 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const oMeatless = (oP & ANIMAL_PROTEIN_MASK) === 0;
     const dMeat = (dP & ANIMAL_PROTEIN_MASK) !== 0;
     const oHeadAnim = dishTitleProteinMask[originId] & ANIMAL_PROTEIN_MASK;
+    const oTM = dishTitleMeatMask[originId];
+    const dTM = dishTitleMeatMask[did];
+    const oM = dishMeatMask[originId];
+    const dM = dishMeatMask[did];
     const sameCat = oCat === dCat;
     const sameArch = dishArch[originId] === dishArch[did];
     const sameForm = sameCat || formSim >= 0.54 || sharedC !== 0 || sameArch;
     const sameCook = cookSim >= 0.62;
-    const sameProtein = protSim >= 0.72;
+    const exactMeatTitleHit = (oTM & dTM) !== 0;
+    const exactMeatIngHit = oTM !== 0 && (oTM & dM) !== 0;
+    const sameProtein = oTM !== 0 ? (exactMeatTitleHit || (exactMeatIngHit && dTM === 0)) : (protSim >= 0.72);
     const exactProtBonus = (!oMeatless && protSim >= 0.90) ? 0.055 : 0.0;
+
+    // Tiered 26-Bit Concrete Meat & Seafood Lock (locks Duck->Duck, Lamb->Lamb, Goat->Goat, Veal->Veal, Beef->Beef, Pork->Pork,
+    // Chicken->Chicken, Turkey->Turkey, Rabbit->Rabbit, Venison->Venison, Salmon->Salmon, Tuna->Tuna, Cod->Cod, Shrimp->Shrimp,
+    // Crab->Crab, Lobster->Lobster, Clam->Clam, Mussel->Mussel, Squid->Squid, Octopus->Octopus; graceful sub-family fallback for 0-match countries!)
+    let meatLock = 0.0;
+    const cleanExactMeatHit = exactMeatTitleHit || (exactMeatIngHit && dTM === 0);
+    if (oTM !== 0) {
+      if (exactMeatTitleHit) {
+        meatLock = 0.56;
+      } else if (exactMeatIngHit) {
+        meatLock = (dTM === 0) ? 0.42 : 0.06;
+      } else {
+        const subFam = meatSubFamilyMask(oTM);
+        if (subFam && (dM & subFam) !== 0) {
+          meatLock = -0.10; // Close biological/culinary sibling (Veal->Beef, Goat->Lamb, Duck->Chicken, Clam->Mussel, Lobster->Crab, Octopus->Squid)
+        } else if (((oTM & MEAT_LAND_BITS) !== 0 && (dM & MEAT_LAND_BITS) !== 0) || ((oTM & MEAT_SEA_BITS) !== 0 && (dM & MEAT_SEA_BITS) !== 0)) {
+          meatLock = -0.20;
+        } else {
+          meatLock = -0.36; // Cross-kingdom (sea vs land) or vegetarian target when origin headlines a specific meat/seafood
+        }
+      }
+    } else if (oM !== 0 && (oM & dM) !== 0) {
+      // Unspecified-title savory dish (e.g. Pad Thai, Laksa, Tonkotsu Ramen): gentle concrete meat/seafood tie-break
+      meatLock = 0.12;
+    }
 
     // Concrete Savory Hero-Produce Lock (e.g. Eggplant in Baingan Bharta, Mushroom in Mushroom Risotto, Potato in Potato Rosti, Spinach in Palak Paneer)
     let savHeroGate = 0.0;
@@ -2783,11 +2923,13 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     }
 
     // Crisp Category Lock: exact category gets strong priority, tight siblings (e.g. noodle_soup <-> soup_broth) get generous bridge
+    // When both dishes share the exact headline meat/seafood (e.g. Duck, Octopus, Lobster, Rabbit, Venison), soften the off-category cliff
+    // so countries that only have that meat in another format still pick the right meat while same-category + same-meat always wins first!
     let catGate = 0.0;
     if (sameCat) catGate = 0.26;
     else if (catAff >= 0.65) catGate = 0.16;
     else if (catAff >= 0.50) catGate = 0.06;
-    else if (catAff < 0.28) catGate = -0.26;
+    else if (catAff < 0.28) catGate = cleanExactMeatHit ? -0.06 : -0.26;
 
     // Multi-Pillar Culinary Alignment Bonus (form + cook method + protein + star veggies + spice profile)
     let pillars = 0;
@@ -2820,6 +2962,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       subFmtGate +
       dietGate +
       sweetGate +
+      meatLock +
       savHeroGate +
       anchor +
       exactProtBonus +

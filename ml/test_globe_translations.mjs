@@ -195,6 +195,34 @@ const HERO_LOCK_CASES = [
   },
 ];
 
+// Dedicated Meat & Seafood Type Lock Suite: verifies specific meats & seafoods stay true (Duck->Duck, Lamb->Lamb, Goat->Goat,
+// Veal->Veal, Beef->Beef, Pork->Pork, Chicken->Chicken, Turkey->Turkey, Rabbit->Rabbit, Venison->Venison, Salmon->Salmon,
+// Tuna->Tuna, Cod->Cod, Shrimp->Shrimp, Crab->Crab, Lobster->Lobster, Clam->Clam, Mussel->Mussel, Squid->Squid, Octopus->Octopus)
+const RE_MEAT_SEASONING_SKIP = /\b(broth|stock|sauce|paste|oil|fat|lard|schmaltz|tallow|powder|bouillon|seasoning|extract|essence|dripping|worcestershire|dashi|bonito|katsuobushi|nam pla|nuoc mam|belacan|terasi|dried shrimp|anchovy|anchovies|fish cake|goat cheese|chevre|clam juice)\b/i;
+
+const MEAT_LOCK_CASES = [
+  { query: 'Peking Duck', preferExact: true, meat: 'duck', re: /\b(duck(?!\s+eggs?)|canard|pato|ente|anatra|kamo|bebek|magret|foie gras)\b/i, targets: ['fr', 'it', 'de', 'es', 'jp', 'th', 'in', 'mx', 'gb', 'vn', 'pl', 'hu'] },
+  { query: 'Moroccan Lamb Tagine', preferExact: true, meat: 'lamb', re: /\b(lamb|mutton|agneau|cordero|agnello|lamm|kuzu|gosht|kleftiko|laal maa?s)\b/i, targets: ['in', 'ir', 'tr', 'gr', 'es', 'fr', 'it', 'mx', 'gb', 'au', 'ie'] },
+  { query: 'Boeuf Bourguignon', preferExact: true, meat: 'beef', re: /\b(beef|boeuf|carne asada|manzo|rind|gyu|brisket|oxtail|steak|short ribs?|goulash|rabo de toro|matambre|bulgogi|rendang)\b/i, targets: ['it', 'de', 'es', 'hu', 'jp', 'cn', 'mx', 'kr', 'id', 'th', 'gb', 'us'] },
+  { query: 'Tonkatsu Pork', preferExact: true, meat: 'pork', re: /\b(pork|schwein|schweinshaxe|cerdo|maiale|porc|schabowy|dwaeji|bacon|ham|chorizo|lomo|carnitas|char siu|lechon|chashu|tonkatsu)\b/i, targets: ['de', 'at', 'it', 'es', 'fr', 'mx', 'cn', 'kr', 'pl', 'ph', 'vn', 'us'] },
+  { query: 'Butter Chicken', preferExact: true, meat: 'chicken', re: /\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|tavuk|manok)\b/i, targets: ['fr', 'it', 'es', 'de', 'jp', 'th', 'mx', 'gr', 'ma', 'tr', 'hu', 'cn'] },
+  { query: 'Mahogany Madeira Roast Turkey', preferExact: true, meat: 'turkey', re: /\b(turkey|dinde|pavo|tacchino|pute|hindi)\b/i, targets: ['us', 'gb', 'fr', 'it', 'mx', 'de', 'ca', 'es', 'tr', 'br'] },
+  { query: 'Cretan Rabbit Stew', preferExact: true, meat: 'rabbit', re: /\b(rabbit|lapin|conejo|coniglio|kaninchen|hare)\b/i, targets: ['fr', 'it', 'es', 'de', 'mt', 'gb', 'pt', 'be', 'pl', 'mx'] },
+  { query: 'Blanquette de Veau', preferExact: true, meat: 'veal', re: /\b(veal|veau|vitello|kalb|ternera|osso ?buco|geschnetzeltes)\b/i, targets: ['it', 'de', 'at', 'ch', 'es', 'pl', 'gb', 'us', 'gr', 'be'] },
+  { query: 'Goat Curry', preferExact: true, meat: 'goat', re: /\b(goat(?!\s+cheese)|cabrito|chivo|capretto|ziege|isi ewu)\b/i, targets: ['in', 'mx', 'jm', 'gr', 'it', 'ng', 'ke', 'pk', 'ma', 'es'] },
+  { query: 'Venison Gyros', preferExact: true, meat: 'venison', re: /\b(venison|deer|elk|reindeer|moose)\b/i, targets: ['de', 'at', 'gb', 'no', 'se', 'fi', 'fr', 'it', 'pl', 'us'] },
+  { query: 'Grilled Salmon Candy', preferExact: true, meat: 'salmon', re: /\b(salmon|saumon|salmone|lachs|lox|gravlax|gravadlax)\b/i, targets: ['jp', 'fr', 'it', 'de', 'se', 'no', 'gb', 'ca', 'es', 'ru', 'cl'] },
+  { query: 'Tuna Poutine', preferExact: true, meat: 'tuna', re: /\b(tuna|thon|tonno|atun|maguro|ahi|marmitako)\b/i, targets: ['jp', 'es', 'it', 'fr', 'pt', 'us', 'mx', 'ph', 'id', 'gr'] },
+  { query: 'Cod Stew', preferExact: true, meat: 'cod', re: /\b(cod|bacalhau|bacalao|morue|merluzzo|kabeljau|haddock)\b/i, targets: ['es', 'gb', 'no', 'is', 'it', 'fr', 'us', 'ca', 'jp'] },
+  { query: 'Garlic Shrimp and Grits', preferExact: true, meat: 'shrimp', re: /\b(shrimp|prawn|prawns|gambas|camaron|crevettes?|ebi|scampi|langoustine)\b/i, targets: ['es', 'it', 'fr', 'jp', 'th', 'cn', 'mx', 'in', 'kr', 'vn', 'pt', 'gr'] },
+  { query: 'Crab Soup', preferExact: true, meat: 'crab', re: /\b(crab|crabs|crabe|granchio|cangrejo|kani|jaiba)\b/i, targets: ['us', 'jp', 'sg', 'th', 'cn', 'it', 'fr', 'es', 'gb', 'in', 'mx', 'vn'] },
+  { query: 'Lobster Neva', preferExact: true, meat: 'lobster', re: /\b(lobster|lobsters|homard|astice|langosta|bogavante)\b/i, targets: ['fr', 'it', 'es', 'us', 'ca', 'jp', 'mx', 'gb', 'au', 'pt'] },
+  { query: 'Clam Chowder', preferExact: true, meat: 'clam', re: /\b(clam|clams|vongole|almejas?|palourdes?|asari|hamaguri)\b/i, targets: ['it', 'es', 'pt', 'fr', 'jp', 'kr', 'cn', 'gb', 'mx', 'th'] },
+  { query: 'Mussels Dijon', preferExact: true, meat: 'mussel', re: /\b(mussel|mussels|moules|cozze|mejillones|midye)\b/i, targets: ['be', 'it', 'es', 'pt', 'tr', 'gb', 'nz', 'cl', 'gr'] },
+  { query: 'Calamari Roast', preferExact: true, meat: 'squid', re: /\b(squid|calamari|calamares|ika|chipirones|sepia|cuttlefish)\b/i, targets: ['it', 'es', 'gr', 'jp', 'kr', 'cn', 'th', 'pt', 'fr', 'ph'] },
+  { query: 'Grilled Octopus', preferExact: true, meat: 'octopus', re: /\b(octopus|pulpo|polpo|tako|takoyaki|poulpe|khtapodi|oktopus|nakji)\b/i, targets: ['es', 'pt', 'it', 'jp', 'kr', 'mx', 'fr', 'tr', 'pe'] },
+];
+
 function foldText(s) {
   return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
@@ -376,7 +404,58 @@ async function main() {
   const heroRetentionPct = +((100 * heroRetainedPairs) / Math.max(1, heroAvailablePairs)).toFixed(1);
   const appleRetentionPct = +((100 * appleRetainedPairs) / Math.max(1, appleAvailablePairs)).toFixed(1);
 
+  // --- Dedicated 20-Anchor Meat & Seafood Type Lock Suite ---
+  let meatTotalPairs = 0;
+  let meatAvailablePairs = 0;
+  let meatRetainedPairs = 0;
+  const meatSuiteReport = [];
+
+  for (const mc of MEAT_LOCK_CASES) {
+    const origin = findOrigin(mc);
+    if (!origin) {
+      console.warn(`Meat origin not found: ${mc.query}`);
+      continue;
+    }
+    const mcPairs = [];
+    for (const cid of mc.targets) {
+      if (cid === origin.countryId) continue;
+      const cList = dishesByCountry.get(cid) || [];
+      const countryHasMeat = cList.some((cand) => {
+        if (cand.course === 'Sweet & Bakery') return false;
+        if (mc.re.test(foldText(cand.name))) return true;
+        return cand.ingredients.some((ing) => !RE_MEAT_SEASONING_SKIP.test(ing) && mc.re.test(foldText(ing)));
+      });
+      const r = eng.flyDishToCountry(origin.id, cid, { limit: 3 });
+      const d = r?.primary?.dish;
+      if (!d) continue;
+      const rel = r.primary.relation;
+      const matched =
+        mc.re.test(foldText(d.name)) ||
+        d.ingredients.some((ing) => !RE_MEAT_SEASONING_SKIP.test(ing) && mc.re.test(foldText(ing)));
+      meatTotalPairs++;
+      if (countryHasMeat) {
+        meatAvailablePairs++;
+        if (matched) meatRetainedPairs++;
+      }
+      mcPairs.push({
+        targetCountry: cid,
+        destName: d.name,
+        countryHasMeat,
+        meatRetained: matched,
+        keeps: rel?.whatStays || [],
+      });
+    }
+    meatSuiteReport.push({
+      query: mc.query,
+      meat: mc.meat,
+      origin: { id: origin.id, name: origin.name, country: origin.countryId },
+      pairs: mcPairs,
+    });
+  }
+  const meatRetentionPct = +((100 * meatRetainedPairs) / Math.max(1, meatAvailablePairs)).toFixed(1);
+
   report.heroLockSuite = heroSuiteReport;
+  report.meatLockSuite = meatSuiteReport;
   report.summary = {
     totalPairs,
     msPerPair: +(elapsedMs / Math.max(1, totalPairs)).toFixed(3),
@@ -390,20 +469,23 @@ async function main() {
     heroRetainedPairs,
     heroRetentionPct,
     appleRetentionPct,
+    meatSuitePairs: meatTotalPairs,
+    meatAvailablePairs,
+    meatRetainedPairs,
+    meatRetentionPct,
   };
 
   fs.writeFileSync(OUT_JSON, JSON.stringify(report, null, 2));
   console.log('=== GLOBE TRANSLATION BENCHMARK SUMMARY ===');
   console.log(JSON.stringify(report.summary, null, 2));
-  console.log('\n=== APPLE PIE (20 COUNTRIES) ===');
-  const appleEntry = heroSuiteReport.find((h) => h.query === 'Apple Pie');
-  if (appleEntry) {
-    for (const p of appleEntry.pairs) {
-      const tag = p.countryHasHero ? (p.heroRetained ? 'OK' : 'MISS') : 'FALLBACK';
-      console.log(`  ${p.targetCountry.toUpperCase()} [${tag.padEnd(8)}]: ${p.destName} | keeps: ${p.keeps.join('; ')}`);
-    }
+  console.log('\n=== MEAT & SEAFOOD TYPE LOCK (20 ANCHORS) ===');
+  for (const entry of meatSuiteReport) {
+    const avail = entry.pairs.filter((p) => p.countryHasMeat);
+    const ok = avail.filter((p) => p.meatRetained);
+    const misses = avail.filter((p) => !p.meatRetained).map((p) => `${p.targetCountry}:${p.destName}`);
+    console.log(`  [${entry.meat.padEnd(7)}] ${entry.origin.name}: ${ok.length}/${avail.length} (${avail.length ? Math.round((100 * ok.length) / avail.length) : 100}%)${misses.length ? ' | miss: ' + misses.slice(0, 3).join(', ') : ''}`);
   }
-  console.log(`\nSaved full ${totalPairs}-pair + ${heroTotalPairs}-pair hero benchmark to ${OUT_JSON}`);
+  console.log(`\nSaved full ${totalPairs}-pair + ${heroTotalPairs}-pair hero + ${meatTotalPairs}-pair meat benchmark to ${OUT_JSON}`);
   if (heroRetentionPct < 95.0) {
     console.error(`❌ Hero-ingredient retention dropped below 95.0%: ${heroRetentionPct}% (${heroRetainedPairs}/${heroAvailablePairs})`);
     process.exit(1);
@@ -412,7 +494,12 @@ async function main() {
     console.error(`❌ Apple Pie hero retention dropped below 100.0%: ${appleRetentionPct}% (${appleRetainedPairs}/${appleAvailablePairs})`);
     process.exit(1);
   }
+  if (meatRetentionPct < 85.0) {
+    console.error(`❌ Meat/seafood type retention dropped below 85.0%: ${meatRetentionPct}% (${meatRetainedPairs}/${meatAvailablePairs})`);
+    process.exit(1);
+  }
   console.log(`✅ Hero-Ingredient Lock Suite PASSED: ${heroRetentionPct}% (${heroRetainedPairs}/${heroAvailablePairs}), Apple Pie: ${appleRetentionPct}% (${appleRetainedPairs}/${appleAvailablePairs})`);
+  console.log(`✅ Meat & Seafood Type Lock Suite PASSED: ${meatRetentionPct}% (${meatRetainedPairs}/${meatAvailablePairs})`);
 }
 
 main().catch((err) => {
