@@ -1,12 +1,12 @@
 import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.13';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.14';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.15';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_SAVED_PLACES = 'foodmap-saved-places-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
-const STORAGE_TOUR = 'foodmap-tour-v1';
+const STORAGE_TOUR = 'foodmap-tour-v2';
 
 const COMMIT_THRESHOLD = 0.20;
 const CANCEL_THRESHOLD = 0.15;
@@ -104,6 +104,8 @@ const state = {
   lastOriginPointerOpenTs: 0,
   tourActive: false,
   tourStep: 0,
+  comparedTargets: [],
+  compareExpanded: false,
 };
 
 // ==========================================================================
@@ -121,6 +123,7 @@ const els = {
   luckyBtn: document.getElementById('lucky-btn'),
 
   globeRouteBar: document.getElementById('globe-route-bar'),
+  globeCompareTray: document.getElementById('globe-compare-tray'),
   globeZoomControls: document.getElementById('globe-zoom-controls'),
   globeZoomIn: document.getElementById('globe-zoom-in'),
   globeZoomOut: document.getElementById('globe-zoom-out'),
@@ -568,21 +571,264 @@ function setGlobeBrowseMode(on, { silent = false } = {}) {
   if (next) {
     state.canvas?.clearPull();
   }
+  syncGlobeComparisons();
   if (state.plane === 'globe') {
     renderGlobeRouteBar();
     renderGlobeNavBar();
+    renderGlobeCompareTray();
     els.draftPrompt.textContent = next
       ? 'Tap any country or city to browse · Drag to spin'
       : window.innerWidth < 768
-        ? 'Drag red dot to translate · Tap country to browse'
-        : 'Drag the red dot to any country · Tap a country to browse its dishes';
+        ? 'Tap countries to compare similar dishes · Drag to spin'
+        : 'Click countries to compare similar dishes · Drag to spin';
   }
   if (!els.placeBackdrop.hidden) renderPlaceDrawer();
   if (!silent) audio.tick(next ? 0.94 : 1.06);
 }
 
 // ==========================================================================
-// GLOBE: Slim Single-Row Route Bar (flag Origin -> flag Target [Details])
+// GLOBE: Multi-Country Similar Dishes Comparison Engine & Tray (V11.15)
+// ==========================================================================
+const MAX_COMPARED_COUNTRIES = 8;
+
+function syncGlobeComparisons() {
+  if (!state.canvas) return;
+  if (state.globeBrowseMode) {
+    state.canvas.setComparedTargets([]);
+    return;
+  }
+  const items = state.comparedTargets.map((entry, idx) => ({
+    key: entry.key,
+    type: entry.type,
+    id: entry.id,
+    label: entry.label,
+    flag: entry.flag,
+    iso2: entry.iso2,
+    dishName: entry.dish?.name || '',
+    isActive: idx === 0,
+  }));
+  state.canvas.setComparedTargets(items);
+}
+
+function evaluateCompareEntry(origin, target) {
+  if (!origin || !target || !state.engine) return null;
+  const res = transformToGlobeTarget(origin.id, target, { limit: 4 });
+  const dish = res?.primary?.dish || null;
+  if (!dish) return null;
+  const meta = buildTargetMeta(target, res);
+  const relation = res.relation || state.engine.getDishRelation?.(origin.id, dish.id) || null;
+  const alts = (res.alternatives || [])
+    .map((a) => a?.dish || a)
+    .filter((d) => d && d.id !== dish.id)
+    .slice(0, 2);
+  const country = target.type === 'country'
+    ? (target.country || getCountryById(target.id))
+    : (target.country || getCountryById(target.kitchen?.countryId || dish.countryId));
+  const kitchen = target.type === 'kitchen'
+    ? (target.kitchen || state.engine.getKitchen(target.id))
+    : state.engine.getKitchen(dish.kitchenId);
+  return {
+    key: `${target.type}:${target.id}`,
+    type: target.type,
+    id: target.id,
+    country,
+    kitchen,
+    label: meta.label,
+    flag: meta.flag,
+    iso2: meta.iso2,
+    dish,
+    alts,
+    relation,
+  };
+}
+
+function isSameScopeAsOrigin(origin, target) {
+  if (!origin || !target) return false;
+  const oPlace = getDishPlace(origin);
+  if (target.type === 'kitchen') return origin.kitchenId === target.id;
+  return oPlace.countryId === target.id;
+}
+
+function toggleCompareTarget(target, { forceAdd = false } = {}) {
+  const origin = getCurrentDish();
+  if (!origin || !target || !state.engine) return;
+
+  if (isSameScopeAsOrigin(origin, target)) {
+    openPlaceDrawer(target, { mode: 'explore' });
+    return;
+  }
+
+  const key = `${target.type}:${target.id}`;
+  const existingIdx = state.comparedTargets.findIndex((c) => c.key === key);
+  if (existingIdx >= 0) {
+    if (forceAdd) {
+      // Promote existing item to top (newest) cleanly
+      const [item] = state.comparedTargets.splice(existingIdx, 1);
+      state.comparedTargets.unshift(item);
+      syncGlobeComparisons();
+      renderGlobeCompareTray();
+      renderGlobeRouteBar();
+      renderGlobeNavBar();
+      audio.tick(1.06);
+      return;
+    }
+    state.comparedTargets.splice(existingIdx, 1);
+    if (state.comparedTargets.length === 0) state.compareExpanded = false;
+    syncGlobeComparisons();
+    renderGlobeCompareTray();
+    renderGlobeRouteBar();
+    renderGlobeNavBar();
+    audio.tick(0.92);
+    return;
+  }
+
+  const entry = evaluateCompareEntry(origin, target);
+  if (!entry) {
+    openPlaceDrawer(target, { mode: 'explore' });
+    return;
+  }
+
+  clearHoverPreview();
+  if (state.tourActive && state.tourStep === 0) {
+    closeTour({ markDone: true, returnToGlobe: false });
+  }
+  state.comparedTargets.unshift(entry);
+  if (state.comparedTargets.length > MAX_COMPARED_COUNTRIES) {
+    state.comparedTargets.length = MAX_COMPARED_COUNTRIES;
+  }
+  dismissPrompt();
+  syncGlobeComparisons();
+  renderGlobeCompareTray();
+  renderGlobeRouteBar();
+  renderGlobeNavBar();
+  audio.tick(1.10);
+}
+
+function removeComparedTarget(key) {
+  const idx = state.comparedTargets.findIndex((c) => c.key === key);
+  if (idx < 0) return;
+  state.comparedTargets.splice(idx, 1);
+  if (state.comparedTargets.length === 0) state.compareExpanded = false;
+  syncGlobeComparisons();
+  renderGlobeCompareTray();
+  renderGlobeRouteBar();
+  renderGlobeNavBar();
+  audio.tick(0.92);
+}
+
+function clearComparedTargets({ silent = false } = {}) {
+  if (state.comparedTargets.length === 0) return;
+  state.comparedTargets = [];
+  state.compareExpanded = false;
+  syncGlobeComparisons();
+  renderGlobeCompareTray();
+  renderGlobeRouteBar();
+  renderGlobeNavBar();
+  if (!silent) audio.tick(0.90);
+}
+
+function refreshComparedTargets() {
+  const origin = getCurrentDish();
+  if (!origin || !state.engine || state.comparedTargets.length === 0) {
+    syncGlobeComparisons();
+    renderGlobeCompareTray();
+    return;
+  }
+  const next = [];
+  for (const prev of state.comparedTargets) {
+    const target = { type: prev.type, id: prev.id, country: prev.country, kitchen: prev.kitchen };
+    if (isSameScopeAsOrigin(origin, target)) continue;
+    const updated = evaluateCompareEntry(origin, target);
+    if (updated) next.push(updated);
+  }
+  state.comparedTargets = next;
+  if (next.length === 0) state.compareExpanded = false;
+  syncGlobeComparisons();
+  renderGlobeCompareTray();
+}
+
+function renderGlobeCompareTray() {
+  const tray = els.globeCompareTray;
+  if (!tray) return;
+  const origin = getCurrentDish();
+  const visible = Boolean(
+    state.plane === 'globe' &&
+      !state.globeBrowseMode &&
+      origin &&
+      state.comparedTargets.length > 0
+  );
+  tray.hidden = !visible;
+  document.body.classList.toggle('has-globe-compare', visible);
+  if (!visible) {
+    tray.classList.remove('is-expanded');
+    return;
+  }
+
+  tray.classList.toggle('is-expanded', state.compareExpanded);
+  const count = state.comparedTargets.length;
+  const countLbl = `${count} ${count === 1 ? 'COUNTRY' : 'COUNTRIES'}`;
+
+  const cardsHtml = state.comparedTargets
+    .map((entry, idx) => {
+      const flagHtml = renderFlagHtml(entry.flag, entry.iso2, 'sm');
+      const badge = entry.relation?.kinshipLabel || 'Similar match';
+      const stays = entry.relation?.whatStays?.length
+        ? `Shared: ${entry.relation.whatStays.slice(0, 3).join(' · ')}`
+        : cleanCulinaryNote(entry.dish);
+      const altsHtml = entry.alts.length
+        ? `
+          <div class="gcmp-alts">
+            <span class="gcmp-alts-lbl">Also similar:</span>
+            ${entry.alts
+              .map(
+                (a) =>
+                  `<button class="gcmp-alt-chip" data-cmp-dish="${a.id}" type="button" title="${esc(a.name)}">${esc(a.name)}</button>`
+              )
+              .join('')}
+          </div>
+        `
+        : '';
+
+      return `
+        <article class="gcmp-card${idx === 0 ? ' is-newest' : ''}" data-cmp-key="${esc(entry.key)}">
+          <div class="gcmp-card-top">
+            <span class="gcmp-place">${flagHtml}<span class="gcmp-place-name">${esc(entry.label)}</span></span>
+            <div class="gcmp-top-right">
+              <span class="gcmp-match">${esc(badge)}</span>
+              <button class="gcmp-remove" data-cmp-remove="${esc(entry.key)}" type="button" title="Remove ${esc(entry.label)}" aria-label="Remove ${esc(entry.label)}">×</button>
+            </div>
+          </div>
+          <button class="gcmp-dish-btn" data-cmp-dish="${entry.dish.id}" type="button">${esc(entry.dish.name)}</button>
+          ${stays ? `<div class="gcmp-why">${esc(stays)}</div>` : ''}
+          ${altsHtml}
+          <div class="gcmp-actions">
+            <button class="gcmp-act-btn" data-cmp-dish="${entry.dish.id}" type="button">Details</button>
+            <button class="gcmp-act-btn is-primary" data-cmp-origin="${entry.dish.id}" type="button">Make Origin</button>
+            <button class="gcmp-act-btn" data-cmp-browse="${esc(entry.key)}" type="button">All Dishes</button>
+          </div>
+        </article>
+      `;
+    })
+    .join('');
+
+  tray.innerHTML = `
+    <div class="gcmp-head">
+      <div class="gcmp-head-left">
+        <span class="gcmp-dot" aria-hidden="true"></span>
+        <span class="gcmp-title">SIMILAR IN ${countLbl}</span>
+      </div>
+      <div class="gcmp-head-actions">
+        <button class="gcmp-head-btn gcmp-expand-btn" data-cmp-action="toggle-expand" type="button">${state.compareExpanded ? 'Collapse' : 'Expand'}</button>
+        <button class="gcmp-head-btn" data-cmp-action="clear" type="button">Clear</button>
+      </div>
+    </div>
+    <div class="gcmp-subbar">Origin: ${esc(origin.name)} · Click more countries to add</div>
+    <div class="gcmp-list">${cardsHtml}</div>
+  `;
+}
+
+// ==========================================================================
+// GLOBE: Slim Single-Row Origin & Comparison Bar
 // ==========================================================================
 function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = false } = {}) {
   if (!els.globeRouteBar) return;
@@ -595,43 +841,28 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
 
   const mobile = window.innerWidth < 768;
   els.globeRouteBar.hidden = false;
-  const isPull = state.isPulling && state.plane === 'globe';
-  els.globeRouteBar.classList.toggle('is-pulling', isPull);
-  els.globeRouteBar.classList.toggle('is-preview', isHover && !isPull);
-  els.globeRouteBar.classList.toggle('is-cancel', isPull && inCancelZone);
-  els.globeRouteBar.classList.toggle('is-browse', state.globeBrowseMode && !isPull);
+  els.globeRouteBar.classList.remove('is-pulling', 'is-cancel');
+  els.globeRouteBar.classList.toggle('is-preview', isHover);
+  els.globeRouteBar.classList.toggle('is-browse', state.globeBrowseMode);
 
   const oPlace = getDishPlace(origin);
   const oFlag = origin ? renderFlagHtml(oPlace.flag, oPlace.iso2, 'md') : '';
 
-  if (state.globeBrowseMode && !isPull) {
+  if (state.globeBrowseMode) {
     els.globeRouteBar.innerHTML = `
       <div class="groute-main">
         <div class="groute-flow">
           <span class="groute-browse-badge">${mobile ? 'BROWSE' : 'MAP BROWSE'}</span>
           <span class="groute-prompt">${mobile ? 'Tap any country or city' : 'Tap any country or city to browse its dishes'}</span>
         </div>
-        ${origin ? `<button class="groute-spec-btn groute-restore-btn" data-route-action="restore" type="button" title="Restore ${esc(origin.name)}">${oFlag}<span>Restore</span></button>` : ''}
+        ${origin ? `<button class="groute-spec-btn groute-restore-btn" data-route-action="restore" type="button" title="Restore ${esc(origin.name)}">${oFlag}<span>Compare</span></button>` : ''}
       </div>
     `;
     syncTopSafeZone();
     return;
   }
 
-  if (isPull && (inCancelZone || !liveRes?.primary?.dish)) {
-    els.globeRouteBar.innerHTML = `
-      <div class="groute-main">
-        <div class="groute-flow">
-          <span class="groute-origin-btn">${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span></span>
-          <span class="groute-prompt">Release to cancel</span>
-        </div>
-      </div>
-    `;
-    syncTopSafeZone();
-    return;
-  }
-
-  if ((isPull || isHover) && liveRes?.primary?.dish) {
+  if (isHover && liveRes?.primary?.dish) {
     const target = liveRes.primary.dish;
     const tPlace = getDishPlace(target);
     const tFlag = renderFlagHtml(tPlace.flag, tPlace.iso2, 'md');
@@ -639,68 +870,32 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
       <div class="groute-main">
         <div class="groute-flow">
           <span class="groute-origin-btn is-muted">${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span></span>
-          <span class="groute-arrow" aria-hidden="true">→</span>
+          <span class="groute-arrow" aria-hidden="true">≈</span>
           <span class="groute-target">${tFlag}<span class="groute-target-name">${esc(target.name)}</span></span>
         </div>
+        <span class="groute-prompt">Click to pin</span>
       </div>
     `;
-    if (!isHover) syncTopSafeZone();
     return;
   }
 
-  const prevDish = cur.fromDish;
-  const hasRecent = state.lastMoveVisible && prevDish && prevDish.name !== origin.name;
+  const cmpCount = state.comparedTargets.length;
+  const cmpPillHtml = cmpCount > 0
+    ? `<button class="groute-compare-pill" data-route-action="toggle-compare" type="button">${cmpCount} ${cmpCount === 1 ? 'country' : 'countries'}</button>`
+    : '';
 
-  if (hasRecent) {
-    const pPlace = getDishPlace(prevDish);
-    const pFlag = renderFlagHtml(pPlace.flag, pPlace.iso2, mobile ? 'sm' : 'md');
-    if (mobile) {
-      els.globeRouteBar.innerHTML = `
-        <div class="groute-main is-mobile-stack">
-          <div class="groute-stack">
-            <div class="groute-from-line">
-              <span class="groute-from-lbl">FROM</span>
-              ${pFlag}<span class="groute-from-name">${esc(prevDish.name)}</span>
-              <span class="groute-arrow" aria-hidden="true">→</span>
-            </div>
-            <button class="groute-origin-btn is-draggable is-mobile-full" data-route-action="spec" type="button" title="Drag onto any country or tap for details">
-              <span class="groute-drag-dot" aria-hidden="true"></span>${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
-            </button>
-          </div>
-          <div class="groute-actions">
-            <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
-            <button class="groute-exit-btn is-icon-only" data-route-action="exit" type="button" title="Browse map freely" aria-label="Browse map freely">×</button>
-          </div>
-        </div>
-      `;
-    } else {
-      els.globeRouteBar.innerHTML = `
-        <div class="groute-main">
-          <div class="groute-flow">
-            <span class="groute-origin-btn is-muted">${pFlag}<span class="groute-origin-name">${esc(prevDish.name)}</span></span>
-            <span class="groute-arrow" aria-hidden="true">→</span>
-            <button class="groute-origin-btn is-draggable" data-route-action="spec" type="button" title="Drag onto any country or click for details">
-              <span class="groute-drag-dot" aria-hidden="true"></span>${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
-            </button>
-          </div>
-          <div class="groute-actions">
-            <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
-            <button class="groute-exit-btn" data-route-action="exit" type="button" title="Browse map freely" aria-label="Browse map freely">× Browse</button>
-          </div>
-        </div>
-      `;
-    }
-  } else if (mobile) {
+  if (mobile) {
     els.globeRouteBar.innerHTML = `
       <div class="groute-main">
         <div class="groute-flow">
-          <button class="groute-origin-btn is-draggable is-mobile-full" data-route-action="spec" type="button" title="Drag onto any country or tap for details">
+          <button class="groute-origin-btn is-mobile-full" data-route-action="spec" type="button" title="Dish details">
             <span class="groute-drag-dot" aria-hidden="true"></span>${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
           </button>
         </div>
         <div class="groute-actions">
+          ${cmpPillHtml}
           <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
-          <button class="groute-exit-btn" data-route-action="exit" type="button" title="Browse map freely" aria-label="Browse map freely">Browse</button>
+          <button class="groute-exit-btn" data-route-action="exit" type="button" title="Browse country menus freely" aria-label="Browse country menus freely">Browse</button>
         </div>
       </div>
     `;
@@ -708,15 +903,18 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
     els.globeRouteBar.innerHTML = `
       <div class="groute-main">
         <div class="groute-flow">
-          <button class="groute-origin-btn is-draggable" data-route-action="spec" type="button" title="Drag onto any country or click for details">
+          <button class="groute-origin-btn" data-route-action="spec" type="button" title="Dish details">
             <span class="groute-drag-dot" aria-hidden="true"></span>${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
           </button>
-          <span class="groute-arrow" aria-hidden="true">→</span>
-          <span class="groute-prompt">Drag the red dot to another country</span>
+          <span class="groute-arrow" aria-hidden="true">·</span>
+          ${cmpCount > 0
+            ? `<span class="groute-prompt">Comparing similar dishes in ${cmpCount} ${cmpCount === 1 ? 'country' : 'countries'}</span>`
+            : `<span class="groute-prompt">Click countries to compare similar dishes</span>`}
         </div>
         <div class="groute-actions">
+          ${cmpCount > 0 ? `<button class="groute-spec-btn" data-route-action="clear-compare" type="button">Clear (${cmpCount})</button>` : ''}
           <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
-          <button class="groute-exit-btn" data-route-action="exit" type="button" title="Browse map freely" aria-label="Browse map freely">× Browse</button>
+          <button class="groute-exit-btn" data-route-action="exit" type="button" title="Browse country menus freely" aria-label="Browse country menus freely">Browse</button>
         </div>
       </div>
     `;
@@ -750,13 +948,15 @@ function renderGlobeNavBar() {
       backHtml = `<button class="gnav-back" data-nav-back="continent" type="button" aria-label="Back to ${esc(backLabel)}"><span class="gnav-back-chev" aria-hidden="true">‹</span><span>${esc(backLabel)}</span></button>`;
       const leaves = getKitchensForCountry(country.id);
       const flagHtml = renderFlagHtml(country.flag, country.iso2, 'sm');
-      const allActive = state.activeTarget?.type === 'country' && state.activeTarget.id === country.id;
-      const allChip = `<button class="gnav-chip ${allActive ? 'is-target' : ''}" data-nav-country-all="${esc(country.id)}" type="button">${flagHtml}<span>All ${esc(country.name)}</span></button>`;
+      const allCompared = state.comparedTargets.some((ct) => ct.type === 'country' && ct.id === country.id);
+      const allActive = allCompared || (state.activeTarget?.type === 'country' && state.activeTarget.id === country.id);
+      const allChip = `<button class="gnav-chip ${allActive ? 'is-target' : ''} ${allCompared ? 'is-compared' : ''}" data-nav-country-all="${esc(country.id)}" type="button">${flagHtml}<span>All ${esc(country.name)}</span></button>`;
       const leafChips = leaves
         .map((k) => {
           const isOrig = !state.globeBrowseMode && curDish?.kitchenId === k.id;
-          const isTarget = state.activeTarget?.type === 'kitchen' && state.activeTarget.id === k.id;
-          return `<button class="gnav-chip ${isOrig ? 'is-origin' : ''} ${isTarget ? 'is-target' : ''}" data-nav-kitchen="${esc(k.id)}" type="button"><span>${esc(k.shortName || k.name)}</span></button>`;
+          const isCompared = state.comparedTargets.some((ct) => ct.type === 'kitchen' && ct.id === k.id);
+          const isTarget = isCompared || (state.activeTarget?.type === 'kitchen' && state.activeTarget.id === k.id);
+          return `<button class="gnav-chip ${isOrig ? 'is-origin' : ''} ${isTarget ? 'is-target' : ''} ${isCompared ? 'is-compared' : ''}" data-nav-kitchen="${esc(k.id)}" type="button"><span>${esc(k.shortName || k.name)}</span></button>`;
         })
         .join('');
       chipsHtml = allChip + leafChips;
@@ -776,10 +976,11 @@ function renderGlobeNavBar() {
       chipsHtml = list
         .map((c) => {
           const isOrig = !state.globeBrowseMode && curPlace.countryId === c.id;
-          const isTarget = state.activeTarget?.type === 'country' && state.activeTarget.id === c.id;
+          const isCompared = state.comparedTargets.some((ct) => ct.type === 'country' && ct.id === c.id);
+          const isTarget = isCompared || (state.activeTarget?.type === 'country' && state.activeTarget.id === c.id);
           const flagHtml = renderFlagHtml(c.flag, c.iso2, 'sm');
           const cnt = c.childIds?.length ? `<span class="gnav-count">·${c.childIds.length}</span>` : '';
-          return `<button class="gnav-chip ${isOrig ? 'is-origin' : ''} ${isTarget ? 'is-target' : ''}" data-nav-country="${esc(c.id)}" type="button">${flagHtml}<span>${esc(c.name)}</span>${cnt}</button>`;
+          return `<button class="gnav-chip ${isOrig ? 'is-origin' : ''} ${isTarget ? 'is-target' : ''} ${isCompared ? 'is-compared' : ''}" data-nav-country="${esc(c.id)}" type="button">${flagHtml}<span>${esc(c.name)}</span>${cnt}</button>`;
         })
         .join('');
     }
@@ -966,13 +1167,15 @@ function syncPlaneChrome() {
     els.constellationLayer.innerHTML = '';
     renderGlobeRouteBar();
     renderGlobeNavBar();
+    renderGlobeCompareTray();
     els.draftPrompt.textContent = state.globeBrowseMode
       ? 'Tap any country or city to browse · Drag to spin'
       : window.innerWidth < 768
-        ? 'Drag red dot to translate · Tap country to browse'
-        : 'Drag the red dot to any country · Tap a country to browse its dishes';
+        ? 'Tap countries to compare similar dishes · Drag to spin'
+        : 'Click countries to compare similar dishes · Drag to spin';
   } else {
     clearHoverPreview();
+    renderGlobeCompareTray();
     renderLastMoveHud();
     if (!els.liveHud.hidden) {
       els.draftPrompt.classList.add('is-gone');
@@ -1055,6 +1258,7 @@ function applyCurrentState({ instantGlobe = false, animateOrigin = false } = {})
   els.constellationLayer.innerHTML = '';
 
   renderHeaderDishAndHistory();
+  refreshComparedTargets();
   renderGlobeNavBar();
   renderGlobeRouteBar();
   renderPalateDeltaStrip();
@@ -1255,14 +1459,14 @@ function updateGlobeHover(clientX, clientY) {
   const origin = getCurrentDish();
   if (!origin && !state.globeBrowseMode) return;
 
-  // Show tactile grab cursor whenever hovering the red anchor dot (including docked rim/edge handle!) OR Origin Callout card!
+  // Hovering the origin pin or Origin Callout card -> pointer cursor (click for details)
   if (!state.globeBrowseMode) {
     const origHandle = state.canvas.globe.lastOriginHandle || state.canvas.globe.lastOriginScreen;
-    const nearOrigPin = Boolean(origHandle && Math.hypot(origHandle.x - clientX, origHandle.y - clientY) < 48);
+    const nearOrigPin = Boolean(origHandle && Math.hypot(origHandle.x - clientX, origHandle.y - clientY) < 32);
     const oRect = state.canvas.globe.lastOriginCardRect;
-    const inOrigCard = oRect && clientX >= oRect.left - 6 && clientX <= oRect.right + 6 && clientY >= oRect.top - 6 && clientY <= oRect.bottom + 6;
+    const inOrigCard = oRect && clientX >= oRect.left - 4 && clientX <= oRect.right + 4 && clientY >= oRect.top - 4 && clientY <= oRect.bottom + 4;
     if (nearOrigPin || inOrigCard) {
-      els.canvas.style.cursor = 'grab';
+      els.canvas.style.cursor = 'pointer';
       clearHoverPreview();
       return;
     }
@@ -1281,10 +1485,33 @@ function updateGlobeHover(clientX, clientY) {
     return;
   }
 
-  // Highlight hovered pin & flag ONLY — translation arrow appears only when dragging from Origin!
   state.hoverTarget = { type: hit.type, id: hit.id };
-  state.hoverResult = null;
   state.canvas.setHoveredTarget({ type: hit.type, id: hit.id });
+
+  // Live desktop hover preview: show subtle similar-dish preview before clicking to pin!
+  if (!state.globeBrowseMode && origin) {
+    const alreadyPinned = state.comparedTargets.some((c) => c.type === hit.type && c.id === hit.id);
+    if (alreadyPinned) {
+      state.hoverResult = null;
+      state.canvas.setActiveTarget(null);
+      renderGlobeRouteBar();
+      return;
+    }
+    const cacheKey = `${origin.id}:${hit.type}:${hit.id}:${state.vegOnly ? 1 : 0}`;
+    let res = state.hoverCache.get(cacheKey);
+    if (!res) {
+      res = transformToGlobeTarget(origin.id, hit, { limit: 2 });
+      if (res) state.hoverCache.set(cacheKey, res);
+    }
+    state.hoverResult = res || null;
+    if (res?.primary?.dish) {
+      const meta = buildTargetMeta(hit, res);
+      state.canvas.setActiveTarget({ ...meta, isHoverPreview: true });
+      renderGlobeRouteBar(res, false, { isHover: true });
+    } else {
+      state.canvas.setActiveTarget(null);
+    }
+  }
 }
 
 // ==========================================================================
@@ -2158,7 +2385,7 @@ function renderPlaceDrawer() {
         els.placeTabTranslate.setAttribute('aria-selected', String(!isExplore));
       }
       if (els.placeTabTranslateLbl) {
-        els.placeTabTranslateLbl.textContent = `Translate Here`;
+        els.placeTabTranslateLbl.textContent = `Similar to Origin`;
       }
     }
   }
@@ -2170,7 +2397,7 @@ function renderPlaceDrawer() {
 
   els.placeFilterInput.placeholder = `Filter ${scopeLabel} dishes…`;
   els.placeMeta.textContent = isTranslateTab
-    ? `TRANSLATE ${originDish.name.toUpperCase()} TO ${scopeLabel.toUpperCase()}`
+    ? `SIMILAR TO ${originDish.name.toUpperCase()} IN ${scopeLabel.toUpperCase()}`
     : `${totalInPlace.toLocaleString()} ${totalInPlace === 1 ? 'DISH' : 'DISHES'} · ${scopeLabel.toUpperCase()}${state.vegOnly ? ' · VEG' : ''}`;
 
   if (isTranslateTab && els.placeTranslatePanel && matchedDish) {
@@ -2186,29 +2413,29 @@ function renderPlaceDrawer() {
 
     els.placeTranslatePanel.innerHTML = `
       <div class="ptrans-card">
-        <div class="ptrans-eyebrow">CLOSEST MATCH IN ${esc(scopeLabel.toUpperCase())}</div>
+        <div class="ptrans-eyebrow">MOST SIMILAR IN ${esc(scopeLabel.toUpperCase())}</div>
         <div class="ptrans-route">
           <span class="ptrans-route-from">${oFlag}<span>${esc(originDish.name)}</span></span>
-          <span class="ptrans-route-arrow" aria-hidden="true">→</span>
+          <span class="ptrans-route-arrow" aria-hidden="true">≈</span>
           <span class="ptrans-route-to">${mFlag}<span>${esc(matchedDish.name)}</span></span>
         </div>
         <p class="ptrans-blurb">${esc(cleanCulinaryNote(matchedDish))}</p>
         ${rel ? `
           <div class="ptrans-bridge">
             ${rel.kinshipLabel ? `<div class="ptrans-bridge-row"><span class="ptrans-bk">MATCH</span><span>${esc(rel.kinshipLabel)}</span></div>` : ''}
-            ${rel.whatStays?.length ? `<div class="ptrans-bridge-row"><span class="ptrans-bk">KEEPS</span><span>${esc(rel.whatStays.join(' · '))}</span></div>` : ''}
-            ${rel.leaving?.length ? `<div class="ptrans-bridge-row"><span class="ptrans-bk out">SWAPS OUT</span><span style="text-transform:capitalize">${esc(rel.leaving.join(', '))}</span></div>` : ''}
-            ${rel.arriving?.length ? `<div class="ptrans-bridge-row"><span class="ptrans-bk in">BRINGS IN</span><span style="text-transform:capitalize">${esc(rel.arriving.join(', '))}</span></div>` : ''}
+            ${rel.whatStays?.length ? `<div class="ptrans-bridge-row"><span class="ptrans-bk">SHARED</span><span>${esc(rel.whatStays.join(' · '))}</span></div>` : ''}
+            ${rel.leaving?.length ? `<div class="ptrans-bridge-row"><span class="ptrans-bk out">IN ORIGIN</span><span style="text-transform:capitalize">${esc(rel.leaving.join(', '))}</span></div>` : ''}
+            ${rel.arriving?.length ? `<div class="ptrans-bridge-row"><span class="ptrans-bk in">LOCAL TWIST</span><span style="text-transform:capitalize">${esc(rel.arriving.join(', '))}</span></div>` : ''}
           </div>
         ` : ''}
         <div class="ptrans-cta-row">
-          <button class="ptrans-primary-btn" data-place-translate-select="${matchedDish.id}" type="button">Use Translation</button>
+          <button class="ptrans-primary-btn" data-place-translate-select="${matchedDish.id}" type="button">Make Origin</button>
           <button class="place-info-btn" data-place-info-dish="${matchedDish.id}" type="button" title="Dish details" aria-label="Details for ${esc(matchedDish.name)}">i</button>
           <button class="place-save-btn${matchSaved ? ' is-saved' : ''}" data-place-save-dish="${matchedDish.id}" type="button" aria-pressed="${matchSaved}" title="${matchSaved ? 'Unsave dish' : 'Save dish'}" aria-label="${matchSaved ? 'Unsave' : 'Save'} ${esc(matchedDish.name)}">${matchSaved ? '♥' : '♡'}</button>
         </div>
       </div>
       ${alts.length ? `
-        <div class="ptrans-alts-head">OTHER CLOSE MATCHES IN ${esc(scopeLabel.toUpperCase())}</div>
+        <div class="ptrans-alts-head">MORE SIMILAR DISHES IN ${esc(scopeLabel.toUpperCase())}</div>
         <div class="ptrans-alts-list">
           ${alts
             .map((d) => {
@@ -2221,7 +2448,7 @@ function renderPlaceDrawer() {
                       <span class="search-row-title">${esc(d.name)}</span>
                       <span class="search-row-sub">${esc(sub)}</span>
                     </span>
-                    <span class="search-row-cta">TRANSLATE</span>
+                    <span class="search-row-cta">MAKE ORIGIN</span>
                   </button>
                   <button class="place-info-btn" data-place-info-dish="${d.id}" type="button" title="Dish details" aria-label="Details for ${esc(d.name)}">i</button>
                   <button class="place-save-btn${dSaved ? ' is-saved' : ''}" data-place-save-dish="${d.id}" type="button" aria-pressed="${dSaved}" title="${dSaved ? 'Unsave dish' : 'Save dish'}" aria-label="${dSaved ? 'Unsave' : 'Save'} ${esc(d.name)}">${dSaved ? '♥' : '♡'}</button>
@@ -2453,21 +2680,19 @@ function bindPullInteractions() {
     startedOnOrigin = fromOrigin;
     hasEnteredInterior = !fromRouteBar;
 
-    // On Globe: unified hit-test on pulsing red Origin Pin (including docked rim/edge handle!) AND Origin Callout Card!
+    // On Globe: dragging ALWAYS rotates the Earth smoothly (zero clunky arrow-dragging!).
+    // Tapping the Origin pin/card opens Origin details; tapping any country/region pins it to compare similar dishes!
     if (state.plane === 'globe' && !fromOrigin) {
-      if (state.globeBrowseMode) {
-        mode = 'spin';
-        els.canvas.style.cursor = 'grabbing';
-      } else {
+      mode = 'spin';
+      els.canvas.style.cursor = 'grabbing';
+      if (!state.globeBrowseMode) {
         const handle = state.canvas.globe.lastOriginHandle;
         const origScreen = handle
-          ? { x: handle.x, y: handle.y, isDocked: handle.isDocked }
+          ? { x: handle.x, y: handle.y }
           : state.canvas.globe.lastOriginScreen?.visible
-            ? { x: state.canvas.globe.lastOriginScreen.x, y: state.canvas.globe.lastOriginScreen.y, isDocked: false }
+            ? { x: state.canvas.globe.lastOriginScreen.x, y: state.canvas.globe.lastOriginScreen.y }
             : null;
         const distToOrigin = origScreen ? Math.hypot(origScreen.x - e.clientX, origScreen.y - e.clientY) : Infinity;
-        const grabR = pointerType === 'touch' ? 38 : 44;
-        const nearOrigPin = distToOrigin < grabR;
         const cRect = state.canvas.globe.lastOriginCardRect;
         const pad = pointerType === 'touch' ? 4 : 6;
         const inOrigCard = Boolean(
@@ -2477,28 +2702,8 @@ function bindPullInteractions() {
             e.clientY >= cRect.top - pad &&
             e.clientY <= cRect.bottom + pad
         );
-
-        // If user tapped directly on a neighboring country pin (not dead-center on the red dot),
-        // prioritize tapping that country instead of grabbing the origin!
-        let prefersNeighborCountry = false;
-        if ((nearOrigPin || inOrigCard) && distToOrigin > 20 && !inOrigCard) {
-          const curDish = getCurrentDish();
-          const neighbor = state.canvas.globe.findNearestTarget(e.clientX, e.clientY, curDish?.kitchenId, { maxDist: 28 });
-          if (neighbor && neighbor.visible && neighbor.dist < distToOrigin * 0.78) {
-            prefersNeighborCountry = true;
-          }
-        }
-
-        if ((nearOrigPin || inOrigCard) && !prefersNeighborCountry) {
-          mode = 'pull';
+        if (distToOrigin < 22 || inOrigCard) {
           startedOnOrigin = true;
-          hasEnteredInterior = !origScreen?.isDocked;
-          dragOriginX = origScreen ? origScreen.x : e.clientX;
-          dragOriginY = origScreen ? origScreen.y : e.clientY;
-          els.canvas.style.cursor = 'grabbing';
-        } else {
-          mode = 'spin';
-          els.canvas.style.cursor = 'grabbing';
         }
       }
     } else if (state.plane === 'craft' && !fromOrigin && state.canvas.isPointOnCraftRuler(e.clientX, e.clientY)) {
@@ -2506,9 +2711,6 @@ function bindPullInteractions() {
       els.canvas.style.cursor = 'grabbing';
     } else {
       mode = 'pull';
-      if (fromRouteBar) {
-        els.canvas.style.cursor = 'grabbing';
-      }
     }
 
     try {
@@ -2529,13 +2731,6 @@ function bindPullInteractions() {
   els.originNode.addEventListener('click', () => {
     if (performance.now() - state.lastOriginPointerOpenTs < 400) return;
     openSpecSheet(getCurrentDish());
-  });
-
-  els.globeRouteBar.addEventListener('pointerdown', (e) => {
-    if (state.plane !== 'globe') return;
-    const btn = e.target.closest('.groute-origin-btn[data-route-action="spec"]');
-    if (!btn) return;
-    startDrag(e, true, { fromRouteBar: true });
   });
 
   let pendingMove = null;
@@ -2841,18 +3036,24 @@ function bindPullInteractions() {
           lastTapTs = now;
 
           if (isDoubleTap && hit.country?.childIds?.length > 0) {
-            // Double-click a multi-region country -> smoothly zoom in (~2.2x) to inspect its states & cities!
+            // Double-click a multi-region country -> smoothly zoom in (~2.25x) to inspect its states & cities!
             state.programmaticZoomUntil = performance.now() + 900;
             state.globeNavLevel = 'country';
             state.globeContinentId = hit.country.continent || state.globeContinentId;
             state.globeCountryId = hit.country.id;
             state.canvas.globe.focusCountry(hit.country.id, { mobile: window.innerWidth < 768 });
+            if (!state.globeBrowseMode) {
+              toggleCompareTarget(hit, { forceAdd: true });
+            }
             renderGlobeNavBar();
             syncZoomReadout();
             audio.tick(1.12);
-          } else {
-            // Single-tap any country or city pin on the Globe -> open its clean Dishes drawer/sheet!
+          } else if (state.globeBrowseMode) {
+            // Browse mode -> open the country or region's full Dishes drawer!
             openPlaceDrawer(hit, { mode: 'explore' });
+          } else {
+            // Default Compare mode -> tap any country/region to pin/unpin its similar dish for side-by-side comparison!
+            toggleCompareTarget(hit);
           }
         }
         return;
@@ -2918,11 +3119,12 @@ function bindEvents() {
     els.vegBtn.classList.toggle('is-on', state.vegOnly);
     els.vegBtn.setAttribute('aria-pressed', String(state.vegOnly));
     state.hoverCache.clear();
+    refreshComparedTargets();
     if (!els.placeBackdrop.hidden) renderPlaceDrawer();
     audio.tick(state.vegOnly ? 1.12 : 0.92);
   });
 
-  // Globe Route Bar Spec / Exit / Restore click
+  // Globe Route Bar Spec / Browse / Compare actions
   els.globeRouteBar.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-route-action]');
     if (!btn) return;
@@ -2935,9 +3137,73 @@ function bindEvents() {
       setGlobeBrowseMode(false);
       return;
     }
+    if (action === 'clear-compare') {
+      clearComparedTargets();
+      return;
+    }
+    if (action === 'toggle-compare') {
+      state.compareExpanded = !state.compareExpanded;
+      renderGlobeCompareTray();
+      audio.tick(state.compareExpanded ? 1.06 : 0.96);
+      return;
+    }
     if (action === 'spec') {
       if (btn.classList.contains('groute-origin-btn') && performance.now() - state.lastOriginPointerOpenTs < 400) return;
       openSpecSheet(getCurrentDish());
+    }
+  });
+
+  // Globe Multi-Country Similar Dishes Comparison Tray actions
+  els.globeCompareTray?.addEventListener('click', (e) => {
+    const headAct = e.target.closest('[data-cmp-action]');
+    if (headAct) {
+      if (headAct.dataset.cmpAction === 'clear') {
+        clearComparedTargets();
+      } else if (headAct.dataset.cmpAction === 'toggle-expand') {
+        state.compareExpanded = !state.compareExpanded;
+        renderGlobeCompareTray();
+        audio.tick(state.compareExpanded ? 1.06 : 0.96);
+      }
+      return;
+    }
+
+    const remBtn = e.target.closest('[data-cmp-remove]');
+    if (remBtn) {
+      removeComparedTarget(remBtn.dataset.cmpRemove);
+      return;
+    }
+
+    const originBtn = e.target.closest('[data-cmp-origin]');
+    if (originBtn) {
+      const dish = state.engine.getDish(Number(originBtn.dataset.cmpOrigin));
+      if (dish) {
+        commitTransition(dish, {
+          fromDish: null,
+          viaForce: '',
+          viaSummary: '',
+          showLastMove: false,
+          animateOrigin: true,
+        });
+      }
+      return;
+    }
+
+    const browseBtn = e.target.closest('[data-cmp-browse]');
+    if (browseBtn) {
+      const entry = state.comparedTargets.find((c) => c.key === browseBtn.dataset.cmpBrowse);
+      if (entry) {
+        openPlaceDrawer(
+          { type: entry.type, id: entry.id, country: entry.country, kitchen: entry.kitchen },
+          { mode: 'explore' }
+        );
+      }
+      return;
+    }
+
+    const dishBtn = e.target.closest('[data-cmp-dish]');
+    if (dishBtn) {
+      const dish = state.engine.getDish(Number(dishBtn.dataset.cmpDish));
+      if (dish) openSpecSheet(dish);
     }
   });
 
@@ -3100,6 +3366,9 @@ function bindEvents() {
         state.globeCountryId = country.id;
       }
       state.canvas.globe.focusCountry(country.id, { mobile });
+      if (!state.globeBrowseMode && !isSameScopeAsOrigin(getCurrentDish(), { type: 'country', id: country.id, country })) {
+        toggleCompareTarget({ type: 'country', id: country.id, country }, { forceAdd: true });
+      }
       renderGlobeNavBar();
       syncZoomReadout();
       audio.tick(1.06);
@@ -3113,6 +3382,9 @@ function bindEvents() {
       if (!country) return;
       state.programmaticZoomUntil = performance.now() + 750;
       state.canvas.globe.focusCountry(country.id, { mobile });
+      if (!state.globeBrowseMode) {
+        toggleCompareTarget({ type: 'country', id: country.id, country });
+      }
       syncZoomReadout();
       audio.tick(1.0);
       return;
@@ -3126,11 +3398,11 @@ function bindEvents() {
       state.programmaticZoomUntil = performance.now() + 750;
       state.canvas.globe.centerOnKitchen(kitchen);
       syncZoomReadout();
+      const country = getCountryById(kitchen.countryId);
       if (state.globeBrowseMode) {
-        const country = getCountryById(kitchen.countryId);
         openPlaceDrawer({ type: 'kitchen', id: kitchen.id, kitchen, country });
       } else {
-        audio.tick(1.04);
+        toggleCompareTarget({ type: 'kitchen', id: kitchen.id, kitchen, country });
       }
     }
   });
@@ -3547,6 +3819,7 @@ function bindEvents() {
       else if (!els.savedBackdrop.hidden) closeSavedDrawer();
       else if (!els.placeBackdrop.hidden) closePlaceDrawer();
       else if (state.tourActive) closeTour({ markDone: true, returnToGlobe: false });
+      else if (state.plane === 'globe' && state.comparedTargets.length > 0) clearComparedTargets();
       else if (state.plane === 'globe' && !state.globeBrowseMode) setGlobeBrowseMode(true);
     }
   });
@@ -3560,8 +3833,8 @@ const TOUR_STEPS = [
     kicker: '1 / 3 · GLOBE',
     plane: 'globe',
     spotlight: true,
-    title: 'Take your dish on a trip',
-    body: 'Drag the red dot to any country to translate your dish, or tap any country to browse its dishes.',
+    title: 'Compare dishes around the world',
+    body: 'Tap any country on the globe to find dishes similar to yours. Tap multiple countries to compare them side by side, or drag to spin the Earth.',
     nextLabel: 'Next →',
   },
   {

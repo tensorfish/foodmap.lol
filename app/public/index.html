@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=11.5" />
+  <link rel="stylesheet" href="/styles.css?v=11.15" />
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T4M6PH7J"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -157,8 +157,11 @@
     </div>
   </header>
 
-  <!-- GLOBE: Slim Single-Row Origin ──▶ Destination Route Bar -->
-  <section id="globe-route-bar" class="globe-route-bar" aria-live="polite" aria-label="Globe dish translation route"></section>
+  <!-- GLOBE: Slim Single-Row Origin & Comparison Bar -->
+  <section id="globe-route-bar" class="globe-route-bar" aria-live="polite" aria-label="Active origin dish and country comparison"></section>
+
+  <!-- GLOBE: Multi-Country Similar Dishes Comparison Tray -->
+  <aside id="globe-compare-tray" class="globe-compare-tray" hidden aria-live="polite" aria-label="Similar dishes across countries"></aside>
 
   <!-- Live Transformation Telemetry HUD / Last-Move Bar (Palate & Craft) -->
   <section id="live-hud" class="live-hud" hidden aria-live="polite"></section>
@@ -195,7 +198,7 @@
   <section id="palate-delta-strip" class="palate-delta-strip" hidden aria-label="Live taste property deltas"></section>
 
   <!-- Quiet Hint -->
-  <div id="draft-prompt" class="draft-prompt">Drag the red dot to another country</div>
+  <div id="draft-prompt" class="draft-prompt">Tap countries to compare similar dishes · Drag to spin</div>
 
   <!-- First-Time 3-Step Show-Don't-Tell Walkthrough Card -->
   <aside id="tour-card" class="tour-card" hidden role="dialog" aria-label="Quick guide">
@@ -207,8 +210,8 @@
         <span class="tour-dot"></span>
       </div>
     </div>
-    <div id="tour-title" class="tour-title">Take your dish on a trip</div>
-    <p id="tour-body" class="tour-body">Drag the red dot to any country to translate your dish, or tap any country to browse its dishes.</p>
+    <div id="tour-title" class="tour-title">Compare dishes around the world</div>
+    <p id="tour-body" class="tour-body">Tap any country on the globe to find dishes similar to yours. Tap multiple countries to compare them side by side, or drag to spin the Earth.</p>
     <div class="tour-actions">
       <button id="tour-skip" class="tour-btn-skip" type="button">Skip</button>
       <button id="tour-next" class="tour-btn-next" type="button">Next →</button>
@@ -299,7 +302,7 @@
         <button id="place-tab-explore" class="place-mode-tab is-active" data-place-tab="explore" role="tab" aria-selected="true" type="button">Explore Dishes</button>
         <button id="place-tab-translate" class="place-mode-tab" data-place-tab="translate" role="tab" aria-selected="false" type="button">
           <span class="place-tab-dot" aria-hidden="true"></span>
-          <span id="place-tab-translate-lbl">Translate Here</span>
+          <span id="place-tab-translate-lbl">Similar to Origin</span>
         </button>
       </div>
       <div id="place-subregions" class="place-subregions" hidden></div>
@@ -354,6 +357,6 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=11.14"></script>
+  <script type="module" src="/app.js?v=11.15"></script>
 </body>
 </html>

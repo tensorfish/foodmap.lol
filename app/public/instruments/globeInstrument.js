@@ -6,7 +6,7 @@
  * - Desktop hover preview arc + Destination Callout card before dragging!
  */
 
-import { OrthographicGlobe } from '../globe.js?v=11.14';
+import { OrthographicGlobe } from '../globe.js?v=11.15';
 import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=11.14';
 
 export class GlobeInstrument {
@@ -21,6 +21,7 @@ export class GlobeInstrument {
 
     this.activeTarget = null; // { type, id, label, flag, iso2, dishName, isHoverPreview }
     this.hoveredTarget = null; // { type, id }
+    this.comparedTargets = []; // [{ key, type, id, label, flag, iso2, dishName, isActive }]
 
     this.pullStrength = 0;
     this.isPulling = false;
@@ -67,6 +68,10 @@ export class GlobeInstrument {
 
   setHoveredTarget(target) {
     this.hoveredTarget = target || null;
+  }
+
+  setComparedTargets(list) {
+    this.comparedTargets = Array.isArray(list) ? list : [];
   }
 
   setPull(dx, dy, { pulling = false, inCancelZone = false, tipX = null, tipY = null, rimPushAngle = null } = {}) {
@@ -159,6 +164,7 @@ export class GlobeInstrument {
       originPlaceLabel: this.originPlaceLabel,
       activeTarget: this.activeTarget,
       hoveredTarget: this.hoveredTarget,
+      comparedTargets: this.comparedTargets,
       pullStrength: this.isPulling ? Math.max(0.25, this.pullStrength) : 0,
       isDragging: this.isPulling,
       dragTip: this.dragTip,

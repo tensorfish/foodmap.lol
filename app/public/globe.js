@@ -964,7 +964,7 @@ export class OrthographicGlobe {
 
     ctx.save();
     ctx.font = baseDishFont;
-    const arrW = isDest ? ctx.measureText('→ ').width : 0;
+    const arrW = isDest ? ctx.measureText('≈ ').width : 0;
     const singleLineW = ctx.measureText(String(dishName || '').trim()).width;
     const maxSingleTextW = maxCardW - innerPad - arrW;
 
@@ -976,7 +976,7 @@ export class OrthographicGlobe {
     } else {
       dishFont = wrappedDishFont;
       ctx.font = dishFont;
-      finalArrW = isDest ? ctx.measureText('→ ').width : 0;
+      finalArrW = isDest ? ctx.measureText('≈ ').width : 0;
       const maxWrapW = maxCardW - innerPad - finalArrW;
       dishLines = this.#wrapDishLines(ctx, dishName, maxWrapW);
     }
@@ -1137,7 +1137,7 @@ export class OrthographicGlobe {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = pal.signal;
-      ctx.fillText('→', rect.left + padX, firstLineY);
+      ctx.fillText('≈', rect.left + padX, firstLineY);
       ctx.fillStyle = pal.ink;
       for (let i = 0; i < dishLines.length; i++) {
         ctx.fillText(dishLines[i], rect.left + padX + arrW, firstLineY + i * lineH);
@@ -1187,8 +1187,9 @@ export class OrthographicGlobe {
       originFlag = '',
       originIso2 = '',
       originPlaceLabel = '',
-      activeTarget = null, // { type: 'country'|'kitchen', id, lat, lon, xyz, label, flag, iso2, dishName }
+      activeTarget = null, // { type: 'country'|'kitchen', id, lat, lon, xyz, label, flag, iso2, dishName, isHoverPreview }
       hoveredTarget = null, // { type: 'country'|'kitchen', id, sx, sy, flag, iso2 }
+      comparedTargets = [], // [{ key, type, id, label, flag, iso2, dishName, isActive }]
       pullStrength = 0,
       isDragging = false,
       dragTip = null, // { x, y } live screen pointer tip while dragging vector
@@ -1390,7 +1391,47 @@ export class OrthographicGlobe {
       }
     }
 
-    // Pre-layout Origin & Destination Callouts BEFORE Step 5 so idle labels NEVER peek behind either card!
+    // Resolve Compared Targets (multi-country similar dishes!) on screen
+    const isMobile = viewW < 768;
+    const comparedNodes = [];
+    const comparedCountryIds = new Set();
+    const comparedKitchenIds = new Set();
+    for (const ct of comparedTargets || []) {
+      if (!ct || !ct.id) continue;
+      if (ct.type === 'country') {
+        const found = projCountries.find((c) => c.country.id === ct.id);
+        if (found) {
+          comparedCountryIds.add(ct.id);
+          if (found.country.childIds.length === 0) comparedKitchenIds.add(ct.id);
+          comparedNodes.push({
+            ct,
+            sx: found.sx,
+            sy: found.sy,
+            visible: found.visible,
+            xyz: found.country.xyz,
+            id: found.country.id,
+            type: 'country',
+          });
+        }
+      } else {
+        const found = projKitchens.find((k) => k.kitchen.id === ct.id);
+        if (found) {
+          comparedKitchenIds.add(ct.id);
+          comparedNodes.push({
+            ct,
+            sx: found.sx,
+            sy: found.sy,
+            visible: found.visible,
+            xyz: found.kitchen.xyz,
+            id: found.kitchen.id,
+            type: 'kitchen',
+          });
+        }
+      }
+    }
+
+    // Pre-layout Origin, Compared, and Hover Preview Callouts BEFORE Step 5 so idle labels NEVER peek behind cards!
+    const compareSafeRight = !isMobile && comparedNodes.length > 0 ? Math.max(360, viewW - 348) : viewW;
     let originLayout = null;
     if (origNode && originHandle && originDishName) {
       originLayout = this.#layoutDishCallout(ctx, {
@@ -1401,15 +1442,57 @@ export class OrthographicGlobe {
         placeLabel: originPlaceLabel || origNode.kitchen.shortName || origNode.kitchen.name,
         flag: originFlag || origNode.kitchen.flag || '',
         iso2: originIso2 || origNode.kitchen.iso2 || '',
-        viewW,
+        viewW: compareSafeRight,
         topSafeY,
         bottomSafeY,
       });
     }
     this.lastOriginCardRect = originLayout?.rect || null;
 
+    // Layout non-overlapping callouts for pinned compared targets (newest first; cap at 1 on mobile, 3 on desktop)
+    const maxCompareCallouts = isMobile ? 1 : 3;
+    const placedCalloutRects = [];
+    if (originLayout?.rect) placedCalloutRects.push(originLayout.rect);
+
+    const rectsOverlap = (a, b, pad = 6) =>
+      a && b && !(a.right + pad < b.left || a.left - pad > b.right || a.bottom + pad < b.top || a.top - pad > b.bottom);
+
+    let shownCompareCallouts = 0;
+    for (const item of comparedNodes) {
+      if (!item.visible || !item.ct.dishName || shownCompareCallouts >= maxCompareCallouts) continue;
+      // On desktop, avoid colliding with right-side comparison tray (width ~330px)
+      const safeRight = !isMobile && comparedNodes.length > 0 ? Math.max(360, viewW - 344) : viewW;
+      const cand = this.#layoutDishCallout(ctx, {
+        pinX: item.sx,
+        pinY: item.sy,
+        variant: 'dest',
+        dishName: item.ct.dishName,
+        placeLabel: item.ct.label || '',
+        flag: item.ct.flag || '',
+        iso2: item.ct.iso2 || '',
+        viewW: safeRight,
+        topSafeY,
+        bottomSafeY: isMobile && comparedNodes.length > 0 ? Math.max(topSafeY + 140, bottomSafeY - 122) : bottomSafeY,
+        avoidRect: placedCalloutRects[0] || null,
+      });
+      if (cand?.rect) {
+        const collides = placedCalloutRects.some((r) => rectsOverlap(cand.rect, r, 4));
+        if (!collides || shownCompareCallouts === 0) {
+          item.layout = cand;
+          placedCalloutRects.push(cand.rect);
+          shownCompareCallouts++;
+        }
+      }
+    }
+
     let destLayout = null;
-    if (destNode && activeTarget?.dishName) {
+    const isDestAlreadyCompared = Boolean(
+      destNode &&
+        ((activeTarget?.type === 'country' && comparedCountryIds.has(activeTarget.id)) ||
+          (activeTarget?.type === 'kitchen' && comparedKitchenIds.has(activeTarget.id)))
+    );
+    if (destNode && destNode.visible && activeTarget?.dishName && !isDestAlreadyCompared) {
+      const safeRight = !isMobile && comparedNodes.length > 0 ? Math.max(360, viewW - 344) : viewW;
       destLayout = this.#layoutDishCallout(ctx, {
         pinX: destNode.sx,
         pinY: destNode.sy,
@@ -1418,7 +1501,7 @@ export class OrthographicGlobe {
         placeLabel: activeTarget.label || '',
         flag: activeTarget.flag || '',
         iso2: activeTarget.iso2 || '',
-        viewW,
+        viewW: safeRight,
         topSafeY,
         bottomSafeY,
         avoidRect: originLayout?.rect || null,
@@ -1427,7 +1510,6 @@ export class OrthographicGlobe {
     }
 
     // 5. Progressive Disclosure LOD Pins & Labels (mobile-aware spacing so medium zoom stays calm & legible!)
-    const isMobile = viewW < 768;
     const cityTierZoom = this.#getCityTierThreshold(viewW);
     const globalRegionStart = isMobile ? 2.15 : 1.85;
     const focusedRegionStart = isMobile ? 1.85 : 1.68;
@@ -1446,7 +1528,7 @@ export class OrthographicGlobe {
     const labelBoxes = [];
     this._draggingTargetAlpha = isDragging ? 0.28 : 1.0;
 
-    // Pre-reserve origin & destination pin cores AND callout card rectangles so idle labels steer cleanly around them!
+    // Pre-reserve origin, compared, and hover pin cores AND callout rectangles so idle labels steer cleanly around them!
     if (originHandle) {
       labelBoxes.push({ l: originHandle.x - 12, r: originHandle.x + 12, t: originHandle.y - 12, b: originHandle.y + 12, ownerId: '__origin__' });
     }
@@ -1454,7 +1536,16 @@ export class OrthographicGlobe {
       const r = originLayout.rect;
       labelBoxes.push({ l: r.left - 4, r: r.right + 4, t: r.top - 4, b: r.bottom + 4, ownerId: '__origin_card__' });
     }
-    if (destNode) {
+    for (let ci = 0; ci < comparedNodes.length; ci++) {
+      const cn = comparedNodes[ci];
+      if (!cn.visible) continue;
+      labelBoxes.push({ l: cn.sx - 13, r: cn.sx + 13, t: cn.sy - 13, b: cn.sy + 13, ownerId: `__cmp_${ci}__` });
+      if (cn.layout?.rect) {
+        const r = cn.layout.rect;
+        labelBoxes.push({ l: r.left - 4, r: r.right + 4, t: r.top - 4, b: r.bottom + 4, ownerId: `__cmp_card_${ci}__` });
+      }
+    }
+    if (destNode && destNode.visible) {
       labelBoxes.push({ l: destNode.sx - 14, r: destNode.sx + 14, t: destNode.sy - 14, b: destNode.sy + 14, ownerId: '__dest__' });
     }
     if (destLayout?.rect) {
@@ -1523,6 +1614,17 @@ export class OrthographicGlobe {
     if (activeTarget?.type === 'kitchen') {
       this.shownKitchenIds.add(activeTarget.id);
     }
+    for (const cn of comparedNodes) {
+      if (!cn.visible) continue;
+      placedPins.push({ x: cn.sx, y: cn.sy });
+      if (cn.type === 'country') {
+        this.shownCountryIds.add(cn.id);
+        const pc = this.countryMap.get(cn.id);
+        if (pc && pc.childIds.length === 0) this.shownKitchenIds.add(cn.id);
+      } else {
+        this.shownKitchenIds.add(cn.id);
+      }
+    }
 
     const drawTier1Countries = () => {
       for (const node of orderedCountries) {
@@ -1530,6 +1632,7 @@ export class OrthographicGlobe {
         const c = node.country;
         const hasChildren = c.childIds.length > 0;
         const isDestC = activeTarget?.type === 'country' && activeTarget.id === c.id;
+        const isComparedC = comparedCountryIds.has(c.id);
         const isOrigSingle = !hasChildren && c.id === originKitchenId;
         const isOrigParent = hasChildren && c.id === origCountryId;
         const isHovered = hoveredTarget?.type === 'country' && hoveredTarget.id === c.id;
@@ -1539,7 +1642,7 @@ export class OrthographicGlobe {
           this.shownCountryIds.add(c.id);
           if (!hasChildren) this.shownKitchenIds.add(c.id);
         }
-        if (!inView || isDestC || isOrigSingle) continue;
+        if (!inView || isDestC || isComparedC || isOrigSingle) continue;
 
         // Hide multi-region parent marker once its own Tier 2 regions have unfurled so it doesn't crowd its children!
         if (hasChildren && !isHovered) {
@@ -1666,6 +1769,7 @@ export class OrthographicGlobe {
         .filter((item) => {
           if (!item.visible || item.isOrigin) return false;
           if (activeTarget?.type === 'kitchen' && activeTarget.id === item.kitchen.id) return false;
+          if (comparedKitchenIds.has(item.kitchen.id)) return false;
           const parentC = this.countryMap.get(item.countryId);
           // Single-node countries are already drawn in Tier 1; Tier 2 unfurls multi-region leaves!
           if (!parentC || parentC.childIds.length === 0) return false;
@@ -1830,99 +1934,88 @@ export class OrthographicGlobe {
       ctx.restore();
     }
 
-    // 5d. First-time show-don't-tell spotlight & animated ghost drag hint on Globe!
-    if (tourSpotlight && !isDragging && origNode?.visible) {
-      // Soft radial spotlight dimming the rest of the globe so the red dot pops unmistakably
+    // 5d. First-time show-don't-tell spotlight: multi-country tap-to-compare demo!
+    if (tourSpotlight && !isDragging && origNode?.visible && comparedNodes.length === 0) {
       ctx.save();
-      const spotGrad = ctx.createRadialGradient(origNode.sx, origNode.sy, 26, origNode.sx, origNode.sy, Math.max(190, R * 0.72));
+      const spotGrad = ctx.createRadialGradient(origNode.sx, origNode.sy, 32, origNode.sx, origNode.sy, Math.max(210, R * 0.78));
       const isDark = pal.bg === '#09090B';
       spotGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      spotGrad.addColorStop(1, isDark ? 'rgba(9, 9, 11, 0.54)' : 'rgba(250, 250, 250, 0.52)');
+      spotGrad.addColorStop(1, isDark ? 'rgba(9, 9, 11, 0.48)' : 'rgba(250, 250, 250, 0.46)');
       ctx.fillStyle = spotGrad;
       ctx.beginPath();
       ctx.arc(cx, cy, R + 2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Pick a clean visible nearby country to demonstrate dragging from the red dot -> neighbor
-      let demoNode = null;
-      let bestDemoScore = Infinity;
+      // Pick up to 2 clean visible nearby countries to demonstrate tapping multiple countries to compare!
+      const demoCandidates = [];
       for (const item of projCountries) {
         if (!item.visible || item.country.id === origCountryId) continue;
         if (this.shownCountryIds.size > 0 && !this.shownCountryIds.has(item.country.id)) continue;
         const d = Math.hypot(item.sx - origNode.sx, item.sy - origNode.sy);
-        if (d < 70 || d > Math.min(260, R * 0.78)) continue;
-        const sc = Math.abs(d - 140) - (item.country.prominence || 3) * 14;
-        if (sc < bestDemoScore) {
-          bestDemoScore = sc;
-          demoNode = item;
+        if (d < 64 || d > Math.min(260, R * 0.80)) continue;
+        demoCandidates.push({ item, score: Math.abs(d - 135) - (item.country.prominence || 3) * 14 });
+      }
+      demoCandidates.sort((a, b) => a.score - b.score);
+      const demos = [];
+      for (const cand of demoCandidates) {
+        if (demos.length >= 2) break;
+        if (demos.every((d) => Math.hypot(d.sx - cand.item.sx, d.sy - cand.item.sy) > 72)) {
+          demos.push(cand.item);
         }
       }
 
-      if (demoNode) {
-        const cycle = (this.animTime % 2.4) / 2.4;
-        // 0..0.62 glide out, 0.62..0.82 hold at target, 0.82..1.0 fade out
-        const glide = cycle < 0.62 ? cycle / 0.62 : 1;
-        const eased = glide < 0.5 ? 2 * glide * glide : 1 - Math.pow(-2 * glide + 2, 2) / 2;
-        const fadeOut = cycle > 0.80 ? Math.max(0, 1 - (cycle - 0.80) / 0.20) : Math.min(1, cycle / 0.12);
+      if (demos.length > 0) {
+        const cycle = (this.animTime % 3.2) / 3.2;
+        const fadeOut = cycle > 0.84 ? Math.max(0, 1 - (cycle - 0.84) / 0.16) : 1;
 
-        const midX = (origNode.sx + demoNode.sx) * 0.5;
-        const midY = (origNode.sy + demoNode.sy) * 0.5 - 24;
-        const steps = 28;
-        const maxStep = Math.max(1, Math.round(eased * steps));
+        demos.forEach((demoNode, idx) => {
+          const startAt = idx === 0 ? 0.06 : 0.40;
+          if (cycle < startAt) return;
+          const localT = clamp((cycle - startAt) / 0.24, 0, 1);
+          const eased = 1 - Math.pow(1 - localT, 3);
+          const midX = (origNode.sx + demoNode.sx) * 0.5;
+          const midY = (origNode.sy + demoNode.sy) * 0.5 - 22;
 
-        ctx.globalAlpha = 0.88 * fadeOut;
-        ctx.strokeStyle = pal.signal;
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        let tipX = origNode.sx;
-        let tipY = origNode.sy;
-        for (let s = 0; s <= maxStep; s++) {
-          const t = s / steps;
-          const u = 1 - t;
-          const px = u * u * origNode.sx + 2 * u * t * midX + t * t * demoNode.sx;
-          const py = u * u * origNode.sy + 2 * u * t * midY + t * t * demoNode.sy;
-          if (s === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-          tipX = px;
-          tipY = py;
-        }
-        ctx.stroke();
-        ctx.setLineDash([]);
+          ctx.save();
+          ctx.globalAlpha = 0.85 * eased * fadeOut;
+          ctx.strokeStyle = pal.signal;
+          ctx.lineWidth = idx === 0 ? 2.1 : 1.8;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(origNode.sx, origNode.sy);
+          ctx.quadraticCurveTo(midX, midY, demoNode.sx, demoNode.sy);
+          ctx.stroke();
+          ctx.setLineDash([]);
 
-        // Animated gliding cursor dot + subtle destination highlight ring
-        ctx.fillStyle = pal.signal;
-        ctx.beginPath();
-        ctx.arc(tipX, tipY, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        // Subtle target pulse on the demo country when glide reaches it
-        if (cycle >= 0.52) {
-          ctx.globalAlpha = 0.72 * fadeOut;
+          // Tap ripple ring + pinned dot on the demo country
+          ctx.fillStyle = pal.signal;
+          ctx.beginPath();
+          ctx.arc(demoNode.sx, demoNode.sy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
           ctx.strokeStyle = pal.signal;
           ctx.lineWidth = 1.6;
+          ctx.globalAlpha = 0.78 * (1 - localT * 0.55) * fadeOut;
           ctx.beginPath();
-          ctx.arc(demoNode.sx, demoNode.sy, 10 + (cycle - 0.52) * 14, 0, Math.PI * 2);
+          ctx.arc(demoNode.sx, demoNode.sy, 8 + eased * 13, 0, Math.PI * 2);
           ctx.stroke();
-        }
+          ctx.restore();
+        });
       }
       ctx.restore();
     }
 
-    // 6. Active Geodesic Vector Arc (wraps smoothly around 3D limb even when Origin rotates to far side of Earth!)
-    if (origNode && destNode && isDragging && pullStrength > 0.04) {
+    // 6. Multi-Country Similar-Dish Geodesic Arcs & Desktop Hover Preview Arc
+    const drawGeodesicConnection = (targetNode, { isPrimary = true, dashed = false, showChevrons = false } = {}) => {
+      if (!origNode || !targetNode) return;
       const pts = [];
-      let endAng = Math.atan2(destNode.sy - origNode.sy, destNode.sx - origNode.sx);
+      let endAng = Math.atan2(targetNode.sy - origNode.sy, targetNode.sx - origNode.sx);
 
-      if (destNode.visible && origNode.kitchen?.xyz && destNode.xyz) {
+      if (targetNode.visible && origNode.kitchen?.xyz && targetNode.xyz) {
         const v1 = origNode.kitchen.xyz;
-        const v2 = destNode.xyz;
+        const v2 = targetNode.xyz;
         const dot = clamp(v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2], -1, 1);
         const omega = Math.acos(dot);
-        const steps = 56;
+        const steps = 48;
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;
           let ax, ay, az;
@@ -1940,122 +2033,100 @@ export class OrthographicGlobe {
           if (pt.z > -0.05) pts.push(pt);
         }
         if (pts.length >= 2) {
-          pts.push({ sx: destNode.sx, sy: destNode.sy });
+          pts.push({ sx: targetNode.sx, sy: targetNode.sy });
           const prev = pts[Math.max(0, pts.length - 4)];
-          endAng = Math.atan2(destNode.sy - prev.sy, destNode.sx - prev.sx);
+          endAng = Math.atan2(targetNode.sy - prev.sy, targetNode.sx - prev.sx);
         }
       }
 
-      // Fallback curved screen-space arc from docked handle if 3D limb projection yields < 2 points
-      if (pts.length < 2 && originHandle) {
+      if (pts.length < 2 && originHandle && targetNode.visible) {
         const sx0 = originHandle.x;
         const sy0 = originHandle.y;
-        const dx = destNode.sx - sx0;
-        const dy = destNode.sy - sy0;
+        const dx = targetNode.sx - sx0;
+        const dy = targetNode.sy - sy0;
         const dist = Math.hypot(dx, dy) || 1;
-        const bow = Math.min(44, dist * 0.16);
-        const mx = (sx0 + destNode.sx) * 0.5 - (dy / dist) * bow;
-        const my = (sy0 + destNode.sy) * 0.5 + (dx / dist) * bow;
-        const steps = 28;
+        const bow = Math.min(40, dist * 0.14);
+        const mx = (sx0 + targetNode.sx) * 0.5 - (dy / dist) * bow;
+        const my = (sy0 + targetNode.sy) * 0.5 + (dx / dist) * bow;
+        const steps = 24;
         for (let s = 0; s <= steps; s++) {
           const t = s / steps;
           const u = 1 - t;
           pts.push({
-            sx: u * u * sx0 + 2 * u * t * mx + t * t * destNode.sx,
-            sy: u * u * sy0 + 2 * u * t * my + t * t * destNode.sy,
+            sx: u * u * sx0 + 2 * u * t * mx + t * t * targetNode.sx,
+            sy: u * u * sy0 + 2 * u * t * my + t * t * targetNode.sy,
           });
         }
         const prev = pts[Math.max(0, pts.length - 3)];
-        endAng = Math.atan2(destNode.sy - prev.sy, destNode.sx - prev.sx);
+        endAng = Math.atan2(targetNode.sy - prev.sy, targetNode.sx - prev.sx);
       }
 
-      if (pts.length >= 2) {
-        // Stop arrowhead cleanly at the 12px target reticle rim!
-        const tipX = destNode.sx - Math.cos(endAng) * 12;
-        const tipY = destNode.sy - Math.sin(endAng) * 12;
+      if (pts.length < 2) return;
 
-        ctx.save();
-        ctx.strokeStyle = pal.signalGlow || 'rgba(255, 59, 48, 0.22)';
-        ctx.lineWidth = 7.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(pts[0].sx, pts[0].sy);
-        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
-        ctx.stroke();
-
+      ctx.save();
+      if (dashed) {
+        ctx.globalAlpha = 0.62;
         ctx.strokeStyle = pal.signal;
-        ctx.lineWidth = 2.8;
+        ctx.lineWidth = 1.65;
+        ctx.setLineDash([5, 4]);
         ctx.beginPath();
         ctx.moveTo(pts[0].sx, pts[0].sy);
         for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
         ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+        return;
+      }
 
-        const phase = (this.animTime * 0.9) % 1;
-        for (let k = 0; k < 3; k++) {
-          const frac = (phase + k / 3) % 1;
-          if (frac < 0.14 || frac > 0.86) continue;
+      ctx.globalAlpha = isPrimary ? 0.96 : 0.72;
+      ctx.strokeStyle = pal.signalGlow || 'rgba(255, 59, 48, 0.22)';
+      ctx.lineWidth = isPrimary ? 6.5 : 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(pts[0].sx, pts[0].sy);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+      ctx.stroke();
+
+      ctx.strokeStyle = pal.signal;
+      ctx.lineWidth = isPrimary ? 2.3 : 1.55;
+      ctx.beginPath();
+      ctx.moveTo(pts[0].sx, pts[0].sy);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+      ctx.stroke();
+
+      if (showChevrons) {
+        const phase = (this.animTime * 0.65) % 1;
+        for (let k = 0; k < 2; k++) {
+          const frac = (phase + k / 2) % 1;
+          if (frac < 0.16 || frac > 0.84) continue;
           const idx = Math.min(pts.length - 2, Math.floor(frac * (pts.length - 1)));
           const a = pts[idx];
           const b = pts[idx + 1];
           const segAng = Math.atan2(b.sy - a.sy, b.sx - a.sx);
           const fade = Math.sin(frac * Math.PI);
-          this.#drawChevron(ctx, a.sx, a.sy, segAng, 5.2, 0.95 * fade);
+          this.#drawChevron(ctx, a.sx, a.sy, segAng, 4.4, 0.88 * fade);
         }
-
-        const headLen = 13.5;
-        const headAng = 0.44;
-        ctx.fillStyle = pal.signal;
-        ctx.beginPath();
-        ctx.moveTo(tipX, tipY);
-        ctx.lineTo(tipX - headLen * Math.cos(endAng - headAng), tipY - headLen * Math.sin(endAng - headAng));
-        ctx.lineTo(tipX - headLen * 0.62 * Math.cos(endAng), tipY - headLen * 0.62 * Math.sin(endAng));
-        ctx.lineTo(tipX - headLen * Math.cos(endAng + headAng), tipY - headLen * Math.sin(endAng + headAng));
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
       }
-    } else if (origNode && originHandle && isDragging && dragTip) {
-      // Live free-pull vector arrow from origin pin (or docked rim/edge handle!) when dragging over open ocean or rim-spinning
-      const startX = originHandle.x;
-      const startY = originHandle.y;
-      const dx = dragTip.x - startX;
-      const dy = dragTip.y - startY;
-      const len = Math.hypot(dx, dy);
-      if (len > 14) {
-        const ang = Math.atan2(dy, dx);
-        ctx.save();
-        ctx.strokeStyle = pal.signalGlow || 'rgba(255, 59, 48, 0.22)';
-        ctx.lineWidth = 6.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(dragTip.x, dragTip.y);
-        ctx.stroke();
+      ctx.restore();
+    };
 
-        ctx.strokeStyle = pal.signal;
-        ctx.lineWidth = 2.4;
-        ctx.setLineDash([6, 4]);
-        ctx.beginPath();
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(dragTip.x, dragTip.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        const headLen = 12.5;
-        const headAng = 0.44;
-        ctx.fillStyle = pal.signal;
-        ctx.beginPath();
-        ctx.moveTo(dragTip.x, dragTip.y);
-        ctx.lineTo(dragTip.x - headLen * Math.cos(ang - headAng), dragTip.y - headLen * Math.sin(ang - headAng));
-        ctx.lineTo(dragTip.x - headLen * 0.62 * Math.cos(ang), dragTip.y - headLen * 0.62 * Math.sin(ang));
-        ctx.lineTo(dragTip.x - headLen * Math.cos(ang + headAng), dragTip.y - headLen * Math.sin(ang + headAng));
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-      }
+    // Draw secondary pinned arcs first, then primary (newest) pinned arc on top
+    for (let ci = comparedNodes.length - 1; ci >= 0; ci--) {
+      const cn = comparedNodes[ci];
+      if (!cn.visible) continue;
+      drawGeodesicConnection(cn, {
+        isPrimary: ci === 0,
+        dashed: false,
+        showChevrons: ci === 0,
+      });
     }
 
-    // 7. TOP LAYER: Unmistakable Architectural Origin (always reachable — docked on rim/edge when hidden!) & Destination Dish Callouts
+    // Desktop hover preview arc (subtle dashed line before user clicks to pin)
+    if (origNode && destNode && destNode.visible && activeTarget?.isHoverPreview && !isDestAlreadyCompared) {
+      drawGeodesicConnection(destNode, { isPrimary: false, dashed: true, showChevrons: false });
+    }
+
+    // 7. TOP LAYER: Origin Anchor Pin + Pinned Multi-Country Similar Dish Reticles & Callouts
     if (origNode && originHandle) {
       const ox = originHandle.x;
       const oy = originHandle.y;
@@ -2104,16 +2175,54 @@ export class OrthographicGlobe {
       }
     }
 
-    if (destNode && destLayout) {
+    // Draw all visible pinned multi-country targets (secondary first, active newest on top!)
+    for (let ci = comparedNodes.length - 1; ci >= 0; ci--) {
+      const cn = comparedNodes[ci];
+      if (!cn.visible) continue;
+      const isPrimary = ci === 0;
+      const rRing = isPrimary ? 11.5 : 8.5;
+      const sq = isPrimary ? 7.5 : 6;
+      ctx.save();
+      ctx.globalAlpha = isPrimary ? 1 : 0.9;
       ctx.fillStyle = pal.signal;
-      ctx.fillRect(destNode.sx - 4, destNode.sy - 4, 8, 8);
+      ctx.fillRect(cn.sx - sq * 0.5, cn.sy - sq * 0.5, sq, sq);
       ctx.strokeStyle = pal.signal;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = isPrimary ? 1.6 : 1.25;
       ctx.beginPath();
-      ctx.arc(destNode.sx, destNode.sy, 12, 0, Math.PI * 2);
+      ctx.arc(cn.sx, cn.sy, rRing, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
 
-      this.#paintDishCallout(ctx, destLayout, pal);
+      if (cn.layout) {
+        this.#paintDishCallout(ctx, cn.layout, pal, {
+          alpha: isPrimary ? 1 : 0.92,
+        });
+      } else {
+        // Compact country tag for secondary pinned nodes whose full dish card lives in the tray
+        const lbl = (cn.ct.label || '').split(' · ')[0];
+        if (lbl) {
+          ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+          this.#drawHaloText(ctx, lbl, cn.sx + 11, cn.sy, pal.signal, labelHalo, 'left', 0.96);
+        }
+      }
+    }
+
+    // Desktop hover preview reticle & callout
+    if (destNode && destNode.visible && destLayout && !isDestAlreadyCompared) {
+      ctx.save();
+      ctx.globalAlpha = activeTarget?.isHoverPreview ? 0.9 : 1;
+      ctx.fillStyle = pal.signal;
+      ctx.fillRect(destNode.sx - 3.5, destNode.sy - 3.5, 7, 7);
+      ctx.strokeStyle = pal.signal;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(destNode.sx, destNode.sy, 10.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      this.#paintDishCallout(ctx, destLayout, pal, {
+        alpha: activeTarget?.isHoverPreview ? 0.92 : 1,
+      });
     }
 
     ctx.restore();
