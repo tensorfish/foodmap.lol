@@ -666,6 +666,84 @@ function popcount32(v) {
   return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24;
 }
 
+// --- Concrete Primary Protein & Visual Carrier Classifiers (Innate Culinary Kinship) ---
+const RE_SEASONING_ONLY = /\b(broth|stock|sauce|paste|oil|fat|lard|schmaltz|tallow|powder|bouillon|seasoning|extract|essence|dripping|worcestershire|dashi|bonito|katsuobushi|nam pla|nuoc mam|belacan|terasi)\b/;
+
+const PROTEIN_PATTERNS = [
+  { bit: 1 << 0, label: 'Same chicken base',      re: /\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|hen|capon|poussin|coq|turkey)\b/ },
+  { bit: 1 << 1, label: 'Same duck base',         re: /\b(duck|canard|pato|goose|quail|pheasant|pigeon|squab|guinea fowl)\b/ },
+  { bit: 1 << 2, label: 'Same beef & veal base',  re: /\b(beef|steak|veal|brisket|oxtail|short rib|sirloin|ribeye|filet|boeuf|carne|gyu|kalbi|galbi|bulgogi|rendang|venison|bison|osso ?buco|sauerbraten|goulash|stroganoff|pastrami|corned beef)\b/ },
+  { bit: 1 << 3, label: 'Same lamb & goat base',  re: /\b(lamb|mutton|goat|chivo|cabrito|cordero|agneau|gosht|kleftiko|birria|rogan josh|haggis)\b/ },
+  { bit: 1 << 4, label: 'Same pork base',         re: /\b(pork|bacon|ham|prosciutto|pancetta|sausage|chorizo|salami|pork belly|carnitas|char siu|tonkatsu|chashu|kielbasa|bratwurst|lardon|jamon|guanciale|nduja|spare ?ribs?|al pastor|cochinita|lechon|sisig|kassler|andouille)\b/ },
+  { bit: 1 << 5, label: 'Same fish base',         re: /\b(fish|salmon|tuna|cod|halibut|trout|sea bass|bass|snapper|mackerel|sardine|anchovy|herring|catfish|tilapia|haddock|swordfish|mahi|bacalhau|bacalao|pescado|poisson|ikan|saba|unagi|eel|flounder|sole|perch|carp|pike|barramundi|pollock|whitefish|monkfish|dorade|bream|turbot|pla)\b/ },
+  { bit: 1 << 6, label: 'Same shellfish base',    re: /\b(shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|calamari|octopus|scallop|crawfish|crayfish|langoustine|scampi|cuttlefish|vongole|gambas|camaron|crevette)\b/ },
+  { bit: 1 << 7, label: 'Same egg base',          re: /\b(egg|eggs|omelet|omelette|frittata|shakshuka|quiche|tamago|oyako|huevos|menemen|tortilla espanola)\b/ },
+  { bit: 1 << 8, label: 'Same tofu base',         re: /\b(tofu|tempeh|seitan)\b/ },
+  { bit: 1 << 9, label: 'Same bean & lentil base',re: /\b(lentil|dal|daal|dahl|chickpea|garbanzo|black bean|kidney bean|pinto bean|white bean|cannellini|fava|broad bean|split pea|mung bean|black-eyed pea|hummus|falafel|chana|channa|chole|rajma|ful medames|cassoulet|feijoada|frijoles)\b/ },
+  { bit: 1 << 10, label: 'Same cheese base',      re: /\b(paneer|halloumi|ricotta|mozzarella|burrata|feta|cheddar|parmesan|pecorino|gruyere|brie|queso|cheese|fontina|raclette|fondue|cacio)\b/ },
+];
+
+const CARRIER_PATTERNS = [
+  { bit: 1 << 0, label: 'Both rice dishes',              re: /\b(rice|risotto|paella|pilaf|pulao|biryani|congee|jook|arroz|donburi|don|bibimbap|nasi|jollof|khichdi|onigiri|sushi|kimbap|plov|kabsa|mandi|tahdig|oyakodon|katsudon|gyudon|chirashi|ochazuke|kedgeree|jambalaya|pelau)\b/ },
+  { bit: 1 << 1, label: 'Both noodle & pasta dishes',    re: /\b(noodle|noodles|ramen|pho|udon|soba|laksa|pad thai|chow mein|lo mein|dan dan|vermicelli|pasta|spaghetti|penne|rigatoni|fettuccine|linguine|tagliatelle|lasagna|macaroni|gnocchi|orzo|spaetzle|spatzle|fideua|fideos|pancit|mee|mi goreng|japchae|cacio e pepe|carbonara|amatriciana|bolognese|pappardelle|orecchiette|chow fun|khao soi|pad see ew)\b/ },
+  { bit: 1 << 2, label: 'Both brothy soups',             re: /\b(soup|broth|ramen|pho|laksa|chowder|bisque|borscht|consomme|gumbo|pozole|sancocho|sinigang|tom yum|tom kha|caldo|sopa|zuppa|potage|bouillabaisse|avgolemono|miso|jjigae|shorba|harira|soto|bak kut teh|menudo|solyanka|ukha|zurek|rasam|gazpacho|kapustnica|minestrone)\b/ },
+  { bit: 1 << 3, label: 'Both curries & slow stews',     re: /\b(curry|stew|braise|braised|ragout|ragu|goulash|tagine|tajine|daube|blanquette|fricassee|stifado|rendang|korma|masala|vindaloo|rogan|mole|adobo|carbonnade|bourguignon|cassoulet|feijoada|chili|birria|guiso|estofado|caldereta|wat|mafe|yassa|geschnetzeltes|osso ?buco|paprikash|khoresht|ghormeh|fesenjan|potjiekos|nihari|haleem|katsu curry)\b/ },
+  { bit: 1 << 4, label: 'Both flatbreads & pancakes',    re: /\b(pizza|flatbread|naan|roti|paratha|chapati|focaccia|pide|lahmacun|khachapuri|manakish|flammkuchen|tarte flambee|galette|crepe|dosa|dosai|injera|arepa|pupusa|quesadilla|okonomiyaki|jeon|banh xeo|blini|socca|piadina|lavash|rosti|latke|pancake|scallion pancake)\b/ },
+  { bit: 1 << 5, label: 'Both wraps & handhelds',        re: /\b(taco|tacos|burrito|wrap|sandwich|burger|banh mi|shawarma|gyro|gyros|doner|souvlaki|kathi roll|spring roll|summer roll|po boy|cheesesteak|panini|croque|bocadillo|torta|bao|sando|smorrebrod|chivito|choripan|vada pav|fajita|enchilada|flauta|doubles|kebab wrap)\b/ },
+  { bit: 1 << 6, label: 'Both dumplings & filled pastries', re: /\b(dumpling|gyoza|pierogi|pelmeni|vareniki|varenyky|momo|manti|khinkali|ravioli|tortellini|agnolotti|dim sum|xiao long bao|wonton|shumai|samosa|empanada|pasty|pasties|calzone|knish|kreplach|kibbeh|arancini|tamale|dolma|sarma|sarmale|borek|burek|spanakopita|tourtiere|pot pie|hand pie|khachapuri|pastel)\b/ },
+  { bit: 1 << 7, label: 'Both grilled & roasted',        re: /\b(grill|grilled|roast|roasted|bbq|barbecue|kebab|kabob|skewer|satay|yakitori|tandoori|tikka|charred|smoked|asado|churrasco|jerk|suya|nyama choma|rotisserie|steak|chop|chops|rouladen|confit|saltimbocca|piccata|marsala|parmigiana|peking duck|bulgogi|galbi|kalbi|teriyaki|gai yang|pollo a la brasa)\b/ },
+  { bit: 1 << 8, label: 'Both crispy & fried',           re: /\b(fried|crispy|crisp|tempura|katsu|tonkatsu|karaage|pakora|bhaji|fritter|croquette|falafel|schnitzel|milanesa|fish and chips|wings|chicharron|beignet|churro|lumpia|egg roll|tostones|calamari|zangi|fritto|pescado frito|pla tod|baja fish|deep-fried)\b/ },
+  { bit: 1 << 9, label: 'Both fresh salads & raw plates',re: /\b(salad|slaw|ceviche|tartare|crudo|carpaccio|poke|sashimi|aguachile|tiradito|tabbouleh|fattoush|som tum|larb|kinilaw|kokoda|caprese|panzanella|nicoise|nam tok)\b/ },
+];
+
+// Fallback carrier bit per format index (0..15)
+const FMT_DEFAULT_CARRIER = new Uint16Array([
+  1 << 3, // 0: Simmered Curry
+  1 << 2, // 1: Soup & Broth
+  1 << 1, // 2: Noodles & Pasta
+  1 << 0, // 3: Rice Dish
+  1 << 5, // 4: Taco & Wrap
+  1 << 4, // 5: Flatbread & Pizza
+  1 << 6, // 6: Dumpling & Filled
+  1 << 7, // 7: Charred & Grilled
+  1 << 8, // 8: Crisp & Fried
+  1 << 7, // 9: Wok & Glazed
+  1 << 3 | 1 << 7, // 10: Slow Braise & Roast
+  1 << 9, // 11: Salad & Fresh
+  0,      // 12: Dip & Small Plate
+  1 << 4, // 13: Egg & Skillet
+  1 << 7, // 14: Baked & Gratin
+  0,      // 15: Pastry & Sweet
+]);
+
+function classifyProteinMask(text, skipSeasonings = false) {
+  if (!text) return 0;
+  if (skipSeasonings && RE_SEASONING_ONLY.test(text)) return 0;
+  let m = 0;
+  for (let i = 0; i < PROTEIN_PATTERNS.length; i++) {
+    if (PROTEIN_PATTERNS[i].re.test(text)) m |= PROTEIN_PATTERNS[i].bit;
+  }
+  return m;
+}
+
+function classifyCarrierMask(text) {
+  if (!text) return 0;
+  let m = 0;
+  for (let i = 0; i < CARRIER_PATTERNS.length; i++) {
+    if (CARRIER_PATTERNS[i].re.test(text)) m |= CARRIER_PATTERNS[i].bit;
+  }
+  return m;
+}
+
+const ANIMAL_PROTEIN_MASK = 0x07F; // bits 0..6 (chicken, duck, beef, lamb, pork, fish, shellfish)
+const LAND_MEAT_MASK = 0x01F;      // bits 0..4 (chicken, duck, beef, lamb, pork)
+const POULTRY_MASK = 0x003;        // bits 0..1 (chicken, duck/game bird)
+const RED_MEAT_MASK = 0x00C;       // bits 2..3 (beef/veal, lamb/goat)
+const SEAFOOD_MASK = 0x060;        // bits 5..6 (fish, shellfish)
+const MEATLESS_PROT_MASK = 0x780;  // bits 7..10 (egg, tofu, legume, cheese)
+// High-identity structured visual formats (dumpling, noodle soup, flatbread, taco/wrap, salad/raw)
+const ICONIC_SHAPE_CARRIERS = (1 << 1) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 6) | (1 << 9);
+
 // --- Static Palate & Craft Constants ---
 
 const RAD = Math.PI / 180;
@@ -865,8 +943,24 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const dishIsSweet = new Uint8Array(nDishes);
   const dishIsCondiment = new Uint8Array(nDishes);
   const dishRegSpec = new Float32Array(nDishes);
+  const dishProteinMask = new Uint16Array(nDishes);
+  const dishTitleProteinMask = new Uint16Array(nDishes);
+  const dishCarrierMask = new Uint16Array(nDishes);
   const techMask = new Uint32Array(nDishes);
   const dishNameLow = new Array(nDishes);
+
+  // Precompute concrete primary protein & starch/carrier bitmasks on the 1,024 vocabulary ingredients
+  const ingProteinMask = new Uint16Array(nIng);
+  const ingCarrierMask = new Uint16Array(nIng);
+  for (let i = 0; i < nIng; i++) {
+    const iLow = ingredients[i].toLowerCase();
+    ingProteinMask[i] = classifyProteinMask(iLow, true);
+    // Only strong staple starch carriers from ingredients (rice, noodles/pasta, tortilla/flatbread)
+    let cm = 0;
+    if (/\b(rice|risotto|arborio|basmati|jasmine rice)\b/.test(iLow) && !/\b(vinegar|wine|paper|flour|noodle|syrup|bran)\b/.test(iLow)) cm |= (1 << 0);
+    if (/\b(noodle|pasta|spaghetti|ramen|udon|soba|vermicelli|macaroni|penne|fettuccine|linguine|tagliatelle|lasagna|gnocchi|orzo|spaetzle|rice noodle|egg noodle)\b/.test(iLow)) cm |= (1 << 1);
+    ingCarrierMask[i] = cm;
+  }
   const featuredFlags = new Uint8Array(nDishes);
   for (let i = 0; i < featuredIds.length; i++) {
     const fid = featuredIds[i];
@@ -956,10 +1050,14 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     // Track top-3 highest positive ksQ lifts among non-neutral ingredients for true regional DNA
     let top1 = -10, top2 = -10, top3 = -10;
     let stapleHits = 0;
+    let ingProt = 0;
+    let ingCarr = 0;
 
     for (let j = 0; j < ings.length; j++) {
       const iid = ings[j];
       ingData[curIngPos++] = iid;
+      ingProt |= ingProteinMask[iid];
+      ingCarr |= ingCarrierMask[iid];
       const wIdf = idf[iid];
       normSq += wIdf * wIdf;
       const bit = iid & 63;
@@ -978,6 +1076,36 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         }
       }
     }
+
+    // Build concrete primary protein & visual carrier bitmasks for instant innate culinary kinship
+    const nLow = dishNameLow[i];
+    const tProt = classifyProteinMask(nLow, false);
+    let pMask = tProt | ingProt;
+    // If dish has an animal protein, don't let minor egg/cheese/bean garnishes act as primary protein unless named in title
+    if (pMask & ANIMAL_PROTEIN_MASK) {
+      pMask = (pMask & ANIMAL_PROTEIN_MASK) | (tProt & MEATLESS_PROT_MASK);
+    }
+    // Fallback to coarse base only when neither title nor ingredients yielded a protein bit
+    if (pMask === 0 && dishIsSweet[i] === 0) {
+      const b = dishBase[i];
+      if (b === 0) pMask = 1 << 0;
+      else if (b === 1) pMask = (1 << 2) | (1 << 3);
+      else if (b === 2) pMask = 1 << 4;
+      else if (b === 3) pMask = (1 << 5) | (1 << 6);
+      else if (b === 4) pMask = 1 << 8;
+    }
+    dishTitleProteinMask[i] = tProt;
+    dishProteinMask[i] = pMask;
+
+    let cMask = classifyCarrierMask(nLow) | ingCarr;
+    if (dishIsSweet[i] === 0) {
+      const fmtDef = FMT_DEFAULT_CARRIER[dishFmt[i]] || 0;
+      // Always include format's primary carrier when dish has none, or when it's a core soup/rice/noodle/dumpling/wrap/flatbread format
+      if (cMask === 0 || dishFmt[i] <= 6 || dishFmt[i] === 8 || dishFmt[i] === 11) {
+        cMask |= fmtDef;
+      }
+    }
+    dishCarrierMask[i] = cMask;
 
     dishIngIdfNorm[i] = normSq > 1e-12 ? Math.sqrt(normSq) : 1.0;
     dishIngBitLo[i] = bLo >>> 0;
@@ -1263,18 +1391,39 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const oBase = dishBase[origId];
     const dBase = dishBase[destId];
 
-    if (oFmt === dFmt) {
+    // 1. Concrete primary protein match FIRST (what you immediately recognize on the plate!)
+    if (dishIsSweet[origId] === 0 && dishIsSweet[destId] === 0) {
+      const sharedTP = dishTitleProteinMask[origId] & dishTitleProteinMask[destId];
+      const sharedP = sharedTP || (dishProteinMask[origId] & dishProteinMask[destId]);
+      if (sharedP) {
+        for (let i = 0; i < PROTEIN_PATTERNS.length; i++) {
+          if (sharedP & PROTEIN_PATTERNS[i].bit) {
+            notes.push(PROTEIN_PATTERNS[i].label);
+            break;
+          }
+        }
+      } else if (oBase === dBase && oBase !== 7) {
+        notes.push(BASE_PHRASES[oBase]);
+      }
+    }
+
+    // 2. Concrete visual form / carrier match SECOND
+    const sharedC = dishCarrierMask[origId] & dishCarrierMask[destId];
+    if (sharedC) {
+      for (let i = 0; i < CARRIER_PATTERNS.length; i++) {
+        if (sharedC & CARRIER_PATTERNS[i].bit) {
+          notes.push(CARRIER_PATTERNS[i].label);
+          break;
+        }
+      }
+    } else if (oFmt === dFmt) {
       notes.push(FMT_PHRASES[oFmt] || `${formats[oFmt]} craft`);
     } else if (FORMAT_AFF_LUT[(oFmt << 4) | dFmt] >= 0.5) {
       notes.push(`${formats[oFmt]} → ${formats[dFmt]} rhythm`);
     }
 
-    if (oBase === dBase && oBase !== 7) {
-      notes.push(BASE_PHRASES[oBase]);
-    }
-
     const sharedT = techMask[origId] & techMask[destId];
-    if (sharedT) {
+    if (sharedT && notes.length < 4) {
       const bit = 31 - Math.clz32(sharedT & -sharedT);
       if (techniques[bit]) notes.push(`${techniques[bit]} technique`);
     }
@@ -1446,6 +1595,91 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     };
   }
 
+  // --- Concrete Culinary Identity Scorer (Protein + Visual Form + Taste) ---
+  function computeProteinSim(o, d) {
+    if (dishIsSweet[o] === 1 && dishIsSweet[d] === 1) return 0.60;
+    if (dishIsSweet[o] !== dishIsSweet[d]) return -0.35;
+    const oTP = dishTitleProteinMask[o];
+    const dTP = dishTitleProteinMask[d];
+    const oP = dishProteinMask[o];
+    const dP = dishProteinMask[d];
+
+    // Exact protein named in BOTH titles (Chicken <-> Chicken, Duck <-> Duck, Fish <-> Fish, Beef <-> Beef)
+    if (oTP && dTP && (oTP & dTP)) return 1.00;
+    // Exact primary protein match across title/ingredients
+    if (oP && dP && (oP & dP)) {
+      // If both titles explicitly name DIFFERENT animal proteins (e.g. "Chicken" vs "Beef"), temper the bonus
+      if ((oTP & ANIMAL_PROTEIN_MASK) && (dTP & ANIMAL_PROTEIN_MASK) && !(oTP & dTP)) return 0.42;
+      return 0.90;
+    }
+    // Same animal/protein family (chicken <-> duck/turkey, beef <-> lamb, fish <-> shellfish, meatless <-> meatless)
+    if ((oP & POULTRY_MASK) && (dP & POULTRY_MASK)) return 0.64;
+    if ((oP & RED_MEAT_MASK) && (dP & RED_MEAT_MASK)) return 0.64;
+    if ((oP & SEAFOOD_MASK) && (dP & SEAFOOD_MASK)) return 0.64;
+    const oMeat = (oP & ANIMAL_PROTEIN_MASK) !== 0;
+    const dMeat = (dP & ANIMAL_PROTEIN_MASK) !== 0;
+    if (!oMeat && !dMeat) {
+      if ((oP & MEATLESS_PROT_MASK) && (dP & MEATLESS_PROT_MASK)) return 0.45;
+      return 0.40; // Both meatless plant/grain dishes (format still decides!)
+    }
+    // Both land meats (e.g. chicken <-> pork/beef): mild fallback if format is an exact twin
+    if ((oP & LAND_MEAT_MASK) && (dP & LAND_MEAT_MASK)) return 0.22;
+    // Cross-kingdom mismatch (e.g. chicken/beef/pork <-> tuna/fish/shellfish, or meat <-> vegan/pasta-only)
+    return -0.26;
+  }
+
+  function computeGlobePreScore(originId, did, dot, flavSim, fmtRow, baseRow, archRow, courseRow, origCond) {
+    const archAff = ARCH_AFF_LUT[archRow + dishArch[did]];
+    const fAff = FORMAT_AFF_LUT[fmtRow | dishFmt[did]];
+    const oC = dishCarrierMask[originId];
+    const dC = dishCarrierMask[did];
+    const sharedC = oC & dC;
+    let carrierSim = 0.0;
+    if (sharedC) {
+      const minBits = Math.min(popcount32(oC), popcount32(dC));
+      carrierSim = minBits > 0 ? Math.min(1.0, popcount32(sharedC) / minBits) : 1.0;
+    }
+    const formSim = 0.44 * Math.max(archAff, carrierSim * 0.92) + 0.32 * fAff + 0.24 * carrierSim;
+    const protSim = computeProteinSim(originId, did);
+    const craftSim = dishCraft[originId] === dishCraft[did] ? 1.0 : 0.0;
+
+    // Innate Twin Gate: must keep EITHER the same protein OR the same visual format/carrier!
+    const isSweetPair = dishIsSweet[originId] === 1 && dishIsSweet[did] === 1;
+    const sameProtein = isSweetPair ? false : protSim >= 0.60;
+    const sameArch = dishArch[originId] === dishArch[did];
+    const sameForm = formSim >= 0.52 || sharedC !== 0 || sameArch || dishFmt[originId] === dishFmt[did];
+    const iconicShapeBoost = (!isSweetPair && (sameArch || (sharedC & ICONIC_SHAPE_CARRIERS) !== 0) && (oC & ICONIC_SHAPE_CARRIERS) !== 0) ? 0.10 : 0.0;
+    // Prevent a raw salad from posing as a crispy fried fish dish!
+    const rawVsFriedPen = ((oC & (1 << 8)) && !(oC & (1 << 9)) && (dC & (1 << 9)) && !(dC & (1 << 8))) ? -0.30 : 0.0;
+    let anchor = 0.0;
+    if (isSweetPair) {
+      anchor = sameForm ? 0.20 : -0.18;
+    } else if (sameProtein && sameForm) {
+      anchor = 0.26; // Unmistakable visual + protein twin!
+    } else if (sameProtein || sameForm) {
+      anchor = 0.07; // Keeps either protein or format
+    } else {
+      anchor = -0.42; // Strong gate against abstract unrelated leaps (e.g. Chicken Rice -> Tuna Spaghetti!)
+    }
+
+    const cPen = COURSE_PEN_LUT[courseRow | dishCourse[did]];
+    const condPen = (!origCond && dishIsCondiment[did]) ? -0.24 : 0.0;
+
+    return (
+      0.30 * formSim +
+      0.24 * protSim +
+      anchor +
+      iconicShapeBoost +
+      rawVsFriedPen +
+      0.15 * dot +
+      0.10 * flavSim +
+      0.06 * craftSim +
+      0.04 * dishRegSpec[did] +
+      cPen +
+      condPen
+    );
+  }
+
   function buildRelation(originId, targetId, decState = null, preScore = null, useDecoder = true) {
     const kIdx = dishKit[targetId];
     const dState = decState || (useDecoder ? getDecoderState(originId, kIdx) : null);
@@ -1458,9 +1692,6 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         const cachedOrigin = originCache.get(originId);
         const dot = cachedOrigin ? cachedOrigin.soulDots[targetId] : soulDot(originId, targetId);
         const decOv = dState ? computeDecOverlap(dState, targetId) : 0.45;
-        const archAff = ARCH_AFF_LUT[dishArch[originId] * nArch + dishArch[targetId]];
-        const fAff = FORMAT_AFF_LUT[(dishFmt[originId] << 4) | dishFmt[targetId]];
-        const bAff = BASE_AFF_LUT[(dishBase[originId] << 3) | dishBase[targetId]];
         const oF = originId * 6;
         const dF = targetId * 6;
         const fDiff =
@@ -1471,16 +1702,31 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           Math.abs(flavors[oF + 4] - flavors[dF + 4]) +
           Math.abs(flavors[oF + 5] - flavors[dF + 5]);
         const flavSim = 1.0 - fDiff * 0.16666667;
-        const cPen = COURSE_PEN_LUT[(dishCourse[originId] << 2) | dishCourse[targetId]];
-        const condPen = (!dishIsCondiment[originId] && dishIsCondiment[targetId]) ? -0.22 : 0.0;
-        score = 0.34 * dot + 0.15 * decOv + 0.16 * archAff + 0.08 * fAff + 0.08 * bAff + 0.08 * flavSim + 0.11 * dishRegSpec[targetId] + cPen + condPen;
+        score = computeGlobePreScore(
+          originId,
+          targetId,
+          dot,
+          flavSim,
+          dishFmt[originId] << 4,
+          dishBase[originId] << 3,
+          dishArch[originId] * nArch,
+          dishCourse[originId] << 2,
+          dishIsCondiment[originId]
+        ) + 0.08 * decOv;
       }
     }
 
+    const protSim = computeProteinSim(originId, targetId);
+    const sameConcreteProt = dishIsSweet[originId] === 1 ? dishFmt[originId] === dishFmt[targetId] : protSim >= 0.60;
+    const sameConcreteForm =
+      dishFmt[originId] === dishFmt[targetId] ||
+      dishArch[originId] === dishArch[targetId] ||
+      (dishCarrierMask[originId] & dishCarrierMask[targetId]) !== 0;
+
     const { kinshipTier, kinshipLabel } = kinshipFromScore(
       score,
-      dishFmt[originId] === dishFmt[targetId],
-      dishBase[originId] === dishBase[targetId],
+      sameConcreteForm,
+      sameConcreteProt,
       dishArch[originId] === dishArch[targetId]
     );
     const whatStays = buildWhatTravels(originId, targetId).slice(0, 3);
@@ -1719,26 +1965,13 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         if (pass === 0 && dishIsSweet[did] !== origSweet) continue;
 
         const dot = cachedDots ? cachedDots[did] : soulDot(originId, did);
-        const archAff = ARCH_AFF_LUT[archRow + dishArch[did]];
-        const fAff = FORMAT_AFF_LUT[fmtRow | dishFmt[did]];
-        const bAff = BASE_AFF_LUT[baseRow | dishBase[did]];
         const dF = did * 6;
         const fDiff =
           Math.abs(o0 - flavors[dF]) + Math.abs(o1 - flavors[dF + 1]) + Math.abs(o2 - flavors[dF + 2]) +
           Math.abs(o3 - flavors[dF + 3]) + Math.abs(o4 - flavors[dF + 4]) + Math.abs(o5 - flavors[dF + 5]);
         const flavSim = 1.0 - fDiff * 0.16666667;
-        const cPen = COURSE_PEN_LUT[courseRow | dishCourse[did]];
-        const condPen = (!origCond && dishIsCondiment[did]) ? -0.24 : 0.0;
 
-        const pre =
-          0.34 * dot +
-          0.16 * archAff +
-          0.08 * fAff +
-          0.08 * bAff +
-          0.08 * flavSim +
-          0.11 * dishRegSpec[did] +
-          cPen +
-          condPen;
+        const pre = computeGlobePreScore(originId, did, dot, flavSim, fmtRow, baseRow, archRow, courseRow, origCond);
 
         if (useTwoStage) {
           if (pre > minVal) {
@@ -1753,7 +1986,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           }
         } else {
           const decOv = computeDecOverlap(decState, did);
-          scored.push({ did, score: pre + 0.15 * decOv });
+          scored.push({ did, score: pre + 0.08 * decOv });
           found++;
         }
       }
@@ -1765,7 +1998,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         if (scratchTopVals[k] <= -1e8) continue;
         const did = scratchTopIds[k];
         const decOv = computeDecOverlap(decState, did);
-        scored.push({ did, score: scratchTopVals[k] + 0.15 * decOv });
+        scored.push({ did, score: scratchTopVals[k] + 0.08 * decOv });
       }
     }
 
@@ -1806,26 +2039,13 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         if (pass === 0 && dishIsSweet[did] !== origSweet) continue;
 
         const dot = cachedDots ? cachedDots[did] : soulDot(originId, did);
-        const archAff = ARCH_AFF_LUT[archRow + dishArch[did]];
-        const fAff = FORMAT_AFF_LUT[fmtRow | dishFmt[did]];
-        const bAff = BASE_AFF_LUT[baseRow | dishBase[did]];
         const dF = did * 6;
         const fDiff =
           Math.abs(o0 - flavors[dF]) + Math.abs(o1 - flavors[dF + 1]) + Math.abs(o2 - flavors[dF + 2]) +
           Math.abs(o3 - flavors[dF + 3]) + Math.abs(o4 - flavors[dF + 4]) + Math.abs(o5 - flavors[dF + 5]);
         const flavSim = 1.0 - fDiff * 0.16666667;
-        const cPen = COURSE_PEN_LUT[courseRow | dishCourse[did]];
-        const condPen = (!origCond && dishIsCondiment[did]) ? -0.24 : 0.0;
 
-        const pre =
-          0.34 * dot +
-          0.16 * archAff +
-          0.08 * fAff +
-          0.08 * bAff +
-          0.08 * flavSim +
-          0.11 * dishRegSpec[did] +
-          cPen +
-          condPen;
+        const pre = computeGlobePreScore(originId, did, dot, flavSim, fmtRow, baseRow, archRow, courseRow, origCond);
 
         if (pre > minVal) {
           scratchTopIds[minSlot] = did;
@@ -1851,7 +2071,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       const did = scratchTopIds[k];
       const decState = getDecoderState(originId, dishKit[did]);
       const decOv = computeDecOverlap(decState, did);
-      refined.push({ did, score: scratchTopVals[k] + 0.15 * decOv, decState });
+      refined.push({ did, score: scratchTopVals[k] + 0.08 * decOv, decState });
     }
     refined.sort((a, b) => b.score - a.score);
     return refined;
