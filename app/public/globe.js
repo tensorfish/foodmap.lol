@@ -1,39 +1,61 @@
 /**
  * 3D Orthographic Full-Screen World Sphere with 2-Tier Progressive Disclosure LOD
- * & Unmistakable Architectural Origin/Destination Dish Callouts (V9.0)
+ * & Unmistakable Architectural Origin/Destination Dish Callouts (V11.14)
  *
- * - Offline Natural Earth 1,517 Fibonacci land dots, true 3D orthographic projection
- * - Progressive Disclosure LOD (0.85x -> 4.2x):
- *   * Tier 1 (zoom < 1.55x): Countries only (5x5 square + UPPERCASE mono + subtle +N outer halo for multi-region nations)
- *   * Tier 2 (zoom 1.45x -> 1.95x smooth fade): Multi-region countries unfurl States/Regions/Cities as 45° diamonds + Title Case labels
- *   * Tier 3 (zoom >= 2.45x): Tighter collision padding + 10° graticule for full city detail
+ * - Solid Natural Earth 110m filled continents & islands over shaded ocean sphere with crisp coastlines
+ * - Progressive Disclosure LOD (0.25x -> 12.0x), tuned separately for mobile and desktop viewports:
+ *   * Tier 1: Countries only with screen-space pin spacing so dense regions never crowd on mobile
+ *   * Tier 2: Multi-region countries unfurl States/Regions/Cities as 45° diamonds with strict spacing
+ *   * Tier 3: Tighter collision padding + 10° / 5° graticule for full city detail
  * - Unmistakable 45° elbow-leader architectural Dish Callouts for Origin & Destination
  * - Canvas Flag Restraint: flags rendered ONLY on Origin Callout, Destination Callout, and hovered country pin
  */
 
-import { GLOBE_LAND_DOTS } from './js/globeDots.js?v=9.4';
+import { GLOBE_LAND_SCALE, GLOBE_LAND_RINGS, GLOBE_LAND_HOLES } from './js/globeLand.js?v=11.14';
 import { GLOBE_BORDER_ARCS } from './js/globeBorders.js?v=9.4';
 import { drawFlagCanvas } from './js/flags.js?v=9.4';
 
 const DEG = Math.PI / 180;
+const TAU = Math.PI * 2;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 12.0;
 
-const LAND_COUNT = GLOBE_LAND_DOTS.length / 2;
-const LAND_XYZ = new Float32Array(LAND_COUNT * 3);
-const LAND_RANK = new Float32Array(LAND_COUNT);
-for (let i = 0; i < LAND_COUNT; i++) {
-  const lat = (GLOBE_LAND_DOTS[i * 2] / 10) * DEG;
-  const lon = (GLOBE_LAND_DOTS[i * 2 + 1] / 10) * DEG;
-  const cosLat = Math.cos(lat);
-  LAND_XYZ[i * 3] = cosLat * Math.sin(lon);
-  LAND_XYZ[i * 3 + 1] = Math.sin(lat);
-  LAND_XYZ[i * 3 + 2] = cosLat * Math.cos(lon);
-  // Deterministic low-discrepancy rank in [0, 1) so zooming out thins land dots evenly across every continent
-  let h = Math.imul(i + 1, 2654435761) >>> 0;
-  h ^= h >>> 16;
-  LAND_RANK[i] = h / 4294967296;
+// Precompute Natural Earth 110m closed landmass rings on unit sphere (zero per-frame trig!)
+function decodeLandRings(packed, scale) {
+  const rings = [];
+  const inv = 1 / scale;
+  let cur = [];
+  let i = 0;
+  const n = packed.length;
+  while (i < n) {
+    const v = packed[i];
+    if (v === -32768) {
+      if (cur.length >= 9) rings.push(new Float32Array(cur));
+      cur = [];
+      i += 1;
+      continue;
+    }
+    const lat = v * inv * DEG;
+    const lon = packed[i + 1] * inv * DEG;
+    const cosLat = Math.cos(lat);
+    cur.push(cosLat * Math.sin(lon), Math.sin(lat), cosLat * Math.cos(lon));
+    i += 2;
+  }
+  if (cur.length >= 9) rings.push(new Float32Array(cur));
+  return rings;
 }
+
+const LAND_OUTER_RINGS = decodeLandRings(GLOBE_LAND_RINGS, GLOBE_LAND_SCALE);
+const LAND_HOLE_RINGS = decodeLandRings(GLOBE_LAND_HOLES, GLOBE_LAND_SCALE);
+// Reusable scratch buffers for hemisphere clipping (zero GC per frame)
+const MAX_RING_VERTS = Math.max(
+  ...LAND_OUTER_RINGS.map((r) => r.length / 3),
+  ...LAND_HOLE_RINGS.map((r) => r.length / 3),
+  16
+);
+const _ringX = new Float32Array(MAX_RING_VERTS);
+const _ringY = new Float32Array(MAX_RING_VERTS);
+const _ringZ = new Float32Array(MAX_RING_VERTS);
 
 // Precompute Natural Earth 110m vector coastlines & country borders on unit sphere (zero per-frame trig!)
 const BORDER_POLYLINES = [];
@@ -120,6 +142,8 @@ export class OrthographicGlobe {
     this.projectedCountries = [];
     this.projectedKitchens = [];
     this.shownCountryIds = new Set();
+    this.shownKitchenIds = new Set();
+    this.lastViewW = 1024;
     this.lastOriginScreen = null;
     this.lastOriginHandle = null;
     this.lastOriginCardRect = null;
@@ -212,8 +236,8 @@ export class OrthographicGlobe {
     const cont = this.continentMap.get(continentId);
     if (cont) {
       this.centerOnPoint(cont.centerLat, cont.centerLon);
-      const rawZ = cont.zoom || 1.7;
-      this.targetZoom = mobile ? clamp(rawZ * 0.85, 1.32, 1.85) : clamp(rawZ, 1.48, 2.25);
+      const rawZ = cont.zoom || 1.6;
+      this.targetZoom = mobile ? clamp(rawZ * 0.78, 1.25, 1.62) : clamp(rawZ * 0.92, 1.38, 1.80);
     }
   }
 
@@ -224,7 +248,7 @@ export class OrthographicGlobe {
     this.activeCountryId = country.id;
     this.centerOnPoint(country.lat, country.lon);
     const hasChildren = country.childIds.length > 0;
-    const defaultZ = hasChildren ? (mobile ? 1.95 : 2.25) : (mobile ? 1.65 : 1.85);
+    const defaultZ = hasChildren ? (mobile ? 2.25 : 2.35) : (mobile ? 1.70 : 1.88);
     this.targetZoom = clamp(zoom ?? defaultZ, MIN_ZOOM, MAX_ZOOM);
   }
 
@@ -557,6 +581,7 @@ export class OrthographicGlobe {
   }
 
   updateProjections(cx, cy, R, originKitchenId, viewW = 1440, topSafeY = 104, bottomSafeY = 790) {
+    this.lastViewW = viewW;
     const outK = [];
     let originScreen = null;
     for (const k of this.kitchens) {
@@ -590,16 +615,153 @@ export class OrthographicGlobe {
     return { projKitchens: outK, projCountries: outC };
   }
 
+  #getCityTierThreshold(viewW = this.lastViewW) {
+    const isMobile = viewW < 768;
+    if (this.activeCountryId) {
+      return isMobile ? 1.95 : 1.75;
+    }
+    return isMobile ? 2.25 : 1.95;
+  }
+
+  #appendClippedLandRing(landPath, coastPath, ring, isHole, cosL, sinL, cosP, sinP, cx, cy, R) {
+    const n = ring.length / 3;
+    let frontCount = 0;
+    let firstBack = -1;
+    for (let i = 0; i < n; i++) {
+      const j = i * 3;
+      const x = ring[j];
+      const y = ring[j + 1];
+      const z = ring[j + 2];
+      const x1 = x * cosL + z * sinL;
+      const z1 = -x * sinL + z * cosL;
+      const y2 = y * cosP - z1 * sinP;
+      const z2 = y * sinP + z1 * cosP;
+      _ringX[i] = x1;
+      _ringY[i] = y2;
+      _ringZ[i] = z2;
+      if (z2 > 0) {
+        frontCount++;
+      } else if (firstBack === -1) {
+        firstBack = i;
+      }
+    }
+
+    if (frontCount === 0) return;
+
+    if (frontCount === n) {
+      const sx0 = cx + _ringX[0] * R;
+      const sy0 = cy - _ringY[0] * R;
+      landPath.moveTo(sx0, sy0);
+      coastPath.moveTo(sx0, sy0);
+      for (let i = 1; i < n; i++) {
+        const sx = cx + _ringX[i] * R;
+        const sy = cy - _ringY[i] * R;
+        landPath.lineTo(sx, sy);
+        coastPath.lineTo(sx, sy);
+      }
+      landPath.closePath();
+      coastPath.closePath();
+      return;
+    }
+
+    // Ring crosses the orthographic horizon (z = 0): extract front arcs and stitch along horizon rim
+    const segs = [];
+    let curSeg = null;
+    for (let step = 0; step < n; step++) {
+      const i0 = (firstBack + step) % n;
+      const i1 = (i0 + 1) % n;
+      const z0 = _ringZ[i0];
+      const z1 = _ringZ[i1];
+
+      if (z0 <= 0 && z1 > 0) {
+        const t = -z0 / (z1 - z0);
+        const hx = _ringX[i0] + t * (_ringX[i1] - _ringX[i0]);
+        const hy = _ringY[i0] + t * (_ringY[i1] - _ringY[i0]);
+        const hl = Math.hypot(hx, hy) || 1;
+        const ux = hx / hl;
+        const uy = hy / hl;
+        const ex = cx + ux * R;
+        const ey = cy - uy * R;
+        const sx1 = cx + _ringX[i1] * R;
+        const sy1 = cy - _ringY[i1] * R;
+        curSeg = { pts: [ex, ey, sx1, sy1], enterAng: Math.atan2(-uy, ux), exitAng: 0 };
+        coastPath.moveTo(ex, ey);
+        coastPath.lineTo(sx1, sy1);
+      } else if (z0 > 0 && z1 > 0) {
+        const sx1 = cx + _ringX[i1] * R;
+        const sy1 = cy - _ringY[i1] * R;
+        curSeg.pts.push(sx1, sy1);
+        coastPath.lineTo(sx1, sy1);
+      } else if (z0 > 0 && z1 <= 0) {
+        const t = z0 / (z0 - z1);
+        const hx = _ringX[i0] + t * (_ringX[i1] - _ringX[i0]);
+        const hy = _ringY[i0] + t * (_ringY[i1] - _ringY[i0]);
+        const hl = Math.hypot(hx, hy) || 1;
+        const ux = hx / hl;
+        const uy = hy / hl;
+        const xx = cx + ux * R;
+        const xy = cy - uy * R;
+        curSeg.pts.push(xx, xy);
+        curSeg.exitAng = Math.atan2(-uy, ux);
+        segs.push(curSeg);
+        curSeg = null;
+        coastPath.lineTo(xx, xy);
+      }
+    }
+
+    const m = segs.length;
+    if (m === 0) return;
+
+    const visited = new Uint8Array(m);
+    for (let s = 0; s < m; s++) {
+      if (visited[s]) continue;
+      let idx = s;
+      let first = true;
+      for (let guard = 0; guard <= m; guard++) {
+        visited[idx] = 1;
+        const seg = segs[idx];
+        const pts = seg.pts;
+        if (first) {
+          landPath.moveTo(pts[0], pts[1]);
+          first = false;
+        } else {
+          landPath.lineTo(pts[0], pts[1]);
+        }
+        for (let k = 2; k < pts.length; k += 2) {
+          landPath.lineTo(pts[k], pts[k + 1]);
+        }
+
+        let nextIdx = idx;
+        if (m > 1) {
+          let bestDelta = Infinity;
+          for (let j = 0; j < m; j++) {
+            const raw = isHole
+              ? seg.exitAng - segs[j].enterAng
+              : segs[j].enterAng - seg.exitAng;
+            const delta = ((raw % TAU) + TAU) % TAU;
+            if (delta < bestDelta) {
+              bestDelta = delta;
+              nextIdx = j;
+            }
+          }
+        }
+        landPath.arc(cx, cy, R, seg.exitAng, segs[nextIdx].enterAng, isHole);
+        if (nextIdx === s || visited[nextIdx]) break;
+        idx = nextIdx;
+      }
+      landPath.closePath();
+    }
+  }
+
   /**
    * LOD-aware target hit-test:
-   * - zoom < 1.55x -> prioritizes visible Countries (returns { type: 'country', country, sx, sy })
-   * - zoom >= 1.55x -> prioritizes visible States/Regions/Cities (returns { type: 'kitchen', kitchen, country, sx, sy }),
-   *   falling back to single-node Countries!
+   * - Below city-tier threshold -> prioritizes visible Tier 1 Countries
+   * - At/above city-tier threshold -> prioritizes currently displayed Tier 2 States/Regions/Cities & single-node Countries
    */
   findNearestTarget(px, py, originKitchenId, { maxDist = Infinity, currentTarget = null } = {}) {
     const originK = originKitchenId ? this.kitchenMap.get(originKitchenId) : null;
     const originCountryId = originK?.countryId || originKitchenId || null;
-    const isCityTier = this.zoom >= 1.55;
+    const isCityTier = this.zoom >= this.#getCityTierThreshold();
 
     let best = null;
     let bestScore = Infinity;
@@ -635,13 +797,15 @@ export class OrthographicGlobe {
       return best;
     }
 
-    // Tier 2+: States/Regions/Cities + single-node Countries (front hemisphere only!)
+    // Tier 2+: States/Regions/Cities + single-node Countries (match visible rendered pins 1:1!)
+    const hasShownK = this.shownKitchenIds && this.shownKitchenIds.size > 0;
     for (const item of this.projectedKitchens) {
       if (originKitchenId && item.kitchen.id === originKitchenId) continue;
       if (!item.visible) continue;
+      const isCurrent = currentTarget?.type === 'kitchen' && currentTarget.id === item.kitchen.id;
+      if (hasShownK && !isCurrent && !this.shownKitchenIds.has(item.kitchen.id)) continue;
       const d = Math.hypot(item.sx - px, item.sy - py);
       if (d > maxDist) continue;
-      const isCurrent = currentTarget?.type === 'kitchen' && currentTarget.id === item.kitchen.id;
       const score = d + (isCurrent ? -8 : 0);
       if (score < bestScore) {
         bestScore = score;
@@ -1050,23 +1214,30 @@ export class OrthographicGlobe {
 
     ctx.save();
 
-    // 1. Subtle immersive sphere interior gradient
-    const sphereGrad = ctx.createRadialGradient(
-      cx - R * 0.24,
-      cy - R * 0.24,
-      R * 0.06,
+    // 1. Distinct Cartographic Ocean Sphere Gradient (instantly readable water vs land in dark & light themes!)
+    const oceanGrad = ctx.createRadialGradient(
+      cx - R * 0.26,
+      cy - R * 0.26,
+      R * 0.05,
       cx,
       cy,
       R
     );
-    sphereGrad.addColorStop(0, pal.globeFillInner);
-    sphereGrad.addColorStop(1, pal.globeFillOuter);
-    ctx.fillStyle = sphereGrad;
+    oceanGrad.addColorStop(0, pal.globeOceanInner || pal.globeFillInner);
+    oceanGrad.addColorStop(0.62, pal.globeOceanMid || pal.globeFillInner);
+    oceanGrad.addColorStop(1, pal.globeOceanOuter || pal.globeFillOuter);
+    ctx.fillStyle = oceanGrad;
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.fill();
 
-    // 2. Architectural Graticule (20° -> 15° -> 10° -> 5° as you zoom deep into states & cities)
+    // Clip ocean graticule, landmasses, borders, and coastlines cleanly inside the sphere perimeter
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R - 0.4, 0, Math.PI * 2);
+    ctx.clip();
+
+    // 2. Ocean-Only Navigational Graticule (drawn UNDER continents so sea vs land contrast is unmistakable!)
     const gridDeg = this.zoom >= 5.5 ? 5 : this.zoom >= 2.45 ? 10 : this.zoom >= 1.45 ? 15 : 20;
     ctx.strokeStyle = pal.globeGrid;
     ctx.lineWidth = 0.75;
@@ -1099,50 +1270,43 @@ export class OrthographicGlobe {
       ctx.stroke();
     }
 
-    // 3. Natural Earth Fibonacci Land Dots (Google Maps-style progressive density thinning on zoom-out!)
+    // 3. Solid Filled Natural Earth 110m Landmasses (exact orthographic hemisphere clipping + Caspian Sea cutout!)
     const lam = -this.rotLon * DEG;
     const phi = this.rotLat * DEG;
     const sinL = Math.sin(lam);
     const cosL = Math.cos(lam);
     const sinP = Math.sin(phi);
     const cosP = Math.cos(phi);
-    const dotBase = pal.globeDotBase ?? 0.16;
-    const dotGain = pal.globeDotGain ?? 0.48;
-    const scaleBoost = clamp(R / 290, 0.50, 1.55);
-    const dotDensity = clamp((this.zoom - 0.16) / 0.82, 0.11, 1.0);
-    const dotFadeBand = 0.08;
 
-    for (let i = 0; i < LAND_COUNT; i++) {
-      const rank = LAND_RANK[i];
-      if (rank > dotDensity) continue;
-      const x = LAND_XYZ[i * 3];
-      const y = LAND_XYZ[i * 3 + 1];
-      const z = LAND_XYZ[i * 3 + 2];
-      const x1 = x * cosL + z * sinL;
-      const z1 = -x * sinL + z * cosL;
-      const y2 = y * cosP - z1 * sinP;
-      const z2 = y * sinP + z1 * cosP;
-      if (z2 <= 0.02) continue;
-
-      const sx = cx + x1 * R;
-      const sy = cy - y2 * R;
-      if (sx < -4 || sx > viewW + 4 || sy < -4 || sy > viewH + 4) continue;
-      const rankFade = dotDensity >= 0.99 ? 1.0 : clamp((dotDensity - rank) / dotFadeBand, 0.15, 1.0);
-      const alpha = Math.min(0.80, (dotBase + z2 * dotGain) * (this.zoom > 1.35 ? 0.62 : 0.94) * rankFade);
-      const sz = (1.15 + z2 * 1.15) * scaleBoost;
-      ctx.fillStyle = `rgba(${pal.globeDotRGB}, ${alpha.toFixed(3)})`;
-      ctx.fillRect(sx - sz * 0.5, sy - sz * 0.5, sz, sz);
+    const landPath = new Path2D();
+    const coastPath = new Path2D();
+    for (let i = 0; i < LAND_OUTER_RINGS.length; i++) {
+      this.#appendClippedLandRing(landPath, coastPath, LAND_OUTER_RINGS[i], false, cosL, sinL, cosP, sinP, cx, cy, R);
+    }
+    for (let i = 0; i < LAND_HOLE_RINGS.length; i++) {
+      this.#appendClippedLandRing(landPath, coastPath, LAND_HOLE_RINGS[i], true, cosL, sinL, cosP, sinP, cx, cy, R);
     }
 
-    // 3b. Crisp 3D Vector Coastlines & Country Borders (brighten smoothly as you zoom in so regions are unmistakable!)
+    const landGrad = ctx.createRadialGradient(
+      cx - R * 0.24,
+      cy - R * 0.24,
+      R * 0.08,
+      cx,
+      cy,
+      R
+    );
+    landGrad.addColorStop(0, pal.globeLandFill || '#29323E');
+    landGrad.addColorStop(1, pal.globeLandShade || pal.globeLandFill || '#1D242E');
+    ctx.fillStyle = landGrad;
+    ctx.fill(landPath, 'nonzero');
+
+    // 3b. Subtle Internal Country Borders (drawn cleanly over filled land; clarify gradually on zoom)
     {
-      const borderAlpha = clamp(0.18 + (this.zoom - 0.85) * 0.16, 0.18, 0.48);
+      const borderScale = clamp(0.75 + (this.zoom - 0.9) * 0.28, 0.72, 1.55);
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(cx, cy, R - 0.5, 0, Math.PI * 2);
-      ctx.clip();
-      ctx.strokeStyle = `rgba(${pal.globeDotRGB}, ${borderAlpha.toFixed(3)})`;
-      ctx.lineWidth = this.zoom < 0.65 ? 0.55 : this.zoom >= 4.5 ? 1.35 : this.zoom >= 1.85 ? 1.15 : 0.85;
+      ctx.globalAlpha = clamp(borderScale, 0.72, 1.0);
+      ctx.strokeStyle = pal.globeBorderStroke || `rgba(${pal.globeDotRGB}, 0.20)`;
+      ctx.lineWidth = this.zoom < 0.65 ? 0.55 : this.zoom >= 4.5 ? 1.15 : this.zoom >= 1.85 ? 0.95 : 0.75;
       ctx.lineJoin = 'round';
       ctx.beginPath();
       for (let p = 0; p < BORDER_POLYLINES.length; p++) {
@@ -1165,13 +1329,10 @@ export class OrthographicGlobe {
             if (!drawing) {
               ctx.moveTo(sx, sy);
               drawing = true;
+            } else if (Math.abs(sx - prevX) + Math.abs(sy - prevY) < R * 0.45) {
+              ctx.lineTo(sx, sy);
             } else {
-              // Guard against long jump across horizon edge
-              if (Math.abs(sx - prevX) + Math.abs(sy - prevY) < R * 0.45) {
-                ctx.lineTo(sx, sy);
-              } else {
-                ctx.moveTo(sx, sy);
-              }
+              ctx.moveTo(sx, sy);
             }
             prevX = sx;
             prevY = sy;
@@ -1184,9 +1345,18 @@ export class OrthographicGlobe {
       ctx.restore();
     }
 
+    // 3c. Crisp Shoreline Coastlines on top so land/sea edges stay razor-sharp at every zoom!
+    ctx.strokeStyle = pal.globeCoastStroke || `rgba(${pal.globeDotRGB}, 0.42)`;
+    ctx.lineWidth = this.zoom < 0.65 ? 0.7 : this.zoom >= 4.5 ? 1.45 : this.zoom >= 1.85 ? 1.2 : 0.95;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke(coastPath);
+
+    ctx.restore(); // end sphere interior clip
+
     // 4. Crisp 1px architectural sphere perimeter rim + degree ticks
     ctx.strokeStyle = pal.globeRim;
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.arc(cx, cy, R, 0, Math.PI * 2);
     ctx.stroke();
@@ -1256,11 +1426,22 @@ export class OrthographicGlobe {
       });
     }
 
-    // 5. Progressive Disclosure LOD Pins & Labels (rendered BEFORE Callouts, reserving Callout boxes!)
-    const regionFade = clamp((this.zoom - 1.45) / 0.45, 0, 1);
-    const parentDim = this.zoom >= 1.75 ? 0.34 : 1 - regionFade * 0.62;
-    const padXBox = this.zoom >= 4.5 ? 1 : this.zoom >= 2.45 ? 2 : this.zoom >= 1.55 ? 3 : 6;
-    const padYBox = this.zoom >= 4.5 ? 0 : this.zoom >= 2.45 ? 1 : this.zoom >= 1.55 ? 2 : 4;
+    // 5. Progressive Disclosure LOD Pins & Labels (mobile-aware spacing so medium zoom stays calm & legible!)
+    const isMobile = viewW < 768;
+    const cityTierZoom = this.#getCityTierThreshold(viewW);
+    const globalRegionStart = isMobile ? 2.15 : 1.85;
+    const focusedRegionStart = isMobile ? 1.85 : 1.68;
+    const regionFadeGlobal = clamp((this.zoom - globalRegionStart) / 0.55, 0, 1);
+    const regionFadeFocused = this.activeCountryId ? clamp((this.zoom - focusedRegionStart) / 0.35, 0, 1) : 0;
+    const regionFade = Math.max(regionFadeGlobal, regionFadeFocused);
+    const parentDim = this.zoom >= cityTierZoom + 0.25 ? 0.34 : 1 - regionFade * 0.58;
+    const padXBox = isMobile
+      ? (this.zoom >= 4.5 ? 4 : this.zoom >= 2.5 ? 6 : 9)
+      : (this.zoom >= 4.5 ? 2 : this.zoom >= 2.45 ? 3 : this.zoom >= 1.75 ? 4 : 6);
+    const padYBox = isMobile
+      ? (this.zoom >= 4.5 ? 3 : this.zoom >= 2.5 ? 4 : 6)
+      : (this.zoom >= 4.5 ? 1 : this.zoom >= 2.45 ? 2 : this.zoom >= 1.75 ? 3 : 4);
+    const labelHalo = pal.globeLabelHalo || pal.bg;
 
     const labelBoxes = [];
     this._draggingTargetAlpha = isDragging ? 0.28 : 1.0;
@@ -1288,199 +1469,257 @@ export class OrthographicGlobe {
 
     // 5a. TIER 1: Google Maps-Style Progressive Country Markers (prominence fade + screen-space pin spacing!)
     const orderedCountries = [...projCountries].sort((a, b) => {
+      const aAct = this.activeCountryId && a.country.id === this.activeCountryId ? 1 : 0;
+      const bAct = this.activeCountryId && b.country.id === this.activeCountryId ? 1 : 0;
       const aSel = this.activeContinentId && a.country.continent === this.activeContinentId ? 1 : 0;
       const bSel = this.activeContinentId && b.country.continent === this.activeContinentId ? 1 : 0;
       const aHov = hoveredTarget?.type === 'country' && hoveredTarget.id === a.country.id ? 2 : 0;
       const bHov = hoveredTarget?.type === 'country' && hoveredTarget.id === b.country.id ? 2 : 0;
       if (aHov !== bHov) return bHov - aHov;
+      if (aAct !== bAct) return bAct - aAct;
       if (aSel !== bSel) return bSel - aSel;
       if (a.country.prominence !== b.country.prominence) return b.country.prominence - a.country.prominence;
       return b.z - a.z;
     });
 
-    // Smooth zoom reveal windows per prominence tier (5 = iconic global hubs, 1 = small islands/microstates)
-    const promReveal = (prom) => {
-      if (prom >= 5) return 1.0;
-      if (prom === 4) return clamp((this.zoom - 0.36) / 0.16, 0, 1);
-      if (prom === 3) return clamp((this.zoom - 0.58) / 0.18, 0, 1);
-      if (prom === 2) return clamp((this.zoom - 0.84) / 0.22, 0, 1);
-      return clamp((this.zoom - 1.12) / 0.26, 0, 1);
-    };
+    // Smooth zoom reveal windows per prominence tier (paced more gradually on mobile so medium zoom never floods!)
+    const promReveal = isMobile
+      ? (prom) => {
+          if (prom >= 5) return 1.0;
+          if (prom === 4) return clamp((this.zoom - 0.52) / 0.24, 0, 1);
+          if (prom === 3) return clamp((this.zoom - 0.92) / 0.30, 0, 1);
+          if (prom === 2) return clamp((this.zoom - 1.55) / 0.38, 0, 1);
+          return clamp((this.zoom - 2.65) / 0.45, 0, 1);
+        }
+      : (prom) => {
+          if (prom >= 5) return 1.0;
+          if (prom === 4) return clamp((this.zoom - 0.42) / 0.18, 0, 1);
+          if (prom === 3) return clamp((this.zoom - 0.72) / 0.22, 0, 1);
+          if (prom === 2) return clamp((this.zoom - 1.18) / 0.28, 0, 1);
+          return clamp((this.zoom - 1.95) / 0.36, 0, 1);
+        };
 
-    // Screen-space minimum spacing between country pin squares (prevents Europe/Caribbean dot clumping!)
-    const minPinDist =
-      this.zoom < 0.42 ? 36
-      : this.zoom < 0.65 ? 26
-      : this.zoom < 0.95 ? 18
-      : this.zoom < 1.35 ? 12
-      : this.zoom < 2.5 ? 6
-      : 2;
+    // Screen-space minimum spacing between country pins (prevents Europe/Caribbean dot clumping on mobile & desktop!)
+    const minPinDist = isMobile
+      ? (this.zoom < 0.60 ? 48
+        : this.zoom < 1.05 ? 40
+        : this.zoom < 1.65 ? 34
+        : this.zoom < 2.35 ? 30
+        : this.zoom < 3.40 ? 24
+        : 18)
+      : (this.zoom < 0.55 ? 38
+        : this.zoom < 0.95 ? 30
+        : this.zoom < 1.55 ? 24
+        : this.zoom < 2.35 ? 20
+        : this.zoom < 3.40 ? 15
+        : 10);
     const minPinDistSq = minPinDist * minPinDist;
     const placedPins = [];
     if (origNode?.visible) placedPins.push({ x: origNode.sx, y: origNode.sy });
     if (destNode?.visible) placedPins.push({ x: destNode.sx, y: destNode.sy });
 
     this.shownCountryIds.clear();
-
-    for (const node of orderedCountries) {
-      if (!node.visible) continue;
-      const c = node.country;
-      const hasChildren = c.childIds.length > 0;
-      const isDestC = activeTarget?.type === 'country' && activeTarget.id === c.id;
-      const isOrigSingle = !hasChildren && c.id === originKitchenId;
-      const isOrigParent = hasChildren && c.id === origCountryId;
-      const isHovered = hoveredTarget?.type === 'country' && hoveredTarget.id === c.id;
-      const inView = node.sx >= 10 && node.sx <= viewW - 10 && node.sy >= topSafeY + 4 && node.sy <= bottomSafeY - 4;
-      if (isDestC && inView) {
-        this.shownCountryIds.add(c.id);
-      }
-      if (!inView || isDestC || isOrigSingle) continue;
-
-      const inContinent = !this.activeContinentId || c.continent === this.activeContinentId;
-      // Progressive zoom-out culling BEFORE drawing the dot (Google Maps style!)
-      const lodFade = isHovered ? 1.0 : promReveal(c.prominence || 3);
-      if (lodFade <= 0.02) continue;
-
-      if (!isHovered && !isOrigParent) {
-        let tooClose = false;
-        for (let k = 0; k < placedPins.length; k++) {
-          const dx = node.sx - placedPins[k].x;
-          const dy = node.sy - placedPins[k].y;
-          if (dx * dx + dy * dy < minPinDistSq) {
-            tooClose = true;
-            break;
-          }
-        }
-        if (tooClose) continue;
-      }
-
-      const baseAlpha = hasChildren ? parentDim : (inContinent ? 1 : 0.55);
-      const tourDimMult = tourSpotlight && !isDragging && !isHovered ? 0.24 : 1.0;
-      const alpha = baseAlpha * lodFade * tourDimMult;
-      if (alpha < 0.05 && !isHovered) continue;
-
-      placedPins.push({ x: node.sx, y: node.sy });
-      this.shownCountryIds.add(c.id);
-
-      // Marker square (scales down gracefully when zoomed far out!)
-      ctx.save();
-      ctx.globalAlpha = isHovered ? 1 : alpha;
-      const zoomDotScale = clamp(0.68 + this.zoom * 0.34, 0.72, 1.05);
-      const sz = (isHovered ? 6 : inContinent ? 4.8 : 3.4) * zoomDotScale;
-      ctx.fillStyle = isHovered ? pal.signal : inContinent ? pal.nodeVis : pal.nodeBack;
-      ctx.fillRect(node.sx - sz * 0.5, node.sy - sz * 0.5, sz, sz);
-
-      if (hasChildren && this.zoom >= 0.62 && this.zoom < 1.65) {
-        ctx.strokeStyle = isHovered ? pal.signal : pal.nodeVis;
-        ctx.globalAlpha = isHovered ? 0.85 : 0.34 * alpha;
-        ctx.lineWidth = 1;
-        ctx.strokeRect(node.sx - 4.5, node.sy - 4.5, 9, 9);
-      }
-      ctx.restore();
-
-      // Suppress origin parent watermark when its own origin callout already marks that exact country at 1x
-      if (isOrigParent && this.zoom < 1.55) continue;
-
-      // Country label (UPPERCASE mono; show +N inline when zoomed out on multi-region countries)
-      const baseLbl = (c.shortName || c.name).toUpperCase();
-      const countSuffix = hasChildren && this.zoom < 1.65 ? ` +${c.childIds.length}` : '';
-      const showHoverFlag = isHovered && (c.flag || c.iso2);
-
-      ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
-      const baseW = ctx.measureText(baseLbl).width;
-      ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
-      const suffixW = countSuffix ? ctx.measureText(countSuffix).width : 0;
-      const flagW = showHoverFlag ? 16 : 0;
-      const bw = flagW + baseW + suffixW + 6;
-      const bh = 13;
-
-      const preferRight = node.sx >= cx;
-      const candidates = preferRight
-        ? [
-            { lx: node.sx + 9, ly: node.sy, align: 'left' },
-            { lx: node.sx - 9, ly: node.sy, align: 'right' },
-            { lx: node.sx, ly: node.sy - 13, align: 'center' },
-            { lx: node.sx, ly: node.sy + 13, align: 'center' },
-          ]
-        : [
-            { lx: node.sx - 9, ly: node.sy, align: 'right' },
-            { lx: node.sx + 9, ly: node.sy, align: 'left' },
-            { lx: node.sx, ly: node.sy - 13, align: 'center' },
-            { lx: node.sx, ly: node.sy + 13, align: 'center' },
-          ];
-
-      let chosen = null;
-      for (const cand of candidates) {
-        let bx = cand.align === 'left' ? cand.lx : cand.align === 'right' ? cand.lx - bw : cand.lx - bw / 2;
-        let by = cand.ly - bh / 2;
-        if (bx < 8 || bx + bw > viewW - 8 || by < topSafeY + 2 || by + bh > bottomSafeY - 2) continue;
-        const box = { l: bx, r: bx + bw, t: by, b: by + bh, ownerId: `c:${c.id}` };
-        if (isHovered || !overlaps(box, `c:${c.id}`)) {
-          chosen = { box, cy: by + bh / 2 };
-          break;
-        }
-      }
-      if (!chosen) continue;
-
-      labelBoxes.push(chosen.box);
-      let drawX = chosen.box.l + 2;
-      if (showHoverFlag) {
-        const fw = drawFlagCanvas(ctx, c.flag, c.iso2, drawX, chosen.cy, 11, pal);
-        drawX += fw + 4;
-      }
-      ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
-      const lblColor = isHovered ? pal.ink : inContinent ? pal.labelVis : pal.labelBack;
-      this.#drawHaloText(ctx, baseLbl, drawX, chosen.cy, lblColor, pal.bg, 'left', isHovered ? 1 : alpha);
-      if (countSuffix) {
-        ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
-        this.#drawHaloText(ctx, countSuffix, drawX + baseW, chosen.cy + 0.5, pal.ringLabel, pal.bg, 'left', isHovered ? 0.9 : alpha * 0.85);
-      }
+    this.shownKitchenIds.clear();
+    if (activeTarget?.type === 'kitchen') {
+      this.shownKitchenIds.add(activeTarget.id);
     }
 
-    // 5b. TIER 2+: Multi-region States / Regions / Major Cities (smooth unfurl 1.45x -> 1.95x as 45° diamonds!)
-    if (regionFade > 0.04) {
+    const drawTier1Countries = () => {
+      for (const node of orderedCountries) {
+        if (!node.visible) continue;
+        const c = node.country;
+        const hasChildren = c.childIds.length > 0;
+        const isDestC = activeTarget?.type === 'country' && activeTarget.id === c.id;
+        const isOrigSingle = !hasChildren && c.id === originKitchenId;
+        const isOrigParent = hasChildren && c.id === origCountryId;
+        const isHovered = hoveredTarget?.type === 'country' && hoveredTarget.id === c.id;
+        const isFocusedParent = this.activeCountryId && c.id === this.activeCountryId;
+        const inView = node.sx >= 10 && node.sx <= viewW - 10 && node.sy >= topSafeY + 4 && node.sy <= bottomSafeY - 4;
+        if (isDestC && inView) {
+          this.shownCountryIds.add(c.id);
+          if (!hasChildren) this.shownKitchenIds.add(c.id);
+        }
+        if (!inView || isDestC || isOrigSingle) continue;
+
+        // Hide multi-region parent marker once its own Tier 2 regions have unfurled so it doesn't crowd its children!
+        if (hasChildren && !isHovered) {
+          if (isFocusedParent && regionFadeFocused >= 0.35) continue;
+          if (regionFadeGlobal >= 0.45) continue;
+        }
+
+        const inContinent = !this.activeContinentId || c.continent === this.activeContinentId;
+        // Progressive zoom-out culling BEFORE drawing the dot (Google Maps style!)
+        const lodFade = isHovered || isFocusedParent ? 1.0 : promReveal(c.prominence || 3);
+        if (lodFade <= 0.02) continue;
+
+        if (!isHovered && !isOrigParent && !isFocusedParent) {
+          let tooClose = false;
+          for (let k = 0; k < placedPins.length; k++) {
+            const dx = node.sx - placedPins[k].x;
+            const dy = node.sy - placedPins[k].y;
+            if (dx * dx + dy * dy < minPinDistSq) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (tooClose) continue;
+        }
+
+        const baseAlpha = hasChildren ? parentDim : (inContinent ? 1 : 0.55);
+        const tourDimMult = tourSpotlight && !isDragging && !isHovered ? 0.24 : 1.0;
+        const alpha = baseAlpha * lodFade * tourDimMult;
+        if (alpha < 0.05 && !isHovered) continue;
+
+        // Suppress origin parent watermark when its own origin callout already marks that exact country at 1x
+        const hideOrigLabel = isOrigParent && this.zoom < cityTierZoom;
+
+        // Compute label placement FIRST so we never spam anonymous unlabeled dots on mobile/medium zoom!
+        const baseLbl = (c.shortName || c.name).toUpperCase();
+        const countSuffix = hasChildren && this.zoom < cityTierZoom + 0.15 ? ` +${c.childIds.length}` : '';
+        const showHoverFlag = isHovered && (c.flag || c.iso2);
+
+        let chosen = null;
+        let baseW = 0;
+        if (!hideOrigLabel) {
+          ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+          baseW = ctx.measureText(baseLbl).width;
+          ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
+          const suffixW = countSuffix ? ctx.measureText(countSuffix).width : 0;
+          const flagW = showHoverFlag ? 16 : 0;
+          const bw = flagW + baseW + suffixW + 6;
+          const bh = 13;
+
+          const preferRight = node.sx >= cx;
+          const candidates = preferRight
+            ? [
+                { lx: node.sx + 9, ly: node.sy, align: 'left' },
+                { lx: node.sx - 9, ly: node.sy, align: 'right' },
+                { lx: node.sx, ly: node.sy - 13, align: 'center' },
+                { lx: node.sx, ly: node.sy + 13, align: 'center' },
+              ]
+            : [
+                { lx: node.sx - 9, ly: node.sy, align: 'right' },
+                { lx: node.sx + 9, ly: node.sy, align: 'left' },
+                { lx: node.sx, ly: node.sy - 13, align: 'center' },
+                { lx: node.sx, ly: node.sy + 13, align: 'center' },
+              ];
+
+          for (const cand of candidates) {
+            const bx = cand.align === 'left' ? cand.lx : cand.align === 'right' ? cand.lx - bw : cand.lx - bw / 2;
+            const by = cand.ly - bh / 2;
+            if (bx < 8 || bx + bw > viewW - 8 || by < topSafeY + 2 || by + bh > bottomSafeY - 2) continue;
+            const box = { l: bx, r: bx + bw, t: by, b: by + bh, ownerId: `c:${c.id}` };
+            if (isHovered || !overlaps(box, `c:${c.id}`)) {
+              chosen = { box, cy: by + bh / 2 };
+              break;
+            }
+          }
+        }
+
+        // On mobile (and at < 2.2x on desktop), skip drawing orphan unlabeled country dots so the map stays airy!
+        if (!chosen && !hideOrigLabel && !isHovered && !isFocusedParent) {
+          if (isMobile || this.zoom < 2.2) continue;
+        }
+
+        placedPins.push({ x: node.sx, y: node.sy });
+        this.shownCountryIds.add(c.id);
+        if (!hasChildren) this.shownKitchenIds.add(c.id);
+
+        // Marker square (scales down gracefully when zoomed far out!)
+        ctx.save();
+        ctx.globalAlpha = isHovered ? 1 : alpha;
+        const zoomDotScale = clamp(0.68 + this.zoom * 0.30, 0.72, 1.02);
+        const sz = (isHovered ? 6 : inContinent ? 4.6 : 3.4) * zoomDotScale;
+        ctx.fillStyle = isHovered ? pal.signal : inContinent ? pal.nodeVis : pal.nodeBack;
+        ctx.fillRect(node.sx - sz * 0.5, node.sy - sz * 0.5, sz, sz);
+
+        if (hasChildren && this.zoom >= 0.62 && this.zoom < cityTierZoom + 0.15) {
+          ctx.strokeStyle = isHovered ? pal.signal : pal.nodeVis;
+          ctx.globalAlpha = isHovered ? 0.85 : 0.34 * alpha;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(node.sx - 4.5, node.sy - 4.5, 9, 9);
+        }
+        ctx.restore();
+
+        if (!chosen) continue;
+
+        labelBoxes.push(chosen.box);
+        let drawX = chosen.box.l + 2;
+        if (showHoverFlag) {
+          const fw = drawFlagCanvas(ctx, c.flag, c.iso2, drawX, chosen.cy, 11, pal);
+          drawX += fw + 4;
+        }
+        ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+        const lblColor = isHovered ? pal.ink : inContinent ? pal.labelVis : pal.labelBack;
+        this.#drawHaloText(ctx, baseLbl, drawX, chosen.cy, lblColor, labelHalo, 'left', isHovered ? 1 : alpha);
+        if (countSuffix) {
+          ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
+          this.#drawHaloText(ctx, countSuffix, drawX + baseW, chosen.cy + 0.5, pal.ringLabel, labelHalo, 'left', isHovered ? 0.9 : alpha * 0.85);
+        }
+      }
+    };
+
+    // 5b. TIER 2+: Multi-region States / Regions / Major Cities (paced reveal + strict screen-space spacing!)
+    const drawTier2Regions = () => {
+      if (regionFade <= 0.04) return;
       const orderedLeaves = projKitchens
         .filter((item) => {
           if (!item.visible || item.isOrigin) return false;
           if (activeTarget?.type === 'kitchen' && activeTarget.id === item.kitchen.id) return false;
           const parentC = this.countryMap.get(item.countryId);
           // Single-node countries are already drawn in Tier 1; Tier 2 unfurls multi-region leaves!
-          return parentC && parentC.childIds.length > 0;
+          if (!parentC || parentC.childIds.length === 0) return false;
+          // Before global Tier 2 threshold, show ONLY the explicitly focused country's regions!
+          if (regionFadeGlobal <= 0.04 && item.countryId !== this.activeCountryId) return false;
+          return true;
         })
         .sort((a, b) => {
-          const aAct = this.activeCountryId && a.countryId === this.activeCountryId ? 2 : 0;
-          const bAct = this.activeCountryId && b.countryId === this.activeCountryId ? 2 : 0;
+          const aHov = hoveredTarget?.type === 'kitchen' && hoveredTarget.id === a.kitchen.id ? 2 : 0;
+          const bHov = hoveredTarget?.type === 'kitchen' && hoveredTarget.id === b.kitchen.id ? 2 : 0;
+          if (aHov !== bHov) return bHov - aHov;
+          const aAct = this.activeCountryId && a.countryId === this.activeCountryId ? 1 : 0;
+          const bAct = this.activeCountryId && b.countryId === this.activeCountryId ? 1 : 0;
           if (aAct !== bAct) return bAct - aAct;
+          const aDishes = a.kitchen.dishCount || 0;
+          const bDishes = b.kitchen.dishCount || 0;
+          if (aDishes !== bDishes) return bDishes - aDishes;
           return b.z - a.z;
         });
+
+      const minLeafDistFocus = isMobile
+        ? (this.zoom < 2.65 ? 30 : this.zoom < 3.60 ? 26 : 20)
+        : (this.zoom < 2.50 ? 26 : this.zoom < 3.60 ? 22 : 14);
+      const minLeafDistGlobal = isMobile
+        ? (this.zoom < 2.65 ? 46 : this.zoom < 3.60 ? 38 : this.zoom < 5.0 ? 28 : 20)
+        : (this.zoom < 2.50 ? 34 : this.zoom < 3.60 ? 26 : this.zoom < 5.0 ? 19 : 14);
+      const placedLeafPins = [];
+      if (origNode?.visible) placedLeafPins.push({ x: origNode.sx, y: origNode.sy });
+      if (destNode?.visible) placedLeafPins.push({ x: destNode.sx, y: destNode.sy });
 
       for (const node of orderedLeaves) {
         const inView = node.sx >= 10 && node.sx <= viewW - 10 && node.sy >= topSafeY + 4 && node.sy <= bottomSafeY - 4;
         if (!inView) continue;
 
         const isHovered = hoveredTarget?.type === 'kitchen' && hoveredTarget.id === node.kitchen.id;
-        const inSelCountry = !this.activeCountryId || node.countryId === this.activeCountryId;
-        const alpha = isHovered ? 1 : regionFade * (inSelCountry ? 1 : 0.78);
-        const isDark = pal.bg === '#09090B';
+        const isFocusedLeaf = this.activeCountryId && node.countryId === this.activeCountryId;
+        const inSelCountry = !this.activeCountryId || isFocusedLeaf;
+        const leafFade = inSelCountry ? regionFade : regionFadeGlobal;
+        if (leafFade <= 0.04 && !isHovered) continue;
 
-        // Crisp 4.8px rotated 45° diamond + subtle halo ring (instantly distinct & scannable when zoomed in!)
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        const dr = isHovered ? 5.8 : inSelCountry ? 4.8 : 4.0;
-        if (isHovered || inSelCountry) {
-          ctx.strokeStyle = isHovered ? pal.signal : pal.ringOuter;
-          ctx.lineWidth = isHovered ? 1.4 : 0.9;
-          ctx.beginPath();
-          ctx.moveTo(node.sx, node.sy - (dr + 3.2));
-          ctx.lineTo(node.sx + (dr + 3.2), node.sy);
-          ctx.lineTo(node.sx, node.sy + (dr + 3.2));
-          ctx.lineTo(node.sx - (dr + 3.2), node.sy);
-          ctx.closePath();
-          ctx.stroke();
+        if (!isHovered) {
+          const minD = isFocusedLeaf ? minLeafDistFocus : minLeafDistGlobal;
+          const minDSq = minD * minD;
+          let tooClose = false;
+          for (let k = 0; k < placedLeafPins.length; k++) {
+            const dx = node.sx - placedLeafPins[k].x;
+            const dy = node.sy - placedLeafPins[k].y;
+            if (dx * dx + dy * dy < minDSq) {
+              tooClose = true;
+              break;
+            }
+          }
+          if (tooClose) continue;
         }
-        ctx.fillStyle = isHovered ? pal.signal : pal.ink;
-        this.#drawDiamond(ctx, node.sx, node.sy, dr);
-        ctx.restore();
 
         const cityLbl = toTitleCase(node.kitchen.shortName || node.kitchen.name);
         ctx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
@@ -1506,17 +1745,48 @@ export class OrthographicGlobe {
             break;
           }
         }
+
+        // Never draw orphan unlabeled sub-region diamonds that crowd out the map!
+        if (!chosen && !isHovered) continue;
+
+        placedLeafPins.push({ x: node.sx, y: node.sy });
+        placedPins.push({ x: node.sx, y: node.sy });
+        this.shownKitchenIds.add(node.kitchen.id);
+
+        const alpha = isHovered ? 1 : leafFade * (inSelCountry ? 1 : 0.78);
+        const isDark = pal.bg === '#09090B';
+
+        // Crisp rotated 45° diamond + refined halo ring
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        const dr = isHovered ? 5.4 : isMobile ? (inSelCountry ? 3.8 : 3.2) : (inSelCountry ? 4.4 : 3.6);
+        if (isHovered || inSelCountry) {
+          ctx.strokeStyle = isHovered ? pal.signal : pal.ringOuter;
+          ctx.lineWidth = isHovered ? 1.4 : 0.85;
+          const hr = dr + (isMobile ? 2.4 : 3.0);
+          ctx.beginPath();
+          ctx.moveTo(node.sx, node.sy - hr);
+          ctx.lineTo(node.sx + hr, node.sy);
+          ctx.lineTo(node.sx, node.sy + hr);
+          ctx.lineTo(node.sx - hr, node.sy);
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.fillStyle = isHovered ? pal.signal : pal.ink;
+        this.#drawDiamond(ctx, node.sx, node.sy, dr);
+        ctx.restore();
+
         if (!chosen) continue;
 
         labelBoxes.push(chosen.box);
-        // High-contrast crisp micro-pill plate behind zoomed-in region/city names so they NEVER look vague!
+        // High-contrast crisp micro-pill plate behind zoomed-in region/city names
         ctx.save();
         ctx.globalAlpha = alpha;
         ctx.fillStyle = isHovered
           ? pal.signal
           : isDark
-            ? 'rgba(15, 15, 19, 0.86)'
-            : 'rgba(255, 255, 255, 0.92)';
+            ? 'rgba(13, 18, 26, 0.88)'
+            : 'rgba(255, 255, 255, 0.94)';
         ctx.fillRect(chosen.box.l, chosen.box.t, bw, bh);
         ctx.strokeStyle = isHovered
           ? pal.signal
@@ -1532,6 +1802,14 @@ export class OrthographicGlobe {
         ctx.fillText(cityLbl, chosen.box.l + padPX, chosen.cy + 0.5);
         ctx.restore();
       }
+    };
+
+    if (regionFade > 0.25) {
+      drawTier2Regions();
+      drawTier1Countries();
+    } else {
+      drawTier1Countries();
+      drawTier2Regions();
     }
 
     // 5c. Subtle crimson rim-push indicator when dragging past the globe perimeter to rotate Earth!
