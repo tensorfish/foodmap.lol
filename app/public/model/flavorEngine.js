@@ -744,6 +744,55 @@ const MEATLESS_PROT_MASK = 0x780;  // bits 7..10 (egg, tofu, legume, cheese)
 // High-identity structured visual formats (dumpling, noodle soup, flatbread, taco/wrap, salad/raw)
 const ICONIC_SHAPE_CARRIERS = (1 << 1) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 6) | (1 << 9);
 
+// Concrete star vegetables, produce & signature body (so veggie-led & pantry-led dishes find true twins!)
+const VEG_PRODUCE_PATTERNS = [
+  { bit: 1 << 0,  label: 'Potato & root starch base', re: /\b(potato|potatoes|rosti|latke|gnocchi|aloo|papas|pommes|sweet potato|yam|yuca|cassava|manioc|taro|plantain)\b/ },
+  { bit: 1 << 1,  label: 'Eggplant centerpiece',      re: /\b(eggplant|eggplants|aubergine|baingan|brinjal|nasu|berenjena|melanzane|baba ghanoush|imam bayildi|caponata|moussaka)\b/ },
+  { bit: 1 << 2,  label: 'Rich tomato base',          re: /\b(tomato|tomatoes|pomodoro|marinara|shakshuka|gazpacho|tomate|passata)\b/ },
+  { bit: 1 << 3,  label: 'Leafy greens heart',        re: /\b(spinach|kale|chard|collard|mustard green|bok choy|saag|palak|watercress|arugula|broccoli|rapini|rabe|sorrel|amaranth)\b/ },
+  { bit: 1 << 4,  label: 'Cabbage & brassica base',   re: /\b(cabbage|kimchi|sauerkraut|napa|slaw|choucroute|kraut|colcannon|brussels)\b/ },
+  { bit: 1 << 5,  label: 'Earthy mushroom base',      re: /\b(mushroom|mushrooms|shiitake|porcini|chanterelle|portobello|enoki|oyster mushroom|champignon|funghi|truffle|morel)\b/ },
+  { bit: 1 << 6,  label: 'Sweet & roasted peppers',   re: /\b(bell pepper|poblano|jalapeno|peppers|capsicum|pimento|piquillo|chile relleno|piperade|lecso|shishito|hatch chile)\b/ },
+  { bit: 1 << 7,  label: 'Corn & masa base',          re: /\b(corn|maize|polenta|grits|elote|hominy|tamale|arepa|pupusa|choclo|humita|cachapa|cornmeal)\b/ },
+  { bit: 1 << 8,  label: 'Squash & zucchini base',    re: /\b(pumpkin|squash|butternut|zucchini|courgette|kabocha|calabaza|calabacitas|ratatouille)\b/ },
+  { bit: 1 << 9,  label: 'Root & cauliflower veg',    re: /\b(cauliflower|daikon|radish|turnip|beet|beetroot|carrot|parsnip|celeriac|kohlrabi|lotus root)\b/ },
+  { bit: 1 << 10, label: 'Tender stalk & pod veg',    re: /\b(leek|artichoke|asparagus|fennel|okra|bamboo shoot|green bean|string bean|snow pea|sugar snap|peas|edamame|cucumber|papaya)\b/ },
+  { bit: 1 << 11, label: 'Creamy coconut & dairy body', re: /\b(coconut milk|coconut cream|heavy cream|sour cream|creme fraiche|yogurt|buttermilk|bechamel|korma|malai|alfredo|carbonara|mascarpone)\b/ },
+  { bit: 1 << 12, label: 'Toasted nut & seed richness', re: /\b(peanut|almond|walnut|cashew|pistachio|pine nut|sesame|tahini|hazelnut|pecan|chestnut|satay|mafe|fesenjan|mole|pesto|romesco)\b/ },
+  { bit: 1 << 13, label: 'Bright citrus & orchard fruit', re: /\b(lime|lemon|yuzu|tamarind|pomegranate|mango|pineapple|apple|pear|plum|apricot|fig|date|avocado|olive|caper|preserve lemon)\b/ },
+];
+
+function classifyVegProduceMask(text) {
+  if (!text) return 0;
+  let m = 0;
+  for (let i = 0; i < VEG_PRODUCE_PATTERNS.length; i++) {
+    if (VEG_PRODUCE_PATTERNS[i].re.test(text)) m |= VEG_PRODUCE_PATTERNS[i].bit;
+  }
+  return m;
+}
+
+// 7x7 Craft-lane cooking method affinity (0=Fresh, 1=Skillet, 2=Charred, 3=Crisp/Fried, 4=Brothy, 5=Baked/Roast, 6=Slow Simmer)
+const CRAFT_AFF_LUT = new Float32Array([
+  // 0:Fresh  1:Skil  2:Char  3:Crisp 4:Broth 5:Baked 6:Simmer
+  1.00, 0.25, 0.25, 0.15, 0.20, 0.10, 0.05, // 0: Fresh & Raw
+  0.25, 1.00, 0.58, 0.50, 0.30, 0.35, 0.40, // 1: Quick Skillet
+  0.25, 0.58, 1.00, 0.48, 0.15, 0.62, 0.35, // 2: Charred & Grilled
+  0.15, 0.50, 0.48, 1.00, 0.10, 0.42, 0.15, // 3: Crisp & Fried
+  0.20, 0.30, 0.15, 0.10, 1.00, 0.20, 0.68, // 4: Brothy & Noodle
+  0.10, 0.35, 0.62, 0.42, 0.20, 1.00, 0.55, // 5: Baked & Roasted
+  0.05, 0.40, 0.35, 0.15, 0.68, 0.55, 1.00, // 6: Slow Simmer
+]);
+
+const CRAFT_SHARED_LABELS = [
+  'Both fresh & raw',
+  'Both quick-skillet tossed',
+  'Both charred & grilled',
+  'Both crisp & fried',
+  'Both brothy & steeped',
+  'Both baked & oven-roasted',
+  'Both slow-simmered & braised',
+];
+
 // --- Static Palate & Craft Constants ---
 
 const RAD = Math.PI / 180;
@@ -946,16 +995,20 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const dishProteinMask = new Uint16Array(nDishes);
   const dishTitleProteinMask = new Uint16Array(nDishes);
   const dishCarrierMask = new Uint16Array(nDishes);
+  const dishVegMask = new Uint16Array(nDishes);
+  const dishTitleVegMask = new Uint16Array(nDishes);
   const techMask = new Uint32Array(nDishes);
   const dishNameLow = new Array(nDishes);
 
-  // Precompute concrete primary protein & starch/carrier bitmasks on the 1,024 vocabulary ingredients
+  // Precompute concrete primary protein, starch/carrier, and vegetable/produce bitmasks on 1,024 vocab ingredients
   const ingProteinMask = new Uint16Array(nIng);
   const ingCarrierMask = new Uint16Array(nIng);
+  const ingVegMask = new Uint16Array(nIng);
   for (let i = 0; i < nIng; i++) {
     const iLow = ingredients[i].toLowerCase();
     ingProteinMask[i] = classifyProteinMask(iLow, true);
-    // Only strong staple starch carriers from ingredients (rice, noodles/pasta, tortilla/flatbread)
+    ingVegMask[i] = classifyVegProduceMask(iLow);
+    // Only strong staple starch carriers from ingredients (rice, noodles/pasta)
     let cm = 0;
     if (/\b(rice|risotto|arborio|basmati|jasmine rice)\b/.test(iLow) && !/\b(vinegar|wine|paper|flour|noodle|syrup|bran)\b/.test(iLow)) cm |= (1 << 0);
     if (/\b(noodle|pasta|spaghetti|ramen|udon|soba|vermicelli|macaroni|penne|fettuccine|linguine|tagliatelle|lasagna|gnocchi|orzo|spaetzle|rice noodle|egg noodle)\b/.test(iLow)) cm |= (1 << 1);
@@ -1052,12 +1105,14 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     let stapleHits = 0;
     let ingProt = 0;
     let ingCarr = 0;
+    let ingVeg = 0;
 
     for (let j = 0; j < ings.length; j++) {
       const iid = ings[j];
       ingData[curIngPos++] = iid;
       ingProt |= ingProteinMask[iid];
       ingCarr |= ingCarrierMask[iid];
+      ingVeg |= ingVegMask[iid];
       const wIdf = idf[iid];
       normSq += wIdf * wIdf;
       const bit = iid & 63;
@@ -1096,6 +1151,9 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     }
     dishTitleProteinMask[i] = tProt;
     dishProteinMask[i] = pMask;
+    const tVeg = classifyVegProduceMask(nLow);
+    dishTitleVegMask[i] = tVeg;
+    dishVegMask[i] = tVeg | ingVeg;
 
     let cMask = classifyCarrierMask(nLow) | ingCarr;
     if (dishIsSweet[i] === 0) {
@@ -1422,10 +1480,35 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       notes.push(`${formats[oFmt]} → ${formats[dFmt]} rhythm`);
     }
 
-    const sharedT = techMask[origId] & techMask[destId];
-    if (sharedT && notes.length < 4) {
-      const bit = 31 - Math.clz32(sharedT & -sharedT);
-      if (techniques[bit]) notes.push(`${techniques[bit]} technique`);
+    // 3. Shared star vegetable / produce body
+    const sharedTVeg = dishTitleVegMask[origId] & dishTitleVegMask[destId];
+    const sharedVeg = sharedTVeg || (dishVegMask[origId] & dishVegMask[destId]);
+    if (sharedVeg && notes.length < 4) {
+      for (let i = 0; i < VEG_PRODUCE_PATTERNS.length; i++) {
+        if (sharedVeg & VEG_PRODUCE_PATTERNS[i].bit) {
+          notes.push(VEG_PRODUCE_PATTERNS[i].label);
+          break;
+        }
+      }
+    }
+
+    // 4. Shared cooking method / technique (avoid repeating the exact same phrase as carrier, e.g. fried/brothy/grilled)
+    const craftLbl = CRAFT_SHARED_LABELS[dishCraft[origId]];
+    const dupCraft = craftLbl && notes.some((n) => (
+      (dishCraft[origId] === 3 && /fried|crisp/i.test(n)) ||
+      (dishCraft[origId] === 2 && /grill|char/i.test(n)) ||
+      (dishCraft[origId] === 4 && /broth|soup/i.test(n)) ||
+      (dishCraft[origId] === 0 && /raw|salad|fresh/i.test(n)) ||
+      (dishCraft[origId] === 6 && /simmer|stew|curry|braise/i.test(n))
+    ));
+    if (dishCraft[origId] === dishCraft[destId] && !dupCraft && notes.length < 4 && craftLbl) {
+      notes.push(craftLbl);
+    } else {
+      const sharedT = techMask[origId] & techMask[destId];
+      if (sharedT && notes.length < 4) {
+        const bit = 31 - Math.clz32(sharedT & -sharedT);
+        if (techniques[bit]) notes.push(`${techniques[bit]} technique`);
+      }
     }
 
     const oF = origId * 6;
@@ -1595,7 +1678,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     };
   }
 
-  // --- Concrete Culinary Identity Scorer (Protein + Visual Form + Taste) ---
+  // --- Holistic 6-Pillar Culinary Similarity Scorer (Form + Cook Method + Protein + Veggies + Flavor + Neural Soul) ---
   function computeProteinSim(o, d) {
     if (dishIsSweet[o] === 1 && dishIsSweet[d] === 1) return 0.60;
     if (dishIsSweet[o] !== dishIsSweet[d]) return -0.35;
@@ -1608,24 +1691,58 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     if (oTP && dTP && (oTP & dTP)) return 1.00;
     // Exact primary protein match across title/ingredients
     if (oP && dP && (oP & dP)) {
-      // If both titles explicitly name DIFFERENT animal proteins (e.g. "Chicken" vs "Beef"), temper the bonus
-      if ((oTP & ANIMAL_PROTEIN_MASK) && (dTP & ANIMAL_PROTEIN_MASK) && !(oTP & dTP)) return 0.42;
+      if ((oTP & ANIMAL_PROTEIN_MASK) && (dTP & ANIMAL_PROTEIN_MASK) && !(oTP & dTP)) return 0.44;
       return 0.90;
     }
-    // Same animal/protein family (chicken <-> duck/turkey, beef <-> lamb, fish <-> shellfish, meatless <-> meatless)
-    if ((oP & POULTRY_MASK) && (dP & POULTRY_MASK)) return 0.64;
-    if ((oP & RED_MEAT_MASK) && (dP & RED_MEAT_MASK)) return 0.64;
-    if ((oP & SEAFOOD_MASK) && (dP & SEAFOOD_MASK)) return 0.64;
+    // Same animal/protein family (chicken <-> duck, beef <-> lamb, fish <-> shellfish)
+    if ((oP & POULTRY_MASK) && (dP & POULTRY_MASK)) return 0.66;
+    if ((oP & RED_MEAT_MASK) && (dP & RED_MEAT_MASK)) return 0.66;
+    if ((oP & SEAFOOD_MASK) && (dP & SEAFOOD_MASK)) return 0.66;
     const oMeat = (oP & ANIMAL_PROTEIN_MASK) !== 0;
     const dMeat = (dP & ANIMAL_PROTEIN_MASK) !== 0;
     if (!oMeat && !dMeat) {
-      if ((oP & MEATLESS_PROT_MASK) && (dP & MEATLESS_PROT_MASK)) return 0.45;
-      return 0.40; // Both meatless plant/grain dishes (format still decides!)
+      if ((oP & MEATLESS_PROT_MASK) && (dP & MEATLESS_PROT_MASK)) return 0.50;
+      return 0.48; // Both meatless veggie/grain dishes -> let veggies, method, format & flavor decide!
     }
-    // Both land meats (e.g. chicken <-> pork/beef): mild fallback if format is an exact twin
-    if ((oP & LAND_MEAT_MASK) && (dP & LAND_MEAT_MASK)) return 0.22;
-    // Cross-kingdom mismatch (e.g. chicken/beef/pork <-> tuna/fish/shellfish, or meat <-> vegan/pasta-only)
-    return -0.26;
+    // Both land meats (e.g. pork <-> beef in noodle soup or wraps): gentle middle ground when method+form align
+    if ((oP & LAND_MEAT_MASK) && (dP & LAND_MEAT_MASK)) return 0.32;
+    // Cross-kingdom mismatch (e.g. chicken <-> tuna, or meat <-> vegan)
+    return -0.15;
+  }
+
+  function computeVegSim(o, d) {
+    const oTV = dishTitleVegMask[o];
+    const dTV = dishTitleVegMask[d];
+    if (oTV && dTV && (oTV & dTV)) return 1.00; // Same star veggie/produce in both titles (e.g. Eggplant <-> Eggplant, Potato <-> Potato)!
+    const oV = dishVegMask[o];
+    const dV = dishVegMask[d];
+    if (!oV || !dV) return 0.25; // Neutral when neither has standout produce markers
+    const shared = oV & dV;
+    if (!shared) return 0.0;
+    // Extra weight if one's title star vegetable appears in the other's produce body
+    const titleBridge = ((oTV & dV) !== 0 || (dTV & oV) !== 0) ? 0.22 : 0.0;
+    const unionCnt = popcount32(oV | dV);
+    const sharedCnt = popcount32(shared);
+    return Math.min(1.0, (sharedCnt / Math.max(1, unionCnt)) * 1.15 + titleBridge);
+  }
+
+  function computeCookSim(o, d) {
+    const craftAff = CRAFT_AFF_LUT[dishCraft[o] * 7 + dishCraft[d]];
+    const oT = techMask[o];
+    const dT = techMask[d];
+    let techSim = 0.25;
+    if (oT && dT) {
+      const sh = oT & dT;
+      if (sh) {
+        const minT = Math.min(popcount32(oT), popcount32(dT));
+        techSim = Math.min(1.0, popcount32(sh) / Math.max(1, minT));
+      } else {
+        techSim = 0.0;
+      }
+    }
+    const logDiff = Math.abs(dishLogCook[o] - dishLogCook[d]);
+    const timeSim = Math.max(0.0, 1.0 - logDiff * 0.55);
+    return 0.46 * craftAff + 0.34 * techSim + 0.20 * timeSim;
   }
 
   function computeGlobePreScore(originId, did, dot, flavSim, fmtRow, baseRow, archRow, courseRow, origCond) {
@@ -1640,40 +1757,61 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       carrierSim = minBits > 0 ? Math.min(1.0, popcount32(sharedC) / minBits) : 1.0;
     }
     const formSim = 0.44 * Math.max(archAff, carrierSim * 0.92) + 0.32 * fAff + 0.24 * carrierSim;
+    const cookSim = computeCookSim(originId, did);
     const protSim = computeProteinSim(originId, did);
-    const craftSim = dishCraft[originId] === dishCraft[did] ? 1.0 : 0.0;
+    const vegSim = computeVegSim(originId, did);
 
-    // Innate Twin Gate: must keep EITHER the same protein OR the same visual format/carrier!
+    // Holistic Multi-Pillar Similarity Gate:
+    // A great cross-country twin shares multiple tangible dimensions: form, how it's cooked, protein, star veggies, and flavor!
     const isSweetPair = dishIsSweet[originId] === 1 && dishIsSweet[did] === 1;
-    const sameProtein = isSweetPair ? false : protSim >= 0.60;
+    const oMeatless = (dishProteinMask[originId] & ANIMAL_PROTEIN_MASK) === 0;
     const sameArch = dishArch[originId] === dishArch[did];
     const sameForm = formSim >= 0.52 || sharedC !== 0 || sameArch || dishFmt[originId] === dishFmt[did];
-    const iconicShapeBoost = (!isSweetPair && (sameArch || (sharedC & ICONIC_SHAPE_CARRIERS) !== 0) && (oC & ICONIC_SHAPE_CARRIERS) !== 0) ? 0.10 : 0.0;
-    // Prevent a raw salad from posing as a crispy fried fish dish!
-    const rawVsFriedPen = ((oC & (1 << 8)) && !(oC & (1 << 9)) && (dC & (1 << 9)) && !(dC & (1 << 8))) ? -0.30 : 0.0;
+    const sameCook = cookSim >= 0.62;
+    const sameProtein = !isSweetPair && protSim >= 0.62;
+    const sameStarVeg = vegSim >= 0.72;
+
+    // On veggie/plant-led dishes, star vegetables & cooking method carry higher weight; on meat/fish dishes, protein shares the stage equally
+    const wProt = oMeatless ? 0.10 : 0.18;
+    const wVeg  = oMeatless ? 0.18 : 0.10;
+
+    // Iconic structured shapes (dumplings, noodle soups, flatbreads, wraps, salads) strongly reward matching shape!
+    const iconicShapeBoost = (!isSweetPair && (sameArch || (sharedC & ICONIC_SHAPE_CARRIERS) !== 0) && (oC & ICONIC_SHAPE_CARRIERS) !== 0) ? 0.14 : 0.0;
+    // Prevent a raw salad from posing as a crispy fried dish (or vice versa)
+    const rawVsFriedPen = ((oC & (1 << 8)) && !(oC & (1 << 9)) && (dC & (1 << 9)) && !(dC & (1 << 8))) ? -0.32 : 0.0;
+
+    let pillars = 0;
+    if (sameForm) pillars++;
+    if (sameCook) pillars++;
+    if (sameProtein) pillars++;
+    if (sameStarVeg) pillars++;
+
     let anchor = 0.0;
     if (isSweetPair) {
-      anchor = sameForm ? 0.20 : -0.18;
-    } else if (sameProtein && sameForm) {
-      anchor = 0.26; // Unmistakable visual + protein twin!
-    } else if (sameProtein || sameForm) {
-      anchor = 0.07; // Keeps either protein or format
+      anchor = (sameForm && sameCook) ? 0.22 : (sameForm || sameCook) ? 0.08 : -0.18;
+    } else if (pillars >= 3) {
+      anchor = 0.24; // True holistic twin across form + method + protein/veggies!
+    } else if (pillars === 2) {
+      anchor = 0.12; // Solid 2-pillar match (e.g. same form + cooking method, or same veggies + method, or same protein + form)
+    } else if (pillars === 1) {
+      anchor = 0.00;
     } else {
-      anchor = -0.42; // Strong gate against abstract unrelated leaps (e.g. Chicken Rice -> Tuna Spaghetti!)
+      anchor = -0.38; // Hard gate against unrelated abstract leaps (0 tangible pillars in common!)
     }
 
     const cPen = COURSE_PEN_LUT[courseRow | dishCourse[did]];
     const condPen = (!origCond && dishIsCondiment[did]) ? -0.24 : 0.0;
 
     return (
-      0.30 * formSim +
-      0.24 * protSim +
+      0.26 * formSim +
+      0.15 * cookSim +
+      wProt * protSim +
+      wVeg * vegSim +
+      0.15 * flavSim +
+      0.14 * dot +
       anchor +
       iconicShapeBoost +
       rawVsFriedPen +
-      0.15 * dot +
-      0.10 * flavSim +
-      0.06 * craftSim +
       0.04 * dishRegSpec[did] +
       cPen +
       condPen
