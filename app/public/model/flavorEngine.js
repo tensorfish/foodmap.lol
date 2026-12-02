@@ -380,9 +380,9 @@ async function loadBinaryAndJson(baseUrl, onProgress) {
   }
 
   const assets = [
-    { key: 'atlas', url: `${cleanBase}/atlas.json?v=9.0`, fallback: 5000000 },
-    { key: 'weights', url: `${cleanBase}/weights.bin?v=9.0`, fallback: 2800000 },
-    { key: 'dishes', url: `${cleanBase}/dishes.bin?v=9.0`, fallback: 2200000 },
+    { key: 'atlas', url: `${cleanBase}/atlas.json?v=11.21`, fallback: 3500000 },
+    { key: 'weights', url: `${cleanBase}/weights.bin?v=11.21`, fallback: 2550000 },
+    { key: 'dishes', url: `${cleanBase}/dishes.bin?v=11.21`, fallback: 1850000 },
   ];
   const state = assets.map((a) => ({ loaded: 0, total: a.fallback }));
 

@@ -1,4 +1,4 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.20';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.21';
 import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.20';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
@@ -257,10 +257,11 @@ function getDishPlace(dish) {
   const iso2 = dish.iso2 || kitchen?.iso2 || country?.iso2 || '';
   const countryName = dish.countryName || country?.name || '';
   const regionName = dish.shortKitchenName || kitchen?.shortName || dish.kitchenName || '';
+  const isWholeCountry = !countryId || dish.kitchenId === countryId;
   const shortLabel =
-    countryName && regionName && countryName.toLowerCase() !== regionName.toLowerCase()
+    !isWholeCountry && countryName && regionName && countryName.toLowerCase() !== regionName.toLowerCase()
       ? `${countryName.toUpperCase()} · ${regionName.toUpperCase()}`
-      : (regionName || countryName).toUpperCase();
+      : (countryName || regionName).toUpperCase();
   return { flag, iso2, countryId: country?.id || countryId || dish.kitchenId, countryName, regionName, shortLabel };
 }
 
