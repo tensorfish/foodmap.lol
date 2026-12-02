@@ -3842,6 +3842,8 @@ input:focus-visible {
 }
 
 .gcmp-list {
+  flex: 1 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3851,6 +3853,7 @@ input:focus-visible {
 }
 
 .gcmp-card {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -3865,6 +3868,7 @@ input:focus-visible {
 .gcmp-card.is-active {
   opacity: 1;
   border-color: var(--signal);
+  box-shadow: inset 0 0 0 1px var(--signal);
 }
 
 .gcmp-card.is-faded {
@@ -4229,14 +4233,18 @@ input:focus-visible {
 
 .gcmp-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding-top: 4px;
+  padding-top: 6px;
   border-top: 1px solid var(--border);
 }
 
 .gcmp-act-btn {
-  height: 25px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 26px;
   padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: var(--r-sharp);
@@ -4247,6 +4255,7 @@ input:focus-visible {
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease, background var(--dur-fast) ease;
 }
@@ -4299,12 +4308,20 @@ input:focus-visible {
     right: 10px;
     bottom: calc(108px + env(safe-area-inset-bottom));
     width: auto;
-    max-height: 184px;
+    max-height: min(44dvh, 250px);
     border-radius: 6px;
   }
 
   .globe-compare-tray.is-expanded {
     max-height: min(64dvh, 520px);
+  }
+
+  .gcmp-head {
+    padding: 8px 10px;
+  }
+
+  .gcmp-tabs {
+    padding: 6px 8px;
   }
 
   .gcmp-expand-btn {
@@ -4318,21 +4335,30 @@ input:focus-visible {
 
   .globe-compare-tray:not(.is-expanded) .gcmp-list {
     flex-direction: row;
+    align-items: stretch;
     overflow-x: auto;
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
     gap: 8px;
-    padding: 8px;
+    padding: 8px 8px 10px;
   }
 
   .globe-compare-tray:not(.is-expanded) .gcmp-card {
-    flex: 0 0 min(268px, calc(100vw - 44px));
+    flex: 0 0 min(292px, calc(100vw - 38px));
     scroll-snap-align: start;
-    padding: 8px 10px;
-    gap: 5px;
+    padding: 9px 10px;
+    gap: 6px;
   }
 
+  .globe-compare-tray:not(.is-expanded) .gcmp-dish-title {
+    font-size: 13.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .globe-compare-tray:not(.is-expanded) .gcmp-ctx-row,
   .globe-compare-tray:not(.is-expanded) .gcmp-why,
   .globe-compare-tray:not(.is-expanded) .gcmp-twist,
   .globe-compare-tray:not(.is-expanded) .gcmp-blurb,
@@ -4342,15 +4368,30 @@ input:focus-visible {
     display: none;
   }
 
+  .globe-compare-tray .gcmp-actions {
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding-top: 6px;
+  }
+
+  .globe-compare-tray .gcmp-act-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 9px;
+    letter-spacing: 0.04em;
+  }
+
   .globe-compare-tray.is-expanded .gcmp-list {
     flex-direction: column;
     overflow-y: auto;
-    padding: 10px;
+    padding: 10px 10px 14px;
   }
 
   /* Raise zoom controls slightly on mobile when compare tray is open */
   body.has-globe-compare .globe-zoom-controls {
-    bottom: calc(298px + env(safe-area-inset-bottom));
+    bottom: calc(316px + env(safe-area-inset-bottom));
   }
 }
 
