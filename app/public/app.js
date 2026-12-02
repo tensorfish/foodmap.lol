@@ -1,4 +1,4 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.23';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.24';
 import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.20';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
@@ -785,6 +785,17 @@ function refreshComparedTargets() {
   renderGlobeCompareTray();
 }
 
+function renderContextChipsHtml(dish, { max = 3, extraClass = '' } = {}) {
+  const tags = Array.isArray(dish?.contextTags) ? dish.contextTags.slice(0, max) : [];
+  if (!tags.length) return '';
+  return `<div class="gcmp-ctx-row${extraClass ? ` ${extraClass}` : ''}">${tags
+    .map((tag) => {
+      const isNat = tag === 'National Dish';
+      return `<span class="gcmp-ctx-chip${isNat ? ' is-national' : ''}">${esc(tag)}</span>`;
+    })
+    .join('')}</div>`;
+}
+
 function renderGlobeCompareTray() {
   const tray = els.globeCompareTray;
   if (!tray) return;
@@ -849,6 +860,7 @@ function renderGlobeCompareTray() {
             </div>
           </div>
           <div class="gcmp-dish-title">${esc(entry.dish.name)}</div>
+          ${renderContextChipsHtml(entry.dish)}
           ${blurb ? `<div class="gcmp-blurb">${esc(blurb)}</div>` : ''}
           ${stays ? `<div class="gcmp-why">${esc(stays)}</div>` : ''}
           ${twistText ? `<div class="gcmp-twist">${esc(twistText)}</div>` : ''}
@@ -2091,6 +2103,7 @@ function openSpecSheet(dish, relation = null) {
 
   els.specScroll.innerHTML = `
     <h2 class="spec-title">${esc(dish.name)}</h2>
+    ${renderContextChipsHtml(dish, { max: 3, extraClass: 'is-spec' })}
     <p class="spec-blurb">${esc(cleanCulinaryNote(dish))}</p>
 
     ${rel && fromName ? `

@@ -226,18 +226,20 @@ function parseWeightsBin(buf) {
   throw new Error(`Unsupported weights.bin header: 0x${magic.toString(16)} (expected FAL9 or FAL8)`);
 }
 
-function parseDishesBin(buf) {
+function parseDishesBin(buf, ctxDimHint = 20) {
   const magic = new Uint32Array(buf, 0, 1)[0];
   let nDishes, dSoul, nFlavor, nArchetypes = 0;
-  let zQ, zScales, flavQ, archetype = null, regSpec = null;
+  let zQ, zScales, flavQ, archetype = null, regSpec = null, ctxQ = null, dishLineage = null;
+  let ctxDim = 0;
 
   if (magic === 0x39485344) {
-    // DSH9: zero-copy int8 + archetype + regSpec
+    // DSH9: zero-copy int8 + archetype + regSpec (+ optional ctx[N * ctxDim] when flags & 2, + optional lineage[N] when flags & 4)
     const hdr = new Uint32Array(buf, 0, 6);
     nDishes = hdr[1];
     dSoul = hdr[2];
     nFlavor = hdr[3];
     nArchetypes = hdr[4] || 24;
+    const flags = hdr[5] || 0;
     let off = 24;
     const totalEl = nDishes * dSoul;
     zQ = new Int8Array(buf, off, totalEl);
@@ -249,6 +251,22 @@ function parseDishesBin(buf) {
     archetype = new Uint8Array(buf, off, nDishes);
     off = align4(off + nDishes);
     regSpec = new Uint8Array(buf, off, nDishes);
+    off = align4(off + nDishes);
+    if ((flags & 2) !== 0) {
+      const wantDim = ctxDimHint > 0 ? ctxDimHint : 20;
+      if (off + nDishes * wantDim <= buf.byteLength) {
+        ctxDim = wantDim;
+        ctxQ = new Uint8Array(buf, off, nDishes * ctxDim);
+        off = align4(off + nDishes * ctxDim);
+      } else if (wantDim !== 12 && off + nDishes * 12 <= buf.byteLength) {
+        ctxDim = 12;
+        ctxQ = new Uint8Array(buf, off, nDishes * 12);
+        off = align4(off + nDishes * 12);
+      }
+    }
+    if ((flags & 4) !== 0 && off + nDishes <= buf.byteLength) {
+      dishLineage = new Uint8Array(buf, off, nDishes);
+    }
   } else if (magic === 0x38485344) {
     // DSH8: int6 bit-packed
     const hdr = new Uint32Array(buf, 0, 4);
@@ -289,7 +307,14 @@ function parseDishesBin(buf) {
   const inv255 = 1.0 / 255.0;
   for (let i = 0; i < flavQ.length; i++) flavors[i] = flavQ[i] * inv255;
 
-  return { nDishes, dSoul, nFlavor, nArchetypes, zSoul, flavors, archetype, regSpec };
+  // Pre-unpack recipe-book context/history vector into contiguous Float32Array[N * ctxDim] when present
+  let dishContext = null;
+  if (ctxQ && ctxDim > 0) {
+    dishContext = new Float32Array(nDishes * ctxDim);
+    for (let i = 0; i < ctxQ.length; i++) dishContext[i] = ctxQ[i] * inv255;
+  }
+
+  return { nDishes, dSoul, nFlavor, nArchetypes, zSoul, flavors, archetype, regSpec, dishContext, ctxDim, dishLineage };
 }
 
 // --- Fast 4x-unrolled int8 matmul primitive ---
@@ -380,9 +405,9 @@ async function loadBinaryAndJson(baseUrl, onProgress) {
   }
 
   const assets = [
-    { key: 'atlas', url: `${cleanBase}/atlas.json?v=11.23`, fallback: 3500000 },
-    { key: 'weights', url: `${cleanBase}/weights.bin?v=11.23`, fallback: 2550000 },
-    { key: 'dishes', url: `${cleanBase}/dishes.bin?v=11.23`, fallback: 1850000 },
+    { key: 'atlas', url: `${cleanBase}/atlas.json?v=11.24`, fallback: 3500000 },
+    { key: 'weights', url: `${cleanBase}/weights.bin?v=11.24`, fallback: 2550000 },
+    { key: 'dishes', url: `${cleanBase}/dishes.bin?v=11.24`, fallback: 2150000 },
   ];
   const state = assets.map((a) => ({ loaded: 0, total: a.fallback }));
 
@@ -1425,7 +1450,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const onProgress = typeof options === 'function' ? options : options?.onProgress;
   const { wAB, dAB, atlas, bundleBytes } = await loadBinaryAndJson(baseUrl, onProgress);
   const W = parseWeightsBin(wAB);
-  const D = parseDishesBin(dAB);
+  const ctxDimHint = Array.isArray(atlas.contextDims) && atlas.contextDims.length ? atlas.contextDims.length : 20;
+  const D = parseDishesBin(dAB, ctxDimHint);
 
   const kitchens = atlas.kitchens;
   const nKitchens = kitchens.length;
@@ -1445,6 +1471,11 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const embDim = W.embDim || 32;
   const zSoul = D.zSoul;
   const flavors = D.flavors;
+  const dishContext = D.dishContext || null;
+  const ctxDim = D.ctxDim || 0;
+  const dishLineage = D.dishLineage || null;
+  const lineageNames = Array.isArray(atlas.lineages) ? atlas.lineages : [];
+  const hasV10ML = Boolean(dishContext || dishLineage);
 
   // Archetype metadata & 24x24 affinity LUT
   const archetypeMeta = Array.isArray(atlas.archetypes) && atlas.archetypes.length
@@ -1467,6 +1498,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
 
   const kitchenCountryIdx = new Int16Array(nKitchens);
   const kitchenMacroIdx = new Int8Array(nKitchens);
+  const kitchenClimate = new Array(nKitchens);
   const kitchenSearchLow = new Array(nKitchens);
   const kitchenSearchFold = new Array(nKitchens);
   for (let i = 0; i < nKitchens; i++) {
@@ -1475,6 +1507,10 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const cid = k.countryId || '';
     kitchenCountryIdx[i] = countryIdxById.has(cid) ? countryIdxById.get(cid) : -1;
     kitchenMacroIdx[i] = macroRegionIdxMap.has(k.macroRegion) ? macroRegionIdxMap.get(k.macroRegion) : -1;
+    const rawClimate = k.climate || countryById.get(cid)?.climate || 'temperate';
+    kitchenClimate[i] = (rawClimate === 'tropical' || rawClimate === 'arid' || rawClimate === 'cold' || rawClimate === 'temperate')
+      ? rawClimate
+      : 'temperate';
     kitchenSearchLow[i] = `${k.name} ${k.shortName || ''} ${k.countryName || k.country || ''} ${k.continent || k.macroRegion || ''} ${k.iso2 || ''} ${k.code || ''}`.toLowerCase();
     kitchenSearchFold[i] = foldAscii(kitchenSearchLow[i]).replace(/[^a-z0-9]+/g, ' ').trim();
     if (cid) {
@@ -2351,6 +2387,107 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     return { craftId: lane.id, craftLabel: lane.label, cookMinutes: dishCook[dishId] };
   }
 
+  function getDishContextTags(dishId) {
+    if (!dishContext || ctxDim < 12 || dishId == null || dishId < 0 || dishId >= nDishes) return [];
+    const off = dishId * ctxDim;
+    const climate = kitchenClimate[dishKit[dishId]] || 'temperate';
+    const c0 = dishContext[off];      // national_iconic
+    const c1 = dishContext[off + 1];  // festive_holiday
+    const c2 = dishContext[off + 2];  // street_hawker
+    const c4 = dishContext[off + 4];  // breakfast_brunch
+    const c6 = dishContext[off + 6];  // warming_comfort
+    const c7 = dishContext[off + 7];  // cooling_refreshing
+    const c8 = dishContext[off + 8];  // harvest_seasonal
+    const c9 = dishContext[off + 9];  // served_chilled
+    const c10 = dishContext[off + 10]; // communal_feast
+
+    const candidates = [];
+    let hasChilledSummer = false;
+    let hasFeastHoliday = false;
+    let hasStreet = false;
+
+    if (c0 >= 0.72) {
+      candidates.push({ label: 'National Dish', score: c0 + 0.22 });
+    }
+    if (c1 >= 0.62) {
+      if (climate === 'arid') {
+        hasFeastHoliday = true;
+        candidates.push({ label: 'Feast & Holiday', score: c1 + 0.08 });
+      } else {
+        candidates.push({ label: 'Holiday Favorite', score: c1 + 0.08 });
+      }
+    }
+    if (c2 >= 0.62) {
+      hasStreet = true;
+      candidates.push({ label: 'Street Classic', score: c2 + 0.04 });
+    }
+    if (c4 >= 0.65) {
+      candidates.push({ label: 'Breakfast Staple', score: c4 + 0.05 });
+    }
+
+    // Climate-aware thermal / seasonal badges (NEVER Winter/Summer/Autumn/Spring on tropical dishes!)
+    // Guard against warm poached stews/broths getting chilled/summer tags from shared lineage bleed
+    const isSavoryWarmForm = dishIsSweet[dishId] === 0 && (dishPrepMask[dishId] & PREP_CHILLED) === 0 && (dishFmt[dishId] === 0 || dishFmt[dishId] === 1 || dishFmt[dishId] === 10 || dishCraft[dishId] === 4 || dishCraft[dishId] === 6);
+    const coolAllowed = !isSavoryWarmForm ? (c7 >= 0.62 && c7 >= c6 + 0.04) : (c7 >= 0.80 && c6 < 0.45);
+    const chilledAllowed = !isSavoryWarmForm ? (c9 >= 0.68 && c9 >= c6 + 0.04) : (c9 >= 0.80 && c6 < 0.45);
+
+    if (coolAllowed) {
+      if (climate === 'tropical') {
+        candidates.push({ label: 'Tropical Refreshing', score: c7 + 0.06 });
+      } else if (climate === 'arid') {
+        candidates.push({ label: 'Hot-Day Cooling', score: c7 + 0.06 });
+      } else if (c9 >= 0.62 && chilledAllowed) {
+        hasChilledSummer = true;
+        candidates.push({ label: 'Chilled Summer', score: Math.max(c7, c9) + 0.06 });
+      } else {
+        candidates.push({ label: 'Summer Favorite', score: c7 + 0.05 });
+      }
+    } else if (c6 >= 0.62 && (!chilledAllowed || c6 >= c9)) {
+      if (climate === 'tropical') {
+        candidates.push({ label: 'Rainy-Day Comfort', score: c6 + 0.03 });
+      } else if (climate === 'arid') {
+        candidates.push({ label: 'Cool-Evening Comfort', score: c6 + 0.03 });
+      } else {
+        candidates.push({ label: 'Winter Comfort', score: c6 + 0.03 });
+      }
+    }
+
+    if (c8 >= 0.62 && (climate === 'temperate' || climate === 'cold')) {
+      candidates.push({ label: 'Autumn / Harvest', score: c8 });
+    }
+    if (chilledAllowed && !hasChilledSummer) {
+      candidates.push({ label: 'Served Chilled', score: c9 + 0.03 });
+    }
+    if (c10 >= 0.65 && !hasFeastHoliday) {
+      candidates.push({ label: 'Communal Feast', score: c10 });
+    }
+
+    // Extended V10 historical / ritual context badges (dims 12..19)
+    if (ctxDim >= 20) {
+      const c12 = dishContext[off + 12]; // restorative_stamina
+      const c13 = dishContext[off + 13]; // handheld_portable
+      const c14 = dishContext[off + 14]; // royal_court_banquet
+      const c15 = dishContext[off + 15]; // humble_peasant_soul
+      const c17 = dishContext[off + 17]; // condiment_dip_ritual
+      const c18 = dishContext[off + 18]; // fermented_umami_aged
+
+      if (c14 >= 0.72) candidates.push({ label: 'Royal Banquet', score: c14 + 0.03 });
+      if (c12 >= 0.72) candidates.push({ label: 'Restorative Classic', score: c12 + 0.02 });
+      if (c17 >= 0.72) candidates.push({ label: 'Dipping Ritual', score: c17 + 0.02 });
+      if (c18 >= 0.74) candidates.push({ label: 'Fermented Depth', score: c18 });
+      if (c13 >= 0.74 && !hasStreet) candidates.push({ label: 'Handheld Classic', score: c13 });
+      if (c15 >= 0.74 && c14 < 0.50) candidates.push({ label: 'Peasant Soul', score: c15 - 0.02 });
+    }
+
+    if (candidates.length <= 1) return candidates.map((x) => x.label);
+    candidates.sort((a, b) => b.score - a.score);
+    const out = [];
+    for (let i = 0; i < candidates.length && out.length < 3; i++) {
+      if (!out.includes(candidates[i].label)) out.push(candidates[i].label);
+    }
+    return out;
+  }
+
   function getDish(id) {
     if (id == null || id < 0 || id >= nDishes) return null;
     let d = dishCache[id];
@@ -2375,6 +2512,9 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       flag: k.flag || '',
       city: k.city,
       country: k.countryName || k.country || '',
+      climate: kitchenClimate[dishKit[id]] || 'temperate',
+      contextTags: getDishContextTags(id),
+      lineage: (dishLineage && dishLineage[id] !== 255 && lineageNames[dishLineage[id]]) ? lineageNames[dishLineage[id]] : '',
       format: formats[dishFmt[id]],
       base: bases[dishBase[id]],
       course: courses[dishCourse[id]] || 'Savory Main',
@@ -2418,6 +2558,104 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           if (!notes.includes(lbl)) notes.push(lbl);
         }
       }
+    }
+  }
+
+  function pushSharedContextNote(origId, destId, notes, maxCount) {
+    if (notes.length >= maxCount) return;
+    const sameLineage = Boolean(dishLineage && dishLineage[origId] !== 255 && dishLineage[origId] === dishLineage[destId]);
+    let bestLabel = null;
+    let bestScore = 0.0;
+
+    if (dishContext && ctxDim >= 12) {
+      const oOff = origId * ctxDim;
+      const dOff = destId * ctxDim;
+      const hasChilledNote = notes.some((n) => /chilled|cool/i.test(n));
+
+      const mFestive = Math.min(dishContext[oOff + 1], dishContext[dOff + 1]);
+      if (mFestive >= 0.62 && mFestive + 0.10 > bestScore) {
+        bestScore = mFestive + 0.10;
+        bestLabel = 'Both festive holiday favorites';
+      }
+      const mBreakfast = Math.min(dishContext[oOff + 4], dishContext[dOff + 4]);
+      if (mBreakfast >= 0.64 && mBreakfast + 0.08 > bestScore) {
+        bestScore = mBreakfast + 0.08;
+        bestLabel = 'Both morning & breakfast favorites';
+      }
+      const mCool = Math.min(
+        Math.max(dishContext[oOff + 7], dishContext[oOff + 9] * 0.94),
+        Math.max(dishContext[dOff + 7], dishContext[dOff + 9] * 0.94)
+      );
+      if (!hasChilledNote && mCool >= 0.62 && mCool + 0.07 > bestScore) {
+        bestScore = mCool + 0.07;
+        bestLabel = 'Both cooling hot-weather dishes';
+      }
+      const mNat = Math.min(dishContext[oOff], dishContext[dOff]);
+      if (mNat >= 0.72 && mNat + 0.05 > bestScore) {
+        bestScore = mNat + 0.05;
+        bestLabel = 'Both iconic national dishes';
+      }
+      const mStreet = Math.min(dishContext[oOff + 2], dishContext[dOff + 2]);
+      if (mStreet >= 0.62 && mStreet + 0.03 > bestScore) {
+        bestScore = mStreet + 0.03;
+        bestLabel = 'Both street-food staples';
+      }
+      const mWarm = Math.min(dishContext[oOff + 6], dishContext[dOff + 6]);
+      if (mWarm >= 0.64 && mCool < 0.45 && mWarm + 0.01 > bestScore) {
+        bestScore = mWarm + 0.01;
+        bestLabel = 'Both warming comfort classics';
+      }
+      const mCommunal = Math.min(dishContext[oOff + 10], dishContext[dOff + 10]);
+      if (mCommunal >= 0.64 && mCommunal > bestScore) {
+        bestScore = mCommunal;
+        bestLabel = 'Both shared communal centerpieces';
+      }
+
+      if (ctxDim >= 20) {
+        const mDip = Math.min(dishContext[oOff + 17], dishContext[dOff + 17]);
+        if (mDip >= 0.64 && mDip + 0.09 > bestScore) {
+          bestScore = mDip + 0.09;
+          const bothChilled = mCool >= 0.48 || ((dishPrepMask[origId] & dishPrepMask[destId] & PREP_CHILLED) !== 0);
+          bestLabel = bothChilled ? 'Both chilled dipping-sauce classics' : 'Both dipping-sauce rituals';
+        }
+        const mRoyal = Math.min(dishContext[oOff + 14], dishContext[dOff + 14]);
+        if (mRoyal >= 0.66 && mRoyal + 0.07 > bestScore) {
+          bestScore = mRoyal + 0.07;
+          bestLabel = 'Both royal banquet centerpieces';
+        }
+        const mRestor = Math.min(dishContext[oOff + 12], dishContext[dOff + 12]);
+        if (mRestor >= 0.66 && mRestor + 0.06 > bestScore) {
+          bestScore = mRestor + 0.06;
+          const isBroth = dishFmt[origId] === 1 || dishFmt[destId] === 1 || dishCraft[origId] === 4;
+          bestLabel = isBroth ? 'Both restorative broths' : 'Both restorative comfort classics';
+        }
+        const mPeasant = Math.min(dishContext[oOff + 15], dishContext[dOff + 15]);
+        if (mPeasant >= 0.68 && mPeasant + 0.03 > bestScore) {
+          bestScore = mPeasant + 0.03;
+          bestLabel = 'Both working-class comfort icons';
+        }
+        const mHandheld = Math.min(dishContext[oOff + 13], dishContext[dOff + 13]);
+        if (mHandheld >= 0.68 && mHandheld + 0.02 > bestScore) {
+          bestScore = mHandheld + 0.02;
+          bestLabel = 'Both handheld street favorites';
+        }
+        const mFerm = Math.min(dishContext[oOff + 18], dishContext[dOff + 18]);
+        if (mFerm >= 0.68 && mFerm + 0.02 > bestScore) {
+          bestScore = mFerm + 0.02;
+          bestLabel = 'Both fermented umami classics';
+        }
+        const mText = Math.min(dishContext[oOff + 19], dishContext[dOff + 19]);
+        if (mText >= 0.70 && mText + 0.01 > bestScore) {
+          bestScore = mText + 0.01;
+          bestLabel = 'Both prized for crisp-tender contrast';
+        }
+      }
+    }
+
+    if (bestLabel && !notes.includes(bestLabel)) {
+      notes.push(bestLabel);
+    } else if (sameLineage && !notes.includes('Shared cross-cultural lineage')) {
+      notes.push('Shared cross-cultural lineage');
     }
   }
 
@@ -2483,6 +2721,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       if (dishCraft[origId] === dishCraft[destId] && notes.length < 3 && CRAFT_SHARED_LABELS[dishCraft[origId]]) {
         notes.push(CRAFT_SHARED_LABELS[dishCraft[origId]]);
       }
+      pushSharedContextNote(origId, destId, notes, 3);
       if (notes.length < 3) {
         const oF = origId * 6;
         const dF = destId * 6;
@@ -2550,6 +2789,9 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     } else if ((sharedPrep & PREP_POACHED) !== 0 && notes.length < 4) {
       notes.push('Both gently poached or steamed');
     }
+
+    // 2.6. Shared recipe-book / cultural occasion & thermal context
+    pushSharedContextNote(origId, destId, notes, 4);
 
     // 3. Shared spice profile OR shared clean/delicate lack-of-spice profile!
     if (dishSpiceLvl[origId] === 0 && dishSpiceLvl[destId] === 0 && notes.length < 4) {
@@ -2941,6 +3183,108 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     return baseSim;
   }
 
+  function computeContextSim(o, d) {
+    if (!dishContext || ctxDim < 12) return 0.0;
+    const oOff = o * ctxDim;
+    const dOff = d * ctxDim;
+
+    const o0 = dishContext[oOff],       d0 = dishContext[dOff];       // national_iconic
+    const o1 = dishContext[oOff + 1],   d1 = dishContext[dOff + 1];   // festive_holiday
+    const o2 = dishContext[oOff + 2],   d2 = dishContext[dOff + 2];   // street_hawker
+    const o3 = dishContext[oOff + 3],   d3 = dishContext[dOff + 3];   // everyday_home
+    const o4 = dishContext[oOff + 4],   d4 = dishContext[dOff + 4];   // breakfast_brunch
+    const o5 = dishContext[oOff + 5],   d5 = dishContext[dOff + 5];   // dessert_treat
+    const o6 = dishContext[oOff + 6],   d6 = dishContext[dOff + 6];   // warming_comfort
+    const o7 = dishContext[oOff + 7],   d7 = dishContext[dOff + 7];   // cooling_refreshing
+    const o8 = dishContext[oOff + 8],   d8 = dishContext[dOff + 8];   // harvest_seasonal
+    const o9 = dishContext[oOff + 9],   d9 = dishContext[dOff + 9];   // served_chilled
+    const o10 = dishContext[oOff + 10], d10 = dishContext[dOff + 10]; // communal_feast
+    const o11 = dishContext[oOff + 11], d11 = dishContext[dOff + 11]; // heritage_classic
+
+    // Weighted cosine similarity across core 12 + extended 8 historical/ritual dims (zero-GC unrolled)
+    let dot =
+      1.10 * o0 * d0 + 1.55 * o1 * d1 + 1.35 * o2 * d2 + 0.70 * o3 * d3 +
+      1.50 * o4 * d4 + 0.80 * o5 * d5 + 1.50 * o6 * d6 + 1.60 * o7 * d7 +
+      1.00 * o8 * d8 + 1.60 * o9 * d9 + 1.25 * o10 * d10 + 0.80 * o11 * d11;
+    let nO =
+      1.10 * o0 * o0 + 1.55 * o1 * o1 + 1.35 * o2 * o2 + 0.70 * o3 * o3 +
+      1.50 * o4 * o4 + 0.80 * o5 * o5 + 1.50 * o6 * o6 + 1.60 * o7 * o7 +
+      1.00 * o8 * o8 + 1.60 * o9 * o9 + 1.25 * o10 * o10 + 0.80 * o11 * o11;
+    let nD =
+      1.10 * d0 * d0 + 1.55 * d1 * d1 + 1.35 * d2 * d2 + 0.70 * d3 * d3 +
+      1.50 * d4 * d4 + 0.80 * d5 * d5 + 1.50 * d6 * d6 + 1.60 * d7 * d7 +
+      1.00 * d8 * d8 + 1.60 * d9 * d9 + 1.25 * d10 * d10 + 0.80 * d11 * d11;
+
+    let extBonus = 0.0;
+    if (ctxDim >= 20) {
+      const o12 = dishContext[oOff + 12], d12 = dishContext[dOff + 12]; // restorative_stamina
+      const o13 = dishContext[oOff + 13], d13 = dishContext[dOff + 13]; // handheld_portable
+      const o14 = dishContext[oOff + 14], d14 = dishContext[dOff + 14]; // royal_court_banquet
+      const o15 = dishContext[oOff + 15], d15 = dishContext[dOff + 15]; // humble_peasant_soul
+      const o16 = dishContext[oOff + 16], d16 = dishContext[dOff + 16]; // diaspora_trade_lineage
+      const o17 = dishContext[oOff + 17], d17 = dishContext[dOff + 17]; // condiment_dip_ritual
+      const o18 = dishContext[oOff + 18], d18 = dishContext[dOff + 18]; // fermented_umami_aged
+      const o19 = dishContext[oOff + 19], d19 = dishContext[dOff + 19]; // textural_contrast
+
+      dot +=
+        1.45 * o12 * d12 + 1.45 * o13 * d13 + 1.50 * o14 * d14 + 1.35 * o15 * d15 +
+        1.10 * o16 * d16 + 1.55 * o17 * d17 + 1.40 * o18 * d18 + 1.35 * o19 * d19;
+      nO +=
+        1.45 * o12 * o12 + 1.45 * o13 * o13 + 1.50 * o14 * o14 + 1.35 * o15 * o15 +
+        1.10 * o16 * o16 + 1.55 * o17 * o17 + 1.40 * o18 * o18 + 1.35 * o19 * o19;
+      nD +=
+        1.45 * d12 * d12 + 1.45 * d13 * d13 + 1.50 * d14 * d14 + 1.35 * d15 * d15 +
+        1.10 * d16 * d16 + 1.55 * d17 * d17 + 1.40 * d18 * d18 + 1.35 * d19 * d19;
+
+      // Historical / ritual role alignment & register coherence
+      if (o12 >= 0.58 && d12 >= 0.52) extBonus += 0.16 * o12 * d12;
+      if (o13 >= 0.58 && d13 >= 0.52) extBonus += 0.16 * o13 * d13;
+      if (o17 >= 0.58 && d17 >= 0.52) extBonus += 0.22 * o17 * d17;
+      if (o18 >= 0.58 && d18 >= 0.52) extBonus += 0.15 * o18 * d18;
+      if (o19 >= 0.58 && d19 >= 0.52) extBonus += 0.14 * o19 * d19;
+      if (o14 >= 0.58) {
+        if (d14 >= 0.52) extBonus += 0.20 * o14 * d14;
+        else if (d15 >= 0.65 && d14 < 0.30) extBonus -= 0.12 * o14 * d15;
+      }
+      if (o15 >= 0.58) {
+        if (d15 >= 0.52) extBonus += 0.16 * o15 * d15;
+        else if (d14 >= 0.65 && d15 < 0.30) extBonus -= 0.10 * o15 * d14;
+      }
+    }
+
+    let sim = (nO > 1e-6 && nD > 1e-6) ? (dot / Math.sqrt(nO * nD)) : 0.0;
+    sim += extBonus;
+
+    // Thermal / Seasonal Alignment & Clash Guard (bridges Temperate Summer <-> Tropical Refreshing,
+    // Temperate Winter Comfort <-> Tropical Rainy-Day Comfort; penalizes hot stew vs cold salad or gelato vs winter pudding)
+    const oCool = o7 > o9 ? o7 : o9;
+    const dCool = d7 > d9 ? d7 : d9;
+    if (oCool >= 0.55 && dCool >= 0.55) sim += 0.24 * oCool * dCool;
+    if (o6 >= 0.55 && d6 >= 0.55) sim += 0.18 * o6 * d6;
+    if (o8 >= 0.55 && d8 >= 0.55) sim += 0.10 * o8 * d8;
+    if (oCool >= 0.58 && d6 >= 0.55 && dCool < 0.35) {
+      sim -= 0.44 * oCool * d6;
+    } else if (o6 >= 0.58 && dCool >= 0.55 && oCool < 0.35 && d6 < 0.35) {
+      sim -= 0.44 * o6 * dCool;
+    }
+
+    // Core Occasion / Role Alignment (Festive/Holiday, Street/Hawker, Breakfast/Brunch, Communal Feast)
+    if (o1 >= 0.55) {
+      sim += d1 >= 0.50 ? 0.28 * o1 * d1 : -0.10 * o1;
+    }
+    if (o2 >= 0.55 && d2 >= 0.50) sim += 0.18 * o2 * d2;
+    if (o4 >= 0.55) {
+      sim += d4 >= 0.50 ? 0.28 * o4 * d4 : -0.10 * o4;
+    }
+    if (o10 >= 0.55 && d10 >= 0.50) sim += 0.14 * o10 * d10;
+
+    // National Dish & Heritage Authority (mild canonical quality lift + icon-to-icon alignment)
+    sim += 0.30 * d0 + 0.14 * d11;
+    if (o0 >= 0.65 && d0 >= 0.65) sim += 0.22 * o0 * d0;
+
+    return sim < -0.95 ? -0.95 : (sim > 1.55 ? 1.55 : sim);
+  }
+
   function computeGlobePreScore(originId, did, dot, flavSim, fmtRow, baseRow, archRow, courseRow, origCond) {
     const archAff = ARCH_AFF_LUT[archRow + dishArch[did]];
     const fAff = FORMAT_AFF_LUT[fmtRow | dishFmt[did]];
@@ -2962,6 +3306,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const vegSim = computeVegSim(originId, did);
     const spiceSim = computeSpiceSim(originId, did);
     const sweetSim = computeSweetnessSim(originId, did);
+    const ctxSim = dishContext ? computeContextSim(originId, did) : 0.0;
+    const sameLineage = Boolean(dishLineage && dishLineage[originId] !== 255 && dishLineage[originId] === dishLineage[did]);
     const titleAdj = dishTitleAdj[did];
 
     const isSweetPair = dishIsSweet[originId] === 1 && dishIsSweet[did] === 1;
@@ -3033,6 +3379,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       // Tier 1: same-form + title hero >> Tier 2: same-form + clean ing hero >> Tier 3: off-form + title hero
       // >> Tier 4: off-form + clean ing hero >> Tier 5: graceful same-family fallback (0-hero countries) >> conflicting hero
       let heroLock = 0.0;
+      let desLinBonus = sameLineage ? 0.24 : 0.0;
       if (hasOrigHeadHero) {
         const dTLo = dishTitleHeroLo[did];
         const dTHi = dishTitleHeroHi[did];
@@ -3042,50 +3389,59 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         if (tHitCnt > 0) {
           const tFrac = tHitCnt / oHeadCnt;
           const iFrac = iHitCnt / oHeadCnt;
-          heroLock = 0.46 * tFrac + 0.08 * Math.max(0.0, iFrac - tFrac);
+          heroLock = 0.64 * tFrac + 0.10 * Math.max(0.0, iFrac - tFrac);
           if (sameDesForm) {
             desAnchor = 0.34;
           } else if (desFormSim < 0.55) {
             // Off-form dessert with EXACT headline hero (e.g. Devon Apple Cake, Ligurian Lemon Cake, Spiced Apple Damper, Apple Baklava)
             // cleanly beats non-matching pies/tarts while always yielding to same-form exact-hero pies/tarts!
-            desAnchor = 0.14 * tFrac;
+            desAnchor = 0.16 * tFrac;
           }
         } else if (iHitCnt > 0) {
           const iFrac = iHitCnt / oHeadCnt;
-          // Check whether candidate's TITLE explicitly names a DIFFERENT unrelated star hero (e.g. "Grape Tarte Tatin" or
-          // "German Apfel Kuchen" with 1 tsp lemon juice should NOT beat "Ligurian Lemon Cake" for Lemon Tart!).
+          // Check whether candidate's TITLE explicitly names a DIFFERENT unrelated star hero (e.g. "Pear Tarte Tatin" or
+          // "German Apfel Kuchen" with 1 tsp lemon juice should NOT beat "Tarte Tatin" or "Ligurian Lemon Cake"!).
           // Chocolate + coffee (HERO_DARK_LO) are natural culinary partners and do NOT conflict.
           const sameDarkPair = (oHLo & HERO_DARK_LO) !== 0 && (dTLo & HERO_DARK_LO) !== 0;
           const candHasOtherTitleStar = oHLo !== 0 && dTLo !== 0 && (dTLo & oHLo) === 0 && !sameDarkPair;
           if (candHasOtherTitleStar) {
             heroLock = 0.04 * iFrac;
-            if (sameDesForm && desAnchor > 0.20) desAnchor = 0.16;
+            desLinBonus *= 0.35;
+            if (sameDesForm && desAnchor > 0.20) desAnchor = 0.14;
           } else {
-            heroLock = 0.38 * iFrac;
+            heroLock = 0.52 * iFrac;
             if (sameDesForm) {
               desAnchor = 0.28;
             } else if (desFormSim < 0.55) {
-              desAnchor = 0.10 * iFrac;
+              desAnchor = 0.12 * iFrac;
             }
           }
         } else {
-          // Candidate has ZERO match on origin's headline hero -> graceful family fallback for 0-hero countries!
+          // Candidate has ZERO match on origin's headline hero -> dampen shared lineage so broad family never beats exact hero!
+          desLinBonus *= 0.30;
           const oFamLo = oHLo ? heroFamilyMaskLo(oHLo) : 0;
           if (oFamLo && ((dAllLo & oFamLo) !== 0)) {
-            heroLock = -0.10; // Same concrete hero family (e.g. pear/peach/apricot/plum for apple; choc for coffee)
+            heroLock = -0.18; // Same concrete hero family (e.g. pear/peach/apricot/plum for apple; choc for coffee)
           } else if ((oHLo & HERO_FRUIT_ALL_LO) !== 0 && (dAllLo & HERO_FRUIT_ALL_LO) !== 0) {
-            heroLock = -0.18; // Other fruit family
+            heroLock = -0.26; // Other fruit family
           } else if (dTLo === 0 && (dAllLo & (HERO_DARK_LO | (1 << 30))) === 0) {
-            heroLock = -0.22; // Neutral/plain/spiced classic without conflicting dark/cheese/fruit hero
+            heroLock = -0.30; // Neutral/plain/spiced classic without conflicting dark/cheese/fruit hero
           } else {
-            heroLock = -0.28; // Conflicting concrete hero (e.g. Date/Ricotta/Matcha/Chocolate for Apple Pie)
+            heroLock = -0.38; // Conflicting concrete hero (e.g. Date/Ricotta/Matcha/Chocolate for Apple Pie)
           }
           // Never award full "same flavor" bonus when headline hero missed
-          if (sameDesForm && desAnchor > 0.22) desAnchor = 0.20;
+          if (sameDesForm && desAnchor > 0.20) desAnchor = 0.16;
         }
-      } else if (shHeroCnt > 0) {
-        // Non-headline sweet (e.g. Churros con Chocolate, Baklava): gentle tie-break for shared concrete heroes
-        heroLock = 0.08 * heroFlavSim;
+      } else {
+        if (shHeroCnt > 0) {
+          // Non-headline sweet (e.g. Churros con Chocolate, Baklava): gentle tie-break for shared concrete heroes
+          heroLock = 0.08 * heroFlavSim;
+        }
+        // When two non-headline desserts share an exact V10 Equivalence Lineage (e.g. Panettone -> Cozonac / Black Cake / Stollen,
+        // Cendol -> Halo-Halo / Gelato), bridge cross-form penalty cleanly so holiday cakes beat generic breakfast pancakes!
+        if (sameLineage && desAnchor < 0.22) {
+          desAnchor = 0.22;
+        }
       }
 
       // Brightness clash penalty (stops bright tart Strawberry Parfait 0.89 from matching dark coffee Tiramisu 0.05!)
@@ -3095,7 +3451,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       // Frozen & chilled dessert lock: keep Gelato/Ice Cream/Sorbet/Kulfi/Bingsu on frozen treats instead of letting background ricotta drag it to Cheesecake!
       let frozenLock = 0.0;
       if ((oDF & (1 << 5)) !== 0) {
-        frozenLock = ((dDF & (1 << 5)) !== 0) ? 0.34 : -0.18;
+        frozenLock = ((dDF & (1 << 5)) !== 0) ? 0.34 : (sameLineage ? 0.0 : -0.18);
       }
 
       // Fruit pie/tart vs dairy-only pie check (ensures Milopita Bougatsa beats Cream Pie & fruit tarts beat cheese tarts!)
@@ -3105,13 +3461,16 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         desAnchor -= 0.12;
       }
 
+      const wSoulSweet = hasV10ML ? 0.28 : 0.11;
       return (
         0.34 * desFormSim +
         0.20 * desFlavSim +
         0.06 * cookSim +
         0.10 * sweetSim +
         0.11 * flavSim +
-        0.11 * dot +
+        wSoulSweet * dot +
+        0.20 * ctxSim +
+        desLinBonus +
         desAnchor +
         heroLock +
         frozenLock +
@@ -3151,20 +3510,24 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     // Chicken->Chicken, Turkey->Turkey, Rabbit->Rabbit, Venison->Venison, Salmon->Salmon, Tuna->Tuna, Cod->Cod, Shrimp->Shrimp,
     // Crab->Crab, Lobster->Lobster, Clam->Clam, Mussel->Mussel, Squid->Squid, Octopus->Octopus; graceful sub-family fallback for 0-match countries!)
     let meatLock = 0.0;
+    let savLinBonus = sameLineage ? 0.22 : 0.0;
     const cleanExactMeatHit = exactMeatTitleHit || (exactMeatIngHit && dTM === 0);
     if (oTM !== 0) {
       if (exactMeatTitleHit) {
-        meatLock = 0.56;
+        meatLock = 0.78;
       } else if (exactMeatIngHit) {
-        meatLock = (dTM === 0) ? 0.42 : 0.06;
+        meatLock = (dTM === 0) ? 0.58 : 0.06;
+        if (dTM !== 0) savLinBonus *= 0.35;
       } else {
+        // Wrong concrete meat/seafood -> dampen broad lineage bonus so Chicken never beats Duck or Shrimp beats Crab!
+        savLinBonus *= 0.30;
         const subFam = meatSubFamilyMask(oTM);
         if (subFam && (dM & subFam) !== 0) {
-          meatLock = -0.10; // Close biological/culinary sibling (Veal->Beef, Goat->Lamb, Duck->Chicken, Clam->Mussel, Lobster->Crab, Octopus->Squid)
+          meatLock = -0.20; // Close biological/culinary sibling (Veal->Beef, Goat->Lamb, Duck->Chicken, Clam->Mussel, Lobster->Crab, Octopus->Squid)
         } else if (((oTM & MEAT_LAND_BITS) !== 0 && (dM & MEAT_LAND_BITS) !== 0) || ((oTM & MEAT_SEA_BITS) !== 0 && (dM & MEAT_SEA_BITS) !== 0)) {
-          meatLock = -0.20;
+          meatLock = -0.32;
         } else {
-          meatLock = -0.36; // Cross-kingdom (sea vs land) or vegetarian target when origin headlines a specific meat/seafood
+          meatLock = -0.46; // Cross-kingdom (sea vs land) or vegetarian target when origin headlines a specific meat/seafood
         }
       }
     } else if (oM !== 0 && (oM & dM) !== 0) {
@@ -3274,6 +3637,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const cPen = COURSE_PEN_LUT[courseRow | dishCourse[did]];
     const condPen = (!origCond && dishIsCondiment[did]) ? -0.24 : 0.0;
 
+    const wSoulSav = hasV10ML ? 0.28 : 0.10;
     return (
       0.22 * catAff +
       0.14 * formSim +
@@ -3283,7 +3647,9 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       0.13 * spiceSim +
       0.07 * sweetSim +
       0.09 * flavSim +
-      0.10 * dot +
+      wSoulSav * dot +
+      0.20 * ctxSim +
+      savLinBonus +
       catGate +
       prepGate +
       subFmtGate +
@@ -3774,6 +4140,9 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         macroRegionCount: macroRegions.length,
         craftLaneCount: CRAFT_LANE_DEFS.length,
         ingredientCount: ingredients.length,
+        contextDimCount: ctxDim,
+        hasContext: Boolean(dishContext),
+        hasLineage: Boolean(dishLineage),
         bundleBytes,
       };
     },
@@ -3872,6 +4241,10 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
 
     getDish(id) {
       return getDish(id);
+    },
+
+    getDishContextTags(dishId) {
+      return getDishContextTags(dishId);
     },
 
     getDishCraftPoint(dishId) {

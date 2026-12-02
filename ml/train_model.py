@@ -38,6 +38,34 @@ import torch.nn.functional as F
 BASE_DIR = Path(__file__).resolve().parent
 MAIN_REPO_ML = Path(os.environ.get("FOODMAP_ML_DATA_DIR", "/Users/k/Development/tensorfish/foodmap.lol/ml"))
 
+CONTEXT_DIMS = [
+    "national_iconic",
+    "festive_holiday",
+    "street_hawker",
+    "everyday_home",
+    "breakfast_brunch",
+    "dessert_treat",
+    "warming_comfort",
+    "cooling_refreshing",
+    "harvest_seasonal",
+    "served_chilled",
+    "communal_feast",
+    "heritage_classic",
+    "restorative_stamina",
+    "handheld_portable",
+    "royal_court_banquet",
+    "humble_peasant_soul",
+    "diaspora_trade_lineage",
+    "condiment_dip_ritual",
+    "fermented_umami_aged",
+    "textural_contrast",
+]
+N_CONTEXT = len(CONTEXT_DIMS)
+N_CLIMATE = 4
+TEXT_SVD_SCALE = 0.55
+CTX_INPUT_SCALE = 0.50
+CLIMATE_INPUT_SCALE = 0.25
+
 
 class _GradReverse(torch.autograd.Function):
     @staticmethod
@@ -69,20 +97,22 @@ class SwiGLUResBlock(nn.Module):
 
 class FlavorNetV9(nn.Module):
     """
-    Browser-exportable FlavorNet-V9 (`FAL9` contract):
-      Encoder: 1344 -> 416 (LN + GELU) -> 2x SwiGLUResBlock[416]
-      Soul:    z_soul[72] (L2-normalized)
+    Browser-exportable FlavorNet-V10 (`FAL9` binary-compatible contract):
+      Encoder: 1496 (1088 struct + 256 char-hash + 128 text-SVD + 20 context + 4 climate)
+               -> d_hidden (LN + GELU) -> 2x SwiGLUResBlock[d_hidden]
+      Soul:    z_soul[96] (L2-normalized)
       Exported heads: soul_head, reg_head, flavor_head, archetype_head, course_head, craft_head
-      Training-only heads: country_head, macro_head, format_head, base_head, cook_head, adv_reg, adv_country
-      Conditional Decoder: [z_soul(72), region_emb(32)] -> 416 -> 1088
+      Training-only heads: country_head, macro_head, format_head, base_head, cook_head,
+                           context_head (20-dim), lineage_head (K-way), adv_reg, adv_country
+      Conditional Decoder: [z_soul(96), region_emb(32)] -> d_hidden -> 1088
     """
 
     def __init__(
         self,
-        d_in: int = 1344,
+        d_in: int = 1496,
         d_struct: int = 1088,
-        d_hidden: int = 416,
-        d_soul: int = 72,
+        d_hidden: int = 464,
+        d_soul: int = 96,
         n_regions: int = 450,
         n_countries: int = 210,
         n_macros: int = 8,
@@ -91,6 +121,8 @@ class FlavorNetV9(nn.Module):
         n_bases: int = 8,
         n_courses: int = 4,
         n_crafts: int = 7,
+        n_context: int = N_CONTEXT,
+        n_lineages: int = 1,
         emb_dim: int = 32,
     ) -> None:
         super().__init__()
@@ -102,6 +134,8 @@ class FlavorNetV9(nn.Module):
         self.n_countries = n_countries
         self.n_macros = n_macros
         self.n_archetypes = n_archetypes
+        self.n_context = n_context
+        self.n_lineages = max(1, int(n_lineages))
         self.emb_dim = emb_dim
 
         # Shared encoder backbone
@@ -124,6 +158,8 @@ class FlavorNetV9(nn.Module):
         self.format_head = nn.Linear(d_soul, n_formats)
         self.base_head = nn.Linear(d_soul, n_bases)
         self.cook_head = nn.Linear(d_soul, 1)
+        self.context_head = nn.Linear(d_soul, n_context)
+        self.lineage_head = nn.Linear(d_soul, self.n_lineages)
 
         # Dual adversarial geography classifiers on z_soul (training only)
         self.adv_reg = nn.Sequential(
@@ -174,6 +210,8 @@ class FlavorNetV9(nn.Module):
             "fmt_logits": self.format_head(z_soul),
             "base_logits": self.base_head(z_soul),
             "cook_pred": torch.sigmoid(self.cook_head(z_soul)).squeeze(-1),
+            "ctx_logits": self.context_head(z_soul),
+            "lineage_logits": self.lineage_head(z_soul),
             "adv_reg_logits": self.adv_reg(z_rev),
             "adv_country_logits": self.adv_country(z_rev),
             "recon_logits": self.decode(z_soul[:rs], region_idx[:rs]),
@@ -188,14 +226,16 @@ def cross_country_supcon_loss(
     y_craft: torch.Tensor,
     y_base: torch.Tensor,
     y_flav: torch.Tensor,
+    y_ctx: torch.Tensor | None = None,
     temp: float = 0.09,
     max_sub: int = 512,
 ) -> torch.Tensor:
     """
     Supervised Cross-Country Culinary-Twin Contrastive Loss (SupCon / InfoNCE).
     Pulls together true cross-country culinary twins (different country, same archetype,
-    same course, compatible flavor) while applying a hard-negative margin push against
-    same-country mismatched dishes so z_soul never cheats via geography!
+    same course, compatible flavor, aligned cultural/thermal context) while applying a
+    hard-negative margin push against same-country mismatched dishes and thermal clashes
+    so z_soul never cheats via geography!
     """
     M = min(max_sub, z_soul.size(0))
     z = z_soul[:M]
@@ -222,7 +262,7 @@ def cross_country_supcon_loss(
     if not has_pos.any():
         return z.new_tensor(0.0)
 
-    # Soft positive pair importance weights (extra reward when craft, base & flavor align tightly)
+    # Soft positive pair importance weights (extra reward when craft, base, flavor & context align)
     pos_w = pos_mask.float() * (
         1.0
         + 0.45 * same_craft.float()
@@ -230,11 +270,92 @@ def cross_country_supcon_loss(
         + 0.40 * (flav_dist < 0.14).float()
     )
 
+    thermal_clash = None
+    if y_ctx is not None:
+        yctx_sub = y_ctx[:M]
+        ctx_norm = F.normalize(yctx_sub, p=2, dim=-1, eps=1e-6)
+        ctx_sim = torch.matmul(ctx_norm, ctx_norm.T).clamp(0.0, 1.0)
+        warm = yctx_sub[:, 6]
+        cool = torch.maximum(yctx_sub[:, 7], yctx_sub[:, 9])
+        thermal_clash = ((warm.unsqueeze(1) > 0.65) & (cool.unsqueeze(0) > 0.65)) | (
+            (cool.unsqueeze(1) > 0.65) & (warm.unsqueeze(0) > 0.65)
+        )
+        pos_w = pos_w + pos_mask.float() * (0.35 * ctx_sim)
+        pos_w = torch.where(thermal_clash, pos_w * 0.45, pos_w)
+
     # Hard-negative margin push on same-country dishes with DIFFERENT archetype or course!
     same_country_hard_neg = (~diff_country) & ((~same_arch) | (~same_course)) & (~eye)
     sim_adj = sim + same_country_hard_neg.float() * (0.09 / temp)
+    if thermal_clash is not None:
+        sim_adj = sim_adj + (thermal_clash & same_arch & (~eye)).float() * (0.03 / temp)
     sim_adj = sim_adj.masked_fill(eye, -1e9)
 
+    log_prob = sim_adj - torch.logsumexp(sim_adj, dim=1, keepdim=True)
+    w_sum = pos_w.sum(dim=1).clamp(min=1e-6)
+    loss_per_row = -(log_prob * pos_w).sum(dim=1) / w_sum
+    return loss_per_row[has_pos].mean()
+
+
+def cross_country_lineage_supcon_loss(
+    z_soul: torch.Tensor,
+    y_country: torch.Tensor,
+    y_lineage: torch.Tensor,
+    y_course: torch.Tensor,
+    y_ctx: torch.Tensor | None = None,
+    temp: float = 0.08,
+    max_sub: int = 768,
+) -> torch.Tensor:
+    """
+    Fine-Grained Cross-Country Equivalence Lineage SupCon Loss (FlavorNet-V10).
+    Pulls dishes sharing a cross-cultural equivalence lineage from DIFFERENT countries
+    tightly together in z_soul[96] (e.g. Hainanese Chicken Rice [SG] <-> Khao Man Gai [TH]
+    <-> Bai Qie Ji [CN] <-> Samgyetang [KR] <-> Poule au Pot [FR] <-> Coronation Chicken [GB])
+    while pushing apart same-country mismatched dishes and opposing thermal/context dishes!
+    """
+    valid_idx = torch.nonzero(y_lineage >= 0, as_tuple=False).squeeze(-1)
+    if valid_idx.numel() < 16:
+        return z_soul.new_tensor(0.0)
+    if valid_idx.numel() > max_sub:
+        valid_idx = valid_idx[:max_sub]
+
+    z = z_soul[valid_idx]
+    yc = y_country[valid_idx]
+    yl = y_lineage[valid_idx]
+    yco = y_course[valid_idx]
+    M = z.size(0)
+
+    sim = torch.matmul(z, z.T) / temp
+    eye = torch.eye(M, dtype=torch.bool, device=z.device)
+
+    diff_country = yc.unsqueeze(1) != yc.unsqueeze(0)
+    same_lineage = yl.unsqueeze(1) == yl.unsqueeze(0)
+    same_course = yco.unsqueeze(1) == yco.unsqueeze(0)
+
+    pos_mask = diff_country & same_lineage & (~eye)
+    has_pos = pos_mask.any(dim=1)
+    if not has_pos.any():
+        return z.new_tensor(0.0)
+
+    pos_w = pos_mask.float() * (1.0 + 0.25 * same_course.float())
+
+    sim_adj = sim + ((~diff_country) & (~same_lineage) & (~eye)).float() * (0.09 / temp)
+
+    if y_ctx is not None:
+        yctx_sub = y_ctx[valid_idx]
+        ctx_norm = F.normalize(yctx_sub, p=2, dim=-1, eps=1e-6)
+        ctx_sim = torch.matmul(ctx_norm, ctx_norm.T).clamp(0.0, 1.0)
+        warm = yctx_sub[:, 6]
+        cool = torch.maximum(yctx_sub[:, 7], yctx_sub[:, 9])
+        thermal_clash = ((warm.unsqueeze(1) > 0.65) & (cool.unsqueeze(0) > 0.65)) | (
+            (cool.unsqueeze(1) > 0.65) & (warm.unsqueeze(0) > 0.65)
+        )
+        pos_w = pos_w + pos_mask.float() * (0.40 * ctx_sim)
+        pos_w = torch.where(thermal_clash, pos_w * 0.50, pos_w)
+        # Hard-negative push against opposing thermal/context mismatches across different lineages
+        sim_adj = sim_adj + (thermal_clash & (~same_lineage) & (~eye)).float() * (0.06 / temp)
+        sim_adj = sim_adj + ((ctx_sim < 0.25) & same_course & (~same_lineage) & (~eye)).float() * (0.04 / temp)
+
+    sim_adj = sim_adj.masked_fill(eye, -1e9)
     log_prob = sim_adj - torch.logsumexp(sim_adj, dim=1, keepdim=True)
     w_sum = pos_w.sum(dim=1).clamp(min=1e-6)
     loss_per_row = -(log_prob * pos_w).sum(dim=1) / w_sum
@@ -283,16 +404,30 @@ def evaluate_heldout(
     t_cook: torch.Tensor,
     d_struct: int,
     device: torch.device,
+    t_text_svd: torch.Tensor | None = None,
+    t_ctx: torch.Tensor | None = None,
+    t_clim_oh: torch.Tensor | None = None,
+    t_lineage: torch.Tensor | None = None,
 ) -> Dict[str, float]:
-    """Comprehensive held-out validation benchmark including Cross-Country Culinary-Twin Retrieval!"""
+    """Comprehensive held-out validation benchmark including Cross-Country Culinary-Twin & Lineage Retrieval!"""
     model.eval()
     n_val = int(val_idx.numel())
     d_soul = model.d_soul
+    has_ctx = t_ctx is not None
+    has_svd = t_text_svd is not None
+    has_lin = t_lineage is not None
 
     all_z = torch.empty((n_val, d_soul), device=device, dtype=torch.float32)
     reg_ok = country_ok = mac_ok = arch_ok = course_ok = craft_ok = fmt_ok = base_ok = adv_reg_ok = adv_c_ok = 0
     flav_mae_sum = 0.0
     cook_mae_min_sum = 0.0
+    ctx_mae_sum = 0.0
+    ctx_tp = ctx_fp = ctx_fn = 0
+    ctx_dna_mae_sum = 0.0
+    ctx_dna_tp = ctx_dna_fp = ctx_dna_fn = 0
+    lin_ok = lin_tot = 0
+    lin_dna_ok = 0
+    lin_hc_ok = lin_hc_tot = 0
     log_cap = math.log1p(240.0)
 
     BS = 2048
@@ -305,7 +440,15 @@ def evaluate_heldout(
         xs.zero_()
         xs.scatter_(1, t_idx[idx].long(), t_val[idx].float())
         xh = t_hash[idx].float() * hash_scale
-        xb = F.normalize(torch.cat([xs, xh], dim=1), p=2, dim=1, eps=1e-6)
+
+        parts = [xs, xh]
+        if has_svd:
+            parts.append(t_text_svd[idx] * TEXT_SVD_SCALE)
+        if has_ctx:
+            parts.append(t_ctx[idx] * CTX_INPUT_SCALE)
+        if t_clim_oh is not None:
+            parts.append(t_clim_oh[idx])
+        xb = F.normalize(torch.cat(parts, dim=1), p=2, dim=1, eps=1e-6)
 
         yr = t_reg[idx].long()
         yc = t_country[idx].long()
@@ -337,6 +480,56 @@ def evaluate_heldout(
         true_mins = torch.expm1(yck.clamp(0, 1) * log_cap)
         cook_mae_min_sum += float((pred_mins - true_mins).abs().sum().item())
 
+        if has_ctx:
+            yctx = t_ctx[idx]
+            pctx = torch.sigmoid(out["ctx_logits"])
+            ctx_mae_sum += float((pctx - yctx).abs().mean(dim=-1).sum().item())
+            pb = pctx >= 0.5
+            tb = yctx >= 0.5
+            ctx_tp += int((pb & tb).sum().item())
+            ctx_fp += int((pb & (~tb)).sum().item())
+            ctx_fn += int(((~pb) & tb).sum().item())
+
+        if has_lin:
+            ylin = t_lineage[idx].long()
+            valid = ylin >= 0
+            if valid.any():
+                l_probs = F.softmax(out["lineage_logits"][valid], dim=-1)
+                l_conf, l_pred = l_probs.max(dim=-1)
+                lin_ok += int((l_pred == ylin[valid]).sum().item())
+                lin_tot += int(valid.sum().item())
+                hc = l_conf >= 0.78
+                if hc.any():
+                    lin_hc_ok += int((l_pred[hc] == ylin[valid][hc]).sum().item())
+                    lin_hc_tot += int(hc.sum().item())
+
+        # Pure culinary-DNA-only pass (zero out text_svd and ctx) to verify z_soul predicts context/lineage from ingredients+techniques+title alone!
+        if has_ctx or has_lin:
+            dna_parts = [xs, xh]
+            if has_svd:
+                dna_parts.append(torch.zeros_like(t_text_svd[idx]))
+            if has_ctx:
+                dna_parts.append(torch.zeros_like(t_ctx[idx]))
+            if t_clim_oh is not None:
+                dna_parts.append(t_clim_oh[idx])
+            xb_dna = F.normalize(torch.cat(dna_parts, dim=1), p=2, dim=1, eps=1e-6)
+            _, zs_dna, _, _, _, _ = model.encode(xb_dna)
+            if has_ctx:
+                yctx = t_ctx[idx]
+                pctx_dna = torch.sigmoid(model.context_head(zs_dna))
+                ctx_dna_mae_sum += float((pctx_dna - yctx).abs().mean(dim=-1).sum().item())
+                pb = pctx_dna >= 0.5
+                tb = yctx >= 0.5
+                ctx_dna_tp += int((pb & tb).sum().item())
+                ctx_dna_fp += int((pb & (~tb)).sum().item())
+                ctx_dna_fn += int(((~pb) & tb).sum().item())
+            if has_lin:
+                ylin = t_lineage[idx].long()
+                valid = ylin >= 0
+                if valid.any():
+                    l_pred_dna = model.lineage_head(zs_dna[valid]).argmax(dim=-1)
+                    lin_dna_ok += int((l_pred_dna == ylin[valid]).sum().item())
+
     # Cross-Country Culinary-Twin Retrieval on held-out validation set (sample up to 4,096 queries vs full val pool)
     q_n = min(4096, n_val)
     val_country = t_country[val_idx]
@@ -344,9 +537,13 @@ def evaluate_heldout(
     val_course = t_course[val_idx]
     val_fmt = t_fmt[val_idx]
     val_flav = t_flav[val_idx]
+    val_ctx_norm = F.normalize(t_ctx[val_idx], p=2, dim=-1, eps=1e-6) if has_ctx else None
+    val_lin = t_lineage[val_idx] if has_lin else None
 
     top1_arch = top5_arch = top1_course = top1_fmt = 0
+    top1_lin = top5_lin = lin_q_tot = 0
     twin_flav_mae = 0.0
+    twin_ctx_cos = 0.0
     Q_CHUNK = 512
     for qs in range(0, q_n, Q_CHUNK):
         qe = min(q_n, qs + Q_CHUNK)
@@ -368,7 +565,17 @@ def evaluate_heldout(
         top1_fmt += int((val_fmt[t1] == qfm).sum().item())
         twin_flav_mae += float((val_flav[t1] - qfl).abs().mean(dim=-1).sum().item())
 
-    return {
+        if val_ctx_norm is not None:
+            twin_ctx_cos += float((val_ctx_norm[t1] * val_ctx_norm[qs:qe]).sum(dim=-1).sum().item())
+        if val_lin is not None:
+            ql = val_lin[qs:qe]
+            q_valid = ql >= 0
+            if q_valid.any():
+                lin_q_tot += int(q_valid.sum().item())
+                top1_lin += int((val_lin[t1][q_valid] == ql[q_valid]).sum().item())
+                top5_lin += int((val_lin[top5][q_valid] == ql[q_valid].unsqueeze(1)).any(dim=1).sum().item())
+
+    res = {
         "val_n": n_val,
         "leaf_acc": 100.0 * reg_ok / n_val,
         "country_acc": 100.0 * country_ok / n_val,
@@ -388,6 +595,22 @@ def evaluate_heldout(
         "xcountry_twin_top1_fmt": 100.0 * top1_fmt / q_n,
         "xcountry_twin_flav_mae": twin_flav_mae / q_n,
     }
+    if has_ctx:
+        ctx_f1 = (2.0 * ctx_tp) / max(1, 2 * ctx_tp + ctx_fp + ctx_fn)
+        ctx_dna_f1 = (2.0 * ctx_dna_tp) / max(1, 2 * ctx_dna_tp + ctx_dna_fp + ctx_dna_fn)
+        res["ctx_mae"] = ctx_mae_sum / n_val
+        res["ctx_f1"] = 100.0 * ctx_f1
+        res["ctx_dna_mae"] = ctx_dna_mae_sum / n_val
+        res["ctx_dna_f1"] = 100.0 * ctx_dna_f1
+        res["xcountry_twin_ctx_cos"] = twin_ctx_cos / q_n
+    if has_lin and lin_tot > 0:
+        res["lineage_acc"] = 100.0 * lin_ok / lin_tot
+        res["lineage_dna_acc"] = 100.0 * lin_dna_ok / lin_tot
+        res["lineage_hc_acc"] = 100.0 * lin_hc_ok / max(1, lin_hc_tot)
+        res["lineage_hc_cov"] = 100.0 * lin_hc_tot / lin_tot
+        res["xcountry_twin_top1_lineage"] = 100.0 * top1_lin / max(1, lin_q_tot)
+        res["xcountry_twin_top5_lineage"] = 100.0 * top5_lin / max(1, lin_q_tot)
+    return res
 
 
 def resolve_proc_dir(override: str | None = None) -> Path:
@@ -400,12 +623,14 @@ def resolve_proc_dir(override: str | None = None) -> Path:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Train FlavorNet-V9 on Apple Silicon MPS")
+    ap = argparse.ArgumentParser(description="Train FlavorNet-V10 on Apple Silicon MPS")
     ap.add_argument("--proc-dir", type=str, default=None)
-    ap.add_argument("--epochs", type=int, default=18)
-    ap.add_argument("--steps-per-epoch", type=int, default=54)
+    ap.add_argument("--epochs", type=int, default=22)
+    ap.add_argument("--steps-per-epoch", type=int, default=56)
     ap.add_argument("--batch-size", type=int, default=2048)
-    ap.add_argument("--lr", type=float, default=5.0e-3)
+    ap.add_argument("--lr", type=float, default=4.5e-3)
+    ap.add_argument("--d-hidden", type=int, default=464)
+    ap.add_argument("--d-soul", type=int, default=96)
     args = ap.parse_args()
 
     torch.manual_seed(42)
@@ -420,18 +645,12 @@ def main() -> None:
     n_macros = int(vocab["n_macros"])
     n_archetypes = int(vocab.get("n_archetypes", 24))
     d_struct = int(vocab["d_struct"])
-    d_in = int(vocab["d_in"])
+    base_d_in = int(vocab["d_in"])
     n_ing = len(vocab["ingredients"])
-    D_HIDDEN = 416
-    D_SOUL = 72
+    D_HIDDEN = int(args.d_hidden)
+    D_SOUL = int(args.d_soul)
     EMB_DIM = 32
     K_MAX = 40
-
-    print(
-        f"=== Training FlavorNet-V9 ({n_regions} Leaves / {n_countries} Countries / {n_macros} Continents / "
-        f"{n_archetypes} Archetypes, 2x SwiGLU[{D_HIDDEN}], z_soul[{D_SOUL}]) on {device} ===",
-        flush=True,
-    )
 
     t_load0 = time.perf_counter()
     npz = np.load(proc_dir / "train_data_v9.npz")
@@ -452,7 +671,78 @@ def main() -> None:
     train_pool_np = np.nonzero(train_mask)[0].astype(np.int32)
     val_pool_np = np.nonzero(is_val_np)[0].astype(np.int32)
 
-    # Move entire dataset 100% resident onto MPS (~140 MB)!
+    # Load FlavorNet-V10 multi-modal context, cookbook text SVD, climate & equivalence lineages (when present)
+    ctx_npz_path = proc_dir / "context_v10.npz"
+    ctx_meta_path = proc_dir / "context_meta_v10.json"
+    has_ctx = False
+    has_svd = False
+    has_clim = False
+    has_lin = False
+    n_context = N_CONTEXT
+    n_text_svd = 0
+    n_lineages = 0
+    lineage_names: list[str] = []
+
+    t_text_svd = c_text_svd = None
+    t_ctx = c_ctx = None
+    t_clim_oh = c_clim_oh = None
+    t_lineage = None
+    tr_lineage_np = None
+
+    if ctx_npz_path.exists():
+        ctx_npz = np.load(ctx_npz_path)
+        if ctx_meta_path.exists():
+            ctx_meta = json.loads(ctx_meta_path.read_text(encoding="utf-8"))
+            lineage_names = list(ctx_meta.get("lineage_names") or [])
+
+        if "tr_text_svd" in ctx_npz.files and "cat_text_svd" in ctx_npz.files:
+            tr_svd_np = np.asarray(ctx_npz["tr_text_svd"], dtype=np.float32)
+            cat_svd_np = np.asarray(ctx_npz["cat_text_svd"], dtype=np.float32)
+            assert tr_svd_np.shape[0] == N and cat_svd_np.shape[0] == N_cat
+            n_text_svd = int(tr_svd_np.shape[1])
+            t_text_svd = torch.from_numpy(tr_svd_np).to(device)
+            c_text_svd = torch.from_numpy(cat_svd_np).to(device)
+            has_svd = True
+
+        if "tr_ctx" in ctx_npz.files and "cat_ctx" in ctx_npz.files:
+            tr_ctx_np = np.clip(np.asarray(ctx_npz["tr_ctx"], dtype=np.float32), 0.0, 1.0)
+            cat_ctx_np = np.clip(np.asarray(ctx_npz["cat_ctx"], dtype=np.float32), 0.0, 1.0)
+            assert tr_ctx_np.shape[0] == N and cat_ctx_np.shape[0] == N_cat
+            n_context = int(tr_ctx_np.shape[1])
+            t_ctx = torch.from_numpy(tr_ctx_np).to(device)
+            c_ctx = torch.from_numpy(cat_ctx_np).to(device)
+            has_ctx = True
+
+        if "tr_climate" in ctx_npz.files and "cat_climate" in ctx_npz.files:
+            tr_cl_np = np.clip(np.asarray(ctx_npz["tr_climate"], dtype=np.int64), 0, N_CLIMATE - 1)
+            cat_cl_np = np.clip(np.asarray(ctx_npz["cat_climate"], dtype=np.int64), 0, N_CLIMATE - 1)
+            assert len(tr_cl_np) == N and len(cat_cl_np) == N_cat
+            t_clim_oh = F.one_hot(torch.from_numpy(tr_cl_np).to(device), num_classes=N_CLIMATE).float() * CLIMATE_INPUT_SCALE
+            c_clim_oh = F.one_hot(torch.from_numpy(cat_cl_np).to(device), num_classes=N_CLIMATE).float() * CLIMATE_INPUT_SCALE
+            has_clim = True
+
+        if "tr_equiv_lineage" in ctx_npz.files:
+            tr_lineage_np = np.asarray(ctx_npz["tr_equiv_lineage"], dtype=np.int32)
+            assert len(tr_lineage_np) == N
+            max_lin = int(tr_lineage_np.max()) if len(tr_lineage_np) else -1
+            if "cat_equiv_lineage" in ctx_npz.files:
+                cat_lin_np = np.asarray(ctx_npz["cat_equiv_lineage"], dtype=np.int32)
+                max_lin = max(max_lin, int(cat_lin_np.max()) if len(cat_lin_np) else -1)
+            n_lineages = max(len(lineage_names), max_lin + 1)
+            if n_lineages > 0:
+                t_lineage = torch.from_numpy(tr_lineage_np).to(device)
+                has_lin = True
+
+    d_in = base_d_in + (n_text_svd if has_svd else 0) + (n_context if has_ctx else 0) + (N_CLIMATE if has_clim else 0)
+
+    print(
+        f"=== Training FlavorNet-V10 ({n_regions} Leaves / {n_countries} Countries / {n_macros} Continents / "
+        f"{n_archetypes} Archetypes / {n_lineages} Lineages / {n_context}d Context / {n_text_svd}d TextSVD, "
+        f"d_in={d_in}, 2x SwiGLU[{D_HIDDEN}], z_soul[{D_SOUL}]) on {device} ===",
+        flush=True,
+    )
+
+    # Move entire dataset 100% resident onto MPS!
     t_idx = torch.from_numpy(tr_pad_idx).to(device)
     t_val = torch.from_numpy(tr_pad_val).to(device)
     t_hash = torch.from_numpy(npz["tr_hash_q"]).to(device)
@@ -470,8 +760,12 @@ def main() -> None:
 
     if device.type == "mps":
         torch.mps.synchronize()
+    lin_cov_str = ""
+    if has_lin and tr_lineage_np is not None:
+        tr_lin_labeled = int((tr_lineage_np[train_pool_np] >= 0).sum())
+        lin_cov_str = f" | {tr_lin_labeled:,}/{len(train_pool_np):,} ({100.0*tr_lin_labeled/len(train_pool_np):.1f}%) lineage-labeled"
     print(
-        f"  Loaded & packed {N:,} recipes ({len(train_pool_np):,} train / {len(val_pool_np):,} held-out val) "
+        f"  Loaded & packed {N:,} recipes ({len(train_pool_np):,} train / {len(val_pool_np):,} held-out val{lin_cov_str}) "
         f"+ {N_cat:,} catalog onto {device} in {time.perf_counter()-t_load0:.2f}s!",
         flush=True,
     )
@@ -498,6 +792,17 @@ def main() -> None:
     course_w = torch.tensor(np.clip((course_c.mean() / np.maximum(course_c, 1.0)) ** 0.30, 0.6, 2.5), device=device)
     arch_c = np.bincount(tr_archs, minlength=n_archetypes).astype(np.float32)
     arch_w = torch.tensor(np.clip((arch_c.mean() / np.maximum(arch_c, 1.0)) ** 0.30, 0.5, 3.0), device=device)
+    lin_w = None
+    if has_lin and tr_lineage_np is not None:
+        tr_lins = tr_lineage_np[train_pool_np]
+        tr_lins_pos = tr_lins[tr_lins >= 0]
+        if len(tr_lins_pos) > 0:
+            lin_c = np.bincount(tr_lins_pos, minlength=n_lineages).astype(np.float32)
+            nonzero_mean = float(lin_c[lin_c > 0].mean()) if (lin_c > 0).any() else 1.0
+            lin_w = torch.tensor(
+                np.clip((nonzero_mean / np.maximum(lin_c, 1.0)) ** 0.25, 0.5, 3.0),
+                device=device,
+            )
 
     model = FlavorNetV9(
         d_in=d_in,
@@ -508,6 +813,8 @@ def main() -> None:
         n_countries=n_countries,
         n_macros=n_macros,
         n_archetypes=n_archetypes,
+        n_context=n_context,
+        n_lineages=max(1, n_lineages),
         emb_dim=EMB_DIM,
     ).to(device)
     n_params = sum(p.numel() for p in model.parameters())
@@ -548,6 +855,8 @@ def main() -> None:
         acc_loss = torch.zeros((), device=device)
         acc_rec = torch.zeros((), device=device)
         acc_supcon = torch.zeros((), device=device)
+        acc_linsup = torch.zeros((), device=device)
+        acc_ctx = torch.zeros((), device=device)
         acc_reg_ok = torch.zeros((), device=device)
         acc_arch_ok = torch.zeros((), device=device)
         acc_adv_ok = torch.zeros((), device=device)
@@ -575,7 +884,23 @@ def main() -> None:
 
             xs_buf.scatter_(1, f_idx, aug_val)
             xh = t_hash[idx].float() * hash_scale
-            xb = F.normalize(torch.cat([xs_buf, xh], dim=1), p=2, dim=1, eps=1e-6)
+
+            # Joint multi-modal input fusion with 20% text_svd dropout & 25% context dropout
+            parts = [xs_buf, xh]
+            if has_svd:
+                xsvd_raw = t_text_svd[idx]
+                svd_drop = (torch.rand(BATCH_SIZE, device=device) < 0.20).unsqueeze(1)
+                xsvd = torch.where(svd_drop, torch.zeros_like(xsvd_raw), xsvd_raw) * TEXT_SVD_SCALE
+                parts.append(xsvd)
+            yctx = None
+            if has_ctx:
+                yctx = t_ctx[idx]
+                ctx_drop = (torch.rand(BATCH_SIZE, device=device) < 0.25).unsqueeze(1)
+                xctx = torch.where(ctx_drop, torch.zeros_like(yctx), yctx) * CTX_INPUT_SCALE
+                parts.append(xctx)
+            if has_clim:
+                parts.append(t_clim_oh[idx])
+            xb = F.normalize(torch.cat(parts, dim=1), p=2, dim=1, eps=1e-6)
 
             yr = t_reg[idx].long()
             yc = t_country[idx].long()
@@ -587,6 +912,7 @@ def main() -> None:
             yco = t_course[idx].long()
             ycr = t_craft[idx].long()
             yck = t_cook[idx]
+            ylin = t_lineage[idx].long() if has_lin else None
 
             out = model(xb, yr, grl_lambda=grl_lambda, recon_slice=RECON_SLICE)
 
@@ -608,7 +934,26 @@ def main() -> None:
                 orthogonality_loss(out["z_soul"], F.softmax(out["reg_logits"].detach(), dim=-1))
                 + orthogonality_loss(out["z_soul"], F.softmax(out["country_logits"].detach(), dim=-1))
             )
-            l_supcon = cross_country_supcon_loss(out["z_soul"], yc, ya, yco, ycr, yb, yf)
+            l_supcon = cross_country_supcon_loss(out["z_soul"], yc, ya, yco, ycr, yb, yf, y_ctx=yctx)
+
+            l_ctx = out["z_soul"].new_tensor(0.0)
+            if has_ctx and yctx is not None:
+                l_ctx = F.binary_cross_entropy_with_logits(out["ctx_logits"], yctx)
+
+            l_lin = out["z_soul"].new_tensor(0.0)
+            l_linsup = out["z_soul"].new_tensor(0.0)
+            if has_lin and ylin is not None:
+                lin_valid = ylin >= 0
+                if lin_valid.any():
+                    l_lin = F.cross_entropy(
+                        out["lineage_logits"][lin_valid],
+                        ylin[lin_valid],
+                        weight=lin_w,
+                        label_smoothing=0.08,
+                    )
+                    l_linsup = cross_country_lineage_supcon_loss(
+                        out["z_soul"], yc, ylin, yco, y_ctx=yctx, temp=0.08, max_sub=768
+                    )
 
             loss = (
                 1.25 * l_rec
@@ -626,6 +971,9 @@ def main() -> None:
                 + 0.60 * l_base
                 + 0.40 * l_orth
                 + 1.45 * l_supcon
+                + 1.60 * l_ctx
+                + 1.50 * l_lin
+                + 1.80 * l_linsup
             )
 
             opt.zero_grad(set_to_none=True)
@@ -637,6 +985,8 @@ def main() -> None:
             acc_loss += loss.detach()
             acc_rec += l_rec.detach()
             acc_supcon += l_supcon.detach()
+            acc_linsup += l_linsup.detach()
+            acc_ctx += l_ctx.detach()
             acc_reg_ok += (out["reg_logits"].argmax(dim=-1) == yr).float().mean()
             acc_arch_ok += (out["arch_logits"].argmax(dim=-1) == ya).float().mean()
             acc_adv_ok += (out["adv_country_logits"].argmax(dim=-1) == yc).float().mean()
@@ -648,7 +998,8 @@ def main() -> None:
             print(
                 f"  Epoch {epoch:2d}/{EPOCHS} ({elapsed:5.1f}s, λ={grl_lambda:.2f}) | "
                 f"loss={acc_loss.item()/STEPS_PER_EPOCH:.3f} rec={acc_rec.item()/STEPS_PER_EPOCH:.3f} "
-                f"supcon={acc_supcon.item()/STEPS_PER_EPOCH:.3f} | "
+                f"sup={acc_supcon.item()/STEPS_PER_EPOCH:.3f} linSup={acc_linsup.item()/STEPS_PER_EPOCH:.3f} "
+                f"ctx={acc_ctx.item()/STEPS_PER_EPOCH:.3f} | "
                 f"leaf={100*acc_reg_ok.item()/STEPS_PER_EPOCH:5.1f}% "
                 f"arch24={100*acc_arch_ok.item()/STEPS_PER_EPOCH:5.1f}% "
                 f"advC={100*acc_adv_ok.item()/STEPS_PER_EPOCH:4.1f}%",
@@ -671,6 +1022,10 @@ def main() -> None:
         model, val_idx_t, t_idx, t_val, t_hash, hash_scale,
         t_reg, t_country, t_mac, t_flav, t_arch, t_fmt, t_base, t_course, t_craft, t_cook,
         d_struct, device,
+        t_text_svd=t_text_svd,
+        t_ctx=t_ctx,
+        t_clim_oh=t_clim_oh,
+        t_lineage=t_lineage,
     )
     print(f"\n=== HELD-OUT VALIDATION BENCHMARK ({val_metrics['val_n']:,} UNSEEN RECIPES, {time.perf_counter()-t_val0:.2f}s) ===", flush=True)
     print(
@@ -681,6 +1036,22 @@ def main() -> None:
         f"Twin Flavor MAE={val_metrics['xcountry_twin_flav_mae']:.4f}",
         flush=True,
     )
+    if has_ctx or has_lin:
+        extra_parts = []
+        if has_ctx:
+            extra_parts.append(
+                f"Context20 MAE={val_metrics['ctx_mae']:.4f} F1={val_metrics['ctx_f1']:.1f}% "
+                f"(DNA-only: MAE={val_metrics['ctx_dna_mae']:.4f} F1={val_metrics['ctx_dna_f1']:.1f}%) | "
+                f"Twin CtxCos={val_metrics['xcountry_twin_ctx_cos']:.3f}"
+            )
+        if has_lin and "lineage_acc" in val_metrics:
+            extra_parts.append(
+                f"Lineage Acc={val_metrics['lineage_acc']:.1f}% (DNA={val_metrics['lineage_dna_acc']:.1f}%, "
+                f"HiConf={val_metrics['lineage_hc_acc']:.1f}%@{val_metrics['lineage_hc_cov']:.0f}%cov) | "
+                f"XCountry Twin Lineage Top1={val_metrics['xcountry_twin_top1_lineage']:.1f}% "
+                f"Top5={val_metrics['xcountry_twin_top5_lineage']:.1f}%"
+            )
+        print("  Context & Equivalence V10:    " + " | ".join(extra_parts), flush=True)
     print(
         f"  Culinary Soul Heads (z_soul): Archetype24={val_metrics['arch_acc']:.1f}% | "
         f"Course4={val_metrics['course_acc']:.1f}% | Craft7={val_metrics['craft_acc']:.1f}% | "
@@ -695,13 +1066,16 @@ def main() -> None:
         flush=True,
     )
 
-    # Encode catalog dishes on MPS in <0.2s!
+    # Encode catalog dishes on MPS in <0.25s!
     model.eval()
     c_idx = torch.from_numpy(cat_pad_idx).to(device)
     c_val = torch.from_numpy(cat_pad_val).to(device)
     c_hash = torch.from_numpy(npz["cat_hash_q"]).to(device)
     cat_z = np.zeros((N_cat, D_SOUL), dtype=np.float32)
     cat_f = np.zeros((N_cat, 6), dtype=np.float32)
+    cat_c = np.zeros((N_cat, n_context), dtype=np.float32) if has_ctx else None
+    cat_lin_pred = np.full((N_cat,), -1, dtype=np.int32) if has_lin else None
+    cat_lin_conf = np.zeros((N_cat,), dtype=np.float32) if has_lin else None
     with torch.no_grad():
         c_buf = torch.zeros((2048, d_struct), device=device, dtype=torch.float32)
         for start in range(0, N_cat, 2048):
@@ -711,10 +1085,24 @@ def main() -> None:
             xs.zero_()
             xs.scatter_(1, c_idx[start:end].long(), c_val[start:end].float())
             xh = c_hash[start:end].float() * hash_scale
-            xb = F.normalize(torch.cat([xs, xh], dim=1), p=2, dim=1, eps=1e-6)
+            parts = [xs, xh]
+            if has_svd:
+                parts.append(c_text_svd[start:end] * TEXT_SVD_SCALE)
+            if has_ctx:
+                parts.append(c_ctx[start:end] * CTX_INPUT_SCALE)
+            if has_clim:
+                parts.append(c_clim_oh[start:end])
+            xb = F.normalize(torch.cat(parts, dim=1), p=2, dim=1, eps=1e-6)
             _, zs, _, _, _, fl = model.encode(xb)
             cat_z[start:end] = zs.cpu().numpy()
             cat_f[start:end] = fl.cpu().numpy()
+            if cat_c is not None:
+                cat_c[start:end] = torch.sigmoid(model.context_head(zs)).cpu().numpy()
+            if cat_lin_pred is not None and cat_lin_conf is not None:
+                l_probs = F.softmax(model.lineage_head(zs), dim=-1)
+                l_conf, l_pred = l_probs.max(dim=-1)
+                cat_lin_pred[start:end] = l_pred.cpu().numpy().astype(np.int32)
+                cat_lin_conf[start:end] = l_conf.cpu().numpy().astype(np.float32)
 
     ckpt = {
         "state_dict": {k: v.cpu() for k, v in model.state_dict().items()},
@@ -733,12 +1121,21 @@ def main() -> None:
             "n_macros": n_macros,
             "n_archetypes": n_archetypes,
             "n_ing": n_ing,
+            "n_context": n_context if has_ctx else 0,
+            "n_text_svd": n_text_svd,
+            "n_lineages": n_lineages,
+            "has_context": has_ctx,
             "n_params": n_params,
         },
     }
+    if cat_c is not None:
+        ckpt["cat_context"] = cat_c
+    if cat_lin_pred is not None and cat_lin_conf is not None:
+        ckpt["cat_lineage_pred"] = cat_lin_pred
+        ckpt["cat_lineage_conf"] = cat_lin_conf
     out_path = proc_dir / "flavornet_v9.pt"
     torch.save(ckpt, out_path)
-    print(f"\n[DONE] Saved FlavorNet-V9 checkpoint ({N_cat:,} dishes, {n_params:,} params) to {out_path}", flush=True)
+    print(f"\n[DONE] Saved FlavorNet-V10 checkpoint ({N_cat:,} dishes, {n_params:,} params) to {out_path}", flush=True)
 
 
 if __name__ == "__main__":
