@@ -234,12 +234,116 @@ export class OrthographicGlobe {
     this.targetZoom = 1.0;
   }
 
-  /** Interactive zoom (wheel / pinch / + − buttons): 0.85x whole Earth -> 4.2x city close-up */
+  /** Interactive zoom (wheel / pinch / + − buttons): 0.25x whole Earth -> 12x city close-up */
   zoomBy(factor, { immediate = false } = {}) {
     const next = clamp(this.targetZoom * factor, MIN_ZOOM, MAX_ZOOM);
     this.targetZoom = next;
     if (immediate) this.zoom = next;
     return next;
+  }
+
+  /** Inverse orthographic projection: screen (px, py) -> geographic (lat, lon) on the front hemisphere */
+  #screenToLatLon(px, py, cx, cy, curR, refLat, refLon) {
+    if (!Number.isFinite(curR) || curR <= 1) return null;
+    let x1 = (px - cx) / curR;
+    let y2 = -(py - cy) / curR;
+    const r2 = x1 * x1 + y2 * y2;
+    const maxR = 0.94;
+    if (r2 > maxR * maxR) {
+      const s = maxR / Math.sqrt(r2);
+      x1 *= s;
+      y2 *= s;
+    }
+    const z2 = Math.sqrt(Math.max(0, 1 - x1 * x1 - y2 * y2));
+    const phi = refLat * DEG;
+    const lam = -refLon * DEG;
+    const sinP = Math.sin(phi);
+    const cosP = Math.cos(phi);
+    const sinL = Math.sin(lam);
+    const cosL = Math.cos(lam);
+
+    const y = y2 * cosP + z2 * sinP;
+    const z1 = -y2 * sinP + z2 * cosP;
+    const x = x1 * cosL - z1 * sinL;
+    const z = x1 * sinL + z1 * cosL;
+
+    return {
+      lat: Math.asin(clamp(y, -1, 1)) / DEG,
+      lon: Math.atan2(x, z) / DEG,
+    };
+  }
+
+  /**
+   * Google-Maps-style anchored zoom + optional 2-finger pan:
+   * keeps the exact geographic point under (prevAnchorX, prevAnchorY) locked under (anchorX, anchorY)
+   * as zoom scales by `factor`.
+   */
+  zoomAtPoint(
+    factor,
+    anchorX,
+    anchorY,
+    cx,
+    cy,
+    baseR,
+    { prevAnchorX = anchorX, prevAnchorY = anchorY, immediate = false } = {}
+  ) {
+    const refZoom = immediate ? this.zoom : this.targetZoom;
+    const nextZoom = clamp(refZoom * factor, MIN_ZOOM, MAX_ZOOM);
+    const refLat = immediate ? this.rotLat : this.targetLat;
+    const refLon = immediate ? this.rotLon : this.targetLon;
+
+    const oldR = baseR * refZoom;
+    const newR = baseR * nextZoom;
+    const before = this.#screenToLatLon(prevAnchorX, prevAnchorY, cx, cy, oldR, refLat, refLon);
+
+    this.targetZoom = nextZoom;
+    if (immediate) this.zoom = nextZoom;
+
+    if (before && Number.isFinite(newR) && newR > 1) {
+      let x1 = (anchorX - cx) / newR;
+      let y2 = -(anchorY - cy) / newR;
+      const r2 = x1 * x1 + y2 * y2;
+      const maxR = 0.94;
+      if (r2 > maxR * maxR) {
+        const s = maxR / Math.sqrt(r2);
+        x1 *= s;
+        y2 *= s;
+      }
+      const z2 = Math.sqrt(Math.max(0, 1 - x1 * x1 - y2 * y2));
+
+      // Exact closed-form inverse orthographic solve for (nextLat, nextLon)
+      // so geographic point `before` lands at exact screen pixel (anchorX, anchorY) at `newR`:
+      //   x1 = cos(lat) * sin(lon - nextLon)
+      //   y2 = sin(lat) * cos(nextLat) - z1 * sin(nextLat)
+      //   z2 = sin(lat) * sin(nextLat) + z1 * cos(nextLat)
+      const latRad = before.lat * DEG;
+      const cosLat = Math.cos(latRad);
+      const y = Math.sin(latRad);
+      if (cosLat > 1e-4) {
+        const sinDLon = clamp(x1 / cosLat, -0.9999, 0.9999);
+        const dLonRad = Math.asin(sinDLon);
+        const nextLon = ((before.lon - dLonRad / DEG + 540) % 360) - 180;
+        const z1 = cosLat * Math.cos(dLonRad);
+        const denom = y * y + z1 * z1;
+        const sinP = (y * z2 - z1 * y2) / denom;
+        const cosP = (y * y2 + z1 * z2) / denom;
+        const nextLat = clamp(Math.atan2(sinP, cosP) / DEG, -68, 72);
+
+        this.velLon = 0;
+        this.velLat = 0;
+        this.targetLon = nextLon;
+        this.targetLat = nextLat;
+        this.baseLon = nextLon;
+        this.baseLat = nextLat;
+        if (immediate) {
+          this.isSpinning = true;
+          this.rotLon = nextLon;
+          this.rotLat = nextLat;
+        }
+      }
+    }
+
+    return nextZoom;
   }
 
   setZoom(nextZoom, { immediate = false } = {}) {
@@ -273,7 +377,7 @@ export class OrthographicGlobe {
     const sLon = dLon * zScale;
     const sLat = dLat * zScale;
     this.rotLon = ((this.rotLon + sLon + 540) % 360) - 180;
-    this.rotLat = clamp(this.rotLat + sLat, -56, 62);
+    this.rotLat = clamp(this.rotLat + sLat, -68, 72);
     this.targetLon = this.rotLon;
     this.targetLat = this.rotLat;
     this.baseLon = this.rotLon;
@@ -335,7 +439,7 @@ export class OrthographicGlobe {
     if (!this.isSpinning && (Math.abs(this.velLon) > 0.2 || Math.abs(this.velLat) > 0.2)) {
       const damp = Math.exp(-5.2 * dt);
       this.rotLon = ((this.rotLon + this.velLon * dt + 540) % 360) - 180;
-      this.rotLat = clamp(this.rotLat + this.velLat * dt, -56, 62);
+      this.rotLat = clamp(this.rotLat + this.velLat * dt, -68, 72);
       this.targetLon = this.rotLon;
       this.targetLat = this.rotLat;
       this.baseLon = this.rotLon;

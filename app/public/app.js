@@ -1,5 +1,5 @@
 import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.5';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.3';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.6';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
 
@@ -2229,6 +2229,8 @@ function bindPullInteractions() {
 
   const activeTouches = new Map();
   let lastPinchDist = 0;
+  let lastPinchMidX = 0;
+  let lastPinchMidY = 0;
 
   const pointerToTip = (clientX, clientY, pType) => {
     const { cx, cy, maxR } = state.canvas.getGeometry();
@@ -2272,8 +2274,11 @@ function bindPullInteractions() {
         }
         mode = 'pinch';
         activePointerId = null;
+        dismissPrompt();
         const pts = [...activeTouches.values()];
         lastPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+        lastPinchMidX = (pts[0].x + pts[1].x) * 0.5;
+        lastPinchMidY = (pts[0].y + pts[1].y) * 0.5;
         return;
       }
     }
@@ -2518,11 +2523,20 @@ function bindPullInteractions() {
       if (activeTouches.size === 2) {
         const pts = [...activeTouches.values()];
         const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        const midX = (pts[0].x + pts[1].x) * 0.5;
+        const midY = (pts[0].y + pts[1].y) * 0.5;
         if (lastPinchDist > 10 && dist > 10) {
-          state.canvas.globe.zoomBy(dist / lastPinchDist, { immediate: true });
+          const geom = state.canvas.getGeometry();
+          state.canvas.globe.zoomAtPoint(dist / lastPinchDist, midX, midY, geom.cx, geom.cy, geom.R, {
+            prevAnchorX: lastPinchMidX,
+            prevAnchorY: lastPinchMidY,
+            immediate: true,
+          });
           syncZoomReadout({ userGesture: true });
         }
         lastPinchDist = dist;
+        lastPinchMidX = midX;
+        lastPinchMidY = midY;
         return;
       }
     }
@@ -2603,9 +2617,23 @@ function bindPullInteractions() {
     if (activeTouches.has(e.pointerId)) {
       activeTouches.delete(e.pointerId);
       if (mode === 'pinch') {
-        if (activeTouches.size < 2) {
+        if (activeTouches.size === 1) {
+          // Seamlessly hand off remaining finger to 1-finger globe pan without jumping or tapping
           lastPinchDist = 0;
-          if (activeTouches.size === 0) mode = 'pull';
+          const [[remId, remPt]] = activeTouches.entries();
+          activePointerId = remId;
+          mode = 'spin';
+          moved = true;
+          startedOnOrigin = false;
+          lastX = remPt.x;
+          lastY = remPt.y;
+          downX = remPt.x;
+          downY = remPt.y;
+        } else if (activeTouches.size === 0) {
+          lastPinchDist = 0;
+          state.canvas.globe.endSpin();
+          syncZoomReadout({ userGesture: true });
+          mode = 'pull';
         }
         return;
       }
@@ -2747,7 +2775,8 @@ function bindEvents() {
         const rawDelta = Math.max(-140, Math.min(140, e.deltaY));
         const sensitivity = e.ctrlKey ? 0.0085 : 0.0022;
         const factor = Math.exp(-rawDelta * sensitivity);
-        state.canvas.globe.zoomBy(factor);
+        const geom = state.canvas.getGeometry();
+        state.canvas.globe.zoomAtPoint(factor, e.clientX, e.clientY, geom.cx, geom.cy, geom.R);
         syncZoomReadout({ userGesture: true });
         return;
       }
