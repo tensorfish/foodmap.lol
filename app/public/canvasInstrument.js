@@ -7,7 +7,7 @@
  */
 
 import { PALETTES, drawDraftingGrid } from './instruments/shared.js?v=11.14';
-import { GlobeInstrument } from './instruments/globeInstrument.js?v=11.18';
+import { GlobeInstrument } from './instruments/globeInstrument.js?v=11.20';
 import { PalateInstrument } from './instruments/palateInstrument.js?v=11.6';
 import { CraftInstrument } from './instruments/craftInstrument.js?v=11.6';
 
@@ -209,7 +209,18 @@ export class VectorInstrumentCanvas {
     return this.craftInst.screenToMatrix(clientX, clientY, this.width, this.height, this.topSafeY);
   }
 
+  setPaused(paused) {
+    this.paused = Boolean(paused);
+    if (!this.paused) {
+      this.lastTime = performance.now();
+    }
+  }
+
   #loop(now) {
+    if (this.paused) {
+      requestAnimationFrame((t) => this.#loop(t));
+      return;
+    }
     const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
     this.lastTime = now;
 

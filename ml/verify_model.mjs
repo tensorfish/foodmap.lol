@@ -97,7 +97,7 @@ async function main() {
   assert(stats.dishCount >= 20000, `Expected >= 20,000 authentic dishes, got ${stats.dishCount}`);
   assert(stats.continentCount >= 8, `Expected >= 8 continents, got ${stats.continentCount}`);
   assert(stats.countryCount >= 195, `Expected >= 195 countries, got ${stats.countryCount}`);
-  assert(stats.kitchenCount >= 316, `Expected >= 316 leaf regions, got ${stats.kitchenCount}`);
+  assert(stats.kitchenCount === stats.countryCount, `Expected countries-only kitchens (${stats.countryCount}), got ${stats.kitchenCount}`);
 
   // 3. Full catalog quality & coverage audit
   const leafCounts = new Map();

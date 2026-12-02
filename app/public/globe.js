@@ -141,6 +141,7 @@ export class OrthographicGlobe {
     // Projected hit-test arrays updated every frame
     this.projectedCountries = [];
     this.projectedKitchens = [];
+    this.hasMultiRegionCountries = false;
     this.shownCountryIds = new Set();
     this.shownKitchenIds = new Set();
     this.lastViewW = 1024;
@@ -186,6 +187,7 @@ export class OrthographicGlobe {
       }));
     }
     this.countryMap = new Map(this.countries.map((c) => [c.id, c]));
+    this.hasMultiRegionCountries = this.countries.some((c) => c.childIds.length > 0);
 
     const rawConts = continents.length > 0 ? continents : macroRegions;
     this.continents = rawConts.map((m) => ({
@@ -761,7 +763,7 @@ export class OrthographicGlobe {
   findNearestTarget(px, py, originKitchenId, { maxDist = Infinity, currentTarget = null } = {}) {
     const originK = originKitchenId ? this.kitchenMap.get(originKitchenId) : null;
     const originCountryId = originK?.countryId || originKitchenId || null;
-    const isCityTier = this.zoom >= this.#getCityTierThreshold();
+    const isCityTier = this.hasMultiRegionCountries && this.zoom >= this.#getCityTierThreshold();
 
     let best = null;
     let bestScore = Infinity;

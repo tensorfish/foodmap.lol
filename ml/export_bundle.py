@@ -237,9 +237,12 @@ def main() -> None:
         })
 
     leaf_dish_by_id = {k["id"]: k["dishCount"] for k in kitchens_out}
+    countries_only = (len(kitchens_out) == len(hier["countries"])) and all(
+        k["id"] == k["countryId"] for k in kitchens_out
+    )
     countries_out = []
     for c in hier["countries"]:
-        cids = list(c.get("childIds") or [])
+        cids = [] if countries_only else list(c.get("childIds") or [])
         d_cnt = sum(leaf_dish_by_id.get(cid, 0) for cid in cids) if cids else leaf_dish_by_id.get(c["id"], 0)
         assert d_cnt > 0, f"Country {c['id']} ({c['name']}) has 0 dishes!"
         countries_out.append({

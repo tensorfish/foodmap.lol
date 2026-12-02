@@ -1,5 +1,5 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.17';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.18';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.20';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.20';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
 
@@ -2169,6 +2169,7 @@ function openSearch(tab = 'ideas') {
   }
   syncSearchTabs();
   els.searchBackdrop.hidden = false;
+  state.canvas?.setPaused?.(true);
   renderSearchBody();
   const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   if (!isTouch) {
@@ -2179,6 +2180,7 @@ function openSearch(tab = 'ideas') {
 
 function closeSearch() {
   els.searchBackdrop.hidden = true;
+  state.canvas?.setPaused?.(false);
 }
 
 function syncSearchTabs() {
@@ -3561,6 +3563,7 @@ function bindEvents() {
     });
   }
 
+  let searchInputTimer = 0;
   els.searchInput.addEventListener('input', (e) => {
     state.searchQuery = e.target.value;
     state.searchIdx = 0;
@@ -3568,7 +3571,16 @@ function bindEvents() {
       state.searchTab = 'all';
       syncSearchTabs();
     }
-    renderSearchBody();
+    if (searchInputTimer) clearTimeout(searchInputTimer);
+    if (!state.searchQuery.trim()) {
+      searchInputTimer = 0;
+      renderSearchBody();
+      return;
+    }
+    searchInputTimer = setTimeout(() => {
+      searchInputTimer = 0;
+      renderSearchBody();
+    }, 45);
   });
 
   els.searchInput.addEventListener('keydown', (e) => {
@@ -3674,9 +3686,19 @@ function bindEvents() {
     els.placeBody.scrollTop = 0;
     audio.tick(1.04);
   });
+  let placeFilterTimer = 0;
   els.placeFilterInput.addEventListener('input', () => {
     placeState.query = els.placeFilterInput.value;
-    renderPlaceDrawer();
+    if (placeFilterTimer) clearTimeout(placeFilterTimer);
+    if (!placeState.query.trim()) {
+      placeFilterTimer = 0;
+      renderPlaceDrawer();
+      return;
+    }
+    placeFilterTimer = setTimeout(() => {
+      placeFilterTimer = 0;
+      renderPlaceDrawer();
+    }, 45);
   });
   els.placeSaveBtn?.addEventListener('click', () => {
     const scope = getActivePlaceScope();
@@ -4065,9 +4087,7 @@ async function init() {
 
     state.featuredDishes = engine.getFeaturedDishes();
     const countryCount = stats.countryCount || countries.length || stats.kitchenCount;
-    els.atlasMeta.textContent = countries.length
-      ? `FOODMAP.LOL · ${stats.dishCount.toLocaleString()} DISHES · ${countryCount} COUNTRIES · ${stats.kitchenCount} REGIONS`
-      : `FOODMAP.LOL · ${stats.dishCount.toLocaleString()} DISHES · ${stats.kitchenCount} REGIONS`;
+    els.atlasMeta.textContent = `FOODMAP.LOL · ${stats.dishCount.toLocaleString()} DISHES · ${countryCount} COUNTRIES`;
     if (els.searchTabAll) {
       els.searchTabAll.textContent = `Search All ${stats.dishCount.toLocaleString()}`;
     }
