@@ -667,20 +667,34 @@ function popcount32(v) {
 }
 
 // --- Concrete Primary Protein & Visual Carrier Classifiers (Innate Culinary Kinship) ---
-const RE_SEASONING_ONLY = /\b(broth|stock|sauce|paste|oil|fat|lard|schmaltz|tallow|powder|bouillon|seasoning|extract|essence|dripping|worcestershire|dashi|bonito|katsuobushi|nam pla|nuoc mam|belacan|terasi)\b/;
+const RE_SEASONING_ONLY = /\b(broth|stock|sauce|paste|oil|fat|lard|schmaltz|tallow|powder|bouillon|seasoning|extract|essence|dripping|worcestershire|dashi|bonito|katsuobushi|nam pla|nuoc mam|belacan|terasi|dried shrimp|anchovy|anchovies|fish cake)\b/;
+
+function foldAscii(str) {
+  return String(str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ı/g, 'i')
+    .replace(/ł/g, 'l')
+    .replace(/ø/g, 'o')
+    .replace(/æ/g, 'ae')
+    .replace(/œ/g, 'oe')
+    .replace(/ß/g, 'ss');
+}
 
 const PROTEIN_PATTERNS = [
-  { bit: 1 << 0, label: 'Same chicken base',      re: /\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|hen|capon|poussin|coq|turkey)\b/ },
-  { bit: 1 << 1, label: 'Same duck base',         re: /\b(duck|canard|pato|goose|quail|pheasant|pigeon|squab|guinea fowl)\b/ },
-  { bit: 1 << 2, label: 'Same beef & veal base',  re: /\b(beef|steak|veal|brisket|oxtail|short rib|sirloin|ribeye|filet|boeuf|carne|gyu|kalbi|galbi|bulgogi|rendang|venison|bison|osso ?buco|sauerbraten|goulash|stroganoff|pastrami|corned beef)\b/ },
-  { bit: 1 << 3, label: 'Same lamb & goat base',  re: /\b(lamb|mutton|goat|chivo|cabrito|cordero|agneau|gosht|kleftiko|birria|rogan josh|haggis)\b/ },
-  { bit: 1 << 4, label: 'Same pork base',         re: /\b(pork|bacon|ham|prosciutto|pancetta|sausage|chorizo|salami|pork belly|carnitas|char siu|tonkatsu|chashu|kielbasa|bratwurst|lardon|jamon|guanciale|nduja|spare ?ribs?|al pastor|cochinita|lechon|sisig|kassler|andouille)\b/ },
-  { bit: 1 << 5, label: 'Same fish base',         re: /\b(fish|salmon|tuna|cod|halibut|trout|sea bass|bass|snapper|mackerel|sardine|anchovy|herring|catfish|tilapia|haddock|swordfish|mahi|bacalhau|bacalao|pescado|poisson|ikan|saba|unagi|eel|flounder|sole|perch|carp|pike|barramundi|pollock|whitefish|monkfish|dorade|bream|turbot|pla)\b/ },
-  { bit: 1 << 6, label: 'Same shellfish base',    re: /\b(shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|calamari|octopus|scallop|crawfish|crayfish|langoustine|scampi|cuttlefish|vongole|gambas|camaron|crevette)\b/ },
-  { bit: 1 << 7, label: 'Same egg base',          re: /\b(egg|eggs|omelet|omelette|frittata|shakshuka|quiche|tamago|oyako|huevos|menemen|tortilla espanola)\b/ },
-  { bit: 1 << 8, label: 'Same tofu base',         re: /\b(tofu|tempeh|seitan)\b/ },
-  { bit: 1 << 9, label: 'Same bean & lentil base',re: /\b(lentil|dal|daal|dahl|chickpea|garbanzo|black bean|kidney bean|pinto bean|white bean|cannellini|fava|broad bean|split pea|mung bean|black-eyed pea|hummus|falafel|chana|channa|chole|rajma|ful medames|cassoulet|feijoada|frijoles)\b/ },
-  { bit: 1 << 10, label: 'Same cheese base',      re: /\b(paneer|halloumi|ricotta|mozzarella|burrata|feta|cheddar|parmesan|pecorino|gruyere|brie|queso|cheese|fontina|raclette|fondue|cacio)\b/ },
+  { bit: 1 << 0,  label: 'Same chicken base',      re: /\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|hen|capon|poussin|coq|manok|tavuk)\b/ },
+  { bit: 1 << 1,  label: 'Same duck base',         re: /\b(duck|canard|pato|goose|quail|pheasant|pigeon|squab|guinea fowl)\b/ },
+  { bit: 1 << 2,  label: 'Same beef & veal base',  re: /\b(beef|veal|brisket|oxtail|short ribs?|sirloin|ribeye|filet|boeuf|carne|gyu|kalbi|galbi|bulgogi|rendang|venison|deer|elk|bison|osso ?buco|sauerbraten|goulash|stroganoff|pastrami|corned beef|rabbit|hare|boar|meatball|meatballs|keema|kibbeh|sucuk|\bmeat\b)\b|(?<!cauliflower |mushroom |tofu |eggplant |cabbage |tuna |salmon |swordfish |shark |halibut )\bsteak\b/ },
+  { bit: 1 << 3,  label: 'Same lamb & goat base',  re: /\b(lamb|mutton|goat|chivo|cabrito|cordero|agneau|gosht|kleftiko|birria|haggis|kuzu)\b|(?<!mushroom |vegetable |veg |paneer |tofu )\brogan josh\b/ },
+  { bit: 1 << 4,  label: 'Same pork base',         re: /\b(pork|bacon|ham|prosciutto|pancetta|panceta|lomo|sausage|chorizo|salami|pepperoni|mortadella|trotters?|pork feet|pig feet|baboy|pork belly|carnitas|char siu|tonkatsu|chashu|kielbasa|bratwurst|lardon|jamon|guanciale|nduja|spare ?ribs?|al pastor|cochinita|lechon|sisig|kassler|andouille|porchetta)\b/ },
+  { bit: 1 << 5,  label: 'Same fish base',         re: /\b(fish|salmon|lox|tuna|cod|halibut|trout|sea bass|bass|snapper|mackerel|sardines?|sarde|alici|xoubas|anchovy|herring|catfish|tilapia|haddock|swordfish|mahi|bacalhau|bacalao|pescado|poisson|ikan|saba|unagi|eel|flounder|sole|perch|carp|pike|barramundi|pollock|whitefish|monkfish|dorade|dorada|pomfret|bream|turbot|pla|bottarga|mentaiko|smoked haddock)\b/ },
+  { bit: 1 << 6,  label: 'Same shellfish base',    re: /\b(shrimp|prawn|prawns|crab|lobster|clam|clams|mussel|mussels|oyster|oysters|squid|calamari|octopus|scallop|scallops|crawfish|crayfish|langoustine|scampi|cuttlefish|vongole|gambas|camaron|crevette|uni)\b/ },
+  { bit: 1 << 7,  label: 'Same egg base',          re: /\b(egg|eggs|omelet|omelette|frittata|shakshuka|quiche|tamago|oyako|huevos|menemen|tortilla espanola)\b/ },
+  { bit: 1 << 8,  label: 'Same tofu base',         re: /\b(tofu|tempeh|seitan)\b/ },
+  { bit: 1 << 9,  label: 'Same bean & lentil base',re: /\b(lentil|dal|daal|dahl|chickpea|garbanzo|black bean|kidney bean|pinto bean|white bean|cannellini|fava|broad bean|split pea|mung bean|black-eyed pea|hummus|falafel|chana|channa|chole|rajma|ful medames|cassoulet|feijoada|frijoles)\b/ },
+  { bit: 1 << 10, label: 'Same cheese base',       re: /\b(paneer|halloumi|ricotta|mozzarella|burrata|feta|cheddar|parmesan|pecorino|gruyere|brie|queso|cheese|fontina|raclette|fondue|cacio)\b/ },
+  { bit: 1 << 11, label: 'Same turkey base',       re: /\b(turkey|dinde|pavo)\b/ },
 ];
 
 const CARRIER_PATTERNS = [
@@ -689,11 +703,11 @@ const CARRIER_PATTERNS = [
   { bit: 1 << 2, label: 'Both brothy soups',             re: /\b(soup|broth|ramen|pho|laksa|chowder|bisque|borscht|consomme|gumbo|pozole|sancocho|sinigang|tom yum|tom kha|caldo|sopa|zuppa|potage|bouillabaisse|avgolemono|miso|jjigae|shorba|harira|soto|bak kut teh|menudo|solyanka|ukha|zurek|rasam|gazpacho|kapustnica|minestrone)\b/ },
   { bit: 1 << 3, label: 'Both curries & slow stews',     re: /\b(curry|stew|braise|braised|ragout|ragu|goulash|tagine|tajine|daube|blanquette|fricassee|stifado|rendang|korma|masala|vindaloo|rogan|mole|adobo|carbonnade|bourguignon|cassoulet|feijoada|chili|birria|guiso|estofado|caldereta|wat|mafe|yassa|geschnetzeltes|osso ?buco|paprikash|khoresht|ghormeh|fesenjan|potjiekos|nihari|haleem|katsu curry)\b/ },
   { bit: 1 << 4, label: 'Both flatbreads & pancakes',    re: /\b(pizza|flatbread|naan|roti|paratha|chapati|focaccia|pide|lahmacun|khachapuri|manakish|flammkuchen|tarte flambee|galette|crepe|dosa|dosai|injera|arepa|pupusa|quesadilla|okonomiyaki|jeon|banh xeo|blini|socca|piadina|lavash|rosti|latke|pancake|scallion pancake)\b/ },
-  { bit: 1 << 5, label: 'Both wraps & handhelds',        re: /\b(taco|tacos|burrito|wrap|sandwich|burger|banh mi|shawarma|gyro|gyros|doner|souvlaki|kathi roll|spring roll|summer roll|po boy|cheesesteak|panini|croque|bocadillo|torta|bao|sando|smorrebrod|chivito|choripan|vada pav|fajita|enchilada|flauta|doubles|kebab wrap)\b/ },
-  { bit: 1 << 6, label: 'Both dumplings & filled pastries', re: /\b(dumpling|gyoza|pierogi|pelmeni|vareniki|varenyky|momo|manti|khinkali|ravioli|tortellini|agnolotti|dim sum|xiao long bao|wonton|shumai|samosa|empanada|pasty|pasties|calzone|knish|kreplach|kibbeh|arancini|tamale|dolma|sarma|sarmale|borek|burek|spanakopita|tourtiere|pot pie|hand pie|khachapuri|pastel)\b/ },
-  { bit: 1 << 7, label: 'Both grilled & roasted',        re: /\b(grill|grilled|roast|roasted|bbq|barbecue|kebab|kabob|skewer|satay|yakitori|tandoori|tikka|charred|smoked|asado|churrasco|jerk|suya|nyama choma|rotisserie|steak|chop|chops|rouladen|confit|saltimbocca|piccata|marsala|parmigiana|peking duck|bulgogi|galbi|kalbi|teriyaki|gai yang|pollo a la brasa)\b/ },
+  { bit: 1 << 5, label: 'Both wraps & handhelds',        re: /\b(taco|tacos|burrito|wrap|sandwich|burger|banh mi|shawarma|gyro|gyros|doner|souvlaki|kathi roll|spring roll|summer roll|goi cuon|po boy|cheesesteak|panini|croque|bocadillo|torta|bao|sando|smorrebrod|chivito|choripan|vada pav|fajita|flauta|doubles|kebab wrap)\b/ },
+  { bit: 1 << 6, label: 'Both dumplings & filled pastries', re: /\b(dumpling|gyoza|pierogi|pelmeni|vareniki|varenyky|momo|manti|khinkali|ravioli|tortellini|agnolotti|xiao long bao|wonton|shumai|samosa|empanada|pastilla|bastilla|pasty|pasties|calzone|knish|kreplach|kibbeh|arancini|tamale|dolma|sarma|sarmale|borek|burek|spanakopita|tourtiere|pot pie|hand pie|khachapuri|pastel)\b/ },
+  { bit: 1 << 7, label: 'Both grilled & roasted',        re: /\b(grill|grilled|roast|roasted|bbq|barbecue|kebab|kabob|skewer|brochettes?|satay|yakitori|tandoori|tikka|charred|smoked|asado|churrasco|jerk|suya|nyama choma|rotisserie|steak|chop|chops|rouladen|confit|saltimbocca|piccata|marsala|parmigiana|peking duck|bulgogi|galbi|kalbi|teriyaki|gai yang|pollo a la brasa|jingisukan)\b/ },
   { bit: 1 << 8, label: 'Both crispy & fried',           re: /\b(fried|crispy|crisp|tempura|katsu|tonkatsu|karaage|pakora|bhaji|fritter|croquette|falafel|schnitzel|milanesa|fish and chips|wings|chicharron|beignet|churro|lumpia|egg roll|tostones|calamari|zangi|fritto|pescado frito|pla tod|baja fish|deep-fried)\b/ },
-  { bit: 1 << 9, label: 'Both fresh salads & raw plates',re: /\b(salad|slaw|ceviche|tartare|crudo|carpaccio|poke|sashimi|aguachile|tiradito|tabbouleh|fattoush|som tum|larb|kinilaw|kokoda|caprese|panzanella|nicoise|nam tok)\b/ },
+  { bit: 1 << 9, label: 'Both fresh salads & raw plates',re: /\b(salad|slaw|ceviche|tartare|crudo|carpaccio|poke|sashimi|aguachile|tiradito|tabbouleh|fattoush|som tum|som tam|larb|kinilaw|kokoda|caprese|panzanella|nicoise|nam tok)\b/ },
 ];
 
 // Fallback carrier bit per format index (0..15)
@@ -711,7 +725,7 @@ const FMT_DEFAULT_CARRIER = new Uint16Array([
   1 << 3 | 1 << 7, // 10: Slow Braise & Roast
   1 << 9, // 11: Salad & Fresh
   0,      // 12: Dip & Small Plate
-  1 << 4, // 13: Egg & Skillet
+  0,      // 13: Egg & Skillet (never fake flatbread!)
   1 << 7, // 14: Baked & Gratin
   0,      // 15: Pastry & Sweet
 ]);
@@ -735,14 +749,225 @@ function classifyCarrierMask(text) {
   return m;
 }
 
-const ANIMAL_PROTEIN_MASK = 0x07F; // bits 0..6 (chicken, duck, beef, lamb, pork, fish, shellfish)
-const LAND_MEAT_MASK = 0x01F;      // bits 0..4 (chicken, duck, beef, lamb, pork)
-const POULTRY_MASK = 0x003;        // bits 0..1 (chicken, duck/game bird)
+const ANIMAL_PROTEIN_MASK = 0x087F; // bits 0..6 + 11 (chicken, duck, beef, lamb, pork, fish, shellfish, turkey)
+const LAND_MEAT_MASK = 0x081F;      // bits 0..4 + 11 (chicken, duck, beef, lamb, pork, turkey)
+const POULTRY_MASK = 0x0803;        // bits 0, 1, 11 (chicken, duck, turkey)
 const RED_MEAT_MASK = 0x00C;       // bits 2..3 (beef/veal, lamb/goat)
 const SEAFOOD_MASK = 0x060;        // bits 5..6 (fish, shellfish)
 const MEATLESS_PROT_MASK = 0x780;  // bits 7..10 (egg, tofu, legume, cheese)
 // High-identity structured visual formats (dumpling, noodle soup, flatbread, taco/wrap, salad/raw)
 const ICONIC_SHAPE_CARRIERS = (1 << 1) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 6) | (1 << 9);
+
+// --- 15 Mutually Exclusive Top-Level Culinary Categories + 15x15 Affinity Matrix ---
+const CATEGORY_IDS = [
+  'noodle_soup',             // 0
+  'dry_noodle_pasta',        // 1
+  'dumpling_filled',         // 2
+  'rice_grain_dish',         // 3
+  'soup_broth',              // 4
+  'curry_stew_braise',       // 5
+  'flatbread_pizza_pancake', // 6
+  'wrap_taco_sandwich',      // 7
+  'crisp_fried',             // 8
+  'grilled_roasted_seared',  // 9
+  'raw_cured_seafood',       // 10
+  'fresh_salad',             // 11
+  'egg_skillet',             // 12
+  'dip_small_plate',         // 13
+  'dessert_sweet',           // 14
+];
+
+const CATEGORY_LABELS = [
+  'Both brothy noodle soups',
+  'Both noodle & pasta dishes',
+  'Both dumplings & filled pastries',
+  'Both rice & grain dishes',
+  'Both soups & broths',
+  'Both curries & slow-simmered stews',
+  'Both flatbreads & savory pancakes',
+  'Both wraps, tacos & sandwiches',
+  'Both crisp & fried dishes',
+  'Both grilled & roasted dishes',
+  'Both raw & cured seafood plates',
+  'Both fresh salads',
+  'Both egg & skillet dishes',
+  'Both dips & small plates',
+  'Both sweet treats & desserts',
+];
+
+// 15x15 Culinary Category Affinity Matrix
+const CATEGORY_AFF_LUT = new Float32Array([
+  // 0:NdlSp 1:DryNd 2:Dump 3:Rice 4:Soup 5:Stew 6:Flat 7:Wrap 8:Fry  9:Gril 10:Raw 11:Sal 12:Egg 13:Dip 14:Des
+  1.00, 0.56, 0.22, 0.25, 0.68, 0.36, 0.05, 0.05, 0.05, 0.08, 0.05, 0.05, 0.08, 0.00, 0.00, // 0: noodle_soup
+  0.56, 1.00, 0.44, 0.34, 0.24, 0.28, 0.14, 0.12, 0.14, 0.14, 0.05, 0.12, 0.14, 0.05, 0.00, // 1: dry_noodle_pasta
+  0.22, 0.44, 1.00, 0.18, 0.14, 0.16, 0.38, 0.46, 0.25, 0.14, 0.00, 0.05, 0.14, 0.18, 0.00, // 2: dumpling_filled
+  0.25, 0.34, 0.18, 1.00, 0.24, 0.38, 0.16, 0.16, 0.14, 0.24, 0.08, 0.10, 0.18, 0.05, 0.00, // 3: rice_grain_dish
+  0.68, 0.24, 0.14, 0.24, 1.00, 0.58, 0.05, 0.05, 0.05, 0.10, 0.05, 0.08, 0.10, 0.08, 0.00, // 4: soup_broth
+  0.36, 0.28, 0.16, 0.38, 0.58, 1.00, 0.10, 0.14, 0.14, 0.48, 0.04, 0.06, 0.22, 0.10, 0.00, // 5: curry_stew_braise
+  0.05, 0.14, 0.38, 0.16, 0.05, 0.10, 1.00, 0.52, 0.20, 0.18, 0.04, 0.08, 0.36, 0.20, 0.00, // 6: flatbread_pizza_pancake
+  0.05, 0.12, 0.46, 0.16, 0.05, 0.14, 0.52, 1.00, 0.30, 0.36, 0.08, 0.14, 0.22, 0.12, 0.00, // 7: wrap_taco_sandwich
+  0.05, 0.14, 0.25, 0.14, 0.05, 0.14, 0.20, 0.30, 1.00, 0.50, 0.05, 0.00, 0.16, 0.12, 0.00, // 8: crisp_fried
+  0.08, 0.14, 0.14, 0.24, 0.10, 0.48, 0.18, 0.36, 0.50, 1.00, 0.12, 0.12, 0.22, 0.08, 0.00, // 9: grilled_roasted_seared
+  0.05, 0.05, 0.00, 0.08, 0.05, 0.04, 0.04, 0.08, 0.05, 0.12, 1.00, 0.62, 0.04, 0.24, 0.00, // 10: raw_cured_seafood
+  0.05, 0.12, 0.05, 0.10, 0.08, 0.06, 0.08, 0.14, 0.00, 0.12, 0.62, 1.00, 0.08, 0.28, 0.00, // 11: fresh_salad
+  0.08, 0.14, 0.14, 0.18, 0.10, 0.22, 0.36, 0.22, 0.16, 0.22, 0.04, 0.08, 1.00, 0.10, 0.00, // 12: egg_skillet
+  0.00, 0.05, 0.18, 0.05, 0.08, 0.10, 0.20, 0.12, 0.12, 0.08, 0.24, 0.28, 0.10, 1.00, 0.00, // 13: dip_small_plate
+  0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 0.00, 1.00, // 14: dessert_sweet
+]);
+
+// Precise title classifiers for Top-Level Culinary Category (runs on ASCII-folded nFold!)
+const RE_CAT_SALAD = /\b(salad|slaw|salata|salatasi|ensalada|salade|som tum|som tam|larb|nam tok|tabbouleh|fattoush|panzanella|caprese|nicoise|waldorf|caesar|karedok|gado gado|rujak|pecel)\b/;
+const RE_CAT_SIDE_SALAD = /\bwith\b.*\bsalad\b/;
+const RE_CAT_RAW = /\b(ceviche|crudo|sashimi|poke|tartare|carpaccio|aguachile|tiradito|kinilaw|kokoda|gravlax|cured salmon|pickled herring|yukhoe|mulhoe|oysters osaka|nama yuba)\b/;
+const RE_CAT_NOODLE_SOUP = /\b(ramen|pho|laksa|laksan|khao soi|bun bo|bun rieu|mi quang|noodle soup|udon soup|soba soup|kitsune udon|kake udon|tempura udon|boat noodle|boat noodles|jjamppong|kalguksu|mie celor|wonton noodle|banh canh|hu tieu|mohinga|thukpa|lagman|soto mie|mee rebus|prawn mee|curry mee|batchoy|mami|in brodo|gogi guksu|meat noodles|tteok mandu guk|soup.*noodle)\b/;
+const RE_CAT_DRY_NOODLE_EX = /\b(bun thit nuong|pad thai|yaki udon|yakisoba|chow mein|lo mein|chow fun|mi goreng|japchae|soupless)\b/;
+const RE_CAT_DUMPLING = /\b(dumpling|dumplings|pierogi|gyoza|momo|momos|khinkali|pelmeni|vareniki|varenyky|manti|wonton|wontons|xiao long bao|dim sum.*(dumpling|bun|bao|pastry)|shumai|siu mai|samosa|samosas|sambusa|empanada|empanadas|saltenas?|chiles en nogada|pastilla|bastilla|tamal|tamale|tamales|pasty|pasties|calzone|borek|burek|boregi|bourekas|burekas|spanakopita|tiropita|knish|kreplach|kibbeh|arancini|dolma|sarma|sarmale|golabki|ravioli|tortellini|agnolotti|baozi|cha siu bao|stuffed cabbage|stuffed pepper|stuffed grape|stuffed mushroom|potsticker|potstickers|pastel|coxinha|kachori|mandu|katmer|molotes?|tlacoyo|ongsimi)\b/;
+const RE_CAT_DUMPLING_BLOCK = /\b(feet|claws?|meatballs?|wings?|ribs?|congee)\b/;
+const RE_CAT_WRAP = /\b(tacos?|burritos?|wraps?|sandwich|sandwiches|burger|burgers|banh mi|\bsub\b|shawarma|gyros?|doner|durum|durumu|kathi roll|spring rolls?|summer rolls?|goi cuon|rice paper|po boy|cheesesteak|panini|croque|bocadillo|torta|cemita|gua bao|sando|smorrebrod|chivito|choripan|vada pav|fajitas?|flautas?|doubles|hot dog|hoagie|quesadillas?|pork wraps?)\b/;
+const RE_CAT_FLATBREAD = /\b(pizza|flatbread|naan|roti|paratha|chapati|focaccia|pide|lahmacun|khachapuri|manakish|flammkuchen|tarte flambee|galette|dosa|dosai|injera|arepas?|pupusas?|okonomiyaki|jeon|pajeon|bindaetteok|banh xeo|blini|socca|piadina|lavash|rosti|latkes?|tortilla espanola|scallion pancake|boxty|savory pancake|pancake|fry bread|bannock|msemen|kartoffelpuffer|reibekuchen|rievkooche|tlayuda|hash browns?|shao bing|jian bing|zhua bing|monjayaki|salbutes?|sopes?|tostadas?)\b/;
+const RE_CAT_NOODLE_WORD = /\b(noodles?|pasta|spaghetti|penne|rigatoni|fettuccine|linguine|tagliatelle|lasagna|macaroni|gnocchi|gnocchetti|orzo|spaetzle|spatzle|kasespatzle|fideua|fideos|pancit|mee|mi goreng|japchae|pad thai|chow mein|lo mein|dan dan|yaki udon|yakisoba|pad see ew|chow fun|zhajiangmian|cacio e pepe|carbonara|amatriciana|bolognese|pappardelle|orecchiette|udon|soba|vermicelli|bun cha|bun thit nuong|eriste|eristeli)\b/;
+const RE_CAT_SOUP_WORD = /\b(soup|broth|chowder|bisque|borscht|consomme|gumbo|pozole|sancocho|sinigang|tom yum|tom kha|caldo|sopa|zuppa|potage|bouillabaisse|avgolemono|miso soup|shorba|harira|soto|bak kut teh|menudo|solyanka|ukha|zurek|rasam|gazpacho|kapustnica|minestrone|waterzooi|chanko nabe|hotpot|hot pot|cullen skink|cacciucco|brodetto|cataplana)\b/;
+const RE_CAT_RICE = /\b(biryani|paella|risotto|pilaf|pilau|pilav|pilavi|pulao|plov|fried rice|nasi goreng|nasi lemak|chicken rice|arroz|donburi|oyakodon|katsudon|gyudon|bibimbap|jollof|kabsa|mandi|tahdig|congee|jook|zousui|khichdi|ochazuke|onigiri|sushi|kimbap|chirashi|kedgeree|jambalaya|pelau|polenta|couscous|rice bowl|taco rice|morisqueta|\brice\b)\b/;
+const RE_CAT_RICE_EX = /\b(rice noodle|rice paper|rice vinegar|rice wine|rice cake|rice pudding|sticky rice|jollof[- ]spiced)\b/;
+const RE_CAT_EGG = /\b(shakshuka|menemen|frittata|omelet|omelette|huevos|chilaquiles|quiche|tamagoyaki|piperade|scrambled eggs?|poached eggs?|beans and eggs|egg foo young|strata)\b/;
+const RE_CAT_STEW = /\b(curry|stew|braise|braised|ragout|ragu|goulash|tagine|tajine|daube|blanquette|fricassee|stifado|rendang|korma|masala|vindaloo|rogan josh|mole|adobo|carbonnade|bourguignon|burgundy|cassoulet|feijoada|chili|birria|guiso|estofado|caldereta|wat|mafe|yassa|geschnetzeltes|osso ?buco|paprikash|ghormeh|fesenjan|potjiekos|nihari|haleem|mapo tofu|ratatouille|caponata|baingan bharta|zaalouk|mirza ghasemi|escalivada|kashke bademjan|palak paneer|saag|chana masala|dal|daal|chole|cacciatora|tikka masala|butter chicken|pisto|imam bayildi|moussaka|vindaye|rougaille|moqueca|vatapa|jjigae|sukiyaki|picadinho|hunkar begendi|klopse|pork belly braised|enchiladas?)\b/;
+const RE_CAT_FRIED = /\b(fish and chips|tonkatsu|katsu|kushikatsu|guo bao rou|crispy pork|schnitzel|milanesa|milanese|cotoletta|karaage|fried chicken|tempura|pakora|bhaji|fritters?|croquettes?|falafel|calamari|zangi|fritto|mixed fry|pescado frito|bacalao frito|pla tod|deep[- ]?fried|crispy.*fish|fried fish|fried shrimp|fried pork|chicken wings|chicharron|lumpia|egg rolls?|tostones|patacones|batter[- ]?fried|bunuelos de bacalao|bolinos de bacalhau|bolinhos de bacalhau|scotch egg|pomfret)\b/;
+const RE_CAT_FRIED_BLOCK = /\b(mathri|cracker|biscuits?|salbutes?|sopes?|tostadas?|burgundy|asparagus|morisqueta|nopales)\b/;
+const RE_CAT_GRILL = /\b(peking duck|roast|roasted|grill|grilled|bbq|barbecue|kebab|kebabs|kabob|skewer|skewers|brochettes?|satay|yakitori|tandoori|tikka|charred|smoked|asado|churrasco|jerk|suya|nyama choma|rotisserie|steak|chops?|cutlets?|rouladen|confit|saltimbocca|piccata|marsala|parmigiana|bulgogi|galbi|kalbi|teriyaki|gai yang|pollo a la brasa|stir[- ]?fry|shish tawook|souvlaki|jingisukan)\b/;
+const RE_CAT_DIP = /\b(hummus|baba ghanoush|guacamole|tzatziki|muhammara|bruschetta|tapenade|taramasalata|labneh|rillettes|dip|spread|mezze|raita|mathri)\b/;
+
+function inferCulinaryCategory(nFold, fmt, archId, isSweet, cLane, tMask, hasRiceIng, hasEggIng, hasFriedIng, hasBrothIng) {
+  if (isSweet === 1) return 14;
+  // Strip trailing side-dish clauses ("with Jasmine Rice", "with Tomato-Basil Salad") before head-dish classification
+  const headText = nFold.replace(/\bwith\b[^,]*(rice|salad|bread|toast|rice cakes?)\b.*$/i, '').trim() || nFold;
+
+  // 1. Fresh salads & raw/cured seafood (never hijack "X with Y Salad" unless head itself is salad!)
+  if (RE_CAT_SALAD.test(headText) && !(RE_CAT_SIDE_SALAD.test(nFold) && !RE_CAT_SALAD.test(headText))) return 11;
+  if (RE_CAT_RAW.test(nFold)) return 10;
+
+  // 2. Noodle soups (check BEFORE dry noodles & dumplings so "Tortellini in brodo", "Thai Boat Noodles", "Bun Rieu" land cleanly!)
+  if (!RE_CAT_DRY_NOODLE_EX.test(nFold)) {
+    if (RE_CAT_NOODLE_SOUP.test(nFold)) return 0;
+    if (RE_CAT_NOODLE_WORD.test(nFold) && RE_CAT_SOUP_WORD.test(nFold)) return 0;
+    if (archId === 'noodle_soup' && RE_CAT_NOODLE_WORD.test(nFold) && (fmt === 1 || hasBrothIng)) return 0;
+  }
+
+  // 3. Dumplings & filled pastries (catches "French Onion Soup Stuffed Mushrooms", "Pastilla" BEFORE soup/stew!)
+  if (RE_CAT_DUMPLING.test(nFold) && !/\bin brodo\b/.test(nFold) && !RE_CAT_DUMPLING_BLOCK.test(nFold)) return 2;
+
+  // 4. Wraps / tacos / sandwiches (exclude "Okinawa Taco Rice" and "Bossam Radish Kimchi")
+  if (RE_CAT_WRAP.test(nFold) && !/\btaco rice\b/.test(nFold) && !/\bbossam.*kimchi\b/.test(nFold)) return 7;
+
+  // 5. Flatbreads / pizzas / savory pancakes
+  if (RE_CAT_FLATBREAD.test(nFold)) return 6;
+
+  // 6. Dry / sauced noodles & pasta (check BEFORE egg so "Poached Egg and Mentaiko Udon" stays noodle!)
+  if (RE_CAT_NOODLE_WORD.test(nFold)) return 1;
+
+  // 7. Egg & skillet dishes
+  if (RE_CAT_EGG.test(nFold)) return 12;
+
+  // 8. Soups & broths (guard against "soup stuffed")
+  if (RE_CAT_SOUP_WORD.test(nFold) && !/\bsoup\s+stuffed\b/.test(nFold)) return 4;
+
+  // 9. Stews, curries & braises BEFORE fried & rice (fixes "Ossobuco a la Milanesa", "Chicken Katsu Curry", "Beef Massaman Curry With Jasmine Rice"!)
+  if (RE_CAT_STEW.test(headText)) return 5;
+
+  // 10. Rice & grain dishes (require actual rice/grain if matched only via "jollof" or side clause)
+  if (RE_CAT_RICE.test(headText) && !RE_CAT_RICE_EX.test(headText)) {
+    if (!/\bjollof\b/.test(headText) || hasRiceIng) return 3;
+  }
+
+  // 11. Crisp & fried
+  if (RE_CAT_FRIED.test(nFold) && !RE_CAT_FRIED_BLOCK.test(nFold)) return 8;
+
+  // 12. Grilled / roasted / seared
+  if (RE_CAT_GRILL.test(nFold)) return 9;
+
+  // 13. Dips & small plates
+  if (RE_CAT_DIP.test(nFold)) return 13;
+
+  // 14. Clean format/archetype fallbacks (GUARDED against the 5,284 corrupted D.archetype / fmt=8 entries!)
+  if (archId === 'noodle_soup' && fmt === 1) return 0;
+  if (fmt === 2 || archId === 'stir_fry_noodle' || archId === 'dry_pasta') return 1;
+  if (fmt === 6 && !RE_CAT_DUMPLING_BLOCK.test(nFold)) return 2;
+  if (fmt === 3 || archId === 'rice_pilaf_biryani' || archId === 'porridge_congee') return 3;
+  if (fmt === 1 || archId === 'clear_soup_broth') return 4;
+  if (fmt === 0 || archId === 'rich_curry_stew' || archId === 'braised_legume_dal') return 5;
+  if (fmt === 5) return 6;
+  if (fmt === 4 || archId === 'taco_wrap_roll') return 7;
+  if (archId === 'raw_cured_ceviche') return 10;
+  if (fmt === 11 || archId === 'fresh_salad_slaw') return 11;
+  if (fmt === 13 && hasEggIng) return 12;
+  if (fmt === 12 || archId === 'dip_mezze_spread') return 13;
+  // Require real fry cues (NEVER raw cLane===3 which is corrupted alongside fmt===8!)
+  if ((fmt === 8 || archId === 'fried_crispy_cutlet') && (hasFriedIng || (tMask & (1 << 7)) !== 0) && !RE_CAT_FRIED_BLOCK.test(nFold)) return 8;
+  if (fmt === 10 && cLane === 6) return 5;
+  return 9;
+}
+
+// Intra-category sub-format classifier so fried rice meets fried rice, risotto meets risotto, fried samosa meets fried pastry, potato rosti meets potato pancake
+function inferSubFormat(nFold, catId, cLane, tMask) {
+  if (catId === 3) { // rice_grain_dish
+    if (/\b(nasi goreng|fried rice|chaufa|khao pad|chahan|yakimeshi|arroz frito)\b/.test(nFold)) return 1;
+    if (/\b(risotto|congee|jook|okayu|porridge|arroz caldoso|khichdi)\b/.test(nFold)) return 2;
+    if (/\b(biryani|pulao|pilaf|pilav|plov|paella|jollof|tahdig|kabsa|machboos|maqluba|mandi|arroz con)\b/.test(nFold)) return 3;
+    if (/\b(chicken rice|hainanese|khao man gai|donburi|oyakodon|katsudon|gyudon|bibimbap)\b/.test(nFold)) return 4;
+    return 0;
+  }
+  if (catId === 4) { // soup_broth
+    if (/\b(chowder|bisque|cullen skink|veloute|cream of|creamy)\b/.test(nFold)) return 5;
+    if (/\b(tom yum|rasam|sinigang|sopa de lima|canh chua|hot and sour|kimchi jjigae|sundubu|lime soup|tamarind soup)\b/.test(nFold)) return 6;
+    return 0;
+  }
+  if (catId === 2) { // dumpling_filled
+    if (/\b(samosa|samosas|sambusa|empanada|empanadas|coxinha|pastel|chebureki|borek|burek|boregi|pastilla|bastilla|arancini|kibbeh|croquette|spring roll|egg roll|lumpia|fatayer|pirozhki|kachori|pasty|pasties)\b/.test(nFold) || cLane === 3 || (tMask & (1 << 7)) !== 0) return 7;
+    if (/\b(pierogi|varenyky|vareniki|ravioli|tortellini|agnolotti|khinkali|manti|pelmeni|gyoza|jiaozi|wonton|bao|momo|xiao long bao|shumai|mandu|ongsimi|sarma|dolma|golabki)\b/.test(nFold)) return 8;
+    return 0;
+  }
+  if (catId === 6) { // flatbread_pizza_pancake
+    if (/\b(rosti|latkes?|boxty|hash browns?|reibekuchen|kartoffelpuffer|rievkooche|tortilla espanola|tortilla de patatas|okonomiyaki|jeon|bindaetteok|pajeon|banh xeo|socca|farinata)\b/.test(nFold)) return 9;
+    if (/\b(roti|paratha|msemen|scallion pancake|cong you bing|katlama|malawach|lachha|doubles|puri|chapati|naan|lavash|pita|shao bing|zhua bing)\b/.test(nFold)) return 10;
+    if (/\b(pizza|pide|khachapuri|lahmacun|flammkuchen|tarte flambee|manakish|fougasse|focaccia|coca|tlayuda|stromboli)\b/.test(nFold)) return 11;
+    return 0;
+  }
+  if (catId === 7) { // wrap_taco_sandwich
+    if (/\b(banh mi|sandwich|sandwiches|panini|\bsub\b|hoagie|po[- ]?boy|cuban|bocadillo|torta|cemita|croque|tramezzini|smorrebrod|sando|chivito|choripan)\b/.test(nFold)) return 12;
+    if (/\b(tacos?|burritos?|shawarma|doner|durum|gyros?|souvlaki|kathi roll|falafel|wraps?|fajitas?|quesadillas?|bossam|ssam|goi cuon|spring roll|summer roll|doubles)\b/.test(nFold)) return 13;
+    if (/\b(burgers?|sliders?)\b/.test(nFold)) return 14;
+    return 0;
+  }
+  return 0;
+}
+
+// --- 10-Bit Spice Combination & Lack-of-Spice Classifier ---
+const SPICE_COMBO_PATTERNS = [
+  { bit: 1 << 0, label: 'Chili heat kick',             re: /\b(chili|chile|chilli|bird eye|habanero|jalapeno|serrano|cayenne|gochugaru|sichuan pepper|sichuan|szechuan|mapo|chipotle|harissa|sambal|peri[- ]?peri|scotch bonnet|thai chili|red pepper flake|chili oil|chili paste|hot sauce|sriracha|tabasco|aji amarillo|aji panca|poblano|ancho|guajillo|arbol|aleppo)\b/ },
+  { bit: 1 << 1, label: 'Warm sweet-spice aroma',      re: /\b(cinnamon|cardamom|clove|nutmeg|star anise|allspice|five spice|saffron|fennel seed|mace|caraway|juniper|anise)\b/ },
+  { bit: 1 << 2, label: 'Earthy toasted spice blend',  re: /\b(cumin|coriander|turmeric|fenugreek|garam masala|curry powder|curry paste|spice mix|tagine|tajine|birria|stifado|paprikash|rendang|ras el hanout|baharat|berbere|paprika|smoked paprika|sumac|za'atar|zaatar|asafoetida|amchur|annatto|achiote|mustard seed|togarashi|shichimi|tandoori|masala|curry leaf|khmeli suneli|advieh|dukkah)\b/ },
+  { bit: 1 << 3, label: 'Fresh garden herb lift',      re: /\b(basil|cilantro|mint|parsley|dill|tarragon|thyme|rosemary|oregano|sage|lemongrass|kaffir lime|shiso|scallion|chive|marjoram|chervil|epazote|bay leaf|culantro|perilla)\b/ },
+  { bit: 1 << 4, label: 'Deep umami & ferment savor',  re: /\b(soy sauce|fish sauce|miso|oyster sauce|gochujang|doenjang|doubanjiang|shrimp paste|belacan|terasi|anchovy|worcestershire|dashi|kombu|bonito|parmesan|pecorino|truffle|black bean sauce|kimchi|sauerkraut|tamari|hoisin|kecap manis|shaoxing|nori|marmite)\b/ },
+  { bit: 1 << 5, label: 'Ginger-garlic aromatic base', re: /\b(ginger|galangal|pandan|garlic|shallot|leek)\b/ },
+  { bit: 1 << 6, label: 'Creamy dairy or coconut body',re: /\b(butter|ghee|heavy cream|cream|coconut milk|coconut cream|mascarpone|yogurt|yoghurt|creme fraiche|sour cream|buttermilk|bechamel|ricotta)\b/ },
+  { bit: 1 << 7, label: 'Bright citrus & acid tang',   re: /\b(lime|lemon|yuzu|vinegar|tamarind|pomegranate|tomato|white wine|red wine|sherry|cider|calamansi|verjuice|pickle|caper|olive(?!\s+oil))\b/ },
+  { bit: 1 << 8, label: 'Smoky charred depth',         re: /\b(smoked|chipotle|bacon|pancetta|chorizo|charred|charcoal|barbecue|bbq|liquid smoke|mezcal|katsuobushi|bonito|wood[- ]?fired|roasted)\b/ },
+  { bit: 1 << 9, label: 'Sweet-savory glaze notes',    re: /\b(honey|brown sugar|mirin|hoisin|teriyaki|kecap manis|palm sugar|maple|apricot|raisin|prune|pomegranate molasses|plum sauce|sweet chili|pineapple|jaggery|molasses)\b/ },
+];
+
+const SPICE_ACTIVE_BITS = (1 << 0) | (1 << 1) | (1 << 2); // chili + warm spice + earthy spice
+
+function classifySpiceMask(text) {
+  if (!text) return 0;
+  let m = 0;
+  for (let i = 0; i < SPICE_COMBO_PATTERNS.length; i++) {
+    if (SPICE_COMBO_PATTERNS[i].re.test(text)) m |= SPICE_COMBO_PATTERNS[i].bit;
+  }
+  return m;
+}
+
+// Strong nudge away from novelty/leftover/fusion/blog-slop titles when clean regional classics exist
+const RE_NOVELTY_TITLE = /\b(leftover|leftovers|twist on|fusion|cranberry|pumpkin spice|style toast|pantry|revisited|awesomeness|almost|modern|sheet[- ]?pan|one[- ]?pot|quick and easy|weeknight|dump|shortcut|ten minute|five minute|economical|college student|pie bites|doughnut bites|cake cheesecake|stuffed with grilled|mason jar|apple turkey|schnitzel biscuits|spiced nuts, ricotta|wanna[- ]?be|ala weeble|from out of this|dinner soup|soup sips|peanut[- ]crusted|cardamom[- ]crumbed|grilled coq au vin|bbq meatballs|toast cups|tost makinasinda|sandwich wrap|tortilla pizzas?|christmas tree|spanish enchiladas|giant pancakes|with trotters|anyone can cook|amies |bistro black beans|al vinagre de|roasted grape|javanese peanut pasta|prepare this|deer bologna|hint usulu|jerky)\b/i;
+const RE_COCKTAIL_TITLE = /\b(tippler|cocktail|martini|margarita|mojito|sangria|smoothie|milkshake|eggnog|punch|spritz|negroni|daiquiri|bellini|shots)\b/i;
 
 // Concrete star vegetables, produce & signature body (so veggie-led & pantry-led dishes find true twins!)
 const VEG_PRODUCE_PATTERNS = [
@@ -753,21 +978,22 @@ const VEG_PRODUCE_PATTERNS = [
   { bit: 1 << 4,  label: 'Cabbage & brassica base',   re: /\b(cabbage|kimchi|sauerkraut|napa|slaw|choucroute|kraut|colcannon|brussels)\b/ },
   { bit: 1 << 5,  label: 'Earthy mushroom base',      re: /\b(mushroom|mushrooms|shiitake|porcini|chanterelle|portobello|enoki|oyster mushroom|champignon|funghi|truffle|morel)\b/ },
   { bit: 1 << 6,  label: 'Sweet & roasted peppers',   re: /\b(bell pepper|poblano|jalapeno|peppers|capsicum|pimento|piquillo|chile relleno|piperade|lecso|shishito|hatch chile)\b/ },
-  { bit: 1 << 7,  label: 'Corn & masa base',          re: /\b(corn|maize|polenta|grits|elote|hominy|tamale|arepa|pupusa|choclo|humita|cachapa|cornmeal)\b/ },
+  { bit: 1 << 7,  label: 'Corn & masa base',          re: /\b(corn|maize|polenta|grits|elote|hominy|tamale|arepa|pupusa|choclo|humita|cachapa|masa)\b/ },
   { bit: 1 << 8,  label: 'Squash & zucchini base',    re: /\b(pumpkin|squash|butternut|zucchini|courgette|kabocha|calabaza|calabacitas|ratatouille)\b/ },
   { bit: 1 << 9,  label: 'Root & cauliflower veg',    re: /\b(cauliflower|daikon|radish|turnip|beet|beetroot|carrot|parsnip|celeriac|kohlrabi|lotus root)\b/ },
   { bit: 1 << 10, label: 'Tender stalk & pod veg',    re: /\b(leek|artichoke|asparagus|fennel|okra|bamboo shoot|green bean|string bean|snow pea|sugar snap|peas|edamame|cucumber|papaya)\b/ },
-  { bit: 1 << 11, label: 'Creamy coconut & dairy body', re: /\b(coconut milk|coconut cream|heavy cream|sour cream|creme fraiche|yogurt|buttermilk|bechamel|korma|malai|alfredo|carbonara|mascarpone)\b/ },
+  { bit: 1 << 11, label: 'Creamy coconut & dairy body', re: /\b(coconut milk|coconut cream|heavy cream|sour cream|creme fraiche|yogurt|yoghurt|buttermilk|bechamel|korma|malai|alfredo|carbonara|mascarpone)\b/ },
   { bit: 1 << 12, label: 'Toasted nut & seed richness', re: /\b(peanut|almond|walnut|cashew|pistachio|pine nut|sesame|tahini|hazelnut|pecan|chestnut|satay|mafe|fesenjan|mole|pesto|romesco)\b/ },
-  { bit: 1 << 13, label: 'Bright citrus & orchard fruit', re: /\b(lime|lemon|yuzu|tamarind|pomegranate|mango|pineapple|apple|pear|plum|apricot|fig|date|avocado|olive|caper|preserve lemon)\b/ },
+  { bit: 1 << 13, label: 'Bright citrus & orchard fruit', re: /\b(lime|lemon|yuzu|tamarind|pomegranate|mango|pineapple|apple|pear|plum|apricot|fig|date|avocado|olive(?!\s+oil)|caper|preserved lemon)\b/ },
 ];
 
-function classifyVegProduceMask(text) {
+function classifyVegProduceMask(text, isIngredient = false) {
   if (!text) return 0;
   let m = 0;
   for (let i = 0; i < VEG_PRODUCE_PATTERNS.length; i++) {
     if (VEG_PRODUCE_PATTERNS[i].re.test(text)) m |= VEG_PRODUCE_PATTERNS[i].bit;
   }
+  if (!isIngredient && /\bcornmeal\b/.test(text)) m |= (1 << 7);
   return m;
 }
 
@@ -793,42 +1019,50 @@ const CRAFT_SHARED_LABELS = [
   'Both slow-simmered & braised',
 ];
 
-// High-precision dessert rescue + 14-bit concrete dessert identity (9 forms + 5 flavor families)
-const RE_DESSERT_UNAMBIG = /\b(tiramisu|gelato|ice cream|sorbet|sherbet|parfait|brownie|brownies|cheesecake|cupcake|shortbread|meringue|marzipan|nougat|praline|toffee|brittle|fudge|macaron|macaroon|donut|doughnut|churro|churros|beignet|beignets|baklava|baklawa|knafeh|kunafa|halva|halwa|gulab jamun|jalebi|kheer|payasam|rasmalai|ladoo|laddu|barfi|burfi|kulfi|pavlova|lamington|cannoli|cannolo|sfogliatella|panettone|pandoro|panna cotta|zabaglione|profiterole|eclair|clafoutis|madeleine|canele|kouign[- ]amann|strudel|stollen|lebkuchen|brigadeiro|quindim|cocada|pudim|alfajor|alfajores|tres leches|dulce de leche|picarones|mazamorra|suspiro|daifuku|dorayaki|taiyaki|wagashi|castella|anmitsu|kakigori|bingsu|hotteok|songpyeon|yakgwa|mooncake|tangyuan|egg tart|pastel de nata|cendol|halo[- ]halo|leche flan|bibingka|biko|mango sticky rice|khanom tom|kanom krok|kanom piak poon|khanom chan|basbousa|maamoul|umm ali|lokma|loukoumades|melomakarona|galaktoboureko|malva pudding|koeksister|melktert|mandazi|puff puff|chin chin|medovik|syrniki|zeppole|bomboloni|babka|rugelach|hamantaschen|paczki|makowiec|falooda|shrikhand|modak|mysore pak|sandesh|rasgulla|malpua|gajar halwa|sooji halwa|kesari|chikki|kaju katli|rice pudding|bread pudding|apple crisp|cobbler|crumble|cinnamon roll|kardemummabullar|kanelbulle|semla|aebleskiver|stroopwafel|oliebollen|speculaas|tarte tatin|mille[- ]feuille|paris[- ]brest|opera cake|baba au rhum|financier|palmier|fraisier|genoise|bolinho de chuva|beijinho|cajuzinho|turron|ensaimada|polvoron|mantecado|natillas|arroz con leche|crema catalana|torrijas|bunuelos|buñuelos|sopapilla|capirotada|cajeta|jericalla|concha|pan dulce|queijada|arroz doce|sonhos|rabanada|serradura|bolo rei|pao de lo|sheer khurma|firni|firnee|sel roti|nepali peda|baursak|zhent|thiakry|degue|bortsoki|churchkhela|lokum|turkish delight|kaiserschmarrn|poffertjes|sachertorte|flan|custard|mousse|torte|cookie|cookies|anzac biscuit|anzac biscuits|waffle|waffles|crepe|crepes|crêpe|crêpes|scone|scones|muffin|muffins|french toast|pain perdu|sweet bread|banana bread|trifle|posset|syllabub|semifreddo|affogato|granita|paleta|sundae|banoffee|amaretti|cantucci|biscotti|galette des rois|pave|pavê|shaker delight|kringle)\b/i;
-const RE_DESSERT_SOFT = /\b(cake|pie|tart|pudding|pastry|pastries|pancake|pancakes|mochi|blintz|kolache|brioche|danish|galette|kuih|kue|gateau|gâteau|tarta|torta|bolo)\b/i;
-const RE_DESSERT_SAVORY_BLOCK = /\b(chicken|beef|pork|lamb|mutton|veal|duck|turkey|bacon|ham|prosciutto|sausage|chorizo|salami|fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|octopus|meat|steak|shepherd|cottage|pot pie|meat pie|tourtiere|quiche|spinach|onion|garlic|mushroom|potato|scallion|kimchi|savory|savoury|curry|stew|soup|broth|noodle|pasta|pizza|burger|taco|chili|chilli|frito|maque choux|bobotie|papa|choclo|chucho|piment|loh bak|kanom jeen|khanom jeen|rice cake|tteokbokki|dosa|okonomiyaki|jeon|banh xeo|latke|rosti|arepa|pupusa|caviar|smoked|spanakopita|tiropita|burek|borek|khachapuri|ozoni|chawanmushi|yam cake|turnip cake|radish cake|taro cake|black pudding|blood pudding|yorkshire pudding|pease pudding|corn pudding|pie floater|tempeh|tofu|bean|lentil|chickpea|jalapeno|tomato|cheese pie|scallion pancake|kimchi pancake|potato pancake|mung bean|kuih siput|pao de queijo|green corn|cheese biscuit|buttermilk biscuit|missouri biscuit)\b/i;
-const RE_HARD_SAVORY_ING = /\b(chicken|beef|pork|lamb|mutton|veal|duck|turkey|bacon|ham|prosciutto|sausage|chorizo|fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|anchovy|garlic|onion|shallot|scallion|leek|soy sauce|fish sauce|oyster sauce|cumin|turmeric|curry|garam masala|tomato|broth|stock|mustard|worcestershire|miso|kimchi|mushroom|celery|spinach|cabbage|potato|eggplant|broccoli|cauliflower)\b/i;
+// High-precision dessert rescue + 15-bit concrete dessert identity (10 forms + 5 flavor families)
+const RE_DESSERT_UNAMBIG = /\b(tiramisu|gelato|ice cream|sorbet|sherbet|parfait|brownies?|cheesecakes?|cupcakes?|shortbread|meringues?|marzipan|nougat|pralines?|toffee|brittle|fudge|macarons?|macaroons?|donuts?|doughnuts?|churros?|beignets?|baklava|baklawa|knafeh|kunafa|halva|halwa|gulab jamun|jalebi|kheer|payasam|rasmalai|ladoo|laddu|barfi|burfi|kulfi|pavlova|lamingtons?|cannoli|cannolo|sfogliatell[ae]|panettone|pandoro|panna cotta|zabaglione|profiteroles?|eclairs?|clafoutis?|madeleines?|caneles?|kouign[- ]amann|strudels?|stollen|elisenlebkuchen|lebkuchen|brigadeiros?|quindim|cocada|pudim|alfajor|alfajores|tres leches|dulce de leche|picarones|mazamorra|suspiro|daifuku|dorayaki|taiyaki|wagashi|castella|anmitsu|kakigori|bingsu|hotteok|songpyeon|yakgwa|mooncakes?|tangyuan|egg tarts?|pastel de nata|pasteis de nata|cendol|halo[- ]halo|leche flan|bibingka|biko|bilo[- ]bilo|mango sticky rice|khanom tom|kanom krok|kanom piak poon|khanom chan|basbousa|maamoul|umm ali|lokma|loukoumades|melomakarona|galaktoboureko|milopita|kazan dibi|malva pudding|koeksister|melktert|mandazi|puff puff|chin chin|medovik|syrniki|zeppole|bomboloni|sfin[cg]i|babka|rugelach|hamantaschen|paczki|makowiec|falooda|shrikhand|modak|mysore pak|sandesh|rasgulla|malpua|gajar halwa|sooji halwa|kesari|chikki|kaju katli|rice pudding|bread pudding|apple crisp|cobbler|crumble|cinnamon rolls?|kardemummabullar|kanelbulle|semla|aebleskiver|stroopwafel|oliebollen|speculaas|tarte tatin|mille[- ]feuille|paris[- ]brest|opera cake|baba au rhum|financiers?|palmiers?|fraisier|genoise|far breton|bolinho de chuva|beijinho|cajuzinho|turron|ensaimada|polvoron|mantecado|natillas|arroz con leche|crema catalana|torrijas|bunuelos?|sopapillas?|capirotada|cajeta|jericalla|concha|pan dulce|queijada|arroz doce|sonhos|rabanada|serradura|bolo rei|pao de lo|sheer khurma|firni|firnee|sel roti|nepali peda|baursak|zhent|thiakry|degue|bortsoki|churchkhela|lokum|turkish delight|kaiserschmarrn|poffertjes|sachertorte|flan|custard|mousse|torte|cookies?|anzac biscuits?|waffles?|crepes?|scones?|muffins?|french toast|pain perdu|sweet bread|banana bread|trifle|posset|syllabub|semifreddo|affogato|granita|paletas?|sundaes?|banoffee|amaretti|cantucci|biscotti|galette des rois|pave|shaker delight|kringle|truffles?|briouat|chebakia|bavarian cream|bavarois|budino|bonet|sago pudding|nama chocolate|tartuf[io]|scottish tablet|bavarian mints|kulkuls?|malasadas?|kedi dili|tsoureki|vasilopita|pandespania|milky loaf|cuca|kuchen|sutlac|sutlaci|mahalabia|muhallebi|revani|kataifi)\b/i;
+const RE_DESSERT_SOFT = /\b(cakes?|pies?|tarts?|puddings?|pastry|pastries|pancakes?|mochi|blintz|kolache|brioche|danish|galette|kuih|kue|gateau|tarta|torta|bolo|kek|keki|gache|damper|pastasi|pastafrola|pasta frola|meetha)\b/i;
+const RE_DESSERT_SAVORY_BLOCK = /\b(chicken|beef|pork|lamb|mutton|veal|duck|turkey|bacon|ham|prosciutto|sausage|chorizo|salami|fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|octopus|meat|steak|shepherd|cottage|pot pie|meat pie|macaroni pie|haggis|tourtiere|quiche|spinach|onion|garlic|mushroom|(?<!sweet\s)potato|scallion|kimchi|savory|savoury|curry|stew|soup|broth|noodle|pizza|burger|taco|chili|chilli|frito|maque choux|bobotie|papa|choclo|chucho|piment|loh bak|kanom jeen|khanom jeen|rice cake|tteokbokki|dosa|okonomiyaki|jeon|banh xeo|latke|rosti|arepa|pupusa|caviar|smoked|spanakopita|tiropita|burek|borek|boregi|khachapuri|ozoni|chawanmushi|yam cake|turnip cake|radish cake|taro cake|black pudding|blood pudding|yorkshire pudding|pease pudding|corn pudding|pie floater|tempeh|tofu|bean|lentil|chickpea|jalapeno|tomato|cheese pie|cheese fondue|scrambled|feta|meatball|kofta|kebab|samosa|gyoza|ravioli|lasagna|frittata|omelet|omelette|shakshuka|poutine|nachos|quesadilla|burrito|enchilada|tostada|tamale|scallion pancake|kimchi pancake|potato pancake|mung bean|kuih siput|pao de queijo|green corn|cheese biscuit|buttermilk biscuit|missouri biscuit)\b/i;
+const RE_SWEET_PASTA_TITLE = /\b(kedi dili|pastafrola|pasta frola|pastasi|muzlu .*pasta|cikolatali .*pasta|cilekli .*pasta)\b/i;
+const RE_HARD_SAVORY_ING = /\b(chicken|beef|pork|lamb|mutton|veal|duck|turkey|bacon|ham|prosciutto|sausage|chorizo|fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|anchovy|garlic|onion|shallot|scallion|leek|soy sauce|fish sauce|oyster sauce|cumin|turmeric|curry|garam masala|tomato|broth|stock|mustard|worcestershire|miso|kimchi|mushroom|celery|spinach|cabbage|(?<!sweet\s)potato|eggplant|broccoli|cauliflower)\b/i;
 const RE_SOFT_SAVORY_ING = /\b(chili|chilli|jalapeno|cayenne|paprika|vinegar|cilantro|parsley|dill|oregano|thyme|rosemary|basil|black pepper|bell pepper)\b/i;
 const RE_SWEET_CUE_ING = /\b(sugar|brown sugar|powdered sugar|honey|maple syrup|chocolate|cocoa|vanilla|condensed milk|caramel|jam|marzipan|whipped cream|custard|ice cream|cinnamon|cardamom|nutmeg|rose water|orange blossom|molasses|jaggery|palm sugar|date|raisin|strawberry|blueberry|raspberry|apple|pear|peach|apricot|mango|banana|plantain)\b/i;
 
 const DESSERT_FORM_PATTERNS = [
-  { bit: 1 << 0, label: 'Both cakes & tortes',            re: /\b(cake|torte|gateau|gâteau|bolo|tarta|cheesecake|sponge|chiffon|castella|medovik|tres leches|brownie|blondie|cupcake|muffin|pandoro|panettone|babka|stollen|shortcake|lamington|victoria|sachertorte|opera|genoise)\b/ },
-  { bit: 1 << 1, label: 'Both pies & tarts',              re: /\b(pie|tart|galette|crostata|clafoutis|cobbler|crumble|crisp|strudel|pastel de nata|egg tart|melktert|tarte tatin|banoffee|key lime|pecan pie|apple pie|bakewell|linzer|frangipane|quindim|kringle)\b/ },
-  { bit: 1 << 2, label: 'Both fried sweet pastries',      re: /\b(churro|churros|donut|doughnut|beignet|zeppole|bomboloni|sfingi|paczki|oliebollen|lokma|loukoumades|jalebi|gulab jamun|malpua|puff puff|mandazi|koeksister|picarones|bunuelo|buñuelo|sopapilla|funnel cake|malasada|fritter|sel roti|baursak|bortsoki|bolinho de chuva|sonhos|rabanada|torrijas|turon|hotteok)\b/ },
-  { bit: 1 << 3, label: 'Both layered & flaky pastries',  re: /\b(baklava|baklawa|knafeh|kunafa|sfogliatella|cannoli|cannolo|mille[- ]feuille|napoleon|croissant|kouign[- ]amann|danish|palmier|galaktoboureko|kataifi|basbousa|revani|eclair|profiterole|choux|paris[- ]brest|ensaimada|puff pastry|phyllo|filo)\b/ },
-  { bit: 1 << 4, label: 'Both creamy custards & puddings',re: /\b(pudding|custard|flan|creme brulee|crème brûlée|panna cotta|mousse|tiramisu|zabaglione|trifle|parfait|natillas|crema catalana|leche flan|pudim|malva|kheer|payasam|firni|firnee|sheer khurma|rasmalai|shrikhand|arroz con leche|arroz doce|rice pudding|bread pudding|umm ali|mahalabia|muhallebi|sutlac|mango sticky rice|cendol|halo[- ]halo|thiakry|degue|mazamorra|suspiro|posset|syllabub|pave|pavê|serradura)\b/ },
-  { bit: 1 << 5, label: 'Both frozen & chilled treats',   re: /\b(ice cream|gelato|sorbet|sherbet|granita|kulfi|bingsu|kakigori|semifreddo|affogato|sundae|frozen|popsicle|paleta|falooda|anmitsu|cassata)\b/ },
-  { bit: 1 << 6, label: 'Both cookies & biscuits',        re: /\b(cookie|cookies|biscuit|biscuits|shortbread|macaron|macaroon|biscotti|cantucci|alfajor|alfajores|polvoron|mantecado|speculaas|stroopwafel|madeleine|financier|lebkuchen|rugelach|hamantaschen|maamoul|melomakarona|kourabiedes|nanaimo|flapjack|anzac|gingerbread|amaretti|tuile|yakgwa|mooncake|bars|squares)\b/ },
-  { bit: 1 << 7, label: 'Both sweet confections & bites', re: /\b(brigadeiro|beijinho|cajuzinho|truffle|fudge|caramel|toffee|brittle|praline|nougat|turron|marzipan|halva|halwa|ladoo|laddu|barfi|burfi|peda|kaju katli|mysore pak|sandesh|rasgulla|chikki|modak|mochi|daifuku|dorayaki|taiyaki|wagashi|tangyuan|songpyeon|kuih|kue|biko|bibingka|puto|khanom|kanom|cocada|dulce de leche|cajeta|lokum|turkish delight|churchkhela|zhent|meringue|pavlova)\b/ },
-  { bit: 1 << 8, label: 'Both sweet pancakes & bakes',    re: /\b(pancake|waffle|crepe|crêpe|blintz|syrniki|aebleskiver|poffertjes|kaiserschmarrn|french toast|pain perdu|scone|brioche|cinnamon roll|kardemummabullar|kanelbulle|semla|kolache|pan dulce|concha|sweet bread|banana bread|hot cross bun|challah)\b/ },
+  { bit: 1 << 14, label: 'Both sweet rice & grain puddings', re: /\b(arroz con leche|arroz doce|sutlac|sutlaci|kheer|payasam|rice pudding|sticky rice|sweet rice|risotto pudding|tapioca|sago|bilo[- ]bilo|firni|firnee|sheer khurma|thiakry|degue|biko|mazamorra)\b/ },
+  { bit: 1 << 0,  label: 'Both cakes & tortes',            re: /\b((?<!vettu\s)cakes?|tortes?|gateau|bolo|tarta|cheesecakes?|sponge|chiffon|castella|medovik|tres leches|brownies?|blondies?|cupcakes?|muffins?|shortcake|lamingtons?|victoria|sachertorte|opera|genoise|cuca|(?<!leb\s)kuchen|kek|keki|pandespania|kedi dili|pastasi)\b/ },
+  { bit: 1 << 1,  label: 'Both pies & tarts',              re: /\b(pies?|tarts?|galettes?|crostata|clafoutis?|cobblers?|crumbles?|crisp|strudels?|pastel de nata|pasteis de nata|egg tarts?|melktert|tarte tatin|banoffee|key lime|pecan pie|apple pie|bakewell|linzer|frangipane|kringle|milopita|bougatsa|far breton|pastafrola|pasta frola)\b/ },
+  { bit: 1 << 2,  label: 'Both fried sweet pastries',      re: /\b(churros?|donuts?|doughnuts?|beignets?|zeppole|bomboloni|sfin[cg]i|paczki|oliebollen|lokma|loukoumades|jalebi|gulab jamun|malpua|puff puff|mandazi|koeksister|picarones|bunuelos?|sopapillas?|funnel cake|vettu cake|malasadas?|fritters?|sel roti|baursak|bortsoki|bolinho de chuva|sonhos|rabanada|torrijas|turon|hotteok|chebakia)\b/ },
+  { bit: 1 << 3,  label: 'Both layered & flaky pastries',  re: /\b(baklava|baklawa|knafeh|kunafa|sfogliatell[ae]|cannoli|cannolo|mille[- ]feuille|napoleon|croissants?|kouign[- ]amann|danish|palmiers?|galaktoboureko|kataifi|basbousa|revani|eclairs?|profiteroles?|choux|paris[- ]brest|ensaimada|puff pastry|phyllo|filo|briouat)\b/ },
+  { bit: 1 << 4,  label: 'Both creamy custards & puddings',re: /\b(puddings?|custards?|flan|creme brulee|panna cotta|mousse|tiramisu|zabaglione|trifle|parfait|natillas|crema catalana|leche flan|pudim|quindim|malva|rasmalai|shrikhand|bread pudding|umm ali|mahalabia|muhallebi|kazan dibi|cendol|halo[- ]halo|suspiro|posset|syllabub|pave|serradura|bavarian cream|bavarois|budino|bonet|jericalla)\b/ },
+  { bit: 1 << 5,  label: 'Both frozen & chilled treats',   re: /\b(ice cream|gelato|sorbet|sherbet|granita|kulfi|bingsu|kakigori|semifreddo|affogato|sundaes?|frozen|popsicles?|paletas?|falooda|anmitsu|cassata)\b/ },
+  { bit: 1 << 6,  label: 'Both cookies & crisp bites',     re: /\b(cookies?|biscuits?|shortbread|macarons?|macaroons?|biscotti|cantucci|alfajor|alfajores|polvoron|mantecado|speculaas|stroopwafel|madeleines?|financiers?|elisenlebkuchen|leb\s*kuchen|rugelach|hamantaschen|maamoul|melomakarona|kourabiedes|nanaimo|flapjack|anzac|gingerbread|amaretti|tuile|yakgwa|mooncakes?|kulkuls?|brittle|chikki|nougat|turron|bars|squares)\b/ },
+  { bit: 1 << 7,  label: 'Both soft confections & truffles', re: /\b(brigadeiros?|beijinho|cajuzinho|truffles?|fudge|marzipan|halva|halwa|ladoo|laddu|barfi|burfi|peda|kaju katli|mysore pak|sandesh|rasgulla|modak|mochi|daifuku|dorayaki|taiyaki|wagashi|tangyuan|songpyeon|kuih|kue|bibingka|puto|khanom|kanom|cocada|dulce de leche|cajeta|lokum|turkish delight|churchkhela|zhent|pavlova|nama chocolate|tartuf[io]|scottish tablet|bavarian mints)\b/ },
+  { bit: 1 << 8,  label: 'Both sweet breads & griddle bakes', re: /\b(pancakes?|waffles?|crepes?|blintz|syrniki|aebleskiver|poffertjes|kaiserschmarrn|french toast|pain perdu|scones?|brioche|cinnamon rolls?|kardemummabullar|kanelbulle|semla|kolache|pan dulce|concha|sweet bread|banana bread|hot cross bun|challah|gache|damper|milky loaf|panettone|pandoro|babka|stollen|tsoureki|vasilopita)\b/ },
 ];
 
 const DESSERT_FLAV_PATTERNS = [
-  { bit: 1 << 9,  label: 'Chocolate & coffee notes',       re: /\b(chocolate|cocoa|cacao|espresso|coffee|mocha|tiramisu|nutella|ganache|brownie|brigadeiro)\b/ },
-  { bit: 1 << 10, label: 'Fruit & berry brightness',       re: /\b(apple|pear|berry|strawberry|blueberry|raspberry|cherry|peach|apricot|plum|mango|banana|plantain|pineapple|passionfruit|lemon|lime|orange|yuzu|fig|date|raisin|cranberry|rhubarb|pumpkin|coconut)\b/ },
+  { bit: 1 << 9,  label: 'Chocolate & coffee notes',       re: /\b(chocolate|cocoa|cacao|espresso|coffee|mocha|tiramisu|nutella|ganache|brownies?|brigadeiros?)\b/ },
+  { bit: 1 << 10, label: 'Orchard & berry fruit notes',    re: /\b(apple|milopita|pear|berry|strawberry|blueberry|raspberry|cherry|peach|apricot|plum|lemon|lime|orange|yuzu|fig|date|raisin|cranberry|rhubarb|pumpkin)\b/ },
   { bit: 1 << 11, label: 'Toasted nut sweetness',          re: /\b(almond|pistachio|walnut|hazelnut|pecan|peanut|cashew|sesame|tahini|marzipan|praline|chestnut|pine nut)\b/ },
-  { bit: 1 << 12, label: 'Warm spice & floral notes',      re: /\b(cinnamon|cardamom|vanilla|nutmeg|clove|ginger|saffron|rose water|rosewater|orange blossom|anise|matcha|green tea|pandan|ube)\b/ },
+  { bit: 1 << 12, label: 'Warm spice & floral notes',      re: /\b(cinnamon|cardamom|vanilla|nutmeg|clove|ginger|saffron|rose water|rosewater|orange blossom|anise|matcha|green tea)\b/ },
   { bit: 1 << 13, label: 'Caramel, honey & creamy richness', re: /\b(caramel|honey|maple|dulce de leche|condensed milk|mascarpone|ricotta|cream cheese|whipped cream|custard|heavy cream|butterscotch|toffee|molasses|jaggery|palm sugar)\b/ },
+  { bit: 1 << 15, label: 'Tropical & coconut richness',    re: /\b(mango|coconut|banana|plantain|pineapple|passionfruit|papaya|pandan|ube)\b/ },
 ];
 
-const DESSERT_FORM_MASK = 0x01FF; // bits 0..8
-const DESSERT_FLAV_MASK = 0x3E00; // bits 9..13
+const DESSERT_FORM_MASK = 0x41FF; // bits 0..8 + bit 14 (sweet_rice_grain_pudding)
+const DESSERT_FLAV_MASK = 0xBE00; // bits 9..13 + bit 15 (tropical & coconut)
+const RE_DESSERT_FALLBACK_CONF = /\b(caramel|toffee|praline|meringues?)\b/;
 
 function classifyDessertMask(text) {
   if (!text) return 0;
   let m = 0;
   for (let i = 0; i < DESSERT_FORM_PATTERNS.length; i++) {
     if (DESSERT_FORM_PATTERNS[i].re.test(text)) m |= DESSERT_FORM_PATTERNS[i].bit;
+  }
+  // Only treat caramel/toffee/praline/meringue as a confection form when no cake/pie/tart/custard form matched
+  if ((m & DESSERT_FORM_MASK) === 0 && RE_DESSERT_FALLBACK_CONF.test(text)) {
+    m |= (1 << 7);
   }
   for (let i = 0; i < DESSERT_FLAV_PATTERNS.length; i++) {
     if (DESSERT_FLAV_PATTERNS[i].re.test(text)) m |= DESSERT_FLAV_PATTERNS[i].bit;
@@ -1041,29 +1275,49 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const dishVegMask = new Uint16Array(nDishes);
   const dishTitleVegMask = new Uint16Array(nDishes);
   const dishDessertMask = new Uint16Array(nDishes);
+  const dishCategory = new Uint8Array(nDishes);
+  const dishSubFmt = new Uint8Array(nDishes);
+  const dishSpiceMask = new Uint16Array(nDishes);
+  const dishSpiceLvl = new Uint8Array(nDishes); // 0=clean/unspiced, 1=mild/aromatic, 2=richly spiced, 3=fiery/bold
+  const dishTitleAdj = new Float32Array(nDishes);
   const techMask = new Uint32Array(nDishes);
   const dishNameLow = new Array(nDishes);
+  const dishNameFold = new Array(nDishes);
 
-  // Precompute concrete primary protein, starch/carrier, vegetable/produce & dessert bitmasks on 1,024 vocab ingredients
+  // Precompute concrete primary protein, starch/carrier, vegetable/produce, spice & dessert bitmasks on 1,024 vocab ingredients
   const ingProteinMask = new Uint16Array(nIng);
   const ingCarrierMask = new Uint16Array(nIng);
   const ingVegMask = new Uint16Array(nIng);
+  const ingSpiceMask = new Uint16Array(nIng);
   const ingDessertFlavMask = new Uint16Array(nIng);
   const ingHardSavory = new Uint8Array(nIng);
   const ingSoftSavory = new Uint8Array(nIng);
   const ingSweetCue = new Uint8Array(nIng);
+  const ingIsRice = new Uint8Array(nIng);
+  const ingIsEgg = new Uint8Array(nIng);
+  const ingIsFried = new Uint8Array(nIng);
+  const ingIsFeta = new Uint8Array(nIng);
+  const ingIsBroth = new Uint8Array(nIng);
   for (let i = 0; i < nIng; i++) {
-    const iLow = ingredients[i].toLowerCase();
-    ingProteinMask[i] = classifyProteinMask(iLow, true);
-    ingVegMask[i] = classifyVegProduceMask(iLow);
-    ingDessertFlavMask[i] = classifyDessertMask(iLow) & DESSERT_FLAV_MASK;
-    if (RE_HARD_SAVORY_ING.test(iLow)) ingHardSavory[i] = 1;
-    if (RE_SOFT_SAVORY_ING.test(iLow)) ingSoftSavory[i] = 1;
-    if (RE_SWEET_CUE_ING.test(iLow)) ingSweetCue[i] = 1;
+    const iFold = foldAscii(ingredients[i]);
+    ingProteinMask[i] = classifyProteinMask(iFold, true);
+    ingVegMask[i] = classifyVegProduceMask(iFold, true);
+    ingSpiceMask[i] = classifySpiceMask(iFold);
+    ingDessertFlavMask[i] = classifyDessertMask(iFold) & DESSERT_FLAV_MASK;
+    if (RE_HARD_SAVORY_ING.test(iFold)) ingHardSavory[i] = 1;
+    if (RE_SOFT_SAVORY_ING.test(iFold)) ingSoftSavory[i] = 1;
+    if (RE_SWEET_CUE_ING.test(iFold)) ingSweetCue[i] = 1;
+    if (/\b(egg|eggs)\b/.test(iFold) && !/\b(eggplant|noodle)\b/.test(iFold)) ingIsEgg[i] = 1;
+    if (/\b(panko|breadcrumb|breadcrumbs|bread crumbs|frying oil|batter|cornstarch|tempura)\b/.test(iFold)) ingIsFried[i] = 1;
+    if (/\bfeta\b/.test(iFold)) ingIsFeta[i] = 1;
+    if (/\b(broth|stock|dashi|bouillon|consomme)\b/.test(iFold)) ingIsBroth[i] = 1;
     // Only strong staple starch carriers from ingredients (rice, noodles/pasta)
     let cm = 0;
-    if (/\b(rice|risotto|arborio|basmati|jasmine rice)\b/.test(iLow) && !/\b(vinegar|wine|paper|flour|noodle|syrup|bran)\b/.test(iLow)) cm |= (1 << 0);
-    if (/\b(noodle|pasta|spaghetti|ramen|udon|soba|vermicelli|macaroni|penne|fettuccine|linguine|tagliatelle|lasagna|gnocchi|orzo|spaetzle|rice noodle|egg noodle)\b/.test(iLow)) cm |= (1 << 1);
+    if (/\b(rice|risotto|arborio|basmati|jasmine rice)\b/.test(iFold) && !/\b(vinegar|wine|paper|flour|noodle|syrup|bran)\b/.test(iFold)) {
+      cm |= (1 << 0);
+      ingIsRice[i] = 1;
+    }
+    if (/\b(noodle|pasta|spaghetti|ramen|udon|soba|vermicelli|macaroni|penne|fettuccine|linguine|tagliatelle|lasagna|gnocchi|orzo|spaetzle|rice noodle|egg noodle)\b/.test(iFold)) cm |= (1 << 1);
     ingCarrierMask[i] = cm;
   }
   const featuredFlags = new Uint8Array(nDishes);
@@ -1080,6 +1334,10 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const craftCourseCounts = new Int32Array(28); // 7 lanes * 4 courses
   let totalIngEntries = 0;
 
+  const RE_SAFE_SWEET_OVERRIDE = /\b(chocolate|ice cream|gelato|sorbet|cheesecakes?|brownies?|tiramisu|baklava|knafeh|gulab jamun|panna cotta|creme brulee|flan|churros?|donuts?|doughnuts?|cookies?|biscotti|macarons?|fudge)\b/;
+  const RE_SWEET_FRIED_LANE = /\b(churros?|donuts?|doughnuts?|beignets?|zeppole|bomboloni|sfin[cg]i|paczki|oliebollen|lokma|loukoumades|jalebi|gulab jamun|malpua|puff puff|mandazi|koeksister|picarones|bunuelos?|sopapillas?|malasadas?|fritters?|chebakia)\b/;
+  const RE_SWEET_CHILLED_LANE = /\b(tiramisu|mousse|parfait|panna cotta|bavarois|bavarian cream|gelato|ice cream|sorbet|sherbet|granita|kulfi|bingsu|kakigori|semifreddo|trifle|posset|syllabub|serradura|pave|shrikhand|anmitsu|halo[- ]halo|cendol)\b/;
+
   for (let i = 0; i < nDishes; i++) {
     const rec = rawDishes[i];
     const kIdx = rec[1];
@@ -1089,21 +1347,44 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const cIdx = kitchenCountryIdx[kIdx];
     const course = (rec.length > 9 && rec[9] != null) ? rec[9] : ((fmt === 15 || base === 7) ? 3 : 0);
     const nLow = rec[0].toLowerCase();
+    const nFold = foldAscii(rec[0]);
+
+    const ingsArr = rec[7];
+    let hasHardSav = false;
+    let hasSoftSav = false;
+    let hasSweetCue = false;
+    let hasFetaIng = false;
+    for (let j = 0; j < ingsArr.length; j++) {
+      const iid = ingsArr[j];
+      if (ingHardSavory[iid]) hasHardSav = true;
+      if (ingSoftSavory[iid]) hasSoftSav = true;
+      if (ingSweetCue[iid]) hasSweetCue = true;
+      if (ingIsFeta[iid]) hasFetaIng = true;
+    }
+
+    const isSweetPasta = RE_SWEET_PASTA_TITLE.test(nFold);
+    const isSavoryBlocked = (RE_DESSERT_SAVORY_BLOCK.test(nFold) && !isSweetPasta) || (!isSweetPasta && /\bpasta\b/.test(nFold));
+
     let isSweet = (course === 3 || fmt === 15 || base === 7) ? 1 : 0;
-    if (!isSweet && !RE_DESSERT_SAVORY_BLOCK.test(nLow)) {
-      const ingsArr = rec[7];
-      let hasHardSav = false;
-      let hasSoftSav = false;
-      let hasSweetCue = false;
-      for (let j = 0; j < ingsArr.length; j++) {
-        const iid = ingsArr[j];
-        if (ingHardSavory[iid]) hasHardSav = true;
-        if (ingSoftSavory[iid]) hasSoftSav = true;
-        if (ingSweetCue[iid]) hasSweetCue = true;
+    if (isSweet === 1) {
+      // Guard course === 3 savory leaks (e.g. Scrambled Eggs with Truffle, Haggis Pie, Macaroni Pie, Baklava Borek)
+      if (
+        isSavoryBlocked ||
+        (hasHardSav && !RE_SAFE_SWEET_OVERRIDE.test(nFold)) ||
+        (hasFetaIng && !/\b(knafeh|kunafa|cheesecake|melopita)\b/.test(nFold))
+      ) {
+        isSweet = 0;
       }
-      if (RE_DESSERT_UNAMBIG.test(nLow) && !hasHardSav) {
+    } else if (!isSavoryBlocked) {
+      if ((RE_DESSERT_UNAMBIG.test(nFold) || isSweetPasta) && !hasHardSav) {
         isSweet = 1;
-      } else if (RE_DESSERT_SOFT.test(nLow) && !hasHardSav && !hasSoftSav && hasSweetCue) {
+      } else if (RE_DESSERT_SOFT.test(nFold) && !hasHardSav && !hasSoftSav && hasSweetCue) {
+        isSweet = 1;
+      } else if (
+        !hasHardSav && !hasSoftSav && hasSweetCue &&
+        flavors[i * 6 + 5] >= 0.72 &&
+        (fmt === 14 || fmt === 15 || /\b(sweet|honey|sugar|chocolate|caramel|vanilla|apple|banana|berry|cinnamon|almond|pistachio|coconut)\b/.test(nFold))
+      ) {
         isSweet = 1;
       }
     }
@@ -1117,13 +1398,19 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     let cLane = (rec.length > 10 && rec[10] != null && rec[10] >= 0 && rec[10] < 7) ? rec[10] : 6;
     const primaryTech = techs.length ? techs[0] : -1;
     if (cLane === 6 && fmt === 13) cLane = 1; // Egg & Skillet is Quick Skillet, not Slow Simmer
-    if (cLane === 5 && fmt === 9 && primaryTech !== 4 && primaryTech !== 5) cLane = 1; // Wok & Glazed -> Skillet
-    if (cLane === 5 && fmt === 10 && primaryTech !== 4 && primaryTech !== 5 && !/\b(roast|baked?|oven|tandoori|gratin|casserole|pie|tart|stuffed)\b/.test(nLow)) cLane = 6; // Braise without Roast/Bake -> Simmer
-    if (cLane === 1 && (fmt === 1 || /\b(khao piak|pho|ramen|soup|broth)\b/.test(nLow))) cLane = 4; // Soup -> Brothy
-    if (cLane === 2 && (fmt === 11 || /\bsalad\b/.test(nLow))) cLane = 0; // Salad -> Fresh
+    if (cLane === 5 && fmt === 9 && (tMask & ((1 << 4) | (1 << 5))) === 0) cLane = 1; // Wok & Glazed -> Skillet
+    if (cLane === 5 && fmt === 10 && (tMask & ((1 << 4) | (1 << 5))) === 0 && !/\b(roast|baked?|oven|tandoori|gratin|casserole|pie|tart|stuffed)\b/.test(nFold)) cLane = 6; // Braise without Roast/Bake -> Simmer
+    if (cLane === 1 && fmt === 0 && mins >= 60) cLane = 6; // Long-simmered stew/curry -> Slow Simmer
+    if (cLane === 1 && (fmt === 1 || /\b(khao piak|pho|ramen|soup|broth)\b/.test(nFold))) cLane = 4; // Soup -> Brothy
+    if (cLane === 2 && (fmt === 11 || /\bsalad\b/.test(nFold))) cLane = 0; // Salad -> Fresh
     if (cLane === 0 && (fmt === 4 || fmt === 7 || fmt === 8)) cLane = fmt === 8 ? 3 : 2; // Wrap/Grill/Fried != Fresh
+    if (isSweet === 1) {
+      if (RE_SWEET_FRIED_LANE.test(nFold) || (tMask & (1 << 7)) !== 0) cLane = 3;
+      else if (RE_SWEET_CHILLED_LANE.test(nFold)) cLane = 0;
+    }
 
     dishNameLow[i] = nLow;
+    dishNameFold[i] = nFold;
     dishKit[i] = kIdx;
     dishCountry[i] = cIdx;
     dishMacro[i] = kitchenMacroIdx[kIdx];
@@ -1136,8 +1423,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     dishCraft[i] = cLane;
     dishIsSweet[i] = isSweet;
     techMask[i] = tMask;
-    dishArch[i] = D.archetype ? Math.min(nArch - 1, D.archetype[i]) : inferV8Archetype(nLow, fmt, base, effCourse, archIdToIdx);
-    dishIsCondiment[i] = (fmt === 12 || RE_CONDIMENT_END.test(nLow) || (RE_CONDIMENT_TITLE.test(nLow) && !RE_MAIN_OVERRIDE.test(nLow))) ? 1 : 0;
+    dishArch[i] = D.archetype ? Math.min(nArch - 1, D.archetype[i]) : inferV8Archetype(nFold, fmt, base, effCourse, archIdToIdx);
+    dishIsCondiment[i] = (fmt === 12 || RE_CONDIMENT_END.test(nFold) || (RE_CONDIMENT_TITLE.test(nFold) && !RE_MAIN_OVERRIDE.test(nFold))) ? 1 : 0;
 
     leafCounts[kIdx]++;
     if (cIdx >= 0) countryCounts[cIdx]++;
@@ -1157,6 +1444,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const ksRowScales = W.ksRowScales;
   const idf = W.idf;
 
+  const RE_MILD_CLASSIC_GUARD = /\b(hainanese|chicken rice|congee|risotto|blanquette|fish and chips|cacio e pepe|pierogi|rosti|carbonara|alfredo|clam chowder|cullen skink)\b/;
+
   let curIngPos = 0;
   for (let i = 0; i < nDishes; i++) {
     ingOff[i] = curIngPos;
@@ -1175,7 +1464,13 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     let ingProt = 0;
     let ingCarr = 0;
     let ingVeg = 0;
+    let ingSpice = 0;
     let ingDesFlav = 0;
+    let activeSpiceIngCount = 0;
+    let hasRiceIng = false;
+    let hasEggIng = false;
+    let hasFriedIng = false;
+    let hasBrothIng = false;
 
     for (let j = 0; j < ings.length; j++) {
       const iid = ings[j];
@@ -1183,6 +1478,13 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       ingProt |= ingProteinMask[iid];
       ingCarr |= ingCarrierMask[iid];
       ingVeg |= ingVegMask[iid];
+      if (ingIsRice[iid]) hasRiceIng = true;
+      if (ingIsEgg[iid]) hasEggIng = true;
+      if (ingIsFried[iid]) hasFriedIng = true;
+      if (ingIsBroth[iid]) hasBrothIng = true;
+      const sm = ingSpiceMask[iid];
+      ingSpice |= sm;
+      if (sm & SPICE_ACTIVE_BITS) activeSpiceIngCount++;
       ingDesFlav |= ingDessertFlavMask[iid];
       const wIdf = idf[iid];
       normSq += wIdf * wIdf;
@@ -1204,9 +1506,21 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     }
 
     // Build concrete primary protein & visual carrier bitmasks for instant innate culinary kinship
-    const nLow = dishNameLow[i];
-    const tProt = classifyProteinMask(nLow, false);
+    const nFold = dishNameFold[i];
+    const archIdStr = archetypeIds[dishArch[i]] || '';
+    const catId = inferCulinaryCategory(
+      nFold, dishFmt[i], archIdStr, dishIsSweet[i], dishCraft[i],
+      techMask[i], hasRiceIng, hasEggIng, hasFriedIng, hasBrothIng
+    );
+    dishCategory[i] = catId;
+    dishSubFmt[i] = inferSubFormat(nFold, catId, dishCraft[i], techMask[i]);
+
+    const tProt = classifyProteinMask(nFold, false);
     let pMask = tProt | ingProt;
+    // Don't let binder eggs in pasta(1)/dumpling(2)/flatbread(6)/wrap(7) doughs act as primary protein unless named in title
+    if ((catId === 1 || catId === 2 || catId === 6 || catId === 7) && (tProt & (1 << 7)) === 0) {
+      pMask &= ~(1 << 7);
+    }
     // If dish has an animal protein, don't let minor egg/cheese/bean garnishes act as primary protein unless named in title
     if (pMask & ANIMAL_PROTEIN_MASK) {
       pMask = (pMask & ANIMAL_PROTEIN_MASK) | (tProt & MEATLESS_PROT_MASK);
@@ -1222,22 +1536,54 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     }
     dishTitleProteinMask[i] = tProt;
     dishProteinMask[i] = pMask;
-    const tVeg = classifyVegProduceMask(nLow);
+    const tVeg = classifyVegProduceMask(nFold, false);
     dishTitleVegMask[i] = tVeg;
     dishVegMask[i] = tVeg | ingVeg;
+
+    // 10-bit spice combination profile + 4-level spice intensity (explicitly captures LACK OF SPICES = 0!)
+    let sMask = classifySpiceMask(nFold) | ingSpice;
+    const fOffI = i * 6;
+    const fFiery = flavors[fOffI + 1];
+    const fArom = flavors[fOffI + 4];
+    const hasChiliBit = (sMask & (1 << 0)) !== 0;
+    const hasSpiceBlendBit = (sMask & ((1 << 1) | (1 << 2))) !== 0;
+    let sLvl = 0;
+    if (activeSpiceIngCount <= 1 && RE_MILD_CLASSIC_GUARD.test(nFold)) {
+      sLvl = 0; // Mild classic with optional dipping chili (e.g. Hainanese Chicken Rice)
+      sMask &= ~(1 << 0); // Strip dipping-sauce chili bit so it never claims "Chili heat kick"
+    } else if (activeSpiceIngCount === 0 && (sMask & SPICE_ACTIVE_BITS) === 0 && fFiery < 0.35) {
+      sLvl = 0; // Clean / delicate / unspiced purity!
+    } else if ((hasChiliBit && fFiery >= 0.45) || fFiery >= 0.62 || activeSpiceIngCount >= 4) {
+      sLvl = 3; // Fiery / heavily spiced
+    } else if (activeSpiceIngCount >= 2 || (hasSpiceBlendBit && fArom >= 0.45) || fFiery >= 0.42) {
+      sLvl = 2; // Warmly / richly spiced
+    } else if (activeSpiceIngCount >= 1 || (sMask & ((1 << 3) | (1 << 4) | (1 << 5))) !== 0 || fArom >= 0.48) {
+      sLvl = 1; // Mild / herby / gently aromatic
+    } else {
+      sLvl = 0;
+    }
+    dishSpiceMask[i] = sMask;
+    dishSpiceLvl[i] = sLvl;
+
+    // Canonical prior + strong penalty for cocktails/novelty/leftover/fusion/blog-slop titles
+    let tAdj = 0.0;
+    if (RE_COCKTAIL_TITLE.test(nFold)) tAdj -= 0.55;
+    if (RE_NOVELTY_TITLE.test(nFold)) tAdj -= 0.25;
+    // Penalize Italian loanwords inside non-Japan East/SE Asian cuisines (e.g. "Spinach Aglio Olio" in KR)
+    const cIso = kitchens[kIdx].countryId || '';
+    if ((cIso === 'kr' || cIso === 'cn' || cIso === 'th' || cIso === 'vn' || cIso === 'id' || cIso === 'my') && /\b(aglio olio|lasagna|risotto|stromboli|\bpasta\b)\b/.test(nFold)) {
+      tAdj -= 0.20;
+    }
+    if (featuredFlags[i] === 1) tAdj += 0.085;
+    if (rawDishes[i][0].length <= 36) tAdj += 0.015;
+    dishTitleAdj[i] = tAdj;
+
     if (dishIsSweet[i] === 1) {
-      let dMask = classifyDessertMask(nLow) | ingDesFlav;
-      // Fallback form from archetype/craft if sweet title didn't name a specific dessert form
-      if ((dMask & DESSERT_FORM_MASK) === 0) {
-        if (dishCraft[i] === 3) dMask |= (1 << 2);      // fried pastry
-        else if (dishCraft[i] === 0) dMask |= (1 << 5); // chilled/frozen
-        else if (dishCraft[i] === 6) dMask |= (1 << 4); // custard/pudding
-        else dMask |= (1 << 0);                         // baked cake/torte
-      }
-      dishDessertMask[i] = dMask;
+      // Keep dessert form mask honest (no blind craft-based fabrication of fake custards/cakes!)
+      dishDessertMask[i] = classifyDessertMask(nFold) | ingDesFlav;
     }
 
-    let cMask = classifyCarrierMask(nLow) | ingCarr;
+    let cMask = classifyCarrierMask(nFold) | ingCarr;
     if (dishIsSweet[i] === 0) {
       const fmtDef = FMT_DEFAULT_CARRIER[dishFmt[i]] || 0;
       // Always include format's primary carrier when dish has none, or when it's a core soup/rice/noodle/dumpling/wrap/flatbread format
@@ -1501,6 +1847,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       format: formats[dishFmt[id]],
       base: bases[dishBase[id]],
       course: courses[dishCourse[id]] || 'Savory Main',
+      category: CATEGORY_IDS[dishCategory[id]] || 'grilled_roasted_seared',
       archetype: archObj ? (typeof archObj === 'string' ? archObj : archObj.id) : '',
       craftId: lane.id,
       craftLabel: lane.label,
@@ -1577,26 +1924,48 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           }
         }
       } else if (oBase === dBase && oBase !== 7) {
-        notes.push(BASE_PHRASES[oBase]);
+        const bothMeatless = (dishProteinMask[origId] & ANIMAL_PROTEIN_MASK) === 0 && (dishProteinMask[destId] & ANIMAL_PROTEIN_MASK) === 0;
+        if (oBase !== 5 || bothMeatless) notes.push(BASE_PHRASES[oBase]);
       }
     }
 
-    // 2. Concrete visual form / carrier match SECOND
-    const sharedC = dishCarrierMask[origId] & dishCarrierMask[destId];
-    if (sharedC) {
-      for (let i = 0; i < CARRIER_PATTERNS.length; i++) {
-        if (sharedC & CARRIER_PATTERNS[i].bit) {
-          notes.push(CARRIER_PATTERNS[i].label);
-          break;
+    // 2. Concrete category / visual form match SECOND
+    const oCat = dishCategory[origId];
+    const dCat = dishCategory[destId];
+    if (oCat === dCat && CATEGORY_LABELS[oCat]) {
+      notes.push(CATEGORY_LABELS[oCat]);
+    } else {
+      const sharedC = dishCarrierMask[origId] & dishCarrierMask[destId];
+      if (sharedC) {
+        for (let i = 0; i < CARRIER_PATTERNS.length; i++) {
+          if (sharedC & CARRIER_PATTERNS[i].bit) {
+            notes.push(CARRIER_PATTERNS[i].label);
+            break;
+          }
+        }
+      } else if (oFmt === dFmt) {
+        notes.push(FMT_PHRASES[oFmt] || `${formats[oFmt]} craft`);
+      } else if (FORMAT_AFF_LUT[(oFmt << 4) | dFmt] >= 0.5) {
+        notes.push(`${formats[oFmt]} → ${formats[dFmt]} rhythm`);
+      }
+    }
+
+    // 3. Shared spice profile OR shared clean/delicate lack-of-spice profile!
+    if (dishSpiceLvl[origId] === 0 && dishSpiceLvl[destId] === 0 && notes.length < 4) {
+      notes.push('Clean, delicate unspiced balance');
+    } else {
+      const sharedSp = dishSpiceMask[origId] & dishSpiceMask[destId];
+      if (sharedSp && notes.length < 4) {
+        for (let i = 0; i < SPICE_COMBO_PATTERNS.length; i++) {
+          if (sharedSp & SPICE_COMBO_PATTERNS[i].bit) {
+            notes.push(SPICE_COMBO_PATTERNS[i].label);
+            break;
+          }
         }
       }
-    } else if (oFmt === dFmt) {
-      notes.push(FMT_PHRASES[oFmt] || `${formats[oFmt]} craft`);
-    } else if (FORMAT_AFF_LUT[(oFmt << 4) | dFmt] >= 0.5) {
-      notes.push(`${formats[oFmt]} → ${formats[dFmt]} rhythm`);
     }
 
-    // 3. Shared star vegetable / produce body
+    // 4. Shared star vegetable / produce body
     const sharedTVeg = dishTitleVegMask[origId] & dishTitleVegMask[destId];
     const sharedVeg = sharedTVeg || (dishVegMask[origId] & dishVegMask[destId]);
     if (sharedVeg && notes.length < 4) {
@@ -1802,26 +2171,53 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const dTP = dishTitleProteinMask[d];
     const oP = dishProteinMask[o];
     const dP = dishProteinMask[d];
+    const oHeadAnim = oTP & ANIMAL_PROTEIN_MASK;
+    const dHeadAnim = dTP & ANIMAL_PROTEIN_MASK;
 
-    // Exact protein named in BOTH titles (Chicken <-> Chicken, Duck <-> Duck, Fish <-> Fish, Beef <-> Beef)
+    // Exact protein named in BOTH titles (Chicken <-> Chicken, Duck <-> Duck, Fish <-> Fish, Beef <-> Beef, Lamb <-> Lamb, Tofu <-> Tofu)
     if (oTP && dTP && (oTP & dTP)) return 1.00;
-    // Exact primary protein match across title/ingredients
+
+    // Headline Tofu/Tempeh priority (e.g. Mapo Tofu): require tofu/tempeh for top protein score instead of letting secondary pork hijack!
+    if ((oTP & (1 << 8)) !== 0) {
+      if ((dP & (1 << 8)) !== 0) return 0.94;
+      if ((oP & dP & ANIMAL_PROTEIN_MASK) !== 0) return 0.50;
+      if ((dP & ANIMAL_PROTEIN_MASK) === 0) return 0.44;
+      return 0.15;
+    }
+
+    // If origin names an explicit headline animal protein (e.g. Clam Chowder -> shellfish), require matching THAT protein
+    // rather than letting a secondary garnish meat (e.g. bacon) trigger a false 0.90 match!
+    if (oHeadAnim) {
+      if (dP & oHeadAnim) {
+        if (dHeadAnim && !(dHeadAnim & oHeadAnim)) return 0.42;
+        return 0.90;
+      }
+      if ((oHeadAnim & POULTRY_MASK) && (dP & POULTRY_MASK)) return 0.58;
+      if ((oHeadAnim & RED_MEAT_MASK) && (dP & RED_MEAT_MASK)) return 0.58;
+      if ((oHeadAnim & SEAFOOD_MASK) && (dP & SEAFOOD_MASK)) return 0.60;
+      // Secondary garnish meat overlap only (e.g. Clam Chowder bacon vs pork soup): keep modest or penalize sea/land clash
+      if ((oHeadAnim & SEAFOOD_MASK) && !(dP & SEAFOOD_MASK)) return -0.15;
+      if ((oHeadAnim & LAND_MEAT_MASK) && (dP & LAND_MEAT_MASK)) return 0.28;
+      return -0.15;
+    }
+
+    // Exact primary protein match across ingredients (when origin title didn't name a specific animal)
     if (oP && dP && (oP & dP)) {
-      if ((oTP & ANIMAL_PROTEIN_MASK) && (dTP & ANIMAL_PROTEIN_MASK) && !(oTP & dTP)) return 0.44;
+      if (dHeadAnim && !(oP & dHeadAnim)) return 0.42;
       return 0.90;
     }
     // Same animal/protein family (chicken <-> duck, beef <-> lamb, fish <-> shellfish)
-    if ((oP & POULTRY_MASK) && (dP & POULTRY_MASK)) return 0.66;
-    if ((oP & RED_MEAT_MASK) && (dP & RED_MEAT_MASK)) return 0.66;
-    if ((oP & SEAFOOD_MASK) && (dP & SEAFOOD_MASK)) return 0.66;
+    if ((oP & POULTRY_MASK) && (dP & POULTRY_MASK)) return 0.58;
+    if ((oP & RED_MEAT_MASK) && (dP & RED_MEAT_MASK)) return 0.58;
+    if ((oP & SEAFOOD_MASK) && (dP & SEAFOOD_MASK)) return 0.60;
     const oMeat = (oP & ANIMAL_PROTEIN_MASK) !== 0;
     const dMeat = (dP & ANIMAL_PROTEIN_MASK) !== 0;
     if (!oMeat && !dMeat) {
-      if ((oP & MEATLESS_PROT_MASK) && (dP & MEATLESS_PROT_MASK)) return 0.50;
+      if ((oP & MEATLESS_PROT_MASK) && (dP & MEATLESS_PROT_MASK)) return 0.52;
       return 0.48; // Both meatless veggie/grain dishes -> let veggies, method, format & flavor decide!
     }
     // Both land meats (e.g. pork <-> beef in noodle soup or wraps): gentle middle ground when method+form align
-    if ((oP & LAND_MEAT_MASK) && (dP & LAND_MEAT_MASK)) return 0.32;
+    if ((oP & LAND_MEAT_MASK) && (dP & LAND_MEAT_MASK)) return 0.30;
     // Cross-kingdom mismatch (e.g. chicken <-> tuna, or meat <-> vegan)
     return -0.15;
   }
@@ -1858,12 +2254,71 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     }
     const logDiff = Math.abs(dishLogCook[o] - dishLogCook[d]);
     const timeSim = Math.max(0.0, 1.0 - logDiff * 0.55);
-    return 0.46 * craftAff + 0.34 * techSim + 0.20 * timeSim;
+    return 0.52 * craftAff + 0.40 * techSim + 0.08 * timeSim;
+  }
+
+  function computeSpiceSim(o, d) {
+    const oLvl = dishSpiceLvl[o];
+    const dLvl = dishSpiceLvl[d];
+    const lvlDiff = Math.abs(oLvl - dLvl);
+    // Clamp effective fiery when mild-classic guard forced sLvl=0 (prevents Hainanese Chicken Rice dipping chili from penalizing clean targets!)
+    const oFiery = oLvl === 0 ? Math.min(0.15, flavors[o * 6 + 1]) : flavors[o * 6 + 1];
+    const dFiery = dLvl === 0 ? Math.min(0.15, flavors[d * 6 + 1]) : flavors[d * 6 + 1];
+    // Explicit LACK-OF-SPICE purity match: two delicate, clean, unspiced dishes!
+    if (oLvl === 0 && dLvl === 0) return 0.96;
+    // Clash penalty when one dish is delicate/unspiced and the other is fiery or heavily spiced
+    if ((oLvl === 0 && dFiery >= 0.45) || (dLvl === 0 && oFiery >= 0.45)) {
+      return -0.28;
+    }
+    if ((oLvl === 0 && dLvl >= 2) || (dLvl === 0 && oLvl >= 2)) {
+      return lvlDiff >= 3 ? -0.36 : -0.18;
+    }
+    // Strong clash penalty when a fiery level-3 dish meets a mild/bland level-1 dish (e.g. Mapo Tofu vs Sukiyaki)
+    if (lvlDiff >= 2 && Math.abs(oFiery - dFiery) >= 0.42) {
+      return -0.24;
+    }
+    const oM = dishSpiceMask[o];
+    const dM = dishSpiceMask[d];
+    let comboSim = 0.35;
+    if (oM && dM) {
+      const sh = oM & dM;
+      const union = oM | dM;
+      // Extra credit for matching active spice bits (chili, warm spice, curry blend)
+      const shAct = sh & SPICE_ACTIVE_BITS;
+      const oAct = oM & SPICE_ACTIVE_BITS;
+      const dAct = dM & SPICE_ACTIVE_BITS;
+      const jacc = popcount32(sh) / Math.max(1, popcount32(union));
+      const actBonus = (oAct && dAct) ? (shAct ? 0.24 : -0.10) : 0.0;
+      comboSim = Math.max(0.0, Math.min(1.0, jacc * 1.15 + actBonus));
+    }
+    const intensitySim = lvlDiff === 0 ? 1.0 : lvlDiff === 1 ? 0.68 : 0.15;
+    return 0.58 * comboSim + 0.42 * intensitySim;
+  }
+
+  function computeSweetnessSim(o, d) {
+    const oSw = flavors[o * 6 + 5];
+    const dSw = flavors[d * 6 + 5];
+    const diff = Math.abs(oSw - dSw);
+    const oGlaze = (dishSpiceMask[o] & (1 << 9)) !== 0;
+    const dGlaze = (dishSpiceMask[d] & (1 << 9)) !== 0;
+    const baseSim = 1.0 - Math.min(1.0, diff * 1.45);
+    if (dishIsSweet[o] === 0 && dishIsSweet[d] === 0) {
+      // Penalize strong savory-vs-sweetness clash (e.g. bone-dry Cacio e Pepe vs sugary Pad Thai or Sauerbraten)
+      if (diff > 0.45) return -0.20;
+      // Distinguish pure savory vs sweet-and-savory glazed dishes (e.g. Teriyaki, Al Pastor, Tagine with fruit)
+      if (oGlaze && dGlaze) return Math.min(1.0, baseSim + 0.18);
+      if (oGlaze !== dGlaze && diff > 0.22) return Math.max(-0.10, baseSim - 0.16);
+    }
+    return baseSim;
   }
 
   function computeGlobePreScore(originId, did, dot, flavSim, fmtRow, baseRow, archRow, courseRow, origCond) {
     const archAff = ARCH_AFF_LUT[archRow + dishArch[did]];
     const fAff = FORMAT_AFF_LUT[fmtRow | dishFmt[did]];
+    const oCat = dishCategory[originId];
+    const dCat = dishCategory[did];
+    const catAff = CATEGORY_AFF_LUT[oCat * 15 + dCat];
+
     const oC = dishCarrierMask[originId];
     const dC = dishCarrierMask[did];
     const sharedC = oC & dC;
@@ -1872,48 +2327,74 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       const minBits = Math.min(popcount32(oC), popcount32(dC));
       carrierSim = minBits > 0 ? Math.min(1.0, popcount32(sharedC) / minBits) : 1.0;
     }
-    const formSim = 0.44 * Math.max(archAff, carrierSim * 0.92) + 0.32 * fAff + 0.24 * carrierSim;
+    const formSim = 0.42 * Math.max(archAff, carrierSim * 0.92) + 0.30 * fAff + 0.28 * carrierSim;
     const cookSim = computeCookSim(originId, did);
     const protSim = computeProteinSim(originId, did);
     const vegSim = computeVegSim(originId, did);
+    const spiceSim = computeSpiceSim(originId, did);
+    const sweetSim = computeSweetnessSim(originId, did);
+    const titleAdj = dishTitleAdj[did];
 
-    // Holistic Multi-Pillar Similarity Gate:
-    // A great cross-country twin shares multiple tangible dimensions: form, how it's cooked, protein, star veggies, and flavor!
     const isSweetPair = dishIsSweet[originId] === 1 && dishIsSweet[did] === 1;
     if (isSweetPair) {
-      // Dedicated Dessert-to-Dessert 6-pillar similarity (dessert form + dessert flavor family + method + taste + neural soul)
+      // Dedicated Dessert-to-Dessert similarity (10 dessert forms + 6 flavor notes + brightness guard + Dice anti-hybrid)
       const oDF = dishDessertMask[originId] & DESSERT_FORM_MASK;
       const dDF = dishDessertMask[did] & DESSERT_FORM_MASK;
       const shDF = oDF & dDF;
-      const desFormSim = shDF
-        ? Math.min(1.0, popcount32(shDF) / Math.max(1, Math.min(popcount32(oDF), popcount32(dDF))))
-        : archAff * 0.65;
+      let desFormSim = 0.0;
+      if (shDF) {
+        desFormSim = (2.0 * popcount32(shDF)) / Math.max(1, popcount32(oDF) + popcount32(dDF));
+        if ((shDF & (1 << 14)) !== 0) desFormSim = Math.max(desFormSim, 0.96);
+      } else if ((oDF & (1 << 14)) !== 0 && (dDF & (1 << 4)) !== 0) {
+        // Sweet rice/grain pudding gracefully falls back to creamy custard/pudding when target country has no rice pudding
+        desFormSim = 0.62;
+      } else if (dDF === 0) {
+        desFormSim = 0.0;
+      } else {
+        desFormSim = archAff * 0.35;
+      }
 
       const oDFl = dishDessertMask[originId] & DESSERT_FLAV_MASK;
       const dDFl = dishDessertMask[did] & DESSERT_FLAV_MASK;
       const shDFl = oDFl & dDFl;
       const desFlavSim = (oDFl && dDFl)
-        ? (shDFl ? Math.min(1.0, popcount32(shDFl) / Math.max(1, Math.min(popcount32(oDFl), popcount32(dDFl)))) : 0.0)
-        : 0.30;
+        ? (shDFl ? (2.0 * popcount32(shDFl)) / Math.max(1, popcount32(oDFl) + popcount32(dDFl)) : 0.0)
+        : 0.28;
 
-      const sameDesForm = shDF !== 0 || dishArch[originId] === dishArch[did];
+      const sameDesForm = shDF !== 0;
+      const ricePudLock = ((shDF & (1 << 14)) !== 0) ? 0.12 : 0.0;
       const sameDesFlav = shDFl !== 0;
       const sameDesCook = cookSim >= 0.62;
       let desAnchor = 0.0;
-      if (sameDesForm && sameDesFlav) desAnchor = 0.26;
-      else if (sameDesForm && sameDesCook) desAnchor = 0.20;
-      else if (sameDesForm || sameDesFlav) desAnchor = 0.08;
-      else desAnchor = -0.14;
+      if (sameDesForm && sameDesFlav) desAnchor = 0.32;
+      else if (sameDesForm && sameDesCook) desAnchor = 0.24;
+      else if (sameDesForm) desAnchor = 0.16;
+      else if (desFormSim >= 0.55) desAnchor = 0.10;
+      else desAnchor = -0.30; // Hard cross-form penalty (prevents Pancakes/Apple Cake/Baklava beating real custards/pies/truffles!)
+      if (dDF === 0 && oDF !== 0) desAnchor -= 0.14;
+
+      // Brightness clash penalty (stops bright tart Strawberry Parfait 0.89 from matching dark coffee Tiramisu 0.05!)
+      const desBrightDiff = Math.abs(flavors[originId * 6 + 2] - flavors[did * 6 + 2]);
+      if (desBrightDiff >= 0.55) desAnchor -= 0.18;
+
+      // Fruit pie/tart vs dairy-only pie check (ensures Milopita Bougatsa beats Cream Pie & Boysenberry Bakewell beats Cheese Tarts!)
+      const fruitBits = (1 << 10) | (1 << 15);
+      if ((oDF & (1 << 1)) !== 0 && (oDFl & fruitBits) !== 0 && (dDF & (1 << 1)) !== 0 && (dDFl & fruitBits) === 0) {
+        desAnchor -= 0.12;
+      }
 
       return (
-        0.30 * desFormSim +
-        0.18 * desFlavSim +
-        0.14 * cookSim +
-        0.14 * flavSim +
-        0.14 * dot +
+        0.34 * desFormSim +
+        0.20 * desFlavSim +
+        0.06 * cookSim +
+        0.10 * sweetSim +
+        0.11 * flavSim +
+        0.11 * dot +
         desAnchor +
-        0.05 * archAff +
-        0.04 * dishRegSpec[did]
+        ricePudLock +
+        0.04 * archAff +
+        0.04 * dishRegSpec[did] +
+        titleAdj
       );
     }
 
@@ -1921,61 +2402,91 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     if (dishIsSweet[originId] === 1 && dishIsSweet[did] === 0) {
       const dMeat = (dishProteinMask[did] & ANIMAL_PROTEIN_MASK) !== 0;
       const dSweetVal = flavors[did * 6 + 5];
-      return -0.50 + 0.35 * dSweetVal + (dMeat ? -0.35 : 0.22) + 0.12 * flavSim + 0.12 * dot + 0.08 * cookSim;
+      return -0.50 + 0.35 * dSweetVal + (dMeat ? -0.35 : 0.22) + 0.12 * flavSim + 0.12 * dot + 0.08 * cookSim + titleAdj;
     }
 
-    const oMeatless = (dishProteinMask[originId] & ANIMAL_PROTEIN_MASK) === 0;
+    const oP = dishProteinMask[originId];
+    const dP = dishProteinMask[did];
+    const oMeatless = (oP & ANIMAL_PROTEIN_MASK) === 0;
+    const dMeat = (dP & ANIMAL_PROTEIN_MASK) !== 0;
+    const oHeadAnim = dishTitleProteinMask[originId] & ANIMAL_PROTEIN_MASK;
+    const sameCat = oCat === dCat;
     const sameArch = dishArch[originId] === dishArch[did];
-    const sameForm = formSim >= 0.52 || sharedC !== 0 || sameArch || dishFmt[originId] === dishFmt[did];
+    const sameForm = sameCat || formSim >= 0.54 || sharedC !== 0 || sameArch;
     const sameCook = cookSim >= 0.62;
-    const sameProtein = !isSweetPair && protSim >= 0.62;
+    const sameProtein = protSim >= 0.72;
+    const exactProtBonus = (!oMeatless && protSim >= 0.90) ? 0.055 : 0.0;
     const sameStarVeg = vegSim >= 0.72;
+    const sameSpice = spiceSim >= 0.65;
 
-    // On veggie/plant-led dishes, star vegetables & cooking method carry higher weight; on meat/fish dishes, protein shares the stage equally
-    const wProt = oMeatless ? 0.10 : 0.18;
-    const wVeg  = oMeatless ? 0.18 : 0.10;
+    // Adaptive weights: veggie/plant dishes lean more on produce + spices; meat/fish dishes balance protein + method + spices
+    const wProt = oMeatless ? 0.08 : 0.16;
+    const wVeg  = oMeatless ? 0.16 : 0.08;
 
-    // Food-type lock: Dessert->Dessert (handled above), Soup->Soup, Salad->Salad, Dumpling->Dumpling,
-    // Noodle->Noodle, Flatbread->Flatbread, Wrap->Wrap, Rice->Rice, Stew->Stew, Fried->Fried, Grilled->Grilled!
-    const STRUCTURED_FOOD_TYPES = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 6) | (1 << 9);
-    const exactTypeMatch = sameArch || dishFmt[originId] === dishFmt[did] || sharedC !== 0;
-    const foodTypeBonus = exactTypeMatch
-      ? ((sameArch || (sharedC & STRUCTURED_FOOD_TYPES) !== 0) ? 0.22 : 0.14)
-      : ((oC & STRUCTURED_FOOD_TYPES) !== 0 ? -0.16 : 0.0);
-    // Prevent a raw salad from posing as a crispy fried dish (or vice versa)
-    const rawVsFriedPen = ((oC & (1 << 8)) && !(oC & (1 << 9)) && (dC & (1 << 9)) && !(dC & (1 << 8))) ? -0.32 : 0.0;
+    // Direct Dietary & Cross-Kingdom Guard (keeps meat/seafood out of vegetarian classics without breaking category lock!)
+    let dietGate = 0.0;
+    if (oMeatless && dMeat) {
+      dietGate = (oP & MEATLESS_PROT_MASK) ? -0.18 : -0.21;
+    } else if (!oMeatless && protSim < 0 && oCat !== 6) {
+      // Seafood origin matching land meat/vegan, or headline-meat origin matching seafood/vegan
+      dietGate = (oHeadAnim || (oP & SEAFOOD_MASK)) ? -0.18 : -0.08;
+    }
 
+    // Direct Sweetness Clash Guard (stops bone-dry savory classics from matching sugary glazed dishes!)
+    let sweetGate = 0.0;
+    const swDiff = Math.abs(flavors[originId * 6 + 5] - flavors[did * 6 + 5]);
+    if (swDiff > 0.45) sweetGate = -0.16;
+
+    // Intra-Category Sub-Format Alignment (fried rice <-> fried rice, risotto <-> risotto, crisp samosa <-> fried pastry, rosti <-> potato pancake)
+    let subFmtGate = 0.0;
+    const oSub = dishSubFmt[originId];
+    const dSub = dishSubFmt[did];
+    if (sameCat && oSub !== 0 && dSub !== 0) {
+      subFmtGate = oSub === dSub ? 0.11 : -0.09;
+    }
+
+    // Crisp Category Lock: exact category gets strong priority, tight siblings (e.g. noodle_soup <-> soup_broth) get generous bridge
+    let catGate = 0.0;
+    if (sameCat) catGate = 0.26;
+    else if (catAff >= 0.65) catGate = 0.16;
+    else if (catAff >= 0.50) catGate = 0.06;
+    else if (catAff < 0.28) catGate = -0.26;
+
+    // Multi-Pillar Culinary Alignment Bonus (form + cook method + protein + star veggies + spice profile)
     let pillars = 0;
     if (sameForm) pillars++;
     if (sameCook) pillars++;
     if (sameProtein) pillars++;
     if (sameStarVeg) pillars++;
+    if (sameSpice) pillars++;
 
     let anchor = 0.0;
-    if (pillars >= 3) {
-      anchor = 0.24; // True holistic twin across form + method + protein/veggies!
-    } else if (pillars === 2) {
-      anchor = 0.12; // Solid 2-pillar match
-    } else if (pillars === 1) {
-      anchor = 0.00;
-    } else {
-      anchor = -0.38; // Hard gate against unrelated abstract leaps
-    }
+    if (pillars >= 4) anchor = 0.24;
+    else if (pillars === 3) anchor = 0.16;
+    else if (pillars === 2) anchor = 0.07;
+    else if (pillars === 0) anchor = -0.34;
 
     const cPen = COURSE_PEN_LUT[courseRow | dishCourse[did]];
     const condPen = (!origCond && dishIsCondiment[did]) ? -0.24 : 0.0;
 
     return (
-      0.26 * formSim +
-      0.15 * cookSim +
+      0.22 * catAff +
+      0.14 * formSim +
+      0.14 * cookSim +
       wProt * protSim +
       wVeg * vegSim +
-      0.15 * flavSim +
-      0.14 * dot +
+      0.13 * spiceSim +
+      0.07 * sweetSim +
+      0.09 * flavSim +
+      0.10 * dot +
+      catGate +
+      subFmtGate +
+      dietGate +
+      sweetGate +
       anchor +
-      foodTypeBonus +
-      rawVsFriedPen +
+      exactProtBonus +
       0.04 * dishRegSpec[did] +
+      titleAdj +
       cPen +
       condPen
     );
