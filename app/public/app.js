@@ -1,4 +1,4 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.21';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.22';
 import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.20';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
@@ -624,7 +624,7 @@ function evaluateCompareEntry(origin, target) {
   if (!dish) return null;
   const meta = buildTargetMeta(target, res);
   const relation = res.relation || state.engine.getDishRelation?.(origin.id, dish.id) || null;
-  const alts = (res.alternatives || [])
+  const alts = (res.alternates || res.alternatives || [])
     .map((a) => a?.dish || a)
     .filter((d) => d && d.id !== dish.id)
     .slice(0, 2);
@@ -811,10 +811,20 @@ function renderGlobeCompareTray() {
     .map((entry) => {
       const isActive = entry.key === activeKey;
       const flagHtml = renderFlagHtml(entry.flag, entry.iso2, 'sm');
-      const badge = entry.relation?.kinshipLabel || 'Similar match';
+      const tier = entry.relation?.kinshipTier || 2;
+      const badge = entry.relation?.kinshipLabel || 'Close Equivalent';
+      const blurb = cleanCulinaryNote(entry.dish);
       const stays = entry.relation?.whatStays?.length
-        ? `Shared: ${entry.relation.whatStays.slice(0, 3).join(' · ')}`
-        : cleanCulinaryNote(entry.dish);
+        ? `Matches: ${entry.relation.whatStays.slice(0, 3).join(' · ')}`
+        : '';
+      const leaving = (entry.relation?.leaving || []).slice(0, 2);
+      const arriving = (entry.relation?.arriving || []).slice(0, 2);
+      const twistText =
+        isActive && arriving.length
+          ? leaving.length
+            ? `Local twist: swaps ${leaving.join(', ')} for ${arriving.join(', ')}`
+            : `Local twist: brings in ${arriving.join(', ')}`
+          : '';
       const altsHtml = entry.alts.length
         ? `
           <div class="gcmp-alts">
@@ -834,12 +844,14 @@ function renderGlobeCompareTray() {
           <div class="gcmp-card-top">
             <span class="gcmp-place">${flagHtml}<span class="gcmp-place-name">${esc(entry.label)}</span></span>
             <div class="gcmp-top-right">
-              <span class="gcmp-match">${esc(badge)}</span>
+              <span class="gcmp-match is-tier-${tier}">${esc(badge)}</span>
               <button class="gcmp-remove" data-cmp-remove="${esc(entry.key)}" type="button" title="Remove ${esc(entry.label)}" aria-label="Remove ${esc(entry.label)}">×</button>
             </div>
           </div>
           <div class="gcmp-dish-title">${esc(entry.dish.name)}</div>
+          ${blurb ? `<div class="gcmp-blurb">${esc(blurb)}</div>` : ''}
           ${stays ? `<div class="gcmp-why">${esc(stays)}</div>` : ''}
+          ${twistText ? `<div class="gcmp-twist">${esc(twistText)}</div>` : ''}
           ${altsHtml}
           <div class="gcmp-actions">
             <button class="gcmp-act-btn" data-cmp-details="${entry.dish.id}" type="button">Details</button>

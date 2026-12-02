@@ -380,9 +380,9 @@ async function loadBinaryAndJson(baseUrl, onProgress) {
   }
 
   const assets = [
-    { key: 'atlas', url: `${cleanBase}/atlas.json?v=11.21`, fallback: 3500000 },
-    { key: 'weights', url: `${cleanBase}/weights.bin?v=11.21`, fallback: 2550000 },
-    { key: 'dishes', url: `${cleanBase}/dishes.bin?v=11.21`, fallback: 1850000 },
+    { key: 'atlas', url: `${cleanBase}/atlas.json?v=11.22`, fallback: 3500000 },
+    { key: 'weights', url: `${cleanBase}/weights.bin?v=11.22`, fallback: 2550000 },
+    { key: 'dishes', url: `${cleanBase}/dishes.bin?v=11.22`, fallback: 1850000 },
   ];
   const state = assets.map((a) => ({ loaded: 0, total: a.fallback }));
 
@@ -1071,8 +1071,20 @@ function classifySpiceMask(text) {
 }
 
 // Strong nudge away from novelty/leftover/fusion/blog-slop titles when clean regional classics exist
-const RE_NOVELTY_TITLE = /\b(leftover|leftovers|twist on|fusion|cranberry|pumpkin spice|style toast|pantry|revisited|awesomeness|almost|modern|sheet[- ]?pan|one[- ]?pot|quick and easy|weeknight|dump|shortcut|ten minute|five minute|economical|college student|pie bites|doughnut bites|cake cheesecake|stuffed with grilled|mason jar|apple turkey|schnitzel biscuits|spiced nuts, ricotta|wanna[- ]?be|ala weeble|from out of this|dinner soup|soup sips|peanut[- ]crusted|cardamom[- ]crumbed|grilled coq au vin|bbq meatballs|toast cups|tost makinasinda|sandwich wrap|tortilla pizzas?|christmas tree|spanish enchiladas|giant pancakes|with trotters|anyone can cook|amies |bistro black beans|al vinagre de|roasted grape|javanese peanut pasta|prepare this|deer bologna|hint usulu|jerky)\b/i;
+const RE_NOVELTY_TITLE = /\b(leftover|leftovers|twist on|fusion|cranberry|pumpkin spice|style toast|pantry|revisited|awesomeness|almost|modern|sheet[- ]?pan|one[- ]?pot|quick and easy|weeknight|dump|shortcut|ten minute|five minute|economical|college student|pie bites|doughnut bites|cake cheesecake|stuffed with grilled|mason jar|apple turkey|schnitzel biscuits|spiced nuts, ricotta|wanna[- ]?be|ala weeble|from out of this|dinner soup|soup sips|peanut[- ]crusted|cardamom[- ]crumbed|grilled coq au vin|bbq meatballs|toast cups|tost makinasinda|sandwich wrap|tortilla pizzas?|christmas tree|spanish enchiladas|giant pancakes|with trotters|anyone can cook|amies |bistro black beans|al vinagre de|roasted grape|javanese peanut pasta|prepare this|deer bologna|hint usulu|jerky|barley biryani|or shrimp|two ways|from scratcheroo|backyard chef|macaroni ratatouille|rarebit macaroni|avocado pesto|butter chicken soup|kangaroo pasta|chicken fritz|chicken dinner)\b/i;
 const RE_COCKTAIL_TITLE = /\b(tippler|cocktail|martini|margarita|mojito|sangria|smoothie|milkshake|eggnog|punch|spritz|negroni|daiquiri|bellini|shots)\b/i;
+
+// Serving-temperature & preparation modality cues (distinguishes chilled/poached savory classics from fried/roasted dishes!)
+const PREP_CHILLED = 1 << 0;
+const PREP_POACHED = 1 << 1;
+const PREP_HEAVY_FRY_CHAR = 1 << 2;
+const RE_PREP_CHILLED = /\b(chilled|cold|iced|hainanese|khao man gai|bai qie|white cut|saliva chicken|koushui|drunken chicken|zui ji|mushidori|coronation chicken|vitello tonnato|cerkes tavugu|circassian|escabeche|ceviche|tiradito|carpaccio|tartare|gazpacho|salmorejo|vichyssoise|naengmyeon|zaru soba|hiyashi|prawn cocktail|poke|goi cuon|som tum|tarator|kholodnik|okroshka|ga luoc|com ga hoi an|hoi an[- ]style chicken)\b/i;
+const RE_PREP_POACHED = /\b(poach|poached|steamed|hainanese|khao man gai|bai qie|white cut|saliva chicken|koushui|drunken chicken|zui ji|poule au pot|blanquette|bollito|samgyetang|baeksuk|cock[- ]a[- ]leekie|canja|waterzooi|yakhni|mushidori|ga luoc|com ga|hoi an[- ]style chicken|molokhia|congee|tavuklu pilav|riz bi djej|freekeh bil djej|oyakodon|kashiwa meshi|kedjenou|coronation chicken|cerkes tavugu|circassian|vitello tonnato)\b/i;
+
+// Generic bare "<Demonym/Place> <Protein/Category>" detector so specific named culinary dishes always beat generic placeholders!
+const RE_GENERIC_TAIL_NOUN = /^(chicken|beef|pork|lamb|goat|fish|shrimp|duck|turkey|meat|stew|soup|rice|curry|salad|bread|pie|cake|cakes|noodles|pasta|roast|grill|beans|greens|squash|cabbage|carrot|carrots|dish|dinner|cookies|cutlets|puree|sandwich|burgers?|potatoes|veggies|vegetables|sauce|pickles|porridge|fritters|pastry|dessert)$/;
+const RE_GENERIC_PREFIX_FILLER = /^(style|from|african|west|east|south|north|asian|european|homestyle|traditional|classic|authentic|local|country|village|national|spicy|baked|fried|roast|roasted|grilled|boiled|vegetable|veggie|sweet|hot|simple|easy|best|good|melbourne|sydney|moscow|somerset|hunan|szechuan|malacca|seoul|veracruz|idaho|king|ranch)$/;
+const RE_TEMPLATE_BLURB = /^(a |an |the )?(beloved|homestyle|zesty|cozy|fragrant|aromatic|luscious|hearty|crispy|creamy|fiery|bright|classic|rich|silky|vibrant|savory|sweet|smoky|tangy|tender|braised|roasted|grilled|steamed|simmered|umami-packed|velvety|lively)\b/i;
 
 // Concrete star vegetables, produce & signature body (so veggie-led & pantry-led dishes find true twins!)
 const VEG_PRODUCE_PATTERNS = [
@@ -1533,6 +1545,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const dishSubFmt = new Uint8Array(nDishes);
   const dishSpiceMask = new Uint16Array(nDishes);
   const dishSpiceLvl = new Uint8Array(nDishes); // 0=clean/unspiced, 1=mild/aromatic, 2=richly spiced, 3=fiery/bold
+  const dishPrepMask = new Uint8Array(nDishes); // bit0=chilled savory, bit1=poached/steamed delicate, bit2=crisp-fried/charred
   const dishTitleAdj = new Float32Array(nDishes);
   const techMask = new Uint32Array(nDishes);
   const dishNameLow = new Array(nDishes);
@@ -2045,17 +2058,55 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     dishSpiceMask[i] = sMask;
     dishSpiceLvl[i] = sLvl;
 
-    // Canonical prior + strong penalty for cocktails/novelty/leftover/fusion/blog-slop titles
+    // Serving-temperature & preparation modality bitmask (chilled savory, poached/steamed, crisp-fried/charred)
+    let pStyle = 0;
+    if (dishIsSweet[i] === 0) {
+      const blurbFold = rawDishes[i][6] ? foldAscii(rawDishes[i][6]) : '';
+      if (RE_PREP_CHILLED.test(nFold) || /\b(served cold|served chilled|chilled poached|chilled shredded|chilled dish|served cool)\b/.test(blurbFold)) {
+        pStyle |= PREP_CHILLED;
+      }
+      if (RE_PREP_POACHED.test(nFold) || (techMask[i] & ((1 << 9) | (1 << 8))) !== 0 || /\b(poached|steamed)\b/.test(blurbFold)) {
+        pStyle |= PREP_POACHED;
+      }
+      if ((techMask[i] & ((1 << 7) | (1 << 6) | (1 << 19))) !== 0 || dishCraft[i] === 2 || dishCraft[i] === 3) {
+        pStyle |= PREP_HEAVY_FRY_CHAR;
+      }
+    }
+    dishPrepMask[i] = pStyle;
+
+    // Canonical authenticity prior + strong penalty for generic "<Country> Chicken" placeholders & blog-slop titles
     let tAdj = 0.0;
     if (RE_COCKTAIL_TITLE.test(nFold)) tAdj -= 0.55;
-    if (RE_NOVELTY_TITLE.test(nFold)) tAdj -= 0.25;
-    // Penalize Italian loanwords inside non-Japan East/SE Asian cuisines (e.g. "Spinach Aglio Olio" in KR)
+    if (RE_NOVELTY_TITLE.test(nFold)) tAdj -= 0.28;
     const cIso = kitchens[kIdx].countryId || '';
     if ((cIso === 'kr' || cIso === 'cn' || cIso === 'th' || cIso === 'vn' || cIso === 'id' || cIso === 'my') && /\b(aglio olio|lasagna|risotto|stromboli|\bpasta\b)\b/.test(nFold)) {
-      tAdj -= 0.20;
+      tAdj -= 0.22;
     }
-    if (featuredFlags[i] === 1) tAdj += 0.085;
-    if (rawDishes[i][0].length <= 36) tAdj += 0.015;
+    // Detect bare generic "<Country/Demonym/City> <Meat/Category>" names (e.g. "Rwandan Chicken", "Syrian Chicken", "Bulgarian Stew")
+    const titleWords = nFold.replace(/[^a-z0-9\s]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+    const kNameLow = (kitchens[kIdx].countryName || kitchens[kIdx].name || '').toLowerCase();
+    const kStem = kNameLow.split(/\s+/)[0].slice(0, Math.min(4, kNameLow.length));
+    if (titleWords.length >= 1 && titleWords.length <= 3) {
+      const lastW = titleWords[titleWords.length - 1];
+      if (RE_GENERIC_TAIL_NOUN.test(lastW)) {
+        const prefixWords = titleWords.slice(0, -1);
+        const allGenericPrefix = prefixWords.length === 0 || prefixWords.every((pw) =>
+          (kStem.length >= 3 && pw.startsWith(kStem)) ||
+          kNameLow.includes(pw) ||
+          RE_GENERIC_PREFIX_FILLER.test(pw)
+        );
+        if (allGenericPrefix) {
+          tAdj -= 0.36;
+        }
+      }
+    }
+    if (titleWords.length >= 7) {
+      tAdj -= Math.min(0.14, (titleWords.length - 6) * 0.035);
+    }
+    if (featuredFlags[i] === 1) tAdj += 0.16;
+    const rawBlurb = rawDishes[i][6] || '';
+    if (rawBlurb.length >= 55 && !RE_TEMPLATE_BLURB.test(rawBlurb)) tAdj += 0.06;
+    if (rawDishes[i][0].length <= 44 && tAdj >= 0) tAdj += 0.02;
     dishTitleAdj[i] = tAdj;
 
     if (dishIsSweet[i] === 1) {
@@ -2492,6 +2543,14 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       }
     }
 
+    // 2.5. Shared serving style (chilled/cold savory or poached/steamed) — high-signal culinary bridge!
+    const sharedPrep = dishPrepMask[origId] & dishPrepMask[destId];
+    if ((sharedPrep & PREP_CHILLED) !== 0 && notes.length < 4) {
+      notes.push('Both served chilled or cool');
+    } else if ((sharedPrep & PREP_POACHED) !== 0 && notes.length < 4) {
+      notes.push('Both gently poached or steamed');
+    }
+
     // 3. Shared spice profile OR shared clean/delicate lack-of-spice profile!
     if (dishSpiceLvl[origId] === 0 && dishSpiceLvl[destId] === 0 && notes.length < 4) {
       notes.push('Clean, delicate unspiced balance');
@@ -2532,8 +2591,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const dupCraft = craftLbl && notes.some((n) => (
       (dishCraft[origId] === 3 && /fried|crisp/i.test(n)) ||
       (dishCraft[origId] === 2 && /grill|char/i.test(n)) ||
-      (dishCraft[origId] === 4 && /broth|soup/i.test(n)) ||
-      (dishCraft[origId] === 0 && /raw|salad|fresh/i.test(n)) ||
+      (dishCraft[origId] === 4 && /broth|soup|poach|steam/i.test(n)) ||
+      (dishCraft[origId] === 0 && /raw|salad|fresh|chilled|cool/i.test(n)) ||
       (dishCraft[origId] === 6 && /simmer|stew|curry|braise/i.test(n))
     ));
     if (dishCraft[origId] === dishCraft[destId] && !dupCraft && notes.length < 4 && craftLbl) {
@@ -2680,13 +2739,22 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     return { leaving, arriving, kept };
   }
 
-  function kinshipFromScore(score, sameFmt, sameBase, sameArch) {
-    if (score >= 0.70 || (score >= 0.62 && (sameArch || (sameFmt && sameBase)))) {
-      return { kinshipTier: 1, kinshipLabel: 'Soulmates' };
+  function kinshipFromSignals({ samePolarity, sameCat, sameFmt, sameBase, sameArch, sameCook, flavorClose, spiceClash, sharedPrep }) {
+    if (!samePolarity) {
+      return { kinshipTier: 4, kinshipLabel: 'Distant Cousin' };
     }
-    if (score >= 0.54) return { kinshipTier: 2, kinshipLabel: 'Close Cousin' };
-    if (score >= 0.42) return { kinshipTier: 3, kinshipLabel: 'Same Wavelength' };
-    return { kinshipTier: 4, kinshipLabel: 'Wild Plot Twist' };
+    const strongPrep = (sharedPrep & (PREP_CHILLED | PREP_POACHED)) !== 0;
+    const bothChilledPoached = (sharedPrep & (PREP_CHILLED | PREP_POACHED)) === (PREP_CHILLED | PREP_POACHED);
+    if (!spiceClash && sameBase && (bothChilledPoached || ((sameCat || sameArch || strongPrep) && sameCook && flavorClose))) {
+      return { kinshipTier: 1, kinshipLabel: 'Direct Equivalent' };
+    }
+    if (!spiceClash && ((sameBase && (sameFmt || sameCat || strongPrep || sameCook)) || (sameCat && flavorClose))) {
+      return { kinshipTier: 2, kinshipLabel: 'Close Equivalent' };
+    }
+    if (sameBase || sameFmt || sameCat || sameArch) {
+      return { kinshipTier: 3, kinshipLabel: 'Local Parallel' };
+    }
+    return { kinshipTier: 4, kinshipLabel: 'Distant Cousin' };
   }
 
   function computeFlavorDeltas(originId, targetId) {
@@ -3157,19 +3225,42 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       }
     }
 
+    // Serving-temperature & preparation modality alignment (chilled/cold savory + poached/steamed delicate!)
+    // Ensures chilled poached classics like Hainanese Chicken Rice find true poached/chilled equivalents
+    // (Khao Man Gai, Bai Qie Ji, Com Ga Hoi An, Samgyetang, Poule au Pot, Coronation Chicken, Cerkes Tavugu)
+    // instead of defaulting to deep-fried or heavy roasted "<Country> Chicken"!
+    let prepGate = 0.0;
+    const oPrep = dishPrepMask[originId];
+    const dPrep = dishPrepMask[did];
+    const oDelicate = (oPrep & (PREP_CHILLED | PREP_POACHED)) !== 0 && (oPrep & PREP_HEAVY_FRY_CHAR) === 0;
+    const sharedChilled = ((oPrep & dPrep) & PREP_CHILLED) !== 0;
+    const sharedPoached = ((oPrep & dPrep) & PREP_POACHED) !== 0;
+    if (oDelicate) {
+      if (sharedChilled && sharedPoached) prepGate = 0.38;
+      else if (sharedChilled) prepGate = 0.26;
+      else if (sharedPoached) prepGate = 0.18;
+      else if ((dPrep & PREP_HEAVY_FRY_CHAR) !== 0) prepGate = -0.18;
+      else if (dishCraft[did] === 5 && dishFmt[did] !== 3) prepGate = -0.10;
+    } else if (sharedChilled) {
+      prepGate = 0.14;
+    }
+
     // Crisp Category Lock: exact category gets strong priority, tight siblings (e.g. noodle_soup <-> soup_broth) get generous bridge
     // When both dishes share the exact headline meat/seafood (e.g. Duck, Octopus, Lobster, Rabbit, Venison), soften the off-category cliff
     // so countries that only have that meat in another format still pick the right meat while same-category + same-meat always wins first!
+    // Also bridge poached/chilled poultry equivalents (e.g. Hainanese Chicken Rice -> Bai Qie Ji, Samgyetang, Poule au Pot, Coronation Chicken).
     let catGate = 0.0;
     if (sameCat) catGate = 0.26;
+    else if (cleanExactMeatHit && sharedChilled && sharedPoached) catGate = 0.26;
+    else if (cleanExactMeatHit && (sharedChilled || sharedPoached)) catGate = 0.20;
     else if (catAff >= 0.65) catGate = 0.16;
     else if (catAff >= 0.50) catGate = 0.06;
     else if (catAff < 0.28) catGate = cleanExactMeatHit ? -0.06 : -0.26;
 
     // Multi-Pillar Culinary Alignment Bonus (form + cook method + protein + star veggies + spice profile)
     let pillars = 0;
-    if (sameForm) pillars++;
-    if (sameCook) pillars++;
+    if (sameForm || (cleanExactMeatHit && (sharedChilled || sharedPoached))) pillars++;
+    if (sameCook || sharedPoached || sharedChilled) pillars++;
     if (sameProtein) pillars++;
     if (sameStarVeg) pillars++;
     if (sameSpice) pillars++;
@@ -3194,6 +3285,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       0.09 * flavSim +
       0.10 * dot +
       catGate +
+      prepGate +
       subFmtGate +
       dietGate +
       sweetGate +
@@ -3257,12 +3349,34 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
          dishArch[originId] === dishArch[targetId] ||
          (dishCarrierMask[originId] & dishCarrierMask[targetId]) !== 0);
 
-    const { kinshipTier, kinshipLabel } = kinshipFromScore(
-      score,
-      sameConcreteForm,
-      sameConcreteProt,
-      dishArch[originId] === dishArch[targetId]
+    const oF = originId * 6;
+    const dF = targetId * 6;
+    const fDiffRel =
+      Math.abs(flavors[oF] - flavors[dF]) +
+      Math.abs(flavors[oF + 1] - flavors[dF + 1]) +
+      Math.abs(flavors[oF + 2] - flavors[dF + 2]) +
+      Math.abs(flavors[oF + 3] - flavors[dF + 3]) +
+      Math.abs(flavors[oF + 4] - flavors[dF + 4]) +
+      Math.abs(flavors[oF + 5] - flavors[dF + 5]);
+    const flavSimRel = 1.0 - fDiffRel * 0.16666667;
+    const cookSimRel = computeCookSim(originId, targetId);
+    const sharedPrepRel = dishPrepMask[originId] & dishPrepMask[targetId];
+    const spiceClashRel = !isSweetPair && (
+      Math.abs(dishSpiceLvl[originId] - dishSpiceLvl[targetId]) >= 2 &&
+      Math.abs(flavors[oF + 1] - flavors[dF + 1]) >= 0.38
     );
+
+    const { kinshipTier, kinshipLabel } = kinshipFromSignals({
+      samePolarity: dishIsSweet[originId] === dishIsSweet[targetId],
+      sameCat: dishCategory[originId] === dishCategory[targetId],
+      sameFmt: sameConcreteForm,
+      sameBase: sameConcreteProt,
+      sameArch: dishArch[originId] === dishArch[targetId],
+      sameCook: cookSimRel >= 0.56 || (sharedPrepRel & (PREP_CHILLED | PREP_POACHED)) !== 0,
+      flavorClose: flavSimRel >= 0.72,
+      spiceClash: spiceClashRel,
+      sharedPrep: sharedPrepRel,
+    });
     const whatStays = buildWhatTravels(originId, targetId).slice(0, 3);
     const swap = buildCustomsSwap(originId, targetId, dState);
     return {
