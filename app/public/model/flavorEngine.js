@@ -793,6 +793,49 @@ const CRAFT_SHARED_LABELS = [
   'Both slow-simmered & braised',
 ];
 
+// High-precision dessert rescue + 14-bit concrete dessert identity (9 forms + 5 flavor families)
+const RE_DESSERT_UNAMBIG = /\b(tiramisu|gelato|ice cream|sorbet|sherbet|parfait|brownie|brownies|cheesecake|cupcake|shortbread|meringue|marzipan|nougat|praline|toffee|brittle|fudge|macaron|macaroon|donut|doughnut|churro|churros|beignet|beignets|baklava|baklawa|knafeh|kunafa|halva|halwa|gulab jamun|jalebi|kheer|payasam|rasmalai|ladoo|laddu|barfi|burfi|kulfi|pavlova|lamington|cannoli|cannolo|sfogliatella|panettone|pandoro|panna cotta|zabaglione|profiterole|eclair|clafoutis|madeleine|canele|kouign[- ]amann|strudel|stollen|lebkuchen|brigadeiro|quindim|cocada|pudim|alfajor|alfajores|tres leches|dulce de leche|picarones|mazamorra|suspiro|daifuku|dorayaki|taiyaki|wagashi|castella|anmitsu|kakigori|bingsu|hotteok|songpyeon|yakgwa|mooncake|tangyuan|egg tart|pastel de nata|cendol|halo[- ]halo|leche flan|bibingka|biko|mango sticky rice|khanom tom|kanom krok|kanom piak poon|khanom chan|basbousa|maamoul|umm ali|lokma|loukoumades|melomakarona|galaktoboureko|malva pudding|koeksister|melktert|mandazi|puff puff|chin chin|medovik|syrniki|zeppole|bomboloni|babka|rugelach|hamantaschen|paczki|makowiec|falooda|shrikhand|modak|mysore pak|sandesh|rasgulla|malpua|gajar halwa|sooji halwa|kesari|chikki|kaju katli|rice pudding|bread pudding|apple crisp|cobbler|crumble|cinnamon roll|kardemummabullar|kanelbulle|semla|aebleskiver|stroopwafel|oliebollen|speculaas|tarte tatin|mille[- ]feuille|paris[- ]brest|opera cake|baba au rhum|financier|palmier|fraisier|genoise|bolinho de chuva|beijinho|cajuzinho|turron|ensaimada|polvoron|mantecado|natillas|arroz con leche|crema catalana|torrijas|bunuelos|buñuelos|sopapilla|capirotada|cajeta|jericalla|concha|pan dulce|queijada|arroz doce|sonhos|rabanada|serradura|bolo rei|pao de lo|sheer khurma|firni|firnee|sel roti|nepali peda|baursak|zhent|thiakry|degue|bortsoki|churchkhela|lokum|turkish delight|kaiserschmarrn|poffertjes|sachertorte|flan|custard|mousse|torte|cookie|cookies|anzac biscuit|anzac biscuits|waffle|waffles|crepe|crepes|crêpe|crêpes|scone|scones|muffin|muffins|french toast|pain perdu|sweet bread|banana bread|trifle|posset|syllabub|semifreddo|affogato|granita|paleta|sundae|banoffee|amaretti|cantucci|biscotti|galette des rois|pave|pavê|shaker delight|kringle)\b/i;
+const RE_DESSERT_SOFT = /\b(cake|pie|tart|pudding|pastry|pastries|pancake|pancakes|mochi|blintz|kolache|brioche|danish|galette|kuih|kue|gateau|gâteau|tarta|torta|bolo)\b/i;
+const RE_DESSERT_SAVORY_BLOCK = /\b(chicken|beef|pork|lamb|mutton|veal|duck|turkey|bacon|ham|prosciutto|sausage|chorizo|salami|fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|octopus|meat|steak|shepherd|cottage|pot pie|meat pie|tourtiere|quiche|spinach|onion|garlic|mushroom|potato|scallion|kimchi|savory|savoury|curry|stew|soup|broth|noodle|pasta|pizza|burger|taco|chili|chilli|frito|maque choux|bobotie|papa|choclo|chucho|piment|loh bak|kanom jeen|khanom jeen|rice cake|tteokbokki|dosa|okonomiyaki|jeon|banh xeo|latke|rosti|arepa|pupusa|caviar|smoked|spanakopita|tiropita|burek|borek|khachapuri|ozoni|chawanmushi|yam cake|turnip cake|radish cake|taro cake|black pudding|blood pudding|yorkshire pudding|pease pudding|corn pudding|pie floater|tempeh|tofu|bean|lentil|chickpea|jalapeno|tomato|cheese pie|scallion pancake|kimchi pancake|potato pancake|mung bean|kuih siput|pao de queijo|green corn|cheese biscuit|buttermilk biscuit|missouri biscuit)\b/i;
+const RE_HARD_SAVORY_ING = /\b(chicken|beef|pork|lamb|mutton|veal|duck|turkey|bacon|ham|prosciutto|sausage|chorizo|fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|anchovy|garlic|onion|shallot|scallion|leek|soy sauce|fish sauce|oyster sauce|cumin|turmeric|curry|garam masala|tomato|broth|stock|mustard|worcestershire|miso|kimchi|mushroom|celery|spinach|cabbage|potato|eggplant|broccoli|cauliflower)\b/i;
+const RE_SOFT_SAVORY_ING = /\b(chili|chilli|jalapeno|cayenne|paprika|vinegar|cilantro|parsley|dill|oregano|thyme|rosemary|basil|black pepper|bell pepper)\b/i;
+const RE_SWEET_CUE_ING = /\b(sugar|brown sugar|powdered sugar|honey|maple syrup|chocolate|cocoa|vanilla|condensed milk|caramel|jam|marzipan|whipped cream|custard|ice cream|cinnamon|cardamom|nutmeg|rose water|orange blossom|molasses|jaggery|palm sugar|date|raisin|strawberry|blueberry|raspberry|apple|pear|peach|apricot|mango|banana|plantain)\b/i;
+
+const DESSERT_FORM_PATTERNS = [
+  { bit: 1 << 0, label: 'Both cakes & tortes',            re: /\b(cake|torte|gateau|gâteau|bolo|tarta|cheesecake|sponge|chiffon|castella|medovik|tres leches|brownie|blondie|cupcake|muffin|pandoro|panettone|babka|stollen|shortcake|lamington|victoria|sachertorte|opera|genoise)\b/ },
+  { bit: 1 << 1, label: 'Both pies & tarts',              re: /\b(pie|tart|galette|crostata|clafoutis|cobbler|crumble|crisp|strudel|pastel de nata|egg tart|melktert|tarte tatin|banoffee|key lime|pecan pie|apple pie|bakewell|linzer|frangipane|quindim|kringle)\b/ },
+  { bit: 1 << 2, label: 'Both fried sweet pastries',      re: /\b(churro|churros|donut|doughnut|beignet|zeppole|bomboloni|sfingi|paczki|oliebollen|lokma|loukoumades|jalebi|gulab jamun|malpua|puff puff|mandazi|koeksister|picarones|bunuelo|buñuelo|sopapilla|funnel cake|malasada|fritter|sel roti|baursak|bortsoki|bolinho de chuva|sonhos|rabanada|torrijas|turon|hotteok)\b/ },
+  { bit: 1 << 3, label: 'Both layered & flaky pastries',  re: /\b(baklava|baklawa|knafeh|kunafa|sfogliatella|cannoli|cannolo|mille[- ]feuille|napoleon|croissant|kouign[- ]amann|danish|palmier|galaktoboureko|kataifi|basbousa|revani|eclair|profiterole|choux|paris[- ]brest|ensaimada|puff pastry|phyllo|filo)\b/ },
+  { bit: 1 << 4, label: 'Both creamy custards & puddings',re: /\b(pudding|custard|flan|creme brulee|crème brûlée|panna cotta|mousse|tiramisu|zabaglione|trifle|parfait|natillas|crema catalana|leche flan|pudim|malva|kheer|payasam|firni|firnee|sheer khurma|rasmalai|shrikhand|arroz con leche|arroz doce|rice pudding|bread pudding|umm ali|mahalabia|muhallebi|sutlac|mango sticky rice|cendol|halo[- ]halo|thiakry|degue|mazamorra|suspiro|posset|syllabub|pave|pavê|serradura)\b/ },
+  { bit: 1 << 5, label: 'Both frozen & chilled treats',   re: /\b(ice cream|gelato|sorbet|sherbet|granita|kulfi|bingsu|kakigori|semifreddo|affogato|sundae|frozen|popsicle|paleta|falooda|anmitsu|cassata)\b/ },
+  { bit: 1 << 6, label: 'Both cookies & biscuits',        re: /\b(cookie|cookies|biscuit|biscuits|shortbread|macaron|macaroon|biscotti|cantucci|alfajor|alfajores|polvoron|mantecado|speculaas|stroopwafel|madeleine|financier|lebkuchen|rugelach|hamantaschen|maamoul|melomakarona|kourabiedes|nanaimo|flapjack|anzac|gingerbread|amaretti|tuile|yakgwa|mooncake|bars|squares)\b/ },
+  { bit: 1 << 7, label: 'Both sweet confections & bites', re: /\b(brigadeiro|beijinho|cajuzinho|truffle|fudge|caramel|toffee|brittle|praline|nougat|turron|marzipan|halva|halwa|ladoo|laddu|barfi|burfi|peda|kaju katli|mysore pak|sandesh|rasgulla|chikki|modak|mochi|daifuku|dorayaki|taiyaki|wagashi|tangyuan|songpyeon|kuih|kue|biko|bibingka|puto|khanom|kanom|cocada|dulce de leche|cajeta|lokum|turkish delight|churchkhela|zhent|meringue|pavlova)\b/ },
+  { bit: 1 << 8, label: 'Both sweet pancakes & bakes',    re: /\b(pancake|waffle|crepe|crêpe|blintz|syrniki|aebleskiver|poffertjes|kaiserschmarrn|french toast|pain perdu|scone|brioche|cinnamon roll|kardemummabullar|kanelbulle|semla|kolache|pan dulce|concha|sweet bread|banana bread|hot cross bun|challah)\b/ },
+];
+
+const DESSERT_FLAV_PATTERNS = [
+  { bit: 1 << 9,  label: 'Chocolate & coffee notes',       re: /\b(chocolate|cocoa|cacao|espresso|coffee|mocha|tiramisu|nutella|ganache|brownie|brigadeiro)\b/ },
+  { bit: 1 << 10, label: 'Fruit & berry brightness',       re: /\b(apple|pear|berry|strawberry|blueberry|raspberry|cherry|peach|apricot|plum|mango|banana|plantain|pineapple|passionfruit|lemon|lime|orange|yuzu|fig|date|raisin|cranberry|rhubarb|pumpkin|coconut)\b/ },
+  { bit: 1 << 11, label: 'Toasted nut sweetness',          re: /\b(almond|pistachio|walnut|hazelnut|pecan|peanut|cashew|sesame|tahini|marzipan|praline|chestnut|pine nut)\b/ },
+  { bit: 1 << 12, label: 'Warm spice & floral notes',      re: /\b(cinnamon|cardamom|vanilla|nutmeg|clove|ginger|saffron|rose water|rosewater|orange blossom|anise|matcha|green tea|pandan|ube)\b/ },
+  { bit: 1 << 13, label: 'Caramel, honey & creamy richness', re: /\b(caramel|honey|maple|dulce de leche|condensed milk|mascarpone|ricotta|cream cheese|whipped cream|custard|heavy cream|butterscotch|toffee|molasses|jaggery|palm sugar)\b/ },
+];
+
+const DESSERT_FORM_MASK = 0x01FF; // bits 0..8
+const DESSERT_FLAV_MASK = 0x3E00; // bits 9..13
+
+function classifyDessertMask(text) {
+  if (!text) return 0;
+  let m = 0;
+  for (let i = 0; i < DESSERT_FORM_PATTERNS.length; i++) {
+    if (DESSERT_FORM_PATTERNS[i].re.test(text)) m |= DESSERT_FORM_PATTERNS[i].bit;
+  }
+  for (let i = 0; i < DESSERT_FLAV_PATTERNS.length; i++) {
+    if (DESSERT_FLAV_PATTERNS[i].re.test(text)) m |= DESSERT_FLAV_PATTERNS[i].bit;
+  }
+  return m;
+}
+
 // --- Static Palate & Craft Constants ---
 
 const RAD = Math.PI / 180;
@@ -997,17 +1040,26 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const dishCarrierMask = new Uint16Array(nDishes);
   const dishVegMask = new Uint16Array(nDishes);
   const dishTitleVegMask = new Uint16Array(nDishes);
+  const dishDessertMask = new Uint16Array(nDishes);
   const techMask = new Uint32Array(nDishes);
   const dishNameLow = new Array(nDishes);
 
-  // Precompute concrete primary protein, starch/carrier, and vegetable/produce bitmasks on 1,024 vocab ingredients
+  // Precompute concrete primary protein, starch/carrier, vegetable/produce & dessert bitmasks on 1,024 vocab ingredients
   const ingProteinMask = new Uint16Array(nIng);
   const ingCarrierMask = new Uint16Array(nIng);
   const ingVegMask = new Uint16Array(nIng);
+  const ingDessertFlavMask = new Uint16Array(nIng);
+  const ingHardSavory = new Uint8Array(nIng);
+  const ingSoftSavory = new Uint8Array(nIng);
+  const ingSweetCue = new Uint8Array(nIng);
   for (let i = 0; i < nIng; i++) {
     const iLow = ingredients[i].toLowerCase();
     ingProteinMask[i] = classifyProteinMask(iLow, true);
     ingVegMask[i] = classifyVegProduceMask(iLow);
+    ingDessertFlavMask[i] = classifyDessertMask(iLow) & DESSERT_FLAV_MASK;
+    if (RE_HARD_SAVORY_ING.test(iLow)) ingHardSavory[i] = 1;
+    if (RE_SOFT_SAVORY_ING.test(iLow)) ingSoftSavory[i] = 1;
+    if (RE_SWEET_CUE_ING.test(iLow)) ingSweetCue[i] = 1;
     // Only strong staple starch carriers from ingredients (rice, noodles/pasta)
     let cm = 0;
     if (/\b(rice|risotto|arborio|basmati|jasmine rice)\b/.test(iLow) && !/\b(vinegar|wine|paper|flour|noodle|syrup|bran)\b/.test(iLow)) cm |= (1 << 0);
@@ -1036,7 +1088,25 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const mins = rec[4] || 30;
     const cIdx = kitchenCountryIdx[kIdx];
     const course = (rec.length > 9 && rec[9] != null) ? rec[9] : ((fmt === 15 || base === 7) ? 3 : 0);
-    const isSweet = (course === 3 || fmt === 15 || base === 7) ? 1 : 0;
+    const nLow = rec[0].toLowerCase();
+    let isSweet = (course === 3 || fmt === 15 || base === 7) ? 1 : 0;
+    if (!isSweet && !RE_DESSERT_SAVORY_BLOCK.test(nLow)) {
+      const ingsArr = rec[7];
+      let hasHardSav = false;
+      let hasSoftSav = false;
+      let hasSweetCue = false;
+      for (let j = 0; j < ingsArr.length; j++) {
+        const iid = ingsArr[j];
+        if (ingHardSavory[iid]) hasHardSav = true;
+        if (ingSoftSavory[iid]) hasSoftSav = true;
+        if (ingSweetCue[iid]) hasSweetCue = true;
+      }
+      if (RE_DESSERT_UNAMBIG.test(nLow) && !hasHardSav) {
+        isSweet = 1;
+      } else if (RE_DESSERT_SOFT.test(nLow) && !hasHardSav && !hasSoftSav && hasSweetCue) {
+        isSweet = 1;
+      }
+    }
     const effCourse = isSweet ? 3 : Math.min(2, course);
 
     let tMask = 0;
@@ -1044,7 +1114,6 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     for (let t = 0; t < techs.length; t++) tMask |= (1 << techs[t]);
 
     // Validate/refine craft lane so mislabeled dishes land accurately
-    const nLow = rec[0].toLowerCase();
     let cLane = (rec.length > 10 && rec[10] != null && rec[10] >= 0 && rec[10] < 7) ? rec[10] : 6;
     const primaryTech = techs.length ? techs[0] : -1;
     if (cLane === 6 && fmt === 13) cLane = 1; // Egg & Skillet is Quick Skillet, not Slow Simmer
@@ -1106,6 +1175,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     let ingProt = 0;
     let ingCarr = 0;
     let ingVeg = 0;
+    let ingDesFlav = 0;
 
     for (let j = 0; j < ings.length; j++) {
       const iid = ings[j];
@@ -1113,6 +1183,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       ingProt |= ingProteinMask[iid];
       ingCarr |= ingCarrierMask[iid];
       ingVeg |= ingVegMask[iid];
+      ingDesFlav |= ingDessertFlavMask[iid];
       const wIdf = idf[iid];
       normSq += wIdf * wIdf;
       const bit = iid & 63;
@@ -1154,6 +1225,17 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const tVeg = classifyVegProduceMask(nLow);
     dishTitleVegMask[i] = tVeg;
     dishVegMask[i] = tVeg | ingVeg;
+    if (dishIsSweet[i] === 1) {
+      let dMask = classifyDessertMask(nLow) | ingDesFlav;
+      // Fallback form from archetype/craft if sweet title didn't name a specific dessert form
+      if ((dMask & DESSERT_FORM_MASK) === 0) {
+        if (dishCraft[i] === 3) dMask |= (1 << 2);      // fried pastry
+        else if (dishCraft[i] === 0) dMask |= (1 << 5); // chilled/frozen
+        else if (dishCraft[i] === 6) dMask |= (1 << 4); // custard/pudding
+        else dMask |= (1 << 0);                         // baked cake/torte
+      }
+      dishDessertMask[i] = dMask;
+    }
 
     let cMask = classifyCarrierMask(nLow) | ingCarr;
     if (dishIsSweet[i] === 0) {
@@ -1448,6 +1530,40 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const dFmt = dishFmt[destId];
     const oBase = dishBase[origId];
     const dBase = dishBase[destId];
+
+    // 0. Dedicated Dessert-to-Dessert concrete explanation!
+    if (dishIsSweet[origId] === 1 && dishIsSweet[destId] === 1) {
+      const sharedDF = (dishDessertMask[origId] & dishDessertMask[destId]) & DESSERT_FORM_MASK;
+      if (sharedDF) {
+        for (let i = 0; i < DESSERT_FORM_PATTERNS.length; i++) {
+          if (sharedDF & DESSERT_FORM_PATTERNS[i].bit) {
+            notes.push(DESSERT_FORM_PATTERNS[i].label);
+            break;
+          }
+        }
+      }
+      const sharedDFl = (dishDessertMask[origId] & dishDessertMask[destId]) & DESSERT_FLAV_MASK;
+      if (sharedDFl) {
+        for (let i = 0; i < DESSERT_FLAV_PATTERNS.length; i++) {
+          if (sharedDFl & DESSERT_FLAV_PATTERNS[i].bit) {
+            notes.push(DESSERT_FLAV_PATTERNS[i].label);
+            if (notes.length >= 2) break;
+          }
+        }
+      }
+      if (dishCraft[origId] === dishCraft[destId] && notes.length < 3 && CRAFT_SHARED_LABELS[dishCraft[origId]]) {
+        notes.push(CRAFT_SHARED_LABELS[dishCraft[origId]]);
+      }
+      if (notes.length < 3) {
+        const oF = origId * 6;
+        const dF = destId * 6;
+        if (Math.min(flavors[oF], flavors[dF]) >= 0.58 && notes.length < 3) notes.push('Silky, comforting richness');
+        if (Math.min(flavors[oF + 4], flavors[dF + 4]) >= 0.52 && notes.length < 3) notes.push('Warm aromatic notes');
+        if (Math.min(flavors[oF + 5], flavors[dF + 5]) >= 0.52 && notes.length < 3) notes.push('Sweet bakery soul');
+      }
+      if (notes.length === 0) notes.push('Both sweet treats & desserts');
+      return notes.slice(0, 4);
+    }
 
     // 1. Concrete primary protein match FIRST (what you immediately recognize on the plate!)
     if (dishIsSweet[origId] === 0 && dishIsSweet[destId] === 0) {
@@ -1764,6 +1880,50 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     // Holistic Multi-Pillar Similarity Gate:
     // A great cross-country twin shares multiple tangible dimensions: form, how it's cooked, protein, star veggies, and flavor!
     const isSweetPair = dishIsSweet[originId] === 1 && dishIsSweet[did] === 1;
+    if (isSweetPair) {
+      // Dedicated Dessert-to-Dessert 6-pillar similarity (dessert form + dessert flavor family + method + taste + neural soul)
+      const oDF = dishDessertMask[originId] & DESSERT_FORM_MASK;
+      const dDF = dishDessertMask[did] & DESSERT_FORM_MASK;
+      const shDF = oDF & dDF;
+      const desFormSim = shDF
+        ? Math.min(1.0, popcount32(shDF) / Math.max(1, Math.min(popcount32(oDF), popcount32(dDF))))
+        : archAff * 0.65;
+
+      const oDFl = dishDessertMask[originId] & DESSERT_FLAV_MASK;
+      const dDFl = dishDessertMask[did] & DESSERT_FLAV_MASK;
+      const shDFl = oDFl & dDFl;
+      const desFlavSim = (oDFl && dDFl)
+        ? (shDFl ? Math.min(1.0, popcount32(shDFl) / Math.max(1, Math.min(popcount32(oDFl), popcount32(dDFl)))) : 0.0)
+        : 0.30;
+
+      const sameDesForm = shDF !== 0 || dishArch[originId] === dishArch[did];
+      const sameDesFlav = shDFl !== 0;
+      const sameDesCook = cookSim >= 0.62;
+      let desAnchor = 0.0;
+      if (sameDesForm && sameDesFlav) desAnchor = 0.26;
+      else if (sameDesForm && sameDesCook) desAnchor = 0.20;
+      else if (sameDesForm || sameDesFlav) desAnchor = 0.08;
+      else desAnchor = -0.14;
+
+      return (
+        0.30 * desFormSim +
+        0.18 * desFlavSim +
+        0.14 * cookSim +
+        0.14 * flavSim +
+        0.14 * dot +
+        desAnchor +
+        0.05 * archAff +
+        0.04 * dishRegSpec[did]
+      );
+    }
+
+    // If a dessert ever has to fall back to a non-sweet dish (rare tiny leaf with 0 desserts), prefer sweetest meatless bread/fruit
+    if (dishIsSweet[originId] === 1 && dishIsSweet[did] === 0) {
+      const dMeat = (dishProteinMask[did] & ANIMAL_PROTEIN_MASK) !== 0;
+      const dSweetVal = flavors[did * 6 + 5];
+      return -0.50 + 0.35 * dSweetVal + (dMeat ? -0.35 : 0.22) + 0.12 * flavSim + 0.12 * dot + 0.08 * cookSim;
+    }
+
     const oMeatless = (dishProteinMask[originId] & ANIMAL_PROTEIN_MASK) === 0;
     const sameArch = dishArch[originId] === dishArch[did];
     const sameForm = formSim >= 0.52 || sharedC !== 0 || sameArch || dishFmt[originId] === dishFmt[did];
@@ -1775,8 +1935,13 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const wProt = oMeatless ? 0.10 : 0.18;
     const wVeg  = oMeatless ? 0.18 : 0.10;
 
-    // Iconic structured shapes (dumplings, noodle soups, flatbreads, wraps, salads) strongly reward matching shape!
-    const iconicShapeBoost = (!isSweetPair && (sameArch || (sharedC & ICONIC_SHAPE_CARRIERS) !== 0) && (oC & ICONIC_SHAPE_CARRIERS) !== 0) ? 0.14 : 0.0;
+    // Food-type lock: Dessert->Dessert (handled above), Soup->Soup, Salad->Salad, Dumpling->Dumpling,
+    // Noodle->Noodle, Flatbread->Flatbread, Wrap->Wrap, Rice->Rice, Stew->Stew, Fried->Fried, Grilled->Grilled!
+    const STRUCTURED_FOOD_TYPES = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 4) | (1 << 5) | (1 << 6) | (1 << 9);
+    const exactTypeMatch = sameArch || dishFmt[originId] === dishFmt[did] || sharedC !== 0;
+    const foodTypeBonus = exactTypeMatch
+      ? ((sameArch || (sharedC & STRUCTURED_FOOD_TYPES) !== 0) ? 0.22 : 0.14)
+      : ((oC & STRUCTURED_FOOD_TYPES) !== 0 ? -0.16 : 0.0);
     // Prevent a raw salad from posing as a crispy fried dish (or vice versa)
     const rawVsFriedPen = ((oC & (1 << 8)) && !(oC & (1 << 9)) && (dC & (1 << 9)) && !(dC & (1 << 8))) ? -0.32 : 0.0;
 
@@ -1787,16 +1952,14 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     if (sameStarVeg) pillars++;
 
     let anchor = 0.0;
-    if (isSweetPair) {
-      anchor = (sameForm && sameCook) ? 0.22 : (sameForm || sameCook) ? 0.08 : -0.18;
-    } else if (pillars >= 3) {
+    if (pillars >= 3) {
       anchor = 0.24; // True holistic twin across form + method + protein/veggies!
     } else if (pillars === 2) {
-      anchor = 0.12; // Solid 2-pillar match (e.g. same form + cooking method, or same veggies + method, or same protein + form)
+      anchor = 0.12; // Solid 2-pillar match
     } else if (pillars === 1) {
       anchor = 0.00;
     } else {
-      anchor = -0.38; // Hard gate against unrelated abstract leaps (0 tangible pillars in common!)
+      anchor = -0.38; // Hard gate against unrelated abstract leaps
     }
 
     const cPen = COURSE_PEN_LUT[courseRow | dishCourse[did]];
@@ -1810,7 +1973,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       0.15 * flavSim +
       0.14 * dot +
       anchor +
-      iconicShapeBoost +
+      foodTypeBonus +
       rawVsFriedPen +
       0.04 * dishRegSpec[did] +
       cPen +
@@ -1855,11 +2018,15 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     }
 
     const protSim = computeProteinSim(originId, targetId);
-    const sameConcreteProt = dishIsSweet[originId] === 1 ? dishFmt[originId] === dishFmt[targetId] : protSim >= 0.60;
-    const sameConcreteForm =
-      dishFmt[originId] === dishFmt[targetId] ||
-      dishArch[originId] === dishArch[targetId] ||
-      (dishCarrierMask[originId] & dishCarrierMask[targetId]) !== 0;
+    const isSweetPair = dishIsSweet[originId] === 1 && dishIsSweet[targetId] === 1;
+    const sameConcreteProt = isSweetPair
+      ? ((dishDessertMask[originId] & dishDessertMask[targetId] & DESSERT_FLAV_MASK) !== 0)
+      : protSim >= 0.60;
+    const sameConcreteForm = isSweetPair
+      ? ((dishDessertMask[originId] & dishDessertMask[targetId] & DESSERT_FORM_MASK) !== 0 || dishArch[originId] === dishArch[targetId])
+      : (dishFmt[originId] === dishFmt[targetId] ||
+         dishArch[originId] === dishArch[targetId] ||
+         (dishCarrierMask[originId] & dishCarrierMask[targetId]) !== 0);
 
     const { kinshipTier, kinshipLabel } = kinshipFromScore(
       score,
@@ -2129,6 +2296,32 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         }
       }
       if (found > 0) break;
+      // If dragging a dessert onto a tiny sub-region leaf that has 0 desserts, search sibling leaves in the SAME country before ever returning a savory dish!
+      if (pass === 0 && origSweet === 1) {
+        const parentCIdx = kitchenCountryIdx[targetKitIdx];
+        if (parentCIdx >= 0) {
+          const cPool = countryDishes[parentCIdx];
+          const countrySweetScored = [];
+          for (let ci = 0; ci < cPool.length; ci++) {
+            const did = cPool[ci];
+            if (did === originId) continue;
+            if (vegOnly && dishVeg[did] !== 1) continue;
+            if (dishIsSweet[did] !== 1) continue;
+            const dot = cachedDots ? cachedDots[did] : soulDot(originId, did);
+            const dF = did * 6;
+            const fDiff =
+              Math.abs(o0 - flavors[dF]) + Math.abs(o1 - flavors[dF + 1]) + Math.abs(o2 - flavors[dF + 2]) +
+              Math.abs(o3 - flavors[dF + 3]) + Math.abs(o4 - flavors[dF + 4]) + Math.abs(o5 - flavors[dF + 5]);
+            const flavSim = 1.0 - fDiff * 0.16666667;
+            const pre = computeGlobePreScore(originId, did, dot, flavSim, fmtRow, baseRow, archRow, courseRow, origCond);
+            countrySweetScored.push({ did, score: pre + 0.08 * computeDecOverlap(decState, did) });
+          }
+          if (countrySweetScored.length > 0) {
+            countrySweetScored.sort((a, b) => b.score - a.score);
+            return { scored: countrySweetScored, decState };
+          }
+        }
+      }
     }
 
     if (useTwoStage) {
