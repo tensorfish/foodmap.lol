@@ -803,7 +803,7 @@ function renderGlobeCompareTray() {
           ${altsHtml}
           <div class="gcmp-actions">
             <button class="gcmp-act-btn" data-cmp-dish="${entry.dish.id}" type="button">Details</button>
-            <button class="gcmp-act-btn is-primary" data-cmp-origin="${entry.dish.id}" type="button">Make Origin</button>
+            <button class="gcmp-act-btn is-primary" data-cmp-origin="${entry.dish.id}" type="button">Jump Here</button>
             <button class="gcmp-act-btn" data-cmp-browse="${esc(entry.key)}" type="button">All Dishes</button>
           </div>
         </article>
@@ -822,7 +822,7 @@ function renderGlobeCompareTray() {
         <button class="gcmp-head-btn" data-cmp-action="clear" type="button">Clear</button>
       </div>
     </div>
-    <div class="gcmp-subbar">Origin: ${esc(origin.name)} · Click more countries to add</div>
+    <div class="gcmp-subbar">Comparing to ${esc(origin.name)} · Click more countries</div>
     <div class="gcmp-list">${cardsHtml}</div>
   `;
 }
@@ -2385,7 +2385,7 @@ function renderPlaceDrawer() {
         els.placeTabTranslate.setAttribute('aria-selected', String(!isExplore));
       }
       if (els.placeTabTranslateLbl) {
-        els.placeTabTranslateLbl.textContent = `Similar to Origin`;
+        els.placeTabTranslateLbl.textContent = `Similar Dish`;
       }
     }
   }
@@ -2424,12 +2424,12 @@ function renderPlaceDrawer() {
           <div class="ptrans-bridge">
             ${rel.kinshipLabel ? `<div class="ptrans-bridge-row"><span class="ptrans-bk">MATCH</span><span>${esc(rel.kinshipLabel)}</span></div>` : ''}
             ${rel.whatStays?.length ? `<div class="ptrans-bridge-row"><span class="ptrans-bk">SHARED</span><span>${esc(rel.whatStays.join(' · '))}</span></div>` : ''}
-            ${rel.leaving?.length ? `<div class="ptrans-bridge-row"><span class="ptrans-bk out">IN ORIGIN</span><span style="text-transform:capitalize">${esc(rel.leaving.join(', '))}</span></div>` : ''}
+            ${rel.leaving?.length ? `<div class="ptrans-bridge-row"><span class="ptrans-bk out">IN YOURS</span><span style="text-transform:capitalize">${esc(rel.leaving.join(', '))}</span></div>` : ''}
             ${rel.arriving?.length ? `<div class="ptrans-bridge-row"><span class="ptrans-bk in">LOCAL TWIST</span><span style="text-transform:capitalize">${esc(rel.arriving.join(', '))}</span></div>` : ''}
           </div>
         ` : ''}
         <div class="ptrans-cta-row">
-          <button class="ptrans-primary-btn" data-place-translate-select="${matchedDish.id}" type="button">Make Origin</button>
+          <button class="ptrans-primary-btn" data-place-translate-select="${matchedDish.id}" type="button">Jump Here</button>
           <button class="place-info-btn" data-place-info-dish="${matchedDish.id}" type="button" title="Dish details" aria-label="Details for ${esc(matchedDish.name)}">i</button>
           <button class="place-save-btn${matchSaved ? ' is-saved' : ''}" data-place-save-dish="${matchedDish.id}" type="button" aria-pressed="${matchSaved}" title="${matchSaved ? 'Unsave dish' : 'Save dish'}" aria-label="${matchSaved ? 'Unsave' : 'Save'} ${esc(matchedDish.name)}">${matchSaved ? '♥' : '♡'}</button>
         </div>
@@ -2448,7 +2448,7 @@ function renderPlaceDrawer() {
                       <span class="search-row-title">${esc(d.name)}</span>
                       <span class="search-row-sub">${esc(sub)}</span>
                     </span>
-                    <span class="search-row-cta">MAKE ORIGIN</span>
+                    <span class="search-row-cta">JUMP</span>
                   </button>
                   <button class="place-info-btn" data-place-info-dish="${d.id}" type="button" title="Dish details" aria-label="Details for ${esc(d.name)}">i</button>
                   <button class="place-save-btn${dSaved ? ' is-saved' : ''}" data-place-save-dish="${d.id}" type="button" aria-pressed="${dSaved}" title="${dSaved ? 'Unsave dish' : 'Save dish'}" aria-label="${dSaved ? 'Unsave' : 'Save'} ${esc(d.name)}">${dSaved ? '♥' : '♡'}</button>
