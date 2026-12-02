@@ -897,13 +897,13 @@ const CATEGORY_AFF_LUT = new Float32Array([
 const RE_CAT_SALAD = /\b(salad|slaw|salata|salatasi|ensalada|salade|som tum|som tam|larb|nam tok|tabbouleh|fattoush|panzanella|caprese|nicoise|waldorf|caesar|karedok|gado gado|rujak|pecel)\b/;
 const RE_CAT_SIDE_SALAD = /\bwith\b.*\bsalad\b/;
 const RE_CAT_RAW = /\b(ceviche|crudo|sashimi|poke|tartare|carpaccio|aguachile|tiradito|kinilaw|kokoda|gravlax|cured salmon|pickled herring|yukhoe|mulhoe|oysters osaka|nama yuba)\b/;
-const RE_CAT_NOODLE_SOUP = /\b(ramen|pho|laksa|laksan|khao soi|bun bo|bun rieu|mi quang|noodle soup|udon soup|soba soup|kitsune udon|kake udon|tempura udon|boat noodle|boat noodles|jjamppong|kalguksu|mie celor|wonton noodle|banh canh|hu tieu|mohinga|thukpa|lagman|soto mie|mee rebus|prawn mee|curry mee|batchoy|mami|in brodo|gogi guksu|meat noodles|tteok mandu guk|soup.*noodle)\b/;
-const RE_CAT_DRY_NOODLE_EX = /\b(bun thit nuong|pad thai|yaki udon|yakisoba|chow mein|lo mein|chow fun|mi goreng|japchae|soupless)\b/;
-const RE_CAT_DUMPLING = /\b(dumpling|dumplings|pierogi|gyoza|momo|momos|khinkali|pelmeni|vareniki|varenyky|manti|wonton|wontons|xiao long bao|dim sum.*(dumpling|bun|bao|pastry)|shumai|siu mai|samosa|samosas|sambusa|empanada|empanadas|saltenas?|chiles en nogada|pastilla|bastilla|tamal|tamale|tamales|pasty|pasties|calzone|borek|burek|boregi|bourekas|burekas|spanakopita|tiropita|knish|kreplach|kibbeh|arancini|dolma|sarma|sarmale|golabki|ravioli|tortellini|agnolotti|baozi|cha siu bao|stuffed cabbage|stuffed pepper|stuffed grape|stuffed mushroom|potsticker|potstickers|pastel|coxinha|kachori|mandu|katmer|molotes?|tlacoyo|ongsimi)\b/;
+const RE_CAT_NOODLE_SOUP = /\b(ramen|pho|laksa|laksan|khao soi|bun bo|bun ga|bun mam|bun rieu|mi quang|noodle soup|udon soup|soba soup|kitsune udon|kake udon|tempura udon|boat noodle|boat noodles|jjamppong|kalguksu|mie celor|wonton noodle|banh canh|hu tieu|mohinga|thukpa|lagh?man|soto mie|mee rebus|prawn mee|curry mee|batchoy|mami|in brodo|gogi guksu|meat noodles|tteok mandu guk|soup.*noodle)\b/;
+const RE_CAT_DRY_NOODLE_EX = /\b(bun thit nuong|pad thai|yaki udon|yakisoba|chow mein|lo mein|chow fun|mi goreng|mee goreng|char kway teow|japchae|soupless|naengmyeon)\b/;
+const RE_CAT_DUMPLING = /\b(dumpling|dumplings|pierogi|gyoza|momo|momos|khinkali|pelmeni|vareniki|varenyky|manti|wonton|wontons|xiao long bao|dim sum.*(dumpling|bun|bao|pastry)|shumai|siu mai|samosa|samosas|sambusa|empanada|empanadas|saltenas?|chiles en nogada|chiles? rellenos?|pastilla|bastilla|tamal|tamale|tamales|pasty|pasties|calzone|borek|burek|bourek|boregi|bourekas|burekas|spanakopita|tiropita|knish|kreplach|kibbeh|arancini|dolma|sarma|sarmale|golabki|mahshi|karniyarik|ravioli|tortellini|tortelloni|agnolotti|casoncelli|baozi|cha siu bao|pyan-se|steamed buns?|pork buns?|takoyaki|stuffed (?:cabbage|pepper|peppers|grape|mushroom|mushrooms|eggplant|tomato|tomatoes|zucchini|squash|courgette|rocoto)|potsticker|potstickers|pastel|coxinha|kachori|mandu|katmer|molotes?|tlacoyo|ongsimi|meat pies?|pot pies?|fish pies?|chicken pies?|shepherd'?s? pie|cottage pie|tourtiere|cipaille|echpochmak|kalitki|rybnik|elesh|pie floater|steak and kidney|steak and ale|cheese pies?)\b/;
 const RE_CAT_DUMPLING_BLOCK = /\b(feet|claws?|meatballs?|wings?|ribs?|congee)\b/;
 const RE_CAT_WRAP = /\b(tacos?|burritos?|wraps?|sandwich|sandwiches|burger|burgers|banh mi|\bsub\b|shawarma|gyros?|doner|durum|durumu|kathi roll|spring rolls?|summer rolls?|goi cuon|rice paper|po boy|cheesesteak|panini|croque|bocadillo|torta|cemita|gua bao|sando|smorrebrod|chivito|choripan|vada pav|fajitas?|flautas?|doubles|hot dog|hoagie|quesadillas?|pork wraps?)\b/;
-const RE_CAT_FLATBREAD = /\b(pizza|flatbread|naan|roti|paratha|chapati|focaccia|pide|lahmacun|khachapuri|manakish|flammkuchen|tarte flambee|galette|dosa|dosai|injera|arepas?|pupusas?|okonomiyaki|jeon|pajeon|bindaetteok|banh xeo|blini|socca|piadina|lavash|rosti|latkes?|tortilla espanola|scallion pancake|boxty|savory pancake|pancake|fry bread|bannock|msemen|kartoffelpuffer|reibekuchen|rievkooche|tlayuda|hash browns?|shao bing|jian bing|zhua bing|monjayaki|salbutes?|sopes?|tostadas?)\b/;
-const RE_CAT_NOODLE_WORD = /\b(noodles?|pasta|spaghetti|penne|rigatoni|fettuccine|linguine|tagliatelle|lasagna|macaroni|gnocchi|gnocchetti|orzo|spaetzle|spatzle|kasespatzle|fideua|fideos|pancit|mee|mi goreng|japchae|pad thai|chow mein|lo mein|dan dan|yaki udon|yakisoba|pad see ew|chow fun|zhajiangmian|cacio e pepe|carbonara|amatriciana|bolognese|pappardelle|orecchiette|udon|soba|vermicelli|bun cha|bun thit nuong|eriste|eristeli)\b/;
+const RE_CAT_FLATBREAD = /\b(pizza|flatbread|naan|roti|paratha|chapati|focaccia|pide|lahmacun|khachapuri|manakish|flammkuchen|tarte flambee|galette|dosa|dosai|injera|arepas?|pupusas?|okonomiyaki|jeon|pajeon|bindaetteok|banh xeo|blini|socca|piadina|lavash|rosti|latkes?|tortilla espanola|scallion pancake|boxty|savory pancake|pancake|fry bread|bannock|msemen|kartoffelpuffer|reibekuchen|rievkooche|tlayuda|hash browns?|shao bing|jian bing|zhua bing|monjayaki|salbutes?|sopes?|tostadas?|pretzels?|bagels?|sourdough|ciabatta|baguettes?|cornbread|soda bread|pao de queijo|garlic bread|baps)\b/;
+const RE_CAT_NOODLE_WORD = /\b(noodles?|pasta|spaghetti|penne|rigatoni|bucatini|ziti|fettuccin[ei]|linguine|tagliatelle|lasagn[ae]|macaroni|gnocchi|gnocchetti|cavatelli|strozzapreti|malloreddus|paccheri|pizzoccheri|cannelloni|manicotti|pastitsio|orzo|spaetzle|spatzle|kasespatzle|fideua|fideos|pancit|mee|mi goreng|mee goreng|kway teow|bihun|japchae|jajangmyeon|naengmyeon|guksu|pad thai|chow mein|lo mein|dan dan|yaki udon|yakisoba|pad see ew|pad kee mao|chow fun|zhajiangmian|cacio e pepe|carbonara|amatriciana|bolognese|pappardelle|orecchiette|udon|soba|somen|tsukemen|mazemen|vermicelli|bun cha|bun thit nuong|eriste|eristeli|halusky|kopytka|maultaschen)\b/;
 const RE_CAT_SOUP_WORD = /\b(soup|broth|chowder|bisque|borscht|consomme|gumbo|pozole|sancocho|sinigang|tom yum|tom kha|caldo|sopa|zuppa|potage|bouillabaisse|avgolemono|miso soup|shorba|harira|soto|bak kut teh|menudo|solyanka|ukha|zurek|rasam|gazpacho|kapustnica|minestrone|waterzooi|chanko nabe|hotpot|hot pot|cullen skink|cacciucco|brodetto|cataplana)\b/;
 const RE_CAT_RICE = /\b(biryani|paella|risotto|pilaf|pilau|pilav|pilavi|pulao|plov|fried rice|nasi goreng|nasi lemak|chicken rice|arroz|donburi|oyakodon|katsudon|gyudon|bibimbap|jollof|kabsa|mandi|tahdig|congee|jook|zousui|khichdi|ochazuke|onigiri|sushi|kimbap|chirashi|kedgeree|jambalaya|pelau|polenta|couscous|rice bowl|taco rice|morisqueta|\brice\b)\b/;
 const RE_CAT_RICE_EX = /\b(rice noodle|rice paper|rice vinegar|rice wine|rice cake|rice pudding|sticky rice|jollof[- ]spiced)\b/;
@@ -984,12 +984,28 @@ function inferCulinaryCategory(nFold, fmt, archId, isSweet, cLane, tMask, hasRic
   return 9;
 }
 
-// Intra-category sub-format classifier so fried rice meets fried rice, risotto meets risotto, fried samosa meets fried pastry, potato rosti meets potato pancake
+// Full-Taxonomy Intra-Category Sub-Format Classifier (30 real dish groups discovered across all 21,640 dishes!)
 function inferSubFormat(nFold, catId, cLane, tMask) {
-  if (catId === 3) { // rice_grain_dish
+  if (catId === 1) { // dry_noodle_pasta: 5 distinct global noodle/pasta sub-groups!
+    if (/\b(zaru soba|soba|somen|naengmyeon|hiyashi chuka|cold noodle|cold sesame|bun thit nuong|bun cha|chilled noodle)\b/.test(nFold)) return 19;
+    if (/\b(chow mein|lo mein|pad thai|pad see ew|pad kee mao|yakisoba|yaki udon|mi goreng|mee goreng|mee jawa|char kway teow|kway teow|japchae|pancit|chow fun|hokkien|bihun|fried noodle|sara udon)\b/.test(nFold)) return 15;
+    if (/\b(dan dan|zhajiangmian|jajangmyeon|biang biang|sesame noodle|peanut noodle|mazemen|tsukemen|bibim guksu|chili oil noodle|sichuan noodle|soupless tom yum|birria fideos)\b/.test(nFold)) return 18;
+    if (/\b(cacio e pepe|carbonara|alfredo|mac and cheese|macaroni and cheese|kasespatzle|cheese noodle|cheese pasta|creamy pasta|ricotta|truffle pasta|mentaiko pasta|butter noodle|pizzoccheri|noodles lorraine)\b/.test(nFold)) return 16;
+    if (/\b(bolognese|ragu|amatriciana|puttanesca|marinara|pomodoro|arrabbiata|lasagn[ae]|baked ziti|pastitsio|cannelloni|manicotti|spaghetti and meatball|vodka pasta|pasta al forno|malloreddus)\b/.test(nFold)) return 17;
+    return 0;
+  }
+  if (catId === 2) { // dumpling_filled: fried pastries, boiled/steamed dumplings, savory meat/pot pies, stuffed veg!
+    if (/\b(meat pies?|pot pies?|fish pies?|chicken pies?|shepherd'?s? pie|cottage pie|tourtiere|cipaille|echpochmak|kalitki|rybnik|elesh|pie floater|pasty|pasties|steak and kidney|steak and ale|quiche|cheese pies?)\b/.test(nFold)) return 27;
+    if (/\b(chiles? rellenos?|chiles en nogada|stuffed (?:pepper|peppers|cabbage|eggplant|tomato|tomatoes|zucchini|squash|courgette|mushroom|mushrooms|grape|rocoto)|dolma|sarma|sarmale|golabki|mahshi|karniyarik)\b/.test(nFold)) return 28;
+    if (/\b(samosa|samosas|sambusa|empanada|empanadas|saltenas?|coxinha|pastel|chebureki|borek|burek|bourek|boregi|pastilla|bastilla|arancini|kibbeh|croquette|spring roll|egg roll|lumpia|fatayer|pirozhki|kachori)\b/.test(nFold) || cLane === 3 || (tMask & (1 << 7)) !== 0) return 7;
+    if (/\b(pierogi|varenyky|vareniki|ravioli|tortellini|tortelloni|agnolotti|casoncelli|khinkali|manti|pelmeni|gyoza|jiaozi|wonton|bao|baozi|pyan-se|steamed bun|momo|xiao long bao|shumai|mandu|ongsimi)\b/.test(nFold)) return 8;
+    return 0;
+  }
+  if (catId === 3) { // rice_grain_dish: fried rice, creamy risotto/congee, spiced pilaf/biryani, poached/donburi, sushi/rolls!
+    if (/\b(sushi|maki|nigiri|onigiri|kimbap|gimbap|chirashi|musubi|hand roll)\b/.test(nFold)) return 29;
     if (/\b(nasi goreng|fried rice|chaufa|khao pad|chahan|yakimeshi|arroz frito)\b/.test(nFold)) return 1;
-    if (/\b(risotto|congee|jook|okayu|porridge|arroz caldoso|khichdi)\b/.test(nFold)) return 2;
-    if (/\b(biryani|pulao|pilaf|pilav|plov|paella|jollof|tahdig|kabsa|machboos|maqluba|mandi|arroz con)\b/.test(nFold)) return 3;
+    if (/\b(risotto|congee|jook|okayu|porridge|grits|polenta|arroz caldoso|khichdi)\b/.test(nFold)) return 2;
+    if (/\b(biryani|pulao|pilaf|pilau|pilav|plov|paella|jollof|tahdig|kabsa|machboos|maqluba|mandi|arroz con)\b/.test(nFold)) return 3;
     if (/\b(chicken rice|hainanese|khao man gai|donburi|oyakodon|katsudon|gyudon|bibimbap)\b/.test(nFold)) return 4;
     return 0;
   }
@@ -998,21 +1014,32 @@ function inferSubFormat(nFold, catId, cLane, tMask) {
     if (/\b(tom yum|rasam|sinigang|sopa de lima|canh chua|hot and sour|kimchi jjigae|sundubu|lime soup|tamarind soup)\b/.test(nFold)) return 6;
     return 0;
   }
-  if (catId === 2) { // dumpling_filled
-    if (/\b(samosa|samosas|sambusa|empanada|empanadas|coxinha|pastel|chebureki|borek|burek|boregi|pastilla|bastilla|arancini|kibbeh|croquette|spring roll|egg roll|lumpia|fatayer|pirozhki|kachori|pasty|pasties)\b/.test(nFold) || cLane === 3 || (tMask & (1 << 7)) !== 0) return 7;
-    if (/\b(pierogi|varenyky|vareniki|ravioli|tortellini|agnolotti|khinkali|manti|pelmeni|gyoza|jiaozi|wonton|bao|momo|xiao long bao|shumai|mandu|ongsimi|sarma|dolma|golabki)\b/.test(nFold)) return 8;
+  if (catId === 5) { // curry_stew_braise: meatballs(23), gratin/fondue(22), spiced curry(24), legume/dal(25), veg braise(26)
+    if (/\b(meatballs?|kofta|kofte|keftedes|polpette|albondigas|kottbullar|frikadell|cevap|kibbeh|kibe|tsukune|klopse|bifteki)\b/.test(nFold)) return 23;
+    if (/\b(fondue|gratin|casserole|rarebit|tartiflette|dauphinoise|parmigiana|bobotie|strata)\b/.test(nFold)) return 22;
+    if (/\b(dal|daal|dahl|chana|chole|rajma|lentil|chickpea|cassoulet|feijoada|chili|frijoles|ful medames|kuru fasulye|lobio|fabada|ribollita|misir wat|mercimek)\b/.test(nFold)) return 25;
+    if (/\b(ratatouille|caponata|baingan bharta|zaalouk|mirza ghasemi|imam bayildi|pisto|escalivada|briam|turlu|aloo gobi|bhindi)\b/.test(nFold)) return 26;
+    if (/\b(curry|masala|korma|vindaloo|rendang|rogan josh|mole|wat|saag|palak|tikka masala|butter chicken|massaman|panang|katsu curry)\b/.test(nFold)) return 24;
     return 0;
   }
-  if (catId === 6) { // flatbread_pizza_pancake
+  if (catId === 6) { // flatbread_pizza_pancake: potato/veg griddle(9), flaky flatbread(10), pizza(11), savory baked bread(30)
     if (/\b(rosti|latkes?|boxty|hash browns?|reibekuchen|kartoffelpuffer|rievkooche|tortilla espanola|tortilla de patatas|okonomiyaki|jeon|bindaetteok|pajeon|banh xeo|socca|farinata)\b/.test(nFold)) return 9;
     if (/\b(roti|paratha|msemen|scallion pancake|cong you bing|katlama|malawach|lachha|doubles|puri|chapati|naan|lavash|pita|shao bing|zhua bing)\b/.test(nFold)) return 10;
-    if (/\b(pizza|pide|khachapuri|lahmacun|flammkuchen|tarte flambee|manakish|fougasse|focaccia|coca|tlayuda|stromboli)\b/.test(nFold)) return 11;
+    if (/\b(pizza|pide|khachapuri|lahmacun|flammkuchen|tarte flambee|manakish|fougasse|coca|tlayuda|stromboli)\b/.test(nFold)) return 11;
+    if (/\b(pretzels?|bagels?|sourdough|focaccia|ciabatta|baguettes?|cornbread|soda bread|pao de queijo|garlic bread|bannock|baps|bread|rolls?)\b/.test(nFold)) return 30;
     return 0;
   }
   if (catId === 7) { // wrap_taco_sandwich
     if (/\b(banh mi|sandwich|sandwiches|panini|\bsub\b|hoagie|po[- ]?boy|cuban|bocadillo|torta|cemita|croque|tramezzini|smorrebrod|sando|chivito|choripan)\b/.test(nFold)) return 12;
     if (/\b(tacos?|burritos?|shawarma|doner|durum|gyros?|souvlaki|kathi roll|falafel|wraps?|fajitas?|quesadillas?|bossam|ssam|goi cuon|spring roll|summer roll|doubles)\b/.test(nFold)) return 13;
     if (/\b(burgers?|sliders?)\b/.test(nFold)) return 14;
+    return 0;
+  }
+  if (catId === 9) { // grilled_roasted_seared: meatballs(23), gratin/fondue(22), wok stir-fry(20), BBQ/skewers(21)
+    if (/\b(meatballs?|kofta|kofte|keftedes|polpette|albondigas|kottbullar|frikadell|cevap|kibbeh|kibe|tsukune|klopse|bifteki|pozharsky)\b/.test(nFold)) return 23;
+    if (/\b(fondue|gratin|casserole|rarebit|tartiflette|dauphinoise|parmigiana|bobotie|strata)\b/.test(nFold)) return 22;
+    if (/\b(stir[- ]?fry|kung pao|lomo saltado|pad kra pao|bokkeum|chanpuru|teriyaki|mongolian|three cup|cumin beef|cashew chicken|orange chicken|general tso|sweet and sour|twice cooked|szechuan|rica-rica|suqaar|bulgogi)\b/.test(nFold)) return 20;
+    if (/\b(bbq|barbecue|pulled pork|brisket|burnt ends|ribs|asado|churrasco|braai|kebab|kabob|skewer|satay|sate|yakitori|suya|nyama choma|jerk|tandoori|tikka|shashlik|souvlaki|brochette|espetada|smoked|rotisserie)\b/.test(nFold)) return 21;
     return 0;
   }
   return 0;
@@ -1100,23 +1127,23 @@ const CRAFT_SHARED_LABELS = [
 // High-precision dessert rescue + 15-bit concrete dessert identity (10 forms + 5 flavor families)
 const RE_DESSERT_UNAMBIG = /\b(tiramisu|gelato|ice cream|sorbet|sherbet|parfait|brownies?|cheesecakes?|cupcakes?|shortbread|meringues?|marzipan|nougat|pralines?|toffee|brittle|fudge|macarons?|macaroons?|donuts?|doughnuts?|churros?|beignets?|baklava|baklawa|knafeh|kunafa|halva|halwa|gulab jamun|jalebi|kheer|payasam|rasmalai|ladoo|laddu|barfi|burfi|kulfi|pavlova|lamingtons?|cannoli|cannolo|sfogliatell[ae]|panettone|pandoro|panna cotta|zabaglione|profiteroles?|eclairs?|clafoutis?|madeleines?|caneles?|kouign[- ]amann|strudels?|streudels?|apfelstrudel|apfelkuchen|appeltaart|appelflappen|stollen|elisenlebkuchen|lebkuchen|brigadeiros?|quindim|cocada|pudim|alfajor|alfajores|tres leches|dulce de leche|picarones|mazamorra|suspiro|daifuku|dorayaki|taiyaki|wagashi|castella|anmitsu|kakigori|bingsu|hotteok|songpyeon|yakgwa|mooncakes?|tangyuan|egg tarts?|pastel de nata|pasteis de nata|cendol|halo[- ]halo|leche flan|bibingka|biko|bilo[- ]bilo|mango sticky rice|khanom tom|kanom krok|kanom piak poon|khanom chan|basbousa|maamoul|umm ali|lokma|loukoumades|melomakarona|galaktoboureko|milopita|kazan dibi|malva pudding|koeksister|melktert|mandazi|puff puff|chin chin|medovik|syrniki|zeppole|bomboloni|sfin[cg]i|babka|rugelach|hamantaschen|paczki|makowiec|falooda|shrikhand|modak|mysore pak|sandesh|rasgulla|malpua|gajar halwa|sooji halwa|kesari|chikki|kaju katli|rice pudding|bread pudding|apple crisp|cobbler|crumble|cinnamon rolls?|kardemummabullar|kanelbulle|semla|aebleskiver|stroopwafel|oliebollen|speculaas|tarte tatin|mille[- ]feuille|paris[- ]brest|opera cake|baba au rhum|financiers?|palmiers?|fraisier|genoise|far breton|bolinho de chuva|beijinho|cajuzinho|turron|ensaimada|polvoron|mantecado|natillas|arroz con leche|crema catalana|torrijas|bunuelos?|sopapillas?|capirotada|cajeta|jericalla|concha|pan dulce|queijada|arroz doce|sonhos|rabanada|serradura|bolo rei|pao de lo|sheer khurma|firni|firnee|sel roti|nepali peda|baursak|zhent|thiakry|degue|bortsoki|churchkhela|lokum|turkish delight|kaiserschmarrn|poffertjes|sachertorte|flan|custard|mousse|torte|cookies?|anzac biscuits?|waffles?|crepes?|scones?|muffins?|french toast|pain perdu|sweet bread|banana bread|trifle|posset|syllabub|semifreddo|affogato|granita|paletas?|sundaes?|banoffee|amaretti|cantucci|biscotti|galette des rois|pave|shaker delight|kringle|truffles?|briouat|chebakia|bavarian cream|bavarois|budino|bonet|sago pudding|nama chocolate|tartuf[io]|scottish tablet|bavarian mints|kulkuls?|malasadas?|kedi dili|tsoureki|vasilopita|pandespania|milky loaf|cuca|kuchen|sutlac|sutlaci|mahalabia|muhallebi|revani|kataifi)\b/i;
 const RE_DESSERT_SOFT = /\b(cakes?|pies?|tarts?|tarte|tartlets?|taart|puddings?|pastry|pastries|pancakes?|mochi|blintz|kolache|brioche|danish|galette|kuih|kue|gateau|tarta|torta|bolo|kek|keki|gache|damper|pastasi|pastafrola|pasta frola|meetha)\b/i;
-const RE_DESSERT_SAVORY_BLOCK = /\b(chicken|beef|pork|lamb|mutton|veal|duck|turkey|bacon|ham|prosciutto|sausage|chorizo|salami|fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|octopus|meat|steak|shepherd|cottage|pot pie|meat pie|macaroni pie|haggis|tourtiere|quiche|spinach|onion|garlic|mushroom|(?<!sweet\s)potato|scallion|kimchi|savory|savoury|curry|stew|soup|broth|noodle|pizza|burger|taco|chili|chilli|frito|maque choux|bobotie|papa|choclo|chucho|piment|loh bak|kanom jeen|khanom jeen|rice cake|tteokbokki|dosa|okonomiyaki|jeon|banh xeo|latke|rosti|arepa|pupusa|caviar|smoked|spanakopita|tiropita|burek|borek|boregi|khachapuri|ozoni|chawanmushi|yam cake|turnip cake|radish cake|taro cake|black pudding|blood pudding|yorkshire pudding|pease pudding|corn pudding|pie floater|tempeh|tofu|bean|lentil|chickpea|jalapeno|tomato|cheese pie|cheese fondue|scrambled|feta|meatball|kofta|kebab|samosa|gyoza|ravioli|lasagna|frittata|omelet|omelette|shakshuka|poutine|nachos|quesadilla|burrito|enchilada|tostada|tamale|scallion pancake|kimchi pancake|potato pancake|mung bean|kuih siput|pao de queijo|green corn|cheese biscuit|buttermilk biscuit|missouri biscuit|slaw|arugula|frisee|croutons?|cranberry sauce|(?<!fruit\s)salad)\b/i;
+const RE_DESSERT_SAVORY_BLOCK = /\b(chicken|beef|pork|lamb|mutton|veal|duck|turkey|bacon|ham|prosciutto|sausage|chorizo|salami|fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|squid|octopus|meat|steak|shepherd|cottage|pot pie|meat pie|macaroni pie|haggis|tourtiere|quiche|spinach|onion|garlic|mushroom|(?<!sweet\s)potato|scallion|kimchi|savory|savoury|curry|stew|soup|broth|noodle|naengmyeon|pizza|burger|taco|chili|chilli|frito|maque choux|bobotie|papa|choclo|chucho|piment|loh bak|kanom jeen|khanom jeen|rice cake|tteokbokki|dosa|okonomiyaki|jeon|banh xeo|latke|rosti|arepa|pupusa|caviar|smoked|spanakopita|tiropita|burek|borek|bourek|boregi|khachapuri|ozoni|chawanmushi|yam cake|turnip cake|radish cake|taro cake|black pudding|blood pudding|yorkshire pudding|pease pudding|corn pudding|pie floater|tempeh|tofu|bean|lentil|chickpea|jalapeno|tomato|cheese pies?|cheese truffles?|cheese bunuelos|cheese & olive|cheese fondue|scrambled|feta|meatball|kofta|kebab|samosa|gyoza|ravioli|lasagna|frittata|omelet|omelette|shakshuka|poutine|nachos|quesadilla|burrito|enchilada|tostada|tamale|scallion pancake|kimchi pancake|potato pancake|mung bean|kuih siput|pao de queijo|green corn|cheese biscuit|buttermilk biscuit|missouri biscuit|pretzels?|jerusalem bagel|cornbread|slaw|arugula|frisee|croutons?|cranberry sauce|(?<!fruit\s)salad)\b/i;
 const RE_SWEET_PASTA_TITLE = /\b(kedi dili|pastafrola|pasta frola|pastasi|muzlu .*pasta|cikolatali .*pasta|cilekli .*pasta)\b/i;
 const RE_HARD_SAVORY_ING = /\b(chicken|beef|pork|lamb|mutton|veal|duck|turkey|bacon|ham|prosciutto|sausage|chorizo|fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|anchovy|garlic|onion|shallot|scallion|leek|soy sauce|fish sauce|oyster sauce|cumin|turmeric|curry|garam masala|tomato|broth|stock|mustard|worcestershire|miso|kimchi|mushroom|celery|spinach|cabbage|(?<!sweet\s)potato|eggplant|broccoli|cauliflower)\b/i;
 const RE_SOFT_SAVORY_ING = /\b(chili|chilli|jalapeno|cayenne|paprika|vinegar|cilantro|parsley|dill|oregano|thyme|rosemary|basil|black pepper|bell pepper)\b/i;
 const RE_SWEET_CUE_ING = /\b(sugar|brown sugar|powdered sugar|honey|maple syrup|chocolate|cocoa|vanilla|condensed milk|caramel|jam|marzipan|whipped cream|custard|ice cream|cinnamon|cardamom|nutmeg|rose water|orange blossom|molasses|jaggery|palm sugar|date|raisin|strawberry|blueberry|raspberry|apple|pear|peach|apricot|mango|banana|plantain)\b/i;
 
 const DESSERT_FORM_PATTERNS = [
-  { bit: 1 << 14, label: 'Both sweet rice & grain puddings', re: /\b(arroz con leche|arroz doce|sutlac|sutlaci|kheer|payasam|rice pudding|sticky rice|sweet rice|risotto pudding|tapioca|sago|bilo[- ]bilo|firni|firnee|sheer khurma|thiakry|degue|biko|mazamorra)\b/ },
-  { bit: 1 << 0,  label: 'Both cakes & tortes',            re: /\b((?<!vettu\s)cakes?|tortes?|gateau|bolo|tarta|cheesecakes?|sponge(?!\s+candy)|chiffon|castella|medovik|tres leches|brownies?|blondies?|cupcakes?|muffins?|shortcake|lamingtons?|victoria|sachertorte|opera|genoise|cuca|(?<!leb\s)kuchen|apfelkuchen|kek|keki|pandespania|kedi dili|pastasi|roll cake|swiss roll|apple roll)\b/ },
-  { bit: 1 << 1,  label: 'Both pies & tarts',              re: /\b(pies?|tarts?|tarte|tartlets?|taart|appeltaart|galettes?|crostata|clafoutis?|cobblers?|crumbles?|crisp|strudels?|streudels?|apfelstrudel|pastel de nata|pasteis de nata|egg tarts?|melktert|tarte tatin|banoffee|key lime|pecan pie|apple pie|bakewell|linzer|frangipane|kringle|milopita|bougatsa|far breton|pastafrola|pasta frola|tarta de [a-z\s]*(manzana|pera|limon|fresa|cereza|fruta|calabaza))\b/ },
-  { bit: 1 << 2,  label: 'Both fried sweet pastries',      re: /\b(churros?|donuts?|doughnuts?|beignets?|zeppole|bomboloni|sfin[cg]i|paczki|oliebollen|lokma|loukoumades|jalebi|gulab jamun|malpua|puff puff|mandazi|koeksister|picarones|bunuelos?|sopapillas?|funnel cake|vettu cake|malasadas?|fritters?|sel roti|baursak|bortsoki|bolinho de chuva|sonhos|rabanada|torrijas|turon|hotteok|chebakia)\b/ },
+  { bit: 1 << 14, label: 'Both sweet rice & grain puddings', re: /\b(arroz con leche|arroz doce|sutlac|sutlaci|kheer|payasam|rice pudding|sticky rice|sweet rice|risotto pudding|tapioca|sago|bilo[- ]bilo|bubur|pulut hitam|firni|firnee|sheer khurma|thiakry|degue|biko|mazamorra)\b/ },
+  { bit: 1 << 0,  label: 'Both cakes & tortes',            re: /\b((?<!vettu\s)cakes?|tortes?|gateau|bolo|tarta|cheesecakes?|sponge(?!\s+candy)|chiffon|castella|medovik|tres leches|brownies?|blondies?|cupcakes?|muffins?|shortcake|lamingtons?|victoria|sachertorte|opera|genoise|cuca|(?<!leb\s)kuchen|apfelkuchen|kek|keki|pandespania|kedi dili|pastasi|roll cake|swiss roll|apple roll|sharlotka)\b/ },
+  { bit: 1 << 1,  label: 'Both pies & tarts',              re: /\b(pies?|tarts?|tarte|tartlets?|taart|appeltaart|klappertaart|klappertert|galettes?|crostata|clafoutis?|cobblers?|crumbles?|crisp|strudels?|streudels?|apfelstrudel|pastel de nata|pasteis de nata|egg tarts?|melktert|tarte tatin|banoffee|key lime|pecan pie|apple pie|bakewell|linzer|frangipane|kringle|milopita|bougatsa|far breton|pastafrola|pasta frola|turnovers?|hand pie|tarta de [a-z\s]*(manzana|pera|limon|fresa|cereza|fruta|calabaza))\b/ },
+  { bit: 1 << 2,  label: 'Both fried sweet pastries',      re: /\b(churros?|donuts?|doughnuts?|beignets?|zeppole|bomboloni|sfin[cg]i|paczki|oliebollen|lokma|loukoumades|jalebi|gulab jamun|malpua|puff puff|mandazi|koeksister|picarones|bunuelos?|sopapillas?|funnel cake|vettu cake|malasadas?|fritters?|sel roti|baursak|bortsoki|bolinho de chuva|sonhos|rabanada|torrijas|turon|hotteok|chebakia|chak-chak|vdolky)\b/ },
   { bit: 1 << 3,  label: 'Both layered & flaky pastries',  re: /\b(baklava|baklawa|knafeh|kunafa|sfogliatell[ae]|cannoli|cannolo|mille[- ]feuille|napoleon|croissants?|kouign[- ]amann|danish|palmiers?|galaktoboureko|kataifi|basbousa|revani|eclairs?|profiteroles?|choux|paris[- ]brest|ensaimada|puff pastry|phyllo|filo|briouat|appelflappen)\b/ },
-  { bit: 1 << 4,  label: 'Both creamy custards & puddings',re: /\b(puddings?|custards?|flan|creme brulee|panna cotta|mousse|tiramisu|zabaglione|trifle|parfait|natillas|crema catalana|leche flan|pudim|quindim|malva|rasmalai|shrikhand|bread pudding|umm ali|mahalabia|muhallebi|kazan dibi|cendol|halo[- ]halo|suspiro|posset|syllabub|pave|serradura|bavarian cream|bavarois|budino|bonet|jericalla)\b/ },
-  { bit: 1 << 5,  label: 'Both frozen & chilled treats',   re: /\b(ice cream|gelato|sorbet|sherbet|granita|kulfi|bingsu|kakigori|semifreddo|affogato|sundaes?|frozen|popsicles?|paletas?|falooda|anmitsu|cassata)\b/ },
-  { bit: 1 << 6,  label: 'Both cookies & crisp bites',     re: /\b(cookies?|biscuits?|shortbread|macarons?|macaroons?|biscotti|cantucci|alfajor|alfajores|polvoron|mantecado|speculaas|stroopwafel|madeleines?|financiers?|elisenlebkuchen|leb\s*kuchen|rugelach|hamantaschen|maamoul|melomakarona|kourabiedes|nanaimo|flapjack|anzac|gingerbread|amaretti|tuile|yakgwa|mooncakes?|kulkuls?|brittle|chikki|nougat|turron|bars|squares)\b/ },
-  { bit: 1 << 7,  label: 'Both soft confections & truffles', re: /\b(brigadeiros?|beijinho|cajuzinho|truffles?|fudge|marzipan|halva|halwa|ladoo|laddu|barfi|burfi|peda|kaju katli|mysore pak|sandesh|rasgulla|modak|mochi|daifuku|dorayaki|taiyaki|wagashi|tangyuan|songpyeon|kuih|kue|bibingka|puto|khanom|kanom|cocada|dulce de leche|cajeta|lokum|turkish delight|churchkhela|zhent|pavlova|nama chocolate|tartuf[io]|scottish tablet|bavarian mints)\b/ },
-  { bit: 1 << 8,  label: 'Both sweet breads & griddle bakes', re: /\b(pancakes?|waffles?|crepes?|blintz|syrniki|aebleskiver|poffertjes|kaiserschmarrn|french toast|pain perdu|scones?|brioche|cinnamon rolls?|kardemummabullar|kanelbulle|semla|kolache|pan dulce|concha|sweet bread|banana bread|hot cross bun|challah|gache|damper|milky loaf|panettone|pandoro|babka|stollen|tsoureki|vasilopita)\b/ },
+  { bit: 1 << 4,  label: 'Both creamy custards & puddings',re: /\b(puddings?|pouding|custards?|flan|creme brulee|panna cotta|mousse|tiramisu|zabaglione|trifle|parfait|natillas|crema catalana|leche flan|pudim|quindim|malva|rasmalai|shrikhand|bread pudding|umm ali|mahalabia|muhallebi|kazan dibi|cendol|halo[- ]halo|suspiro|posset|syllabub|pave|serradura|bavarian cream|bavarois|budino|bonet|jericalla|haupia|akok|curd|fool|blancmange|bananas foster)\b/ },
+  { bit: 1 << 5,  label: 'Both frozen & chilled treats',   re: /\b(ice[- ]?cream|gelato|sorbet|sherbet|granita|kulfi|bingsu|kakigori|semifreddo|affogato|sundaes?|frozen|popsicles?|paletas?|falooda|anmitsu|cassata|baked alaska|dondurma|snow cone|shaved ice)\b/ },
+  { bit: 1 << 6,  label: 'Both cookies & crisp bites',     re: /\b(cookies?|biscuits?|shortbread|macarons?|macaroons?|biscotti|cantucci|alfajor|alfajores|polvoron|mantecado|speculaas|stroopwafel|madeleines?|financiers?|elisenlebkuchen|leb\s*kuchen|pryanik|rugelach|hamantaschen|maamoul|melomakarona|kourabiedes|nanaimo|flapjack|anzac|gingerbread|amaretti|tuile|yakgwa|mooncakes?|kulkuls?|brittle|chikki|nougat|turron|sables?|wafers?|snickerdoodles?|granola|bars|squares)\b/ },
+  { bit: 1 << 7,  label: 'Both soft confections & truffles', re: /\b(brigadeiros?|beijinho|cajuzinho|truffles?|fudge|marzipan|halva|halwa|ladoo|laddu|barfi|burfi|peda|kaju katli|mysore pak|sandesh|rasgulla|modak|mochi|daifuku|dorayaki|taiyaki|wagashi|tangyuan|songpyeon|kuih|kue|bibingka|puto|khanom|kanom|cocada|dulce de leche|cajeta|lokum|turkish delight|churchkhela|zhent|pavlova|nama chocolate|tartuf[io]|scottish tablet|bavarian mints|candy|marshmallow|bonbon)\b/ },
+  { bit: 1 << 8,  label: 'Both sweet breads & griddle bakes', re: /\b(pancakes?|hotcakes?|dutch baby|waffles?|crepes?|blintz|syrniki|sirniki|aebleskiver|poffertjes|kaiserschmarrn|french toast|pain perdu|scones?|brioche|cinnamon rolls?|sweet rolls?|kardemummabullar|kanelbulle|semla|kolaches?|pan dulce|concha|sweet bread|(?:banana|mango|zucchini|pumpkin|apple|cranberry|date|nut|fruit|cardamom|easter) bread|hot cross bun|challah|gache|damper|milky loaf|panettone|pandoro|babka|stollen|tsoureki|vasilopita)\b/ },
 ];
 
 const DESSERT_FLAV_PATTERNS = [
@@ -2801,6 +2828,12 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       const desBrightDiff = Math.abs(flavors[originId * 6 + 2] - flavors[did * 6 + 2]);
       if (desBrightDiff >= 0.55) desAnchor -= 0.18;
 
+      // Frozen & chilled dessert lock: keep Gelato/Ice Cream/Sorbet/Kulfi/Bingsu on frozen treats instead of letting background ricotta drag it to Cheesecake!
+      let frozenLock = 0.0;
+      if ((oDF & (1 << 5)) !== 0) {
+        frozenLock = ((dDF & (1 << 5)) !== 0) ? 0.34 : -0.18;
+      }
+
       // Fruit pie/tart vs dairy-only pie check (ensures Milopita Bougatsa beats Cream Pie & fruit tarts beat cheese tarts!)
       const oHasFruit = (oAllLo & HERO_FRUIT_ALL_LO) !== 0;
       const dHasFruit = (dAllLo & HERO_FRUIT_ALL_LO) !== 0;
@@ -2817,6 +2850,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         0.11 * dot +
         desAnchor +
         heroLock +
+        frozenLock +
         ricePudLock +
         0.04 * archAff +
         0.04 * dishRegSpec[did] +
@@ -2914,12 +2948,17 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const swDiff = Math.abs(flavors[originId * 6 + 5] - flavors[did * 6 + 5]);
     if (swDiff > 0.45) sweetGate = -0.16;
 
-    // Intra-Category Sub-Format Alignment (fried rice <-> fried rice, risotto <-> risotto, crisp samosa <-> fried pastry, rosti <-> potato pancake)
+    // Full-Taxonomy Sub-Format Alignment (noodle styles, savory pies, stuffed veg, meatballs/kofta, fondue/gratins, wok stir-fries, BBQ/skewers, sushi, breads!)
     let subFmtGate = 0.0;
     const oSub = dishSubFmt[originId];
     const dSub = dishSubFmt[did];
-    if (sameCat && oSub !== 0 && dSub !== 0) {
-      subFmtGate = oSub === dSub ? 0.11 : -0.09;
+    if (oSub !== 0 && dSub !== 0) {
+      if (oSub === dSub && (oSub === 23 || oSub === 22)) {
+        // Cross-category shared sub-formats: Meatballs/Kofta (23) and Baked Gratins/Fondue (22) match cleanly across stews & roasts!
+        subFmtGate = oSub === 23 ? 0.28 : 0.22;
+      } else if (sameCat) {
+        subFmtGate = oSub === dSub ? 0.15 : -0.10;
+      }
     }
 
     // Crisp Category Lock: exact category gets strong priority, tight siblings (e.g. noodle_soup <-> soup_broth) get generous bridge
