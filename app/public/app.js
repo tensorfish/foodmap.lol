@@ -1,5 +1,5 @@
 import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.28';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.29';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.31';
 import { audio } from '/js/audio.js?v=11.3';
 import { renderFlagHtml } from '/js/flags.js?v=11.3';
 
@@ -1746,6 +1746,15 @@ function updateGlobeHover(clientX, clientY) {
       return;
     }
   }
+  // Hovering a pinned compare callout card on the globe -> pointer cursor (click to focus or deselect)
+  if (origin && !state.globeBrowseMode && state.comparedTargets.length > 0) {
+    const cardHit = state.canvas.globe.hitTestCompareCard?.(clientX, clientY);
+    if (cardHit) {
+      els.canvas.style.cursor = 'pointer';
+      clearHoverPreview();
+      return;
+    }
+  }
   els.canvas.style.cursor = '';
 
   const hitOriginId = (!origin || state.globeBrowseMode) ? null : origin.kitchenId;
@@ -3304,6 +3313,24 @@ function bindPullInteractions() {
     if (!moved && !startedOnOrigin) {
       const origin = getCurrentDish();
       if (state.plane === 'globe') {
+        // Clicking a pinned comparison callout card on the globe:
+        // - Active card or × button deselects that country cleanly
+        // - Faded background card focuses it (and clicking again deselects it)
+        if (origin && !state.globeBrowseMode && state.comparedTargets.length > 0) {
+          const cardHit = state.canvas.globe.hitTestCompareCard?.(e.clientX, e.clientY);
+          if (cardHit) {
+            if (pointerType !== 'mouse') {
+              suppressGhostClickUntil = performance.now() + 450;
+            }
+            if (cardHit.isClose || cardHit.isActive) {
+              removeComparedTarget(cardHit.key);
+            } else {
+              focusComparedTarget(cardHit.key, { collapseMobile: false });
+            }
+            return;
+          }
+        }
+
         const hitOriginId = (!origin || state.globeBrowseMode) ? null : origin.kitchenId;
         const hitMaxDist = pointerType === 'touch' ? 48 : 52;
         const hit = state.canvas.globe.findNearestTarget(e.clientX, e.clientY, hitOriginId, { maxDist: hitMaxDist });
@@ -3337,6 +3364,9 @@ function bindPullInteractions() {
             // Compare mode -> tap any country/region to pin/unpin its similar dish for side-by-side comparison!
             toggleCompareTarget(hit);
           }
+        } else if (pointerType === 'mouse' && state.comparedTargets.length > 0) {
+          // Clicking empty ocean / open background on desktop cleanly deselects compared countries!
+          clearComparedTargets();
         }
         return;
       }

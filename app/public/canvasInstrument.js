@@ -7,7 +7,7 @@
  */
 
 import { PALETTES, drawDraftingGrid } from './instruments/shared.js?v=11.29';
-import { GlobeInstrument } from './instruments/globeInstrument.js?v=11.29';
+import { GlobeInstrument } from './instruments/globeInstrument.js?v=11.31';
 import { PalateInstrument } from './instruments/palateInstrument.js?v=11.29';
 import { CraftInstrument } from './instruments/craftInstrument.js?v=11.29';
 

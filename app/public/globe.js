@@ -148,6 +148,7 @@ export class OrthographicGlobe {
     this.lastOriginScreen = null;
     this.lastOriginHandle = null;
     this.lastOriginCardRect = null;
+    this.lastCompareCardRects = [];
     this.originCardAlpha = 1.0;
     this._draggingTargetAlpha = 1.0;
   }
@@ -827,6 +828,23 @@ export class OrthographicGlobe {
     return best;
   }
 
+  // Hit-test pinned comparison callout cards (active card first, including its × close button)
+  hitTestCompareCard(px, py) {
+    if (!this.lastCompareCardRects?.length) return null;
+    for (let i = 0; i < this.lastCompareCardRects.length; i++) {
+      const item = this.lastCompareCardRects[i];
+      const cr = item.closeRect;
+      if (cr && px >= cr.left - 4 && px <= cr.right + 4 && py >= cr.top - 4 && py <= cr.bottom + 4) {
+        return { key: item.key, type: item.type, id: item.id, isActive: item.isActive, isClose: true };
+      }
+      const r = item.rect;
+      if (r && px >= r.left - 3 && px <= r.right + 3 && py >= r.top - 3 && py <= r.bottom + 3) {
+        return { key: item.key, type: item.type, id: item.id, isActive: item.isActive, isClose: false };
+      }
+    }
+    return null;
+  }
+
   // Legacy wrapper for any callers
   findNearestKitchen(px, py, originKitchenId, opts = {}) {
     return this.findNearestTarget(px, py, originKitchenId, opts);
@@ -1069,7 +1087,7 @@ export class OrthographicGlobe {
   /**
    * Step 2 of 2: Paint pre-laid-out Elbow-Leader Architectural Dish Callout Card on TOP layer
    */
-  #paintDishCallout(ctx, layout, pal, { dimmed = false, alpha = 1.0, docked = false } = {}) {
+  #paintDishCallout(ctx, layout, pal, { dimmed = false, alpha = 1.0, docked = false, showClose = false } = {}) {
     const {
       rect, ex, ey, q, pinX, pinY, variant, dishLines, arrW, lineH,
       shortPlace, flag, iso2, padX, dishFont, kickerFont, cardW, cardH, headerH, mobile,
@@ -1130,6 +1148,20 @@ export class OrthographicGlobe {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(shortPlace, hx, hy);
+
+      if (showClose && cardW >= 72) {
+        const cxClose = rect.right - padX - 2;
+        const cyClose = rect.top + headerH / 2 + 0.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 1.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cxClose - 3, cyClose - 3);
+        ctx.lineTo(cxClose + 3, cyClose + 3);
+        ctx.moveTo(cxClose + 3, cyClose - 3);
+        ctx.lineTo(cxClose - 3, cyClose + 3);
+        ctx.stroke();
+      }
 
       const bodyTop = rect.top + headerH;
       const bodyCenterY = bodyTop + (cardH - headerH) / 2 + 0.5;
@@ -1458,6 +1490,7 @@ export class OrthographicGlobe {
 
     const activeCompareNode = comparedNodes.find((cn) => cn.ct.isActive) || comparedNodes[0] || null;
     const mobileBottomSafe = isMobile && comparedNodes.length > 0 ? Math.max(topSafeY + 140, bottomSafeY - 122) : bottomSafeY;
+    this.lastCompareCardRects = [];
 
     if (activeCompareNode && activeCompareNode.visible && activeCompareNode.ct.dishName) {
       const cand = this.#layoutDishCallout(ctx, {
@@ -1476,6 +1509,19 @@ export class OrthographicGlobe {
       if (cand?.rect) {
         activeCompareNode.layout = cand;
         placedCalloutRects.push(cand.rect);
+        this.lastCompareCardRects.push({
+          key: activeCompareNode.ct.key,
+          type: activeCompareNode.type,
+          id: activeCompareNode.id,
+          isActive: true,
+          rect: cand.rect,
+          closeRect: {
+            left: cand.rect.right - 24,
+            right: cand.rect.right,
+            top: cand.rect.top,
+            bottom: cand.rect.top + cand.headerH + 4,
+          },
+        });
       }
     }
 
@@ -1496,6 +1542,19 @@ export class OrthographicGlobe {
       });
       if (cand?.rect) {
         item.layout = cand;
+        this.lastCompareCardRects.push({
+          key: item.ct.key,
+          type: item.type,
+          id: item.id,
+          isActive: false,
+          rect: cand.rect,
+          closeRect: {
+            left: cand.rect.right - 24,
+            right: cand.rect.right,
+            top: cand.rect.top,
+            bottom: cand.rect.top + cand.headerH + 4,
+          },
+        });
       }
     }
 
@@ -2239,7 +2298,7 @@ export class OrthographicGlobe {
       ctx.restore();
 
       if (activeCompareNode.layout) {
-        this.#paintDishCallout(ctx, activeCompareNode.layout, pal, { alpha: 1 });
+        this.#paintDishCallout(ctx, activeCompareNode.layout, pal, { alpha: 1, showClose: !isMobile });
       }
     }
 
