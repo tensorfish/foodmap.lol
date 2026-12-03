@@ -26,3 +26,8 @@ ml/processed_*/
 # Node
 node_modules/
 npm-debug.log*
+
+# Cloudflare Wrangler local state & secrets
+.wrangler/
+wrangler-account.json
+.dev.vars
