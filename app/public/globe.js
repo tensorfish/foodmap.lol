@@ -1465,7 +1465,8 @@ export class OrthographicGlobe {
     }
 
     // Pre-layout Origin, Compared, and Hover Preview Callouts BEFORE Step 5 so idle labels NEVER peek behind cards!
-    const compareSafeRight = !isMobile && comparedNodes.length > 0 ? Math.max(360, viewW - 348) : viewW;
+    const trayMinimized = typeof document !== 'undefined' && document.body.classList.contains('has-globe-compare-min');
+    const compareSafeRight = !isMobile && comparedNodes.length > 0 && !trayMinimized ? Math.max(360, viewW - 348) : viewW;
     let originLayout = null;
     if (origNode && originHandle && originDishName) {
       originLayout = this.#layoutDishCallout(ctx, {
@@ -1489,10 +1490,18 @@ export class OrthographicGlobe {
     if (originLayout?.rect) placedCalloutRects.push(originLayout.rect);
 
     const activeCompareNode = comparedNodes.find((cn) => cn.ct.isActive) || comparedNodes[0] || null;
-    const mobileBottomSafe = isMobile && comparedNodes.length > 0 ? Math.max(topSafeY + 140, bottomSafeY - 122) : bottomSafeY;
+    const mobileBottomSafe = isMobile && comparedNodes.length > 0 && !trayMinimized ? Math.max(topSafeY + 140, bottomSafeY - 122) : bottomSafeY;
     this.lastCompareCardRects = [];
 
-    if (activeCompareNode && activeCompareNode.visible && activeCompareNode.ct.dishName) {
+    const activeInViewport = Boolean(
+      activeCompareNode &&
+        activeCompareNode.visible &&
+        activeCompareNode.sx >= -16 &&
+        activeCompareNode.sx <= compareSafeRight + 16 &&
+        activeCompareNode.sy >= topSafeY - 16 &&
+        activeCompareNode.sy <= mobileBottomSafe + 16
+    );
+    if (activeInViewport && activeCompareNode.ct.dishName) {
       const cand = this.#layoutDishCallout(ctx, {
         pinX: activeCompareNode.sx,
         pinY: activeCompareNode.sy,
@@ -1525,37 +1534,33 @@ export class OrthographicGlobe {
       }
     }
 
+    // Inactive pinned countries render as crisp signal pins + subtle compact labels (no stacked overlapping callout boxes!)
     for (const item of comparedNodes) {
-      if (item === activeCompareNode || !item.visible || !item.ct.dishName) continue;
-      const cand = this.#layoutDishCallout(ctx, {
-        pinX: item.sx,
-        pinY: item.sy,
-        variant: 'dest',
-        dishName: item.ct.dishName,
-        placeLabel: item.ct.label || '',
-        flag: item.ct.flag || '',
-        iso2: item.ct.iso2 || '',
-        viewW: compareSafeRight,
-        topSafeY,
-        bottomSafeY: mobileBottomSafe,
-        avoidRect: activeCompareNode?.layout?.rect || originLayout?.rect || null,
+      if (item === activeCompareNode || !item.visible) continue;
+      const inView = item.sx >= 14 && item.sx <= compareSafeRight - 14 && item.sy >= topSafeY + 12 && item.sy <= mobileBottomSafe - 12;
+      if (!inView) continue;
+      const lbl = (item.ct.label || '').toUpperCase();
+      ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+      const tw = ctx.measureText(lbl).width;
+      const pw = tw + 12;
+      const ph = 18;
+      const px = Math.max(8, Math.min(compareSafeRight - pw - 8, item.sx - pw * 0.5));
+      const py = Math.max(topSafeY + 4, Math.min(mobileBottomSafe - ph - 4, item.sy + 11));
+      const rect = { left: px, right: px + pw, top: py, bottom: py + ph };
+      item.compactPill = { rect, lbl, x: px, y: py, w: pw, h: ph };
+      this.lastCompareCardRects.push({
+        key: item.ct.key,
+        type: item.type,
+        id: item.id,
+        isActive: false,
+        rect: {
+          left: Math.min(rect.left, item.sx - 12),
+          right: Math.max(rect.right, item.sx + 12),
+          top: Math.min(rect.top, item.sy - 12),
+          bottom: Math.max(rect.bottom, item.sy + 12),
+        },
+        closeRect: null,
       });
-      if (cand?.rect) {
-        item.layout = cand;
-        this.lastCompareCardRects.push({
-          key: item.ct.key,
-          type: item.type,
-          id: item.id,
-          isActive: false,
-          rect: cand.rect,
-          closeRect: {
-            left: cand.rect.right - 24,
-            right: cand.rect.right,
-            top: cand.rect.top,
-            bottom: cand.rect.top + cand.headerH + 4,
-          },
-        });
-      }
     }
 
     let destLayout = null;
@@ -1612,13 +1617,13 @@ export class OrthographicGlobe {
     for (let ci = 0; ci < comparedNodes.length; ci++) {
       const cn = comparedNodes[ci];
       if (!cn.visible) continue;
-      // Only the active compared card reserves label space so faded background results never hide neighboring countries!
-      if (cn === activeCompareNode) {
-        labelBoxes.push({ l: cn.sx - 13, r: cn.sx + 13, t: cn.sy - 13, b: cn.sy + 13, ownerId: `__cmp_${ci}__` });
-        if (cn.layout?.rect) {
-          const r = cn.layout.rect;
-          labelBoxes.push({ l: r.left - 4, r: r.right + 4, t: r.top - 4, b: r.bottom + 4, ownerId: `__cmp_card_${ci}__` });
-        }
+      labelBoxes.push({ l: cn.sx - 12, r: cn.sx + 12, t: cn.sy - 12, b: cn.sy + 12, ownerId: `__cmp_${ci}__` });
+      if (cn === activeCompareNode && cn.layout?.rect) {
+        const r = cn.layout.rect;
+        labelBoxes.push({ l: r.left - 4, r: r.right + 4, t: r.top - 4, b: r.bottom + 4, ownerId: `__cmp_card_${ci}__` });
+      } else if (cn.compactPill?.rect) {
+        const r = cn.compactPill.rect;
+        labelBoxes.push({ l: r.left - 2, r: r.right + 2, t: r.top - 2, b: r.bottom + 2, ownerId: `__cmp_pill_${ci}__` });
       }
     }
     if (destNode && destNode.visible) {
@@ -2216,24 +2221,36 @@ export class OrthographicGlobe {
       drawGeodesicConnection(destNode, { isPrimary: false, dashed: true, showChevrons: false });
     }
 
-    // 7. TOP LAYER: Faded Background Compared Results -> Origin Anchor -> Active Full-Opaque Result
+    // 7. TOP LAYER: Compact Inactive Pinned Markers -> Origin Anchor -> Active Full-Opaque Result
     for (let ci = comparedNodes.length - 1; ci >= 0; ci--) {
       const cn = comparedNodes[ci];
       if (!cn.visible || cn === activeCompareNode) continue;
+      const isDark = pal.bg === '#09090B';
       ctx.save();
-      ctx.globalAlpha = 0.42;
+      ctx.globalAlpha = 0.82;
       ctx.fillStyle = pal.signal;
-      ctx.fillRect(cn.sx - 2.75, cn.sy - 2.75, 5.5, 5.5);
+      ctx.fillRect(cn.sx - 3, cn.sy - 3, 6, 6);
       ctx.strokeStyle = pal.signal;
-      ctx.lineWidth = 1.1;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(cn.sx, cn.sy, 8, 0, Math.PI * 2);
+      ctx.arc(cn.sx, cn.sy, 8.5, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.restore();
 
-      if (cn.layout) {
-        this.#paintDishCallout(ctx, cn.layout, pal, { alpha: 0.36 });
+      if (cn.compactPill) {
+        const { x, y, w, h, lbl } = cn.compactPill;
+        ctx.globalAlpha = 0.92;
+        ctx.fillStyle = isDark ? 'rgba(13, 18, 26, 0.90)' : 'rgba(255, 255, 255, 0.94)';
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = pal.signal;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+        ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+        ctx.fillStyle = pal.ink;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, x + w * 0.5, y + h * 0.5 + 0.5);
       }
+      ctx.restore();
     }
 
     if (origNode && originHandle) {

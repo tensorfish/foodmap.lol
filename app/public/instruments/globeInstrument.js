@@ -6,7 +6,7 @@
  * - Desktop hover preview arc + Destination Callout card before dragging!
  */
 
-import { OrthographicGlobe } from '../globe.js?v=11.31';
+import { OrthographicGlobe } from '../globe.js?v=11.33';
 import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=11.29';
 
 export class GlobeInstrument {
@@ -110,11 +110,10 @@ export class GlobeInstrument {
     this.commitPulseAge = 0;
   }
 
-  getGeometry(W, H, topSafeY = 102) {
+  getGeometry(W, H, topSafeY = 64) {
     const mobile = W < 768;
-    // Reclaimed +30px vertical globe space thanks to V9 single-row bottom drill-down bar!
-    const bottomReserve = mobile ? 102 : 104;
-    const topReserve = Math.max(mobile ? 94 : 98, Math.min(topSafeY, mobile ? 132 : 130));
+    const bottomReserve = mobile ? 98 : 100;
+    const topReserve = Math.max(mobile ? 58 : 60, Math.min(topSafeY, mobile ? 106 : 104));
     const cx = W * 0.5;
     const availH = Math.max(250, H - topReserve - bottomReserve);
     const cy = topReserve + availH * 0.5;
@@ -123,8 +122,8 @@ export class GlobeInstrument {
     if (mobile) {
       R = Math.max(W * 0.54, Math.min(W * 0.64, availH * 0.49));
     } else {
-      R = Math.min(W * 0.44, (H - 110) * 0.47);
-      R = Math.max(255, Math.min(425, R));
+      R = Math.min(W * 0.44, (availH - 12) * 0.49);
+      R = Math.max(255, Math.min(430, R));
     }
 
     const bottomSafeY = H - bottomReserve;

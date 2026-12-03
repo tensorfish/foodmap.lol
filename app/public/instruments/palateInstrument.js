@@ -98,14 +98,14 @@ export class PalateInstrument {
   getGeometry(W, H, topSafeY = 64) {
     const mobile = W < 768;
     const compact = mobile && H < 720;
-    const bottomReserve = compact ? 132 : mobile ? 148 : 136;
-    const topReserve = Math.max(mobile ? 62 : 70, topSafeY);
+    const bottomReserve = compact ? 114 : mobile ? 124 : 114;
+    const topReserve = Math.max(mobile ? 58 : 64, topSafeY);
     const cx = W * 0.5;
     const availH = Math.max(190, H - topReserve - bottomReserve);
     const labelClear = compact ? 28 : mobile ? 32 : 40;
     const maxR = Math.max(
-      compact ? 84 : mobile ? 104 : 155,
-      Math.min(255, (availH - labelClear * 2) * 0.5, mobile ? W * 0.36 : W * 0.25)
+      compact ? 82 : mobile ? 98 : 155,
+      Math.min(255, (availH - labelClear * 2) * 0.5, mobile ? W * 0.31 : W * 0.25)
     );
     const cy = Math.round(topReserve + availH * 0.5);
     return { cx, cy, maxR, topSafeY: topReserve, bottomSafeY: H - bottomReserve, mobile, compact };
@@ -260,8 +260,10 @@ export class PalateInstrument {
       g.arc(cx, cy, r, 0, Math.PI * 2);
       g.stroke();
 
-      g.fillStyle = pal.dialLabelMuted || pal.ringLabel;
-      g.fillText(String(Math.round(frac * 100)), cx + Math.cos(-Math.PI * 0.72) * (r + 3) - 3, cy + Math.sin(-Math.PI * 0.72) * (r + 3));
+      if (frac === 0.5 || frac === 1.0) {
+        g.fillStyle = pal.dialLabelMuted || pal.ringLabel;
+        g.fillText(String(Math.round(frac * 100)), cx + Math.cos(-Math.PI * 0.72) * (r + 3) - 3, cy + Math.sin(-Math.PI * 0.72) * (r + 3));
+      }
     }
 
     for (const sec of this.sectors) {

@@ -200,8 +200,8 @@ export class CraftInstrument {
     const padR = mobile ? 12 : 32;
     const laneLabelW = mobile ? 84 : 186;
     const rulerH = mobile ? 28 : 34;
-    const bottomReserve = mobile ? 106 : 110;
-    const topStart = Math.max(mobile ? 148 : 154, topSafeY + 4);
+    const bottomReserve = mobile ? 104 : 108;
+    const topStart = Math.max(mobile ? 62 : 68, topSafeY + 6);
     const gridL = padL + laneLabelW;
     const gridR = W - padR;
     const gridW = Math.max(160, gridR - gridL);
@@ -386,9 +386,12 @@ export class CraftInstrument {
       if (nearOrigin || nearTarget || x - lastLabelX < minLabelGap) continue;
       lastLabelX = x;
 
-      ctx.textAlign = nx < 0.04 ? 'left' : nx > 0.96 ? 'right' : 'center';
+      const isLeftEdge = nx < 0.04;
+      const isRightEdge = nx > 0.96;
+      ctx.textAlign = isLeftEdge ? 'left' : isRightEdge ? 'right' : 'center';
       ctx.fillStyle = pal.dialLabel || pal.sectorLabel;
-      ctx.fillText(formatTimeStop(min), x, gridT - 9);
+      const lblX = isLeftEdge ? x + 6 : isRightEdge ? x - 6 : x;
+      ctx.fillText(formatTimeStop(min), lblX, gridT - 9);
     }
 
     ctx.setLineDash([3, 3]);

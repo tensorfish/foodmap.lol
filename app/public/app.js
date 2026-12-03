@@ -1,7 +1,7 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.32';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.32';
-import { audio } from '/js/audio.js?v=11.32';
-import { renderFlagHtml } from '/js/flags.js?v=11.32';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.33';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.33';
+import { audio } from '/js/audio.js?v=11.33';
+import { renderFlagHtml } from '/js/flags.js?v=11.33';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_SAVED_PLACES = 'foodmap-saved-places-v1';
@@ -106,7 +106,7 @@ const state = {
   tourStep: 0,
   comparedTargets: [],
   activeCompareKey: null,
-  compareExpanded: false,
+  compareMinimized: false,
 };
 
 // ==========================================================================
@@ -197,12 +197,17 @@ const els = {
   placeMeta: document.getElementById('place-meta'),
   savedDrawer: document.querySelector('#saved-backdrop .saved-drawer'),
 
+  moreMenuWrap: document.getElementById('more-menu-wrap'),
+  moreMenuBtn: document.getElementById('more-menu-btn'),
+  moreMenuPop: document.getElementById('more-menu-pop'),
   themeToggle: document.getElementById('theme-toggle'),
   themeIconDark: document.getElementById('theme-icon-dark'),
   themeIconLight: document.getElementById('theme-icon-light'),
+  themeMenuVal: document.getElementById('theme-menu-val'),
   soundToggle: document.getElementById('sound-toggle'),
   soundIconOn: document.getElementById('sound-icon-on'),
   soundIconOff: document.getElementById('sound-icon-off'),
+  soundMenuVal: document.getElementById('sound-menu-val'),
 
   bootVeil: document.getElementById('boot-veil'),
   bootPct: document.getElementById('boot-pct'),
@@ -508,6 +513,7 @@ function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', next);
   els.themeIconDark.toggleAttribute('hidden', next === 'light');
   els.themeIconLight.toggleAttribute('hidden', next === 'dark');
+  if (els.themeMenuVal) els.themeMenuVal.textContent = next === 'light' ? 'Light' : 'Dark';
   state.canvas?.setTheme(next);
   try { localStorage.setItem(STORAGE_THEME, next); } catch {}
 }
@@ -522,6 +528,15 @@ function syncSoundUI() {
   els.soundIconOn.toggleAttribute('hidden', !audio.enabled);
   els.soundIconOff.toggleAttribute('hidden', audio.enabled);
   els.soundToggle.classList.toggle('is-muted', !audio.enabled);
+  if (els.soundMenuVal) els.soundMenuVal.textContent = audio.enabled ? 'On' : 'Off';
+}
+
+function setMoreMenuOpen(open) {
+  if (!els.moreMenuPop || !els.moreMenuBtn) return;
+  const next = Boolean(open);
+  els.moreMenuPop.hidden = !next;
+  els.moreMenuBtn.setAttribute('aria-expanded', String(next));
+  els.moreMenuBtn.classList.toggle('is-open', next);
 }
 
 let _zoomSyncTimer = null;
@@ -715,7 +730,9 @@ function toggleCompareTarget(target, { forceAdd = false } = {}) {
     if (state.activeCompareKey === key) {
       state.activeCompareKey = state.comparedTargets[0]?.key || null;
     }
-    if (state.comparedTargets.length === 0) state.compareExpanded = false;
+    if (state.comparedTargets.length === 0) {
+      state.compareMinimized = false;
+    }
     syncGlobeComparisons();
     renderGlobeCompareTray();
     renderGlobeRouteBar();
@@ -747,7 +764,7 @@ function toggleCompareTarget(target, { forceAdd = false } = {}) {
   audio.tick(1.10);
 }
 
-function focusComparedTarget(key, { collapseMobile = true } = {}) {
+function focusComparedTarget(key) {
   const entry = state.comparedTargets.find((c) => c.key === key);
   if (!entry) return;
   state.activeCompareKey = entry.key;
@@ -756,9 +773,6 @@ function focusComparedTarget(key, { collapseMobile = true } = {}) {
     state.canvas?.globe?.centerOnKitchen(entry.kitchen);
   } else if (entry.country) {
     state.canvas?.globe?.centerOnPoint(entry.country.lat, entry.country.lon);
-  }
-  if (collapseMobile && window.innerWidth < 768 && state.compareExpanded) {
-    state.compareExpanded = false;
   }
   syncGlobeComparisons();
   renderGlobeCompareTray();
@@ -775,7 +789,9 @@ function removeComparedTarget(key) {
   if (state.activeCompareKey === key) {
     state.activeCompareKey = state.comparedTargets[0]?.key || null;
   }
-  if (state.comparedTargets.length === 0) state.compareExpanded = false;
+  if (state.comparedTargets.length === 0) {
+    state.compareMinimized = false;
+  }
   syncGlobeComparisons();
   renderGlobeCompareTray();
   renderGlobeRouteBar();
@@ -787,7 +803,7 @@ function clearComparedTargets({ silent = false } = {}) {
   if (state.comparedTargets.length === 0) return;
   state.comparedTargets = [];
   state.activeCompareKey = null;
-  state.compareExpanded = false;
+  state.compareMinimized = false;
   syncGlobeComparisons();
   renderGlobeCompareTray();
   renderGlobeRouteBar();
@@ -814,7 +830,9 @@ function refreshComparedTargets() {
   if (!next.some((c) => c.key === state.activeCompareKey)) {
     state.activeCompareKey = next[0]?.key || null;
   }
-  if (next.length === 0) state.compareExpanded = false;
+  if (next.length === 0) {
+    state.compareMinimized = false;
+  }
   syncGlobeComparisons();
   renderGlobeCompareTray();
 }
@@ -897,32 +915,55 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
   );
   tray.hidden = !visible;
   document.body.classList.toggle('has-globe-compare', visible);
+  document.body.classList.toggle('has-globe-compare-min', visible && state.compareMinimized);
   if (!visible) {
-    tray.classList.remove('is-expanded');
+    tray.classList.remove('is-minimized');
     return;
   }
 
   const prevTabsLeft = tray.querySelector('.gcmp-tabs')?.scrollLeft || 0;
   const prevListTop = tray.querySelector('.gcmp-list')?.scrollTop || 0;
 
-  tray.classList.toggle('is-expanded', state.compareExpanded);
+  const isMin = Boolean(state.compareMinimized);
+  tray.classList.toggle('is-minimized', isMin);
   const count = state.comparedTargets.length;
-  const countLbl = `${count} ${count === 1 ? 'COUNTRY' : 'COUNTRIES'}`;
   const activeKey = state.activeCompareKey || state.comparedTargets[0]?.key || null;
+  const activeEntry = state.comparedTargets.find((c) => c.key === activeKey) || state.comparedTargets[0];
+  if (!activeEntry) return;
 
-  // Compact country switcher tabs so users can jump between multiple selected countries instantly
+  const activeFlagHtml = renderFlagHtml(activeEntry.flag, activeEntry.iso2, 'sm');
+  const headerTitleHtml = count === 1
+    ? `${activeFlagHtml}<span class="gcmp-title">${esc(activeEntry.label)}</span>`
+    : `<span class="gcmp-dot" aria-hidden="true"></span><span class="gcmp-title">${count} COUNTRIES</span>`;
+
+  if (isMin) {
+    const activeDishName = activeEntry.dish?.name || '';
+    tray.innerHTML = `
+      <div class="gcmp-head is-minimized">
+        <button class="gcmp-head-left gcmp-head-toggle" data-cmp-action="toggle-minimize" type="button" aria-expanded="false" title="Expand comparison">
+          ${headerTitleHtml}
+          ${activeDishName ? `<span class="gcmp-min-dish">· ${esc(activeDishName)}</span>` : ''}
+        </button>
+        <div class="gcmp-head-actions">
+          <button class="gcmp-head-btn gcmp-min-btn" data-cmp-action="toggle-minimize" type="button" title="Expand comparison" aria-label="Expand comparison">+</button>
+          <button class="gcmp-head-btn" data-cmp-action="clear" type="button">Clear</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Compact country switcher tabs (only when 2+ countries are pinned)
   const tabsHtml =
     count > 1
       ? `<div class="gcmp-tabs" role="tablist" aria-label="Selected countries">${state.comparedTargets
           .map((entry) => {
-            const isActive = entry.key === activeKey;
+            const isActive = entry.key === activeEntry.key;
             const flagHtml = renderFlagHtml(entry.flag, entry.iso2, 'sm');
-            const nSim = entry.ranked?.length || 1;
-            const cntLabel = entry.hasMore ? `${nSim}+` : `${nSim}`;
             return `
               <div class="gcmp-tab${isActive ? ' is-active' : ''}" role="tab" aria-selected="${isActive ? 'true' : 'false'}">
                 <button class="gcmp-tab-main" data-cmp-tab="${esc(entry.key)}" type="button" title="Show similar dishes in ${esc(entry.label)}">
-                  ${flagHtml}<span class="gcmp-tab-name">${esc(entry.label)}</span><span class="gcmp-tab-cnt">${cntLabel}</span>
+                  ${flagHtml}<span class="gcmp-tab-name">${esc(entry.label)}</span>
                 </button>
                 <button class="gcmp-tab-x" data-cmp-remove="${esc(entry.key)}" type="button" aria-label="Remove ${esc(entry.label)}">×</button>
               </div>`;
@@ -930,147 +971,111 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
           .join('')}</div>`
       : '';
 
-  // Order cards so the active country's full ranked list is always immediately visible at top,
-  // while keeping the country switcher tabs in stable selection order.
-  const orderedCards = [...state.comparedTargets].sort((a, b) =>
-    a.key === activeKey ? -1 : b.key === activeKey ? 1 : 0
-  );
+  const entry = activeEntry;
+  const ranked = Array.isArray(entry.ranked) && entry.ranked.length
+    ? entry.ranked
+    : [{ dish: entry.dish, relation: entry.relation }];
+  const selIdx = Math.max(0, Math.min(ranked.length - 1, entry.selectedIndex || 0));
+  const curItem = ranked[selIdx] || ranked[0];
+  const curDish = curItem.dish;
+  const curRel = curItem.relation || entry.relation;
+  const tier = curRel?.kinshipTier || 2;
+  const badge = curRel?.kinshipLabel || 'Close Equivalent';
+  const blurb = cleanCulinaryNote(curDish);
+  const stays = curRel?.whatStays?.length
+    ? `Matches: ${curRel.whatStays.slice(0, 3).join(' · ')}`
+    : '';
+  const leaving = (curRel?.leaving || []).slice(0, 2);
+  const arriving = (curRel?.arriving || []).slice(0, 2);
+  const twistText = arriving.length
+    ? leaving.length
+      ? `Swaps ${leaving.join(', ')} → ${arriving.join(', ')}`
+      : `Adds ${arriving.join(', ')}`
+    : '';
 
-  const cardsHtml = orderedCards
-    .map((entry) => {
-      const isActive = entry.key === activeKey;
-      const flagHtml = renderFlagHtml(entry.flag, entry.iso2, 'sm');
-      const ranked = Array.isArray(entry.ranked) && entry.ranked.length
-        ? entry.ranked
-        : [{ dish: entry.dish, relation: entry.relation }];
-      const selIdx = Math.max(0, Math.min(ranked.length - 1, entry.selectedIndex || 0));
-      const curItem = ranked[selIdx] || ranked[0];
-      const curDish = curItem.dish;
-      const curRel = curItem.relation || entry.relation;
-      const tier = curRel?.kinshipTier || 2;
-      const badge = curRel?.kinshipLabel || 'Close Equivalent';
-      const blurb = cleanCulinaryNote(curDish);
-      const stays = curRel?.whatStays?.length
-        ? `Matches: ${curRel.whatStays.slice(0, 3).join(' · ')}`
-        : '';
-      const leaving = (curRel?.leaving || []).slice(0, 2);
-      const arriving = (curRel?.arriving || []).slice(0, 2);
-      const twistText =
-        isActive && arriving.length
-          ? leaving.length
-            ? `Local twist: swaps ${leaving.join(', ')} for ${arriving.join(', ')}`
-            : `Local twist: brings in ${arriving.join(', ')}`
+  // Ranked list of similar dishes for the active country (top 5 per page, paginated)
+  let simListHtml = '';
+  if (ranked.length > 1) {
+    const maxLoadedPage = Math.max(0, Math.ceil(ranked.length / COMPARE_PAGE_SIZE) - 1);
+    const page = Math.max(0, Math.min(maxLoadedPage, entry.page || 0));
+    const startIdx = page * COMPARE_PAGE_SIZE;
+    const endIdx = Math.min(ranked.length, startIdx + COMPARE_PAGE_SIZE);
+    const pageSlice = ranked.slice(startIdx, endIdx);
+    const canPrev = page > 0;
+    const canNext = endIdx < ranked.length || Boolean(entry.hasMore);
+
+    const rowsHtml = pageSlice
+      .map((item, offset) => {
+        const idx = startIdx + offset;
+        const d = item.dish;
+        const r = item.relation;
+        const isSel = idx === selIdx;
+        const tLabel = r?.kinshipLabel || 'Similar';
+        const tagPreview = Array.isArray(d.contextTags) && d.contextTags.length
+          ? ` · ${d.contextTags[0]}`
           : '';
+        return `
+          <div class="gcmp-sim-row${isSel ? ' is-selected' : ''}">
+            <button class="gcmp-sim-pick" data-cmp-pick-key="${esc(entry.key)}" data-cmp-pick-idx="${idx}" type="button" title="Highlight ${esc(d.name)}">
+              <span class="gcmp-sim-rank">${idx + 1}</span>
+              <span class="gcmp-sim-copy">
+                <span class="gcmp-sim-name">${esc(d.name)}</span>
+                <span class="gcmp-sim-meta">${esc(tLabel)}${esc(tagPreview)}</span>
+              </span>
+            </button>
+            <button class="gcmp-sim-info" data-cmp-details="${d.id}" type="button" title="Details for ${esc(d.name)}" aria-label="Details for ${esc(d.name)}">i</button>
+          </div>`;
+      })
+      .join('');
 
-      // Ranked list of similar dishes for THIS country (top 5 per page, paginated!)
-      let simListHtml = '';
-      if (ranked.length > 1) {
-        if (isActive) {
-          const maxLoadedPage = Math.max(0, Math.ceil(ranked.length / COMPARE_PAGE_SIZE) - 1);
-          const page = Math.max(0, Math.min(maxLoadedPage, entry.page || 0));
-          const startIdx = page * COMPARE_PAGE_SIZE;
-          const endIdx = Math.min(ranked.length, startIdx + COMPARE_PAGE_SIZE);
-          const pageSlice = ranked.slice(startIdx, endIdx);
-          const canPrev = page > 0;
-          const canNext = endIdx < ranked.length || Boolean(entry.hasMore);
+    const pagerHtml =
+      canPrev || canNext
+        ? `
+          <div class="gcmp-pager">
+            <button class="gcmp-page-btn" data-cmp-page-key="${esc(entry.key)}" data-cmp-page-delta="-1" type="button"${canPrev ? '' : ' disabled'}>‹ Prev</button>
+            <span class="gcmp-page-ind">${startIdx + 1}–${endIdx}</span>
+            <button class="gcmp-page-btn" data-cmp-page-key="${esc(entry.key)}" data-cmp-page-delta="1" type="button"${canNext ? '' : ' disabled'}>${endIdx < ranked.length ? 'Next ›' : 'More ›'}</button>
+          </div>`
+        : '';
 
-          const rowsHtml = pageSlice
-            .map((item, offset) => {
-              const idx = startIdx + offset;
-              const d = item.dish;
-              const r = item.relation;
-              const isSel = idx === selIdx;
-              const tLabel = r?.kinshipLabel || 'Similar';
-              const tagPreview = Array.isArray(d.contextTags) && d.contextTags.length
-                ? ` · ${d.contextTags[0]}`
-                : '';
-              return `
-                <div class="gcmp-sim-row${isSel ? ' is-selected' : ''}">
-                  <button class="gcmp-sim-pick" data-cmp-pick-key="${esc(entry.key)}" data-cmp-pick-idx="${idx}" type="button" title="Highlight ${esc(d.name)}">
-                    <span class="gcmp-sim-rank">#${idx + 1}</span>
-                    <span class="gcmp-sim-copy">
-                      <span class="gcmp-sim-name">${esc(d.name)}</span>
-                      <span class="gcmp-sim-meta">${esc(tLabel)}${esc(tagPreview)}</span>
-                    </span>
-                  </button>
-                  <button class="gcmp-sim-info" data-cmp-details="${d.id}" type="button" aria-label="Details for ${esc(d.name)}">Info</button>
-                </div>`;
-            })
-            .join('');
+    simListHtml = `
+      <div class="gcmp-sim-block">
+        <div class="gcmp-sim-hdr">TOP MATCHES (${startIdx + 1}–${endIdx})</div>
+        <div class="gcmp-sim-list">${rowsHtml}</div>
+        ${pagerHtml}
+      </div>`;
+  }
 
-          const pagerHtml =
-            canPrev || canNext
-              ? `
-                <div class="gcmp-pager">
-                  <button class="gcmp-page-btn" data-cmp-page-key="${esc(entry.key)}" data-cmp-page-delta="-1" type="button"${canPrev ? '' : ' disabled'}>Prev</button>
-                  <span class="gcmp-page-ind">${startIdx + 1}-${endIdx} · Page ${page + 1}</span>
-                  <button class="gcmp-page-btn" data-cmp-page-key="${esc(entry.key)}" data-cmp-page-delta="1" type="button"${canNext ? '' : ' disabled'}>${endIdx < ranked.length ? 'Next' : 'More'}</button>
-                </div>`
-              : '';
-
-          simListHtml = `
-            <div class="gcmp-sim-block">
-              <div class="gcmp-sim-hdr">TOP SIMILAR IN ${esc(entry.label.toUpperCase())} (${startIdx + 1}-${endIdx})</div>
-              <div class="gcmp-sim-list">${rowsHtml}</div>
-              ${pagerHtml}
-            </div>`;
-        } else {
-          // Compact numbered preview of top 5 similar dishes on background countries
-          const compactRows = ranked
-            .slice(1, COMPARE_PAGE_SIZE)
-            .map((item, i) => `
-              <button class="gcmp-mini-row" data-cmp-pick-key="${esc(entry.key)}" data-cmp-pick-idx="${i + 1}" type="button" title="Jump to ${esc(entry.label)}: ${esc(item.dish.name)}">
-                <span class="gcmp-mini-rank">#${i + 2}</span>
-                <span class="gcmp-mini-name">${esc(item.dish.name)}</span>
-              </button>`)
-            .join('');
-          simListHtml = `
-            <div class="gcmp-mini-list">
-              <div class="gcmp-mini-hdr">ALSO SIMILAR (TOP ${Math.min(COMPARE_PAGE_SIZE, ranked.length)})</div>
-              ${compactRows}
-            </div>`;
-        }
-      }
-
-      return `
-        <article class="gcmp-card${isActive ? ' is-active' : ' is-faded'}" data-cmp-focus="${esc(entry.key)}" tabindex="0" aria-current="${isActive ? 'true' : 'false'}">
-          <div class="gcmp-card-top">
-            <span class="gcmp-place">${flagHtml}<span class="gcmp-place-name">${esc(entry.label)}</span></span>
-            <div class="gcmp-top-right">
-              <span class="gcmp-match is-tier-${tier}">${esc(badge)}</span>
-              <button class="gcmp-remove" data-cmp-remove="${esc(entry.key)}" type="button" title="Remove ${esc(entry.label)}" aria-label="Remove ${esc(entry.label)}">×</button>
-            </div>
-          </div>
-          <div class="gcmp-dish-title">${esc(curDish.name)}</div>
-          ${renderContextChipsHtml(curDish)}
-          ${blurb ? `<div class="gcmp-blurb">${esc(blurb)}</div>` : ''}
-          ${stays ? `<div class="gcmp-why">${esc(stays)}</div>` : ''}
-          ${twistText ? `<div class="gcmp-twist">${esc(twistText)}</div>` : ''}
-          <div class="gcmp-actions">
-            <button class="gcmp-act-btn" data-cmp-details="${curDish.id}" type="button">Details</button>
-            <button class="gcmp-act-btn is-primary" data-cmp-origin="${curDish.id}" type="button">Jump Here</button>
-            <button class="gcmp-act-btn" data-cmp-browse="${esc(entry.key)}" type="button">All Dishes</button>
-          </div>
-          ${simListHtml}
-        </article>
-      `;
-    })
-    .join('');
+  const cardHtml = `
+    <article class="gcmp-card is-active" data-cmp-focus="${esc(entry.key)}" aria-current="true">
+      <div class="gcmp-dish-head">
+        <div class="gcmp-dish-title">${esc(curDish.name)}</div>
+        <span class="gcmp-match is-tier-${tier}">${esc(badge)}</span>
+      </div>
+      ${renderContextChipsHtml(curDish)}
+      ${blurb ? `<div class="gcmp-blurb">${esc(blurb)}</div>` : ''}
+      ${stays || twistText ? `<div class="gcmp-meta-lines">${stays ? `<div class="gcmp-why">${esc(stays)}</div>` : ''}${twistText ? `<div class="gcmp-twist">${esc(twistText)}</div>` : ''}</div>` : ''}
+      <div class="gcmp-actions">
+        <button class="gcmp-act-btn" data-cmp-details="${curDish.id}" type="button">Details</button>
+        <button class="gcmp-act-btn is-primary" data-cmp-origin="${curDish.id}" type="button">Jump Here</button>
+        <button class="gcmp-act-btn" data-cmp-browse="${esc(entry.key)}" type="button">All Dishes</button>
+      </div>
+      ${simListHtml}
+    </article>
+  `;
 
   tray.innerHTML = `
     <div class="gcmp-head">
-      <button class="gcmp-head-left gcmp-head-toggle" data-cmp-action="toggle-expand" type="button" aria-expanded="${state.compareExpanded}">
-        <span class="gcmp-dot" aria-hidden="true"></span>
-        <span class="gcmp-title">SIMILAR IN ${countLbl}</span>
+      <button class="gcmp-head-left gcmp-head-toggle" data-cmp-action="toggle-minimize" type="button" aria-expanded="true" title="Minimize">
+        ${headerTitleHtml}
       </button>
       <div class="gcmp-head-actions">
-        <button class="gcmp-head-btn gcmp-expand-btn" data-cmp-action="toggle-expand" type="button">${state.compareExpanded ? 'Collapse' : 'Expand'}</button>
+        <button class="gcmp-head-btn gcmp-min-btn" data-cmp-action="toggle-minimize" type="button" title="Minimize" aria-label="Minimize">−</button>
         <button class="gcmp-head-btn" data-cmp-action="clear" type="button">Clear</button>
       </div>
     </div>
-    <div class="gcmp-subbar">Comparing to ${esc(origin.name)} · Pick a country or dish below</div>
     ${tabsHtml}
-    <div class="gcmp-list">${cardsHtml}</div>
+    <div class="gcmp-list">${cardHtml}</div>
   `;
 
   const nextTabs = tray.querySelector('.gcmp-tabs');
@@ -1088,107 +1093,39 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
   if (!els.globeRouteBar) return;
   const cur = getCurrentState();
   const origin = cur?.dish;
-  if (state.plane !== 'globe') {
+  if (state.plane !== 'globe' || !origin) {
     els.globeRouteBar.hidden = true;
+    els.globeRouteBar.classList.remove('is-pulling', 'is-cancel', 'is-preview', 'is-browse');
+    syncTopSafeZone();
     return;
   }
 
-  const mobile = window.innerWidth < 768;
   els.globeRouteBar.hidden = false;
   els.globeRouteBar.classList.remove('is-pulling', 'is-cancel');
   els.globeRouteBar.classList.toggle('is-preview', isHover);
-  els.globeRouteBar.classList.toggle('is-browse', state.globeBrowseMode || !origin);
+  els.globeRouteBar.classList.toggle('is-browse', state.globeBrowseMode);
 
-  const oPlace = getDishPlace(origin);
-  const oFlag = origin ? renderFlagHtml(oPlace.flag, oPlace.iso2, 'md') : '';
-
-  if (!origin) {
-    els.globeRouteBar.innerHTML = `
-      <div class="groute-main">
-        <div class="groute-flow">
-          <span class="groute-prompt">${mobile ? 'Tap a country or pick a dish' : 'Tap any country to browse, or pick a dish to compare across countries'}</span>
-        </div>
-        <div class="groute-actions">
-          <button class="groute-spec-btn" data-route-action="search" type="button">Pick Dish</button>
-          ${mobile ? '' : '<button class="groute-exit-btn" data-route-action="random" type="button" title="Roll a random dish">Random</button>'}
-        </div>
-      </div>
-    `;
-    syncTopSafeZone();
-    return;
-  }
-
-  if (state.globeBrowseMode) {
-    els.globeRouteBar.innerHTML = `
-      <div class="groute-main">
-        <div class="groute-flow">
-          <span class="groute-browse-badge">${mobile ? 'BROWSE' : 'MAP BROWSE'}</span>
-          <span class="groute-prompt">${mobile ? 'Tap any country or city' : 'Tap any country or city to browse its dishes'}</span>
-        </div>
-        ${origin ? `<button class="groute-spec-btn groute-restore-btn" data-route-action="restore" type="button" title="Restore ${esc(origin.name)}">${oFlag}<span>Compare</span></button>` : ''}
-      </div>
-    `;
-    syncTopSafeZone();
-    return;
-  }
-
-  if (isHover && liveRes?.primary?.dish) {
+  if (isHover && !state.globeBrowseMode && liveRes?.primary?.dish) {
     const target = liveRes.primary.dish;
     const tPlace = getDishPlace(target);
-    const tFlag = renderFlagHtml(tPlace.flag, tPlace.iso2, 'md');
+    const tFlag = renderFlagHtml(tPlace.flag, tPlace.iso2, 'sm');
     els.globeRouteBar.innerHTML = `
-      <div class="groute-main">
-        <div class="groute-flow">
-          <span class="groute-origin-btn is-muted">${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span></span>
-          <span class="groute-arrow" aria-hidden="true">≈</span>
-          <span class="groute-target">${tFlag}<span class="groute-target-name">${esc(target.name)}</span></span>
-        </div>
+      <div class="groute-hover">
+        <span class="groute-arrow" aria-hidden="true">≈</span>
+        <span class="groute-target">${tFlag}<span class="groute-target-name">${esc(target.name)}</span></span>
         <span class="groute-prompt">Click to pin</span>
       </div>
     `;
     return;
   }
 
-  const cmpCount = state.comparedTargets.length;
-  const cmpPillHtml = cmpCount > 0
-    ? `<button class="groute-compare-pill" data-route-action="toggle-compare" type="button">${cmpCount} ${cmpCount === 1 ? 'country' : 'countries'}</button>`
-    : '';
-
-  if (mobile) {
-    els.globeRouteBar.innerHTML = `
-      <div class="groute-main">
-        <div class="groute-flow">
-          <button class="groute-origin-btn is-mobile-full" data-route-action="spec" type="button" title="Dish details">
-            <span class="groute-drag-dot" aria-hidden="true"></span>${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
-          </button>
-        </div>
-        <div class="groute-actions">
-          ${cmpPillHtml}
-          <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
-          <button class="groute-exit-btn" data-route-action="exit" type="button" title="Browse country menus freely" aria-label="Browse country menus freely">Browse</button>
-        </div>
-      </div>
-    `;
-  } else {
-    els.globeRouteBar.innerHTML = `
-      <div class="groute-main">
-        <div class="groute-flow">
-          <button class="groute-origin-btn" data-route-action="spec" type="button" title="Dish details">
-            <span class="groute-drag-dot" aria-hidden="true"></span>${oFlag}<span class="groute-origin-name">${esc(origin.name)}</span>
-          </button>
-          <span class="groute-arrow" aria-hidden="true">·</span>
-          ${cmpCount > 0
-            ? `<span class="groute-prompt">Comparing similar dishes in ${cmpCount} ${cmpCount === 1 ? 'country' : 'countries'}</span>`
-            : `<span class="groute-prompt">Click countries to compare similar dishes</span>`}
-        </div>
-        <div class="groute-actions">
-          ${cmpCount > 0 ? `<button class="groute-spec-btn" data-route-action="clear-compare" type="button">Clear (${cmpCount})</button>` : ''}
-          <button class="groute-spec-btn" data-route-action="spec" type="button">Details</button>
-          <button class="groute-exit-btn" data-route-action="exit" type="button" title="Browse country menus freely" aria-label="Browse country menus freely">Browse</button>
-        </div>
-      </div>
-    `;
-  }
+  const isBrowse = state.globeBrowseMode;
+  els.globeRouteBar.innerHTML = `
+    <div class="groute-mode-seg" role="group" aria-label="Globe interaction mode">
+      <button class="groute-seg-btn${!isBrowse ? ' is-active' : ''}" data-route-action="restore" type="button" aria-pressed="${!isBrowse}" title="Tap countries to compare similar dishes">Compare</button>
+      <button class="groute-seg-btn${isBrowse ? ' is-active' : ''}" data-route-action="exit" type="button" aria-pressed="${isBrowse}" title="Tap countries to browse all their dishes">Browse</button>
+    </div>
+  `;
   syncTopSafeZone();
 }
 
@@ -1287,7 +1224,7 @@ function ensurePalateDeltaStripDom() {
   if (_pdeltaRefs) return _pdeltaRefs;
   const labels = ['Spicy', 'Rich', 'Savory', 'Sweet', 'Tangy', 'Aromatic'];
   els.palateDeltaStrip.innerHTML = `
-    <div class="pdelta-head">
+    <div class="pdelta-head" data-pd-head hidden>
       <span data-pd-left style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
       <span data-pd-right></span>
     </div>
@@ -1311,6 +1248,7 @@ function ensurePalateDeltaStripDom() {
     </div>
   `;
   _pdeltaRefs = {
+    head: els.palateDeltaStrip.querySelector('[data-pd-head]'),
     headLeft: els.palateDeltaStrip.querySelector('[data-pd-left]'),
     headRight: els.palateDeltaStrip.querySelector('[data-pd-right]'),
     lbls: labels.map((_, i) => els.palateDeltaStrip.querySelector(`[data-pd-lbl="${i}"]`)),
@@ -1351,12 +1289,13 @@ function renderPalateDeltaStrip(res = null) {
   }
 
   const mobile = window.innerWidth < 768;
-  refs.headLeft.textContent = mobile
-    ? (isShifting ? 'FLAVOR SHIFT' : 'FLAVOR VIBE')
-    : isShifting
-      ? `${origin.name} → ${res.primary.dish.name}`
-      : `FLAVOR VIBE · ${origin.name}`;
-  refs.headRight.textContent = isShifting ? 'BEFORE → AFTER' : 'NOW';
+  if (refs.head) refs.head.hidden = !isShifting;
+  if (isShifting) {
+    refs.headLeft.textContent = mobile
+      ? 'FLAVOR SHIFT'
+      : `${origin.name} → ${res.primary.dish.name}`;
+    refs.headRight.textContent = 'BEFORE → AFTER';
+  }
 
   for (let i = 0; i < rows.length && i < 6; i++) {
     const r = rows[i];
@@ -1443,11 +1382,13 @@ function syncPlaneChrome() {
     renderGlobeRouteBar();
     renderGlobeNavBar();
     renderGlobeCompareTray();
-    els.draftPrompt.textContent = !hasOrigin || state.globeBrowseMode
-      ? 'Tap any country or city to browse · Drag to spin'
-      : window.innerWidth < 768
-        ? 'Tap countries to compare similar dishes · Drag to spin'
-        : 'Click countries to compare similar dishes · Drag to spin';
+    els.draftPrompt.textContent = !hasOrigin
+      ? 'Tap any country to browse · Pick a dish to compare'
+      : state.globeBrowseMode
+        ? 'Tap any country to browse · Drag to spin'
+        : window.innerWidth < 768
+          ? 'Tap countries to compare · Drag to spin'
+          : 'Click countries to compare · Drag to spin';
   } else {
     clearHoverPreview();
     renderGlobeCompareTray();
@@ -1601,15 +1542,19 @@ function renderHeaderDishAndHistory() {
 
   const dish = getCurrentDish();
   if (!dish) {
+    els.currentDishBtn.classList.add('is-empty');
     els.currentDishFlag.innerHTML = '';
     els.currentDishName.textContent = 'Pick a dish';
     els.currentDishBtn.setAttribute('aria-label', 'Pick a dish');
+    els.currentDishBtn.title = 'Pick a dish';
     return;
   }
+  els.currentDishBtn.classList.remove('is-empty');
   const place = getDishPlace(dish);
   els.currentDishFlag.innerHTML = renderFlagHtml(place.flag, place.iso2, 'sm');
   els.currentDishName.textContent = dish.name;
   els.currentDishBtn.setAttribute('aria-label', `Inspect ${dish.name}`);
+  els.currentDishBtn.title = `${dish.name} — Click for details`;
 }
 
 // ==========================================================================
@@ -1689,7 +1634,15 @@ function renderLastMoveHud() {
     return;
   }
   const cur = getCurrentState();
-  if (!state.lastMoveVisible || !cur || !cur.viaForce) {
+  // Only show the post-move HUD when a transformation actually occurred on THIS plane (not idle dish repetition!)
+  const hasPlaneTransform = Boolean(
+    state.lastMoveVisible &&
+      cur &&
+      cur.fromDish &&
+      cur.viaForce &&
+      cur.viaPlane === state.plane
+  );
+  if (!hasPlaneTransform) {
     els.liveHud.hidden = true;
     els.liveHud.classList.remove('is-pulling', 'is-cancel');
     syncTopSafeZone();
@@ -1706,10 +1659,8 @@ function renderLastMoveHud() {
   const metaRight = isCraft
     ? `${esc(tPlace.regionName)}${toDish.cookMinutes ? ` · ${formatTimeShort(toDish.cookMinutes)}` : ''}`
     : `${esc(tPlace.regionName)}`;
-  const sectionDeltas = cur.viaPlane === state.plane
-    ? (cur.deltaHtml || '')
-    : renderContextChipsHtml(toDish, { max: window.innerWidth < 768 ? 1 : 2, extraClass: 'is-hud' });
-  const whyLine = cur.viaPlane === state.plane && cur.viaSummary ? cur.viaSummary : '';
+  const sectionDeltas = cur.deltaHtml || '';
+  const whyLine = cur.viaSummary || '';
 
   els.liveHud.innerHTML = `
     <div class="hud-main">
@@ -1723,7 +1674,7 @@ function renderLastMoveHud() {
         ${sectionDeltas}
       </div>
       <div class="hud-actions">
-        <button class="hud-btn" data-hud-action="spec" type="button">INFO</button>
+        <button class="hud-btn" data-hud-action="spec" type="button">Details</button>
         <button class="hud-btn is-ghost" data-hud-action="dismiss" type="button" aria-label="Dismiss">×</button>
       </div>
     </div>
@@ -3479,9 +3430,9 @@ function bindEvents() {
       return;
     }
     if (action === 'toggle-compare') {
-      state.compareExpanded = !state.compareExpanded;
+      state.compareMinimized = !state.compareMinimized;
       renderGlobeCompareTray();
-      audio.tick(state.compareExpanded ? 1.06 : 0.96);
+      audio.tick(state.compareMinimized ? 0.94 : 1.06);
       return;
     }
     if (action === 'search') {
@@ -3506,12 +3457,10 @@ function bindEvents() {
     if (headAct) {
       if (headAct.dataset.cmpAction === 'clear') {
         clearComparedTargets();
-      } else if (headAct.dataset.cmpAction === 'toggle-expand') {
-        if (window.innerWidth < 768) {
-          state.compareExpanded = !state.compareExpanded;
-          renderGlobeCompareTray();
-          audio.tick(state.compareExpanded ? 1.06 : 0.96);
-        }
+      } else if (headAct.dataset.cmpAction === 'toggle-minimize') {
+        state.compareMinimized = !state.compareMinimized;
+        renderGlobeCompareTray();
+        audio.tick(state.compareMinimized ? 0.94 : 1.06);
       }
       return;
     }
@@ -4161,6 +4110,20 @@ function bindEvents() {
     if (!els.placeBackdrop.hidden) renderPlaceDrawer();
   });
 
+  if (els.moreMenuBtn) {
+    els.moreMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = !els.moreMenuPop.hidden;
+      setMoreMenuOpen(!isOpen);
+      audio.tick(isOpen ? 0.96 : 1.04);
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (els.moreMenuPop && !els.moreMenuPop.hidden && !els.moreMenuWrap?.contains(e.target)) {
+      setMoreMenuOpen(false);
+    }
+  });
+
   els.themeToggle.addEventListener('click', () => {
     const cur = document.documentElement.getAttribute('data-theme');
     applyTheme(cur === 'dark' ? 'light' : 'dark');
@@ -4174,6 +4137,7 @@ function bindEvents() {
   // First-time / replayable 3-step walkthrough
   if (els.tourTrigger) {
     els.tourTrigger.addEventListener('click', () => {
+      setMoreMenuOpen(false);
       if (state.tourActive) {
         closeTour({ markDone: true, returnToGlobe: false });
       } else {
@@ -4214,7 +4178,8 @@ function bindEvents() {
       e.preventDefault();
       openSearch('all');
     } else if (e.key === 'Escape') {
-      if (!els.specBackdrop.hidden) closeSpecSheet();
+      if (els.moreMenuPop && !els.moreMenuPop.hidden) setMoreMenuOpen(false);
+      else if (!els.specBackdrop.hidden) closeSpecSheet();
       else if (!els.searchBackdrop.hidden) closeSearch();
       else if (!els.savedBackdrop.hidden) closeSavedDrawer();
       else if (!els.placeBackdrop.hidden) closePlaceDrawer();
