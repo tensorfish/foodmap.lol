@@ -648,21 +648,21 @@ def classify_course_and_craft(
             return course_idx, CRAFT_ID_TO_IDX["simmer"]
         return course_idx, CRAFT_ID_TO_IDX["baked"]
 
-    # Technique-grounded fallback (never blindly dumping baked/roasted dishes into simmer!)
+    # Technique-grounded fallback (never letting a Pickle/Toss Fresh garnish override hot cooking!)
     if T.TECH_TO_IDX["grill"] in tech_set or T.TECH_TO_IDX["smoke"] in tech_set:
         return course_idx, CRAFT_ID_TO_IDX["charred"]
     if T.TECH_TO_IDX["deep_fry"] in tech_set:
         return course_idx, CRAFT_ID_TO_IDX["crisp"]
-    if T.TECH_TO_IDX["raw_toss"] in tech_set or T.TECH_TO_IDX["pickle"] in tech_set:
-        return course_idx, CRAFT_ID_TO_IDX["fresh"]
     if T.TECH_TO_IDX["bake"] in tech_set or T.TECH_TO_IDX["roast"] in tech_set:
         return course_idx, CRAFT_ID_TO_IDX["baked"]
     if T.TECH_TO_IDX["stir_fry"] in tech_set or T.TECH_TO_IDX["sear"] in tech_set or T.TECH_TO_IDX["glaze"] in tech_set:
         return course_idx, CRAFT_ID_TO_IDX["skillet"]
-    if fmt_idx in (1, 2, 3):
-        return course_idx, CRAFT_ID_TO_IDX["brothy"]
     if T.TECH_TO_IDX["braise"] in tech_set or T.TECH_TO_IDX["simmer"] in tech_set or T.TECH_TO_IDX["slow_simmer"] in tech_set:
         return course_idx, CRAFT_ID_TO_IDX["simmer"]
+    if fmt_idx in (1, 2, 3):
+        return course_idx, CRAFT_ID_TO_IDX["brothy"]
+    if T.TECH_TO_IDX["raw_toss"] in tech_set or T.TECH_TO_IDX["pickle"] in tech_set:
+        return course_idx, CRAFT_ID_TO_IDX["fresh"]
     return course_idx, CRAFT_ID_TO_IDX["skillet"]
 
 

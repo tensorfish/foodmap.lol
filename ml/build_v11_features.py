@@ -1296,8 +1296,10 @@ def main() -> None:
             ls[c_lane_orig] += 0.35
 
         # Technique evidence (authoritative thermal actions!)
-        if t_mask & ((1 << 17) | (1 << 16)): ls[0] += 0.85  # Toss Fresh, Pickle
-        if t_mask & (1 << 11): ls[0] += 0.25               # Emulsify
+        # Only credit Toss Fresh / Pickle toward Fresh & Raw when the dish isn't actively cooked via hot techniques
+        hot_tech_mask = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (1 << 5) | (1 << 6) | (1 << 7) | (1 << 8) | (1 << 9) | (1 << 10) | (1 << 19) | (1 << 23)
+        if (t_mask & ((1 << 17) | (1 << 16))) and not (t_mask & hot_tech_mask): ls[0] += 0.85  # Toss Fresh, Pickle (raw-only!)
+        if t_mask & (1 << 11) and not (t_mask & hot_tech_mask): ls[0] += 0.25                  # Emulsify
         if t_mask & ((1 << 2) | (1 << 3) | (1 << 13)): ls[1] += 0.85  # Stir-Fry, Sear, Velvet
         if t_mask & (1 << 12): ls[1] += 0.35               # Glaze
         if t_mask & ((1 << 6) | (1 << 19)): ls[2] += 0.95  # Grill, Char & Smoke
@@ -1336,29 +1338,30 @@ def main() -> None:
             else:
                 ls[5] += 0.90
         else:
-            if RE_CRAFT_FRESH_OVERRIDE.search(n_fold) and not RE_CRAFT_CHAR_OVERRIDE.search(n_fold):
+            head_fold = re.sub(r"\s+(?:with|served\s+with|accompanied\s+by|alongside|on\s+a\s+bed\s+of|topped\s+with)\b.*$", "", n_fold) or n_fold
+            if RE_CRAFT_FRESH_OVERRIDE.search(head_fold) and not RE_CRAFT_CHAR_OVERRIDE.search(head_fold) and not re.search(r"\b(pie|pies|cake|cakes|soup|stew|clay\s*pot|claypot|fried\s+papaya|wok\s+fried)\b", head_fold):
                 ls[0] += 2.10
-            if RE_CRAFT_CHAR_OVERRIDE.search(n_fold):
+            if RE_CRAFT_CHAR_OVERRIDE.search(head_fold) and not re.search(r"\b(stew|soup|chowder|salad|casserole)\b", head_fold):
                 ls[2] += 2.05
-            if RE_CRAFT_CRISP_OVERRIDE.search(n_fold) and not re.search(r"\b(fried rice|fried noodle|stir[- ]?fried|nasi goreng|mee goreng|mi goreng|char kway teow|katsu curry)\b", n_fold):
+            if RE_CRAFT_CRISP_OVERRIDE.search(head_fold) and not re.search(r"\b(fried rice|fried noodle|stir[- ]?fried|nasi goreng|mee goreng|mi goreng|char kway teow|katsu curry|stew|soup|baked)\b", head_fold):
                 ls[3] += 1.90
-            if RE_CRAFT_SKILLET_OVERRIDE.search(n_fold):
+            if RE_CRAFT_SKILLET_OVERRIDE.search(head_fold):
                 ls[1] += 2.15
-                if re.search(r"\b(pad thai|pad see ew|char kway teow|chow mein|lo mein|yakisoba|mee goreng|mi goreng|nasi goreng|fried rice|carbonara|cacio e pepe|pesto pasta|thai basil|pad kra pao)\b", n_fold):
+                if re.search(r"\b(pad thai|pad see ew|char kway teow|chow mein|lo mein|yakisoba|mee goreng|mi goreng|nasi goreng|fried rice|carbonara|cacio e pepe|pesto pasta|thai basil|pad kra pao)\b", head_fold):
                     ls[4] *= 0.20; ls[3] *= 0.30; ls[6] *= 0.25
-            if RE_CRAFT_BROTH_OVERRIDE.search(n_fold):
+            if RE_CRAFT_BROTH_OVERRIDE.search(head_fold) and not re.search(r"\b(fried rice|quiche|pie|cake|sandwich|salad)\b", head_fold):
                 ls[4] += 2.10
-                if re.search(r"\b(jjigae|gumbo|pozole|menudo|sancocho|bouillabaisse|borscht|bak kut teh|tonkotsu|pho)\b", n_fold):
+                if re.search(r"\b(jjigae|gumbo|pozole|menudo|sancocho|bouillabaisse|borscht|bak kut teh|tonkotsu|pho)\b", head_fold):
                     ls[6] += 0.95  # genuinely bridges brothy + slow simmer!
-                if re.search(r"\b(steamed chicken|steamed fish|hainanese|khao man gai|bai qie|poached)\b", n_fold):
+                if re.search(r"\b(steamed chicken|steamed fish|hainanese|khao man gai|bai qie|poached)\b", head_fold):
                     ls[6] *= 0.25
-            if RE_CRAFT_SIMMER_OVERRIDE.search(n_fold):
+            if RE_CRAFT_SIMMER_OVERRIDE.search(head_fold) or re.search(r"\b(clay\s*pot|claypot|stew|rouladen|sarma|jambalaya)\b", head_fold):
                 ls[6] += 2.15
-                if re.search(r"\b(biryani|kleftiko|cassoulet|feijoada|bourguignon)\b", n_fold):
+                if re.search(r"\b(biryani|kleftiko|cassoulet|feijoada|bourguignon)\b", head_fold):
                     ls[5] += 0.45  # oven/dum bridge
-            if RE_CRAFT_BAKED_OVERRIDE.search(n_fold) and not re.search(r"\b(stir[- ]?fry|soup|broth|salad)\b", n_fold):
+            if RE_CRAFT_BAKED_OVERRIDE.search(head_fold) and not re.search(r"\b(stir[- ]?fry|soup|broth|chowder|ramen|pho|laksa|salad)\b", head_fold):
                 ls[5] += 1.85
-                if re.search(r"\b(peking duck|lechon|porchetta|roast pork|siu yuk)\b", n_fold):
+                if re.search(r"\b(peking duck|lechon|porchetta|roast pork|siu yuk)\b", head_fold):
                     ls[3] += 0.60  # crispy skin bridge!
 
         # Also incorporate context thermal signals (served_chilled -> fresh boost)
