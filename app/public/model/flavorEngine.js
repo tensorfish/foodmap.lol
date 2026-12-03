@@ -4,7 +4,7 @@
  * with zero cloud calls and zero runtime regex classification bloat.
  */
 
-const ASSET_VER = '11.32';
+const ASSET_VER = '11.40';
 const RAD = Math.PI / 180;
 const INV255 = 1.0 / 255.0;
 
@@ -1243,20 +1243,24 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     }
 
     const oP = dishProteinMask[originId], dP = dishProteinMask[did], oMeatless = !(oP & ANIMAL_PROT), dMeat = Boolean(dP & ANIMAL_PROT);
+    const oVeg = dishVeg[originId] === 1, dVeg = dishVeg[did] === 1;
     const oTM = dishTitleMeatMask[originId], dTM = dishTitleMeatMask[did], oM = dishMeatMask[originId], dM = dishMeatMask[did];
     const sameCat = oCat === dCat, sameArch = dishArch[originId] === dishArch[did];
-    const exactMT = (oTM & dTM) !== 0, exactMI = oTM !== 0 && (oTM & dM) !== 0, cleanMeat = exactMT || (exactMI && dTM === 0);
+    const exactMT = (oTM & dTM) !== 0, exactMI = oTM !== 0 && (oTM & dM) !== 0;
+    const foreignTM = dTM !== 0 && (dTM & ~oTM) !== 0;
+    const cleanMeat = (exactMT && !foreignTM) || (exactMI && dTM === 0);
 
     let meatLock = 0.0, linB = sameLin ? 0.22 : 0.0;
     if (oTM) {
-      if (exactMT) meatLock = 0.78;
-      else if (exactMI) { meatLock = dTM ? 0.06 : 0.58; if (dTM) linB *= 0.35; }
+      if (exactMT && !foreignTM) meatLock = 0.98;
+      else if (exactMT) { meatLock = 0.44; linB *= 0.55; }
+      else if (exactMI) { meatLock = dTM ? 0.08 : 0.74; if (dTM) linB *= 0.35; }
       else {
-        linB *= 0.30;
-        meatLock = (familyMask(oTM, MEAT_FAM_MASKS) & dM) ? -0.20
-          : (((oTM & MEAT_LAND_BITS) && (dM & MEAT_LAND_BITS)) || ((oTM & MEAT_SEA_BITS) && (dM & MEAT_SEA_BITS))) ? -0.32 : -0.46;
+        linB *= 0.28;
+        meatLock = (familyMask(oTM, MEAT_FAM_MASKS) & dM) ? -0.26
+          : (((oTM & MEAT_LAND_BITS) && (dM & MEAT_LAND_BITS)) || ((oTM & MEAT_SEA_BITS) && (dM & MEAT_SEA_BITS))) ? -0.40 : -0.56;
       }
-    } else if (oM && (oM & dM)) meatLock = 0.12;
+    } else if (oM && (oM & dM)) meatLock = 0.14;
 
     let savGate = 0.0, savHit = false;
     const oSavH = (dishTitleHeroHi[originId] & HERO_SAVORY_HI) >>> 0;
@@ -1267,26 +1271,40 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       else savGate = oMeatless ? -0.14 : -0.07;
     }
 
-    const dietGate = (oMeatless && dMeat) ? ((oP & MEATLESS) ? -0.18 : -0.21)
-      : (!oMeatless && protSim < 0 && oCat !== 6) ? (((dishTitleProteinMask[originId] & ANIMAL_PROT) || (oP & SEAFOOD)) ? -0.18 : -0.08) : 0.0;
+    const dietGate = oVeg
+      ? (dVeg ? 0.18 : -0.50)
+      : (oMeatless && dMeat)
+        ? ((oP & MEATLESS) ? -0.22 : -0.26)
+        : (!oMeatless && protSim < 0 && oCat !== 6)
+          ? (((dishTitleProteinMask[originId] & ANIMAL_PROT) || (oP & SEAFOOD)) ? -0.20 : -0.09)
+          : 0.0;
+    const oFiery = flavors[originId * 6 + 1], dFiery = flavors[did * 6 + 1];
+    const fieryScale = oTM ? 0.72 : 1.0;
+    const fieryGate = fieryScale * ((oFiery <= 0.18 && dFiery >= 0.38)
+      ? -0.46 * (dFiery - 0.22)
+      : (oFiery >= 0.46 && dFiery <= 0.24)
+        ? -0.42 * (oFiery - dFiery)
+        : (oFiery >= 0.45 && dFiery >= 0.36)
+          ? 0.16
+          : 0.0);
     const sweetGate = Math.abs(flavors[originId * 6 + 5] - flavors[did * 6 + 5]) > 0.45 ? -0.16 : 0.0;
     const oSub = dishSubFmt[originId], dSub = dishSubFmt[did];
-    const subGate = (oSub && dSub) ? ((oSub === dSub && (oSub === 23 || oSub === 22)) ? (oSub === 23 ? 0.28 : 0.22) : (sameCat ? (oSub === dSub ? 0.15 : -0.10) : 0)) : 0;
+    const subGate = (oSub && dSub) ? ((oSub === dSub && (oSub === 23 || oSub === 22)) ? (oSub === 23 ? 0.28 : 0.22) : (sameCat ? (oSub === dSub ? 0.18 : -0.10) : 0)) : 0;
 
     const oPr = dishPrepMask[originId], dPr = dishPrepMask[did];
     const shChill = Boolean(oPr & dPr & PREP_CHILLED), shPoach = Boolean(oPr & dPr & PREP_POACHED);
     const oDel = Boolean(oPr & (PREP_CHILLED | PREP_POACHED)) && !(oPr & PREP_HEAVY_FRY);
     const prepGate = oDel ? ((shChill && shPoach) ? 0.38 : shChill ? 0.26 : shPoach ? 0.18 : (dPr & PREP_HEAVY_FRY) ? -0.18 : (dishCraft[did] === 5 && dishFmt[did] !== 3) ? -0.10 : 0) : (shChill ? 0.14 : 0);
-    const catGate = sameCat ? 0.26 : (cleanMeat && shChill && shPoach) ? 0.26 : (cleanMeat && (shChill || shPoach)) ? 0.20 : catAff >= 0.65 ? 0.16 : catAff >= 0.50 ? 0.06 : catAff < 0.28 ? (cleanMeat ? -0.06 : -0.26) : 0;
+    const catGate = sameCat ? 0.34 : (cleanMeat && shChill && shPoach) ? 0.26 : (cleanMeat && (shChill || shPoach)) ? 0.20 : catAff >= 0.65 ? 0.16 : catAff >= 0.50 ? 0.06 : catAff < 0.28 ? (cleanMeat ? -0.06 : -0.28) : 0;
 
     const pillars = ((sameCat || formSim >= 0.54 || shC || sameArch || (cleanMeat && (shChill || shPoach))) ? 1 : 0)
       + ((cookSim >= 0.62 || shPoach || shChill) ? 1 : 0) + ((oTM ? cleanMeat : protSim >= 0.72) ? 1 : 0)
       + ((vegSim >= 0.72 || savHit) ? 1 : 0) + (spiceSim >= 0.65 ? 1 : 0);
     const anchor = pillars >= 4 ? 0.24 : pillars === 3 ? 0.16 : pillars === 2 ? 0.07 : pillars === 0 ? -0.34 : 0;
 
-    return 0.22 * catAff + 0.14 * formSim + 0.14 * cookSim + (oMeatless ? 0.08 : 0.16) * protSim + (oMeatless ? 0.16 : 0.08) * vegSim
-      + 0.13 * spiceSim + 0.07 * sweetSim + 0.09 * flavSim + (hasV10ML ? 0.28 : 0.10) * dot + 0.20 * ctxSim
-      + linB + catGate + prepGate + subGate + dietGate + sweetGate + meatLock + savGate + anchor
+    return 0.28 * catAff + 0.14 * formSim + 0.14 * cookSim + (oMeatless ? 0.08 : 0.16) * protSim + (oMeatless ? 0.16 : 0.08) * vegSim
+      + 0.15 * spiceSim + 0.07 * sweetSim + 0.12 * flavSim + (hasV10ML ? 0.28 : 0.10) * dot + 0.18 * ctxSim
+      + linB + catGate + prepGate + subGate + dietGate + fieryGate + sweetGate + meatLock + savGate + anchor
       + ((!oMeatless && protSim >= 0.90) ? 0.055 : 0) + 0.04 * dishRegSpec[did] + titleAdj
       + COURSE_PEN_LUT[courseRow | dishCourse[did]] + ((!origCond && dishIsCondiment[did]) ? -0.24 : 0);
   }
@@ -1349,17 +1367,26 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
 
     const soulDots = batchDot8(zSoul, dSoul, originId);
     const coreDots = (zCore && dCore > 0) ? batchDot8(zCore, dCore, originId) : soulDots;
-    const origSweet = dishIsSweet[originId], origCond = dishIsCondiment[originId];
+    const origSweet = dishIsSweet[originId], origCond = dishIsCondiment[originId], origVeg = dishVeg[originId] === 1;
     const archRow = dishArch[originId] * nArch, fmtRow = dishFmt[originId] << 4;
+    const origCat = dishCategory[originId], origCatRow = origCat * 15, origCraft = dishCraft[originId], origCraftRow = origCraft * 7;
     const origLin = dishLineage ? dishLineage[originId] : 255;
+    const oTM = dishTitleMeatMask[originId];
 
-    const POOL_CAP = Math.min(2048, nDishes), kinArr = new Float32Array(nDishes);
+    const POOL_CAP = Math.min(3072, nDishes), kinArr = new Float32Array(nDishes);
     let maxK = -1e9, minK = 1e9;
     for (let i = 0; i < nDishes; i++) {
       if (dishIsSweet[i] !== origSweet) { kinArr[i] = -1e9; continue; }
+      const dCat = dishCategory[i], catAff = CATEGORY_AFF_LUT[origCatRow + dCat];
       const linArch = (origLin !== 255 && dishLineage[i] === origLin) ? 1.0 : Math.max(ARCH_AFF_LUT[archRow + dishArch[i]], FORMAT_AFF_LUT[fmtRow | dishFmt[i]] * 0.78);
-      const kv = 0.44 * coreDots[i] + 0.14 * soulDots[i] + 0.18 * computeHeroProtAnchor(originId, i) + 0.14 * linArch
-        + 0.14 * (dishContext ? computeContextSim(originId, i) : 0) + 0.22 * dishTitleAdj[i] + ((!origCond && dishIsCondiment[i]) ? -0.35 : 0);
+      const craftAff = CRAFT_AFF_LUT[origCraftRow + dishCraft[i]];
+      const thermalFlipPen = (!origSweet && (origCraft === 0) !== (dishCraft[i] === 0)) ? -0.24 : 0;
+      const vegGate = (!origSweet && origVeg) ? (dishVeg[i] === 1 ? 0.14 : -0.48) : 0;
+      const dTM = dishTitleMeatMask[i];
+      const pureMeatB = (oTM && (oTM & dTM) && !(dTM & ~oTM)) ? 0.24 : 0;
+      const kv = 0.34 * coreDots[i] + 0.12 * soulDots[i] + 0.46 * computeHeroProtAnchor(originId, i) + pureMeatB
+        + 0.28 * catAff + (dCat === origCat ? 0.16 : 0) + 0.12 * linArch + 0.12 * craftAff + thermalFlipPen + vegGate
+        + 0.12 * (dishContext ? computeContextSim(originId, i) : 0) + 0.18 * dishTitleAdj[i] + ((!origCond && dishIsCondiment[i]) ? -0.38 : 0);
       kinArr[i] = kv;
       if (kv > maxK) maxK = kv; if (kv < minK) minK = kv;
     }
@@ -1762,7 +1789,13 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         const t0 = clamp01(o0 + rd0 * scaleT), t1 = clamp01(o1 + rd1 * scaleT), t2 = clamp01(o2 + rd2 * scaleT);
         const t3 = clamp01(o3 + rd3 * scaleT), t4 = clamp01(o4 + rd4 * scaleT), t5 = clamp01(o5 + rd5 * scaleT);
 
-        const wKin = 0.66 - 0.24 * r, wSteer = 0.44 + 0.46 * r, backPenW = 0.88 * r, adjPenW = 0.34 * r;
+        const origAxis = p0 * o0 + p1 * o1 + p2 * o2 + p3 * o3 + p4 * o4 + p5 * o5;
+        const headroom = Math.max(0.10, 1.0 - origAxis);
+        const desiredDelta = headroom * (0.18 + 0.82 * r);
+        const desiredVal = Math.min(1.0, origAxis + desiredDelta);
+        const wOff0 = 1 - p0, wOff1 = 1 - p1, wOff2 = 1 - p2, wOff3 = 1 - p3, wOff4 = 1 - p4, wOff5 = 1 - p5;
+
+        const wKin = 0.56 - 0.18 * r, wSteer = 0.56 + 0.52 * r, adjPenW = 0.30 * r;
         const skipOrigin = r > 0.12, supName = r > 0.22;
         const { palatePool: pool, palateKin: pKin, palateVeg: pVeg, palateFlav: pFlav, origFold, origWords } = steer;
         const TOP_N = limit === 1 ? 1 : Math.min(TOP_CAP, Math.max(12, limit * 3));
@@ -1778,11 +1811,24 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           const posDelta = p0 * df0 + p1 * df1 + p2 * df2 + p3 * df3 + p4 * df4 + p5 * df5;
           const posLevel = p0 * f0 + p1 * f1 + p2 * f2 + p3 * f3 + p4 * f4 + p5 * f5;
           const secDir = d0 * df0 + d1 * df1 + d2 * df2 + d3 * df3 + d4 * df4 + d5 * df5;
-          const dist = Math.abs(f0 - t0) + Math.abs(f1 - t1) + Math.abs(f2 - t2) + Math.abs(f3 - t3) + Math.abs(f4 - t4) + Math.abs(f5 - t5);
+          const targetFit = 1.0 - Math.abs(posLevel - desiredVal) * 1.45;
+          const backPen = posDelta < 0.02 ? (posDelta - 0.02) * (1.25 + 0.70 * r) : 0;
+          const overAmt = posLevel - (desiredVal + 0.09);
+          const overPen = (r < 0.80 && overAmt > 0) ? -0.78 * (1.0 - r) * overAmt : 0;
+          const offDrift = (wOff0 * Math.abs(df0) + wOff1 * Math.abs(df1) + wOff2 * Math.abs(df2) + wOff3 * Math.abs(df3) + wOff4 * Math.abs(df4) + wOff5 * Math.abs(df5)) * 0.2;
+          let maxOffD = -1e9;
+          if (p0 < 0.25 && df0 > maxOffD) maxOffD = df0;
+          if (p1 < 0.25 && df1 > maxOffD) maxOffD = df1;
+          if (p2 < 0.25 && df2 > maxOffD) maxOffD = df2;
+          if (p3 < 0.25 && df3 > maxOffD) maxOffD = df3;
+          if (p4 < 0.25 && df4 > maxOffD) maxOffD = df4;
+          if (p5 < 0.25 && df5 > maxOffD) maxOffD = df5;
+          const compPen = maxOffD > posDelta - 0.02 ? -0.96 * (maxOffD - (posDelta - 0.02)) : 0;
           const adjOver = (f0 > posLevel ? x0 * (f0 - posLevel) : 0) + (f1 > posLevel ? x1 * (f1 - posLevel) : 0)
             + (f2 > posLevel ? x2 * (f2 - posLevel) : 0) + (f3 > posLevel ? x3 * (f3 - posLevel) : 0)
             + (f4 > posLevel ? x4 * (f4 - posLevel) : 0) + (f5 > posLevel ? x5 * (f5 - posLevel) : 0);
-          const flavSc = 0.26 * (1 - dist * 0.16666667) + 0.44 * posDelta + 0.30 * posLevel + 0.24 * secDir + (posDelta < 0 ? backPenW * posDelta : 0) - adjPenW * adjOver;
+          const flavSc = 0.48 * targetFit + (0.22 + 0.28 * r) * posDelta + (0.08 + 0.24 * r) * posLevel + 0.14 * secDir
+            + backPen + overPen - (0.64 + 0.18 * r) * offDrift + compPen - adjPenW * adjOver;
           const sc = wKin * pKin[p] + wSteer * flavSc;
           if (sc > topSt.minVal) {
             if (supName && isSameNamedDish(origFold, origWords, id)) continue;
@@ -1828,8 +1874,9 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       const lane = CRAFT_LANE_BY_ID.get(opts.craftId) || CRAFT_LANE_DEFS[1];
       const targetMinutes = Math.max(5, Math.min(360, Number(opts.targetMinutes) || 30));
       const vegOnly = Boolean(opts.vegOnly), limit = Math.max(1, opts.limit || 4);
-      const originPoint = dishCraftPoint(originId), origSweet = dishIsSweet[originId], origCond = dishIsCondiment[originId];
+      const originPoint = dishCraftPoint(originId), origSweet = dishIsSweet[originId], origCond = dishIsCondiment[originId], origVeg = dishVeg[originId] === 1;
       const origKitIdx = dishKit[originId], origMacroIdx = dishMacro[originId], origLin = dishLineage ? dishLineage[originId] : 255;
+      const origCatRow = dishCategory[originId] * 15, oTM = dishTitleMeatMask[originId];
       const archRow = dishArch[originId] * nArch, origCourseRow = dishCourse[originId] << 2, oF = originId * 6;
       const o0 = flavors[oF], o1 = flavors[oF + 1], o2 = flavors[oF + 2], o3 = flavors[oF + 3], o4 = flavors[oF + 4], o5 = flavors[oF + 5];
       const steer = getOriginCache(originId), { soulDots, coreDots, origFold, origWords } = steer;
@@ -1851,23 +1898,33 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         _craftSeen[id] = seenEp;
         const absDiff = Math.abs(dishCook[id] - targetMinutes);
         const timeFit = absDiff <= 3 ? 1.0 : absDiff <= tolMin ? (0.86 + 0.14 * (1 - (absDiff - 3) * invTol)) : Math.exp(-Math.abs(dishLogCook[id] - logT) * 2.6) * 0.78;
-        const timePen = absDiff <= tolMin ? 0 : -0.55 * Math.min(2.0, (absDiff - tolMin) * invOut);
+        const timePen = absDiff <= tolMin ? 0 : -0.58 * Math.min(2.0, (absDiff - tolMin) * invOut);
         const cProb = craftProbs ? craftProbs[id * 7 + targetLaneIdx] : (dishCraft[id] === targetLaneIdx ? 0.90 : CRAFT_AFF_LUT[dishCraft[id] * 7 + targetLaneIdx] * 0.45);
         const linArch = (origLin !== 255 && dishLineage[id] === origLin) ? 1.0 : ARCH_AFF_LUT[archRow + dishArch[id]];
-        const cheapBase = 0.56 * (0.46 * coreDots[id] + 0.12 * soulDots[id] + 0.14 * linArch)
-          + 0.20 * dishTitleAdj[id] + 0.34 * cProb + (dishCraft[id] === targetLaneIdx ? 0.18 : laneHint)
-          + 0.34 * timeFit + timePen + (dishKit[id] === origKitIdx ? 0.06 : (origMacroIdx >= 0 && dishMacro[id] === origMacroIdx ? 0.03 : 0))
-          + ((!origCond && dishIsCondiment[id]) ? -0.35 : 0) + (lane.id === 'fresh' ? 0 : COURSE_PEN_LUT[origCourseRow | dishCourse[id]] * 0.35);
+        const vegGate = (!origSweet && origVeg) ? (dishVeg[id] === 1 ? 0.16 : -0.52) : 0;
+        const catAff = CATEGORY_AFF_LUT[origCatRow + dishCategory[id]];
+        const cheapBase = 0.48 * (0.46 * coreDots[id] + 0.12 * soulDots[id] + 0.14 * linArch)
+          + (targetLaneIdx === 0 ? 0.06 : 0.18) * catAff
+          + 0.18 * dishTitleAdj[id] + 0.34 * cProb + (dishCraft[id] === targetLaneIdx ? 0.24 : laneHint - 0.18)
+          + 0.38 * timeFit + timePen + vegGate + (dishKit[id] === origKitIdx ? 0.06 : (origMacroIdx >= 0 && dishMacro[id] === origMacroIdx ? 0.03 : 0))
+          + ((!origCond && dishIsCondiment[id]) ? -0.38 : 0) + (lane.id === 'fresh' ? 0 : COURSE_PEN_LUT[origCourseRow | dishCourse[id]] * 0.35);
         scannedHits++;
-        // Exact branch-and-bound prune: max possible remaining (0.56*0.30*1 + 0.16*1.55 + 0.14*1 = 0.556)
-        if (cheapBase + 0.57 <= topSt.minVal) return;
+        // Exact branch-and-bound prune: max remaining (0.58 + 0.24 + 0.16*1.55 + 0.34 + 0.18 + 0.14 = 1.73)
+        if (cheapBase + 1.76 <= topSt.minVal) return;
 
-        const dF = id * 6;
-        const fDiff = Math.abs(o0 - flavors[dF]) + Math.abs(o1 - flavors[dF + 1]) + Math.abs(o2 - flavors[dF + 2])
+        const dF = id * 6, dFiery = flavors[dF + 1];
+        const fDiff = Math.abs(o0 - flavors[dF]) + Math.abs(o1 - dFiery) + Math.abs(o2 - flavors[dF + 2])
           + Math.abs(o3 - flavors[dF + 3]) + Math.abs(o4 - flavors[dF + 4]) + Math.abs(o5 - flavors[dF + 5]);
-        const sc = cheapBase + 0.56 * 0.30 * computeHeroProtAnchor(originId, id)
+        const dTM = dishTitleMeatMask[id];
+        const pureMeatB = (oTM && (oTM & dTM) && !(dTM & ~oTM)) ? 0.24 : 0;
+        const fieryGate = (!origSweet && o1 <= 0.18 && dFiery >= 0.36)
+          ? -0.52 * (dFiery - 0.20)
+          : (!origSweet && o1 >= 0.48 && dFiery <= 0.20)
+            ? -0.26 * (o1 - dFiery)
+            : 0;
+        const sc = cheapBase + 0.58 * computeHeroProtAnchor(originId, id) + pureMeatB
           + 0.16 * (dishContext ? computeContextSim(originId, id, ignoreThermal) : 0)
-          + 0.14 * (1 - fDiff * 0.16666667);
+          + 0.34 * (1 - fDiff * 0.16666667) + 0.18 * computeSpiceSim(originId, id) + fieryGate;
         if (sc > topSt.minVal) {
           if (skipOrigin && isSameNamedDish(origFold, origWords, id)) return;
           pushTopK(id, sc, TOP_N, topSt);
