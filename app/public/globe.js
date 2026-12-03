@@ -148,6 +148,7 @@ export class OrthographicGlobe {
     this.lastOriginScreen = null;
     this.lastOriginHandle = null;
     this.lastOriginCardRect = null;
+    this.lastOriginCloseRect = null;
     this.lastCompareCardRects = [];
     this.originCardAlpha = 1.0;
     this._draggingTargetAlpha = 1.0;
@@ -828,6 +829,12 @@ export class OrthographicGlobe {
     return best;
   }
 
+  // Hit-test the × exit button on the Origin Dish callout card
+  hitTestOriginClose(px, py) {
+    const cr = this.lastOriginCloseRect;
+    return Boolean(cr && px >= cr.left - 5 && px <= cr.right + 5 && py >= cr.top - 5 && py <= cr.bottom + 5);
+  }
+
   // Hit-test pinned comparison callout cards (active card first, including its × close button)
   hitTestCompareCard(px, py) {
     if (!this.lastCompareCardRects?.length) return null;
@@ -960,7 +967,9 @@ export class OrthographicGlobe {
       topSafeY,
       bottomSafeY,
       avoidRect = null,
+      avoidRect2 = null,
       touchPoint = null,
+      showClose = false,
     }
   ) {
     const mobile = viewW < 768;
@@ -1010,7 +1019,8 @@ export class OrthographicGlobe {
     const dishBlockW = finalArrW + maxDishLineW;
 
     ctx.font = kickerFont;
-    const kickerW = flagSlot + ctx.measureText(shortPlace).width;
+    const closeSlot = showClose ? (mobile ? 16 : 18) : 0;
+    const kickerW = flagSlot + ctx.measureText(shortPlace).width + closeSlot;
     ctx.restore();
 
     const isMultiLine = dishLines.length > 1;
@@ -1050,6 +1060,7 @@ export class OrthographicGlobe {
 
       const rect = { left: cx, right: cx + cardW, top: cy, bottom: cy + cardH };
       if (avoidRect && rectsHit(rect, avoidRect, 10)) penalty += 500;
+      if (avoidRect2 && rectsHit(rect, avoidRect2, 6)) penalty += 250;
       if (pinX >= rect.left - 8 && pinX <= rect.right + 8 && pinY >= rect.top - 8 && pinY <= rect.bottom + 8) {
         penalty += 300;
       }
@@ -1195,6 +1206,20 @@ export class OrthographicGlobe {
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
       ctx.fillText(shortPlace, kx, ky);
+
+      if (showClose && cardW >= 72) {
+        const cxClose = rect.right - padX - 2;
+        const cyClose = ky;
+        ctx.strokeStyle = dimmed ? pal.axis : pal.inkMuted;
+        ctx.lineWidth = 1.35;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cxClose - 3, cyClose - 3);
+        ctx.lineTo(cxClose + 3, cyClose + 3);
+        ctx.moveTo(cxClose + 3, cyClose - 3);
+        ctx.lineTo(cxClose - 3, cyClose + 3);
+        ctx.stroke();
+      }
 
       const firstLineY = rect.top + (mobile ? 25.5 : 27.5);
       ctx.font = dishFont;
@@ -1480,9 +1505,18 @@ export class OrthographicGlobe {
         viewW: compareSafeRight,
         topSafeY,
         bottomSafeY,
+        showClose: true,
       });
     }
     this.lastOriginCardRect = originLayout?.rect || null;
+    this.lastOriginCloseRect = originLayout?.rect
+      ? {
+          left: originLayout.rect.right - 24,
+          right: originLayout.rect.right,
+          top: originLayout.rect.top,
+          bottom: originLayout.rect.top + (isMobile ? 22 : 24),
+        }
+      : null;
 
     // Layout ALL visible pinned compared targets: active target first (full opaque, reserves label space),
     // then all other pinned targets (faded into background, never blocking neighboring countries!).
@@ -1514,6 +1548,7 @@ export class OrthographicGlobe {
         topSafeY,
         bottomSafeY: mobileBottomSafe,
         avoidRect: originLayout?.rect || null,
+        showClose: true,
       });
       if (cand?.rect) {
         activeCompareNode.layout = cand;
@@ -1563,13 +1598,14 @@ export class OrthographicGlobe {
       });
     }
 
+    const isHoverPreview = Boolean(activeTarget?.isHoverPreview);
     let destLayout = null;
     const isDestAlreadyCompared = Boolean(
       destNode &&
         ((activeTarget?.type === 'country' && comparedCountryIds.has(activeTarget.id)) ||
           (activeTarget?.type === 'kitchen' && comparedKitchenIds.has(activeTarget.id)))
     );
-    if (destNode && destNode.visible && activeTarget?.dishName && !isDestAlreadyCompared) {
+    if (!isHoverPreview && destNode && destNode.visible && activeTarget?.dishName && !isDestAlreadyCompared) {
       const safeRight = !isMobile && comparedNodes.length > 0 ? Math.max(360, viewW - 344) : viewW;
       destLayout = this.#layoutDishCallout(ctx, {
         pinX: destNode.sx,
@@ -1626,10 +1662,10 @@ export class OrthographicGlobe {
         labelBoxes.push({ l: r.left - 2, r: r.right + 2, t: r.top - 2, b: r.bottom + 2, ownerId: `__cmp_pill_${ci}__` });
       }
     }
-    if (destNode && destNode.visible) {
+    if (!isHoverPreview && destNode && destNode.visible) {
       labelBoxes.push({ l: destNode.sx - 14, r: destNode.sx + 14, t: destNode.sy - 14, b: destNode.sy + 14, ownerId: '__dest__' });
     }
-    if (destLayout?.rect) {
+    if (!isHoverPreview && destLayout?.rect) {
       const r = destLayout.rect;
       labelBoxes.push({ l: r.left - 4, r: r.right + 4, t: r.top - 4, b: r.bottom + 4, ownerId: '__dest_card__' });
     }
@@ -1640,14 +1676,12 @@ export class OrthographicGlobe {
       );
 
     // 5a. TIER 1: Google Maps-Style Progressive Country Markers (prominence fade + screen-space pin spacing!)
+    // Sort strictly by deterministic non-hover priority so hovering never reorders or shifts neighboring labels!
     const orderedCountries = [...projCountries].sort((a, b) => {
       const aAct = this.activeCountryId && a.country.id === this.activeCountryId ? 1 : 0;
       const bAct = this.activeCountryId && b.country.id === this.activeCountryId ? 1 : 0;
       const aSel = this.activeContinentId && a.country.continent === this.activeContinentId ? 1 : 0;
       const bSel = this.activeContinentId && b.country.continent === this.activeContinentId ? 1 : 0;
-      const aHov = hoveredTarget?.type === 'country' && hoveredTarget.id === a.country.id ? 2 : 0;
-      const bHov = hoveredTarget?.type === 'country' && hoveredTarget.id === b.country.id ? 2 : 0;
-      if (aHov !== bHov) return bHov - aHov;
       if (aAct !== bAct) return bAct - aAct;
       if (aSel !== bSel) return bSel - aSel;
       if (a.country.prominence !== b.country.prominence) return b.country.prominence - a.country.prominence;
@@ -1688,11 +1722,11 @@ export class OrthographicGlobe {
     const minPinDistSq = minPinDist * minPinDist;
     const placedPins = [];
     if (origNode?.visible) placedPins.push({ x: origNode.sx, y: origNode.sy });
-    if (destNode?.visible) placedPins.push({ x: destNode.sx, y: destNode.sy });
+    if (!isHoverPreview && destNode?.visible) placedPins.push({ x: destNode.sx, y: destNode.sy });
 
     this.shownCountryIds.clear();
     this.shownKitchenIds.clear();
-    if (activeTarget?.type === 'kitchen') {
+    if (!isHoverPreview && activeTarget?.type === 'kitchen') {
       this.shownKitchenIds.add(activeTarget.id);
     }
     for (const cn of comparedNodes) {
@@ -1710,12 +1744,14 @@ export class OrthographicGlobe {
       }
     }
 
+    let hoveredLabelRect = null;
+
     const drawTier1Countries = () => {
       for (const node of orderedCountries) {
         if (!node.visible) continue;
         const c = node.country;
         const hasChildren = c.childIds.length > 0;
-        const isDestC = activeTarget?.type === 'country' && activeTarget.id === c.id;
+        const isDestC = !isHoverPreview && activeTarget?.type === 'country' && activeTarget.id === c.id;
         const isComparedC = comparedCountryIds.has(c.id);
         const isOrigSingle = !hasChildren && c.id === originKitchenId;
         const isOrigParent = hasChildren && c.id === origCountryId;
@@ -1729,17 +1765,17 @@ export class OrthographicGlobe {
         if (!inView || isDestC || isComparedC || isOrigSingle) continue;
 
         // Hide multi-region parent marker once its own Tier 2 regions have unfurled so it doesn't crowd its children!
-        if (hasChildren && !isHovered) {
+        if (hasChildren) {
           if (isFocusedParent && regionFadeFocused >= 0.35) continue;
           if (regionFadeGlobal >= 0.45) continue;
         }
 
         const inContinent = !this.activeContinentId || c.continent === this.activeContinentId;
-        // Progressive zoom-out culling BEFORE drawing the dot (Google Maps style!)
-        const lodFade = isHovered || isFocusedParent ? 1.0 : promReveal(c.prominence || 3);
+        // Progressive zoom-out culling BEFORE drawing the dot (Google Maps style, invariant to hover!)
+        const lodFade = isFocusedParent ? 1.0 : promReveal(c.prominence || 3);
         if (lodFade <= 0.02) continue;
 
-        if (!isHovered && !isOrigParent && !isFocusedParent) {
+        if (!isOrigParent && !isFocusedParent) {
           let tooClose = false;
           for (let k = 0; k < placedPins.length; k++) {
             const dx = node.sx - placedPins[k].x;
@@ -1755,15 +1791,14 @@ export class OrthographicGlobe {
         const baseAlpha = hasChildren ? parentDim : (inContinent ? 1 : 0.55);
         const tourDimMult = tourSpotlight && !isDragging && !isHovered ? 0.24 : 1.0;
         const alpha = baseAlpha * lodFade * tourDimMult;
-        if (alpha < 0.05 && !isHovered) continue;
+        if (alpha < 0.05) continue;
 
         // Suppress origin parent watermark when its own origin callout already marks that exact country at 1x
         const hideOrigLabel = isOrigParent && this.zoom < cityTierZoom;
 
-        // Compute label placement FIRST so we never spam anonymous unlabeled dots on mobile/medium zoom!
+        // Compute label placement with hover-invariant dimensions so hovering never shifts this or neighboring labels!
         const baseLbl = (c.shortName || c.name).toUpperCase();
         const countSuffix = hasChildren && this.zoom < cityTierZoom + 0.15 ? ` +${c.childIds.length}` : '';
-        const showHoverFlag = isHovered && (c.flag || c.iso2);
 
         let chosen = null;
         let baseW = 0;
@@ -1772,8 +1807,7 @@ export class OrthographicGlobe {
           baseW = ctx.measureText(baseLbl).width;
           ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
           const suffixW = countSuffix ? ctx.measureText(countSuffix).width : 0;
-          const flagW = showHoverFlag ? 16 : 0;
-          const bw = flagW + baseW + suffixW + 6;
+          const bw = baseW + suffixW + 6;
           const bh = 13;
 
           const preferRight = node.sx >= cx;
@@ -1796,7 +1830,7 @@ export class OrthographicGlobe {
             const by = cand.ly - bh / 2;
             if (bx < 8 || bx + bw > viewW - 8 || by < topSafeY + 2 || by + bh > bottomSafeY - 2) continue;
             const box = { l: bx, r: bx + bw, t: by, b: by + bh, ownerId: `c:${c.id}` };
-            if (isHovered || !overlaps(box, `c:${c.id}`)) {
+            if (!overlaps(box, `c:${c.id}`)) {
               chosen = { box, cy: by + bh / 2 };
               break;
             }
@@ -1804,7 +1838,7 @@ export class OrthographicGlobe {
         }
 
         // On mobile (and at < 2.2x on desktop), skip drawing orphan unlabeled country dots so the map stays airy!
-        if (!chosen && !hideOrigLabel && !isHovered && !isFocusedParent) {
+        if (!chosen && !hideOrigLabel && !isFocusedParent) {
           if (isMobile || this.zoom < 2.2) continue;
         }
 
@@ -1831,11 +1865,10 @@ export class OrthographicGlobe {
         if (!chosen) continue;
 
         labelBoxes.push(chosen.box);
-        let drawX = chosen.box.l + 2;
-        if (showHoverFlag) {
-          const fw = drawFlagCanvas(ctx, c.flag, c.iso2, drawX, chosen.cy, 11, pal);
-          drawX += fw + 4;
+        if (isHovered) {
+          hoveredLabelRect = { left: chosen.box.l, right: chosen.box.r, top: chosen.box.t, bottom: chosen.box.b };
         }
+        const drawX = chosen.box.l + 2;
         ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
         const lblColor = isHovered ? pal.ink : inContinent ? pal.labelVis : pal.labelBack;
         this.#drawHaloText(ctx, baseLbl, drawX, chosen.cy, lblColor, labelHalo, 'left', isHovered ? 1 : alpha);
@@ -1852,7 +1885,7 @@ export class OrthographicGlobe {
       const orderedLeaves = projKitchens
         .filter((item) => {
           if (!item.visible || item.isOrigin) return false;
-          if (activeTarget?.type === 'kitchen' && activeTarget.id === item.kitchen.id) return false;
+          if (!isHoverPreview && activeTarget?.type === 'kitchen' && activeTarget.id === item.kitchen.id) return false;
           if (comparedKitchenIds.has(item.kitchen.id)) return false;
           const parentC = this.countryMap.get(item.countryId);
           // Single-node countries are already drawn in Tier 1; Tier 2 unfurls multi-region leaves!
@@ -1862,9 +1895,6 @@ export class OrthographicGlobe {
           return true;
         })
         .sort((a, b) => {
-          const aHov = hoveredTarget?.type === 'kitchen' && hoveredTarget.id === a.kitchen.id ? 2 : 0;
-          const bHov = hoveredTarget?.type === 'kitchen' && hoveredTarget.id === b.kitchen.id ? 2 : 0;
-          if (aHov !== bHov) return bHov - aHov;
           const aAct = this.activeCountryId && a.countryId === this.activeCountryId ? 1 : 0;
           const bAct = this.activeCountryId && b.countryId === this.activeCountryId ? 1 : 0;
           if (aAct !== bAct) return bAct - aAct;
@@ -1882,7 +1912,7 @@ export class OrthographicGlobe {
         : (this.zoom < 2.50 ? 34 : this.zoom < 3.60 ? 26 : this.zoom < 5.0 ? 19 : 14);
       const placedLeafPins = [];
       if (origNode?.visible) placedLeafPins.push({ x: origNode.sx, y: origNode.sy });
-      if (destNode?.visible) placedLeafPins.push({ x: destNode.sx, y: destNode.sy });
+      if (!isHoverPreview && destNode?.visible) placedLeafPins.push({ x: destNode.sx, y: destNode.sy });
 
       for (const node of orderedLeaves) {
         const inView = node.sx >= 10 && node.sx <= viewW - 10 && node.sy >= topSafeY + 4 && node.sy <= bottomSafeY - 4;
@@ -1892,22 +1922,20 @@ export class OrthographicGlobe {
         const isFocusedLeaf = this.activeCountryId && node.countryId === this.activeCountryId;
         const inSelCountry = !this.activeCountryId || isFocusedLeaf;
         const leafFade = inSelCountry ? regionFade : regionFadeGlobal;
-        if (leafFade <= 0.04 && !isHovered) continue;
+        if (leafFade <= 0.04) continue;
 
-        if (!isHovered) {
-          const minD = isFocusedLeaf ? minLeafDistFocus : minLeafDistGlobal;
-          const minDSq = minD * minD;
-          let tooClose = false;
-          for (let k = 0; k < placedLeafPins.length; k++) {
-            const dx = node.sx - placedLeafPins[k].x;
-            const dy = node.sy - placedLeafPins[k].y;
-            if (dx * dx + dy * dy < minDSq) {
-              tooClose = true;
-              break;
-            }
+        const minD = isFocusedLeaf ? minLeafDistFocus : minLeafDistGlobal;
+        const minDSq = minD * minD;
+        let tooClose = false;
+        for (let k = 0; k < placedLeafPins.length; k++) {
+          const dx = node.sx - placedLeafPins[k].x;
+          const dy = node.sy - placedLeafPins[k].y;
+          if (dx * dx + dy * dy < minDSq) {
+            tooClose = true;
+            break;
           }
-          if (tooClose) continue;
         }
+        if (tooClose) continue;
 
         const cityLbl = toTitleCase(node.kitchen.shortName || node.kitchen.name);
         ctx.font = '600 10px "JetBrains Mono", ui-monospace, monospace';
@@ -1928,14 +1956,14 @@ export class OrthographicGlobe {
           const by = cand.ly - bh / 2;
           if (bx < 8 || bx + bw > viewW - 8 || by < topSafeY + 2 || by + bh > bottomSafeY - 2) continue;
           const box = { l: bx, r: bx + bw, t: by, b: by + bh, ownerId: `k:${node.kitchen.id}` };
-          if (isHovered || !overlaps(box, `k:${node.kitchen.id}`)) {
+          if (!overlaps(box, `k:${node.kitchen.id}`)) {
             chosen = { box, cy: by + bh / 2 };
             break;
           }
         }
 
         // Never draw orphan unlabeled sub-region diamonds that crowd out the map!
-        if (!chosen && !isHovered) continue;
+        if (!chosen) continue;
 
         placedLeafPins.push({ x: node.sx, y: node.sy });
         placedPins.push({ x: node.sx, y: node.sy });
@@ -1964,9 +1992,10 @@ export class OrthographicGlobe {
         this.#drawDiamond(ctx, node.sx, node.sy, dr);
         ctx.restore();
 
-        if (!chosen) continue;
-
         labelBoxes.push(chosen.box);
+        if (isHovered) {
+          hoveredLabelRect = { left: chosen.box.l, right: chosen.box.r, top: chosen.box.t, bottom: chosen.box.b };
+        }
         // High-contrast crisp micro-pill plate behind zoomed-in region/city names
         ctx.save();
         ctx.globalAlpha = alpha;
@@ -1998,6 +2027,26 @@ export class OrthographicGlobe {
     } else {
       drawTier1Countries();
       drawTier2Regions();
+    }
+
+    // Layout transient hover preview card AFTER idle labels so it never pushes map labels and avoids the hovered country's own name!
+    if (isHoverPreview && destNode && destNode.visible && activeTarget?.dishName && !isDestAlreadyCompared) {
+      const safeRight = !isMobile && comparedNodes.length > 0 ? Math.max(360, viewW - 344) : viewW;
+      destLayout = this.#layoutDishCallout(ctx, {
+        pinX: destNode.sx,
+        pinY: destNode.sy,
+        variant: 'dest',
+        dishName: activeTarget.dishName,
+        placeLabel: activeTarget.label || '',
+        flag: activeTarget.flag || '',
+        iso2: activeTarget.iso2 || '',
+        viewW: safeRight,
+        topSafeY,
+        bottomSafeY,
+        avoidRect: originLayout?.rect || null,
+        avoidRect2: hoveredLabelRect,
+        touchPoint,
+      });
     }
 
     // 5c. Subtle crimson rim-push indicator when dragging past the globe perimeter to rotate Earth!
@@ -2297,6 +2346,7 @@ export class OrthographicGlobe {
           dimmed: isDragging,
           alpha: this.originCardAlpha,
           docked: originHandle.isDocked,
+          showClose: true,
         });
       }
     }
@@ -2315,7 +2365,7 @@ export class OrthographicGlobe {
       ctx.restore();
 
       if (activeCompareNode.layout) {
-        this.#paintDishCallout(ctx, activeCompareNode.layout, pal, { alpha: 1, showClose: !isMobile });
+        this.#paintDishCallout(ctx, activeCompareNode.layout, pal, { alpha: 1, showClose: true });
       }
     }
 

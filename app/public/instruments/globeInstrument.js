@@ -6,7 +6,7 @@
  * - Desktop hover preview arc + Destination Callout card before dragging!
  */
 
-import { OrthographicGlobe } from '../globe.js?v=11.33';
+import { OrthographicGlobe } from '../globe.js?v=11.39';
 import { drawDraftingGrid, drawTouchFingerRing, drawCommitSonar } from './shared.js?v=11.29';
 
 export class GlobeInstrument {
@@ -53,12 +53,22 @@ export class GlobeInstrument {
     this.globe.centerOnKitchen(kitchen, { instant });
   }
 
+  clearOriginKitchen() {
+    this.originKitchenId = null;
+    this.originDishName = '';
+    this.originFlag = '';
+    this.originIso2 = '';
+    this.originPlaceLabel = '';
+    this.setOriginHidden(true);
+  }
+
   setOriginHidden(hidden) {
     this.originHidden = Boolean(hidden);
     if (this.originHidden) {
       this.globe.lastOriginHandle = null;
       this.globe.lastOriginScreen = null;
       this.globe.lastOriginCardRect = null;
+      this.globe.lastOriginCloseRect = null;
     }
   }
 

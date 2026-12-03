@@ -1,0 +1,395 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
+import { describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import worker, { LiveHub, queryTrendingFromD1 } from '../src/index.js';
+import { isOriginAllowed, normalizeQuery, parseEventPayload, slugifyDishKey, utcDay } from '../src/sanitize.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const MIGRATION_SQL = fs.readFileSync(path.join(__dirname, '../migrations/0001_analytics.sql'), 'utf8');
+
+/** Minimal D1-compatible wrapper over real Node built-in SQLite */
+function createMockD1({ failBatch = false } = {}) {
+  const db = new DatabaseSync(':memory:');
+  db.exec(MIGRATION_SQL);
+  let shouldFail = failBatch;
+
+  return {
+    db,
+    setFail(v) {
+      shouldFail = v;
+    },
+    prepare(sql) {
+      return {
+        sql,
+        args: [],
+        bind(...args) {
+          this.args = args;
+          return this;
+        },
+        async all() {
+          const stmt = db.prepare(this.sql);
+          return { results: stmt.all(...this.args) };
+        },
+        async run() {
+          const stmt = db.prepare(this.sql);
+          return stmt.run(...this.args);
+        },
+      };
+    },
+    async batch(stmts) {
+      if (shouldFail) throw new Error('Simulated D1 outage');
+      db.exec('BEGIN');
+      try {
+        const out = [];
+        for (const s of stmts) {
+          const compiled = db.prepare(s.sql);
+          out.push(compiled.run(...s.args));
+        }
+        db.exec('COMMIT');
+        return out;
+      } catch (err) {
+        db.exec('ROLLBACK');
+        throw err;
+      }
+    },
+  };
+}
+
+/** Minimal Cloudflare DO ctx mock backed by real SQLite */
+function createMockDoCtx(sharedDb = null) {
+  const db = sharedDb || new DatabaseSync(':memory:');
+  const sockets = new Set();
+  let alarmAt = null;
+  let autoResp = null;
+
+  const sql = {
+    exec(query, ...params) {
+      const trimmed = query.trim();
+      if (params.length === 0 && trimmed.includes(';') && trimmed.split(';').filter((s) => s.trim()).length > 1) {
+        db.exec(trimmed);
+        return { toArray: () => [] };
+      }
+      const stmt = db.prepare(trimmed);
+      if (/^SELECT\b/i.test(trimmed)) {
+        const rows = stmt.all(...params);
+        return { toArray: () => rows };
+      }
+      stmt.run(...params);
+      return { toArray: () => [] };
+    },
+  };
+
+  return {
+    db,
+    sockets,
+    getAutoResponse: () => autoResp,
+    setWebSocketAutoResponse(pair) {
+      autoResp = pair;
+    },
+    acceptWebSocket(ws) {
+      sockets.add(ws);
+      ws._onClose = () => sockets.delete(ws);
+    },
+    getWebSockets() {
+      return [...sockets].filter((s) => !s.closed);
+    },
+    storage: {
+      sql,
+      async getAlarm() {
+        return alarmAt;
+      },
+      async setAlarm(ts) {
+        alarmAt = ts;
+      },
+      clearAlarm() {
+        alarmAt = null;
+      },
+    },
+  };
+}
+
+function installMockWebSocketGlobals() {
+  class MockSocket {
+    constructor() {
+      this.sent = [];
+      this.closed = false;
+    }
+    send(msg) {
+      if (this.closed) throw new Error('closed');
+      this.sent.push(msg);
+    }
+    close() {
+      this.closed = true;
+      this._onClose?.();
+    }
+  }
+
+  globalThis.WebSocketPair = class {
+    constructor() {
+      this[0] = new MockSocket();
+      this[1] = new MockSocket();
+    }
+  };
+  globalThis.WebSocketRequestResponsePair = class {
+    constructor(req, res) {
+      this.request = req;
+      this.response = res;
+    }
+  };
+  // Node's Response forbids status 101, so patch Response.constructor for WS upgrade tests only
+  const OrigResponse = globalThis.Response;
+  globalThis.Response = class extends OrigResponse {
+    constructor(body, init) {
+      if (init && init.status === 101) {
+        super(null, { status: 200, headers: init.headers });
+        this._wsStatus = 101;
+        this.webSocket = init.webSocket;
+      } else {
+        super(body, init);
+      }
+    }
+  };
+  return () => {
+    globalThis.Response = OrigResponse;
+  };
+}
+
+describe('sanitize.js', () => {
+  it('filters spam, URLs, and profanity from search queries', () => {
+    assert.equal(normalizeQuery('  Tonkotsu Ramen  '), 'tonkotsu ramen');
+    assert.equal(normalizeQuery('a'), '');
+    assert.equal(normalizeQuery('https://spam.com/free'), '');
+    assert.equal(normalizeQuery('visit foodmap.lol now'), '');
+    assert.equal(normalizeQuery('fuck ramen'), '');
+    assert.equal(normalizeQuery('12345'), '');
+  });
+
+  it('slugifies dish keys deterministically with iso2 prefix', () => {
+    assert.equal(slugifyDishKey('Phở Bò', 'vn'), 'vn:pho-bo');
+    assert.equal(slugifyDishKey('Cacio e Pepe', 'IT'), 'it:cacio-e-pepe');
+  });
+
+  it('validates event payloads and rejects invalid ones', () => {
+    const sel = parseEventPayload(
+      { kind: 'select', dishName: 'Tonkotsu Ramen', country: 'Japan', kitchen: 'Kyushu', iso2: 'jp', query: 'ramen' },
+      'de',
+    );
+    assert.equal(sel.dishKey, 'jp:tonkotsu-ramen');
+    assert.equal(sel.viewerIso, 'DE');
+    assert.equal(sel.query, 'ramen');
+
+    assert.equal(parseEventPayload({ kind: 'select', dishName: 'https://evil.com' }), null);
+    assert.equal(parseEventPayload({ kind: 'translate', fromIso: 'JP', toIso: 'JP' }), null);
+    assert.equal(parseEventPayload({ kind: 'unknown' }), null);
+  });
+
+  it('enforces allowed origins cleanly', () => {
+    const env = { ALLOWED_ORIGINS: 'https://foodmap.lol,https://www.foodmap.lol', ALLOW_LOCAL_DEV: 'false' };
+    assert.equal(
+      isOriginAllowed(new Request('https://foodmap.lol/api/t', { method: 'POST', headers: { Origin: 'https://foodmap.lol' } }), env),
+      true,
+    );
+    assert.equal(
+      isOriginAllowed(new Request('https://foodmap.lol/api/t', { method: 'POST', headers: { Origin: 'https://evil.example' } }), env),
+      false,
+    );
+    assert.equal(
+      isOriginAllowed(
+        new Request('http://localhost:4400/api/t', { method: 'POST', headers: { Origin: 'http://localhost:4400' } }),
+        { ...env, ALLOW_LOCAL_DEV: 'true' },
+      ),
+      true,
+    );
+  });
+});
+
+describe('LiveHub Durable Object & D1 batching', () => {
+  it('handles WS upgrades, enforces MAX_WS_CLIENTS fallback, coalesces ticks, and survives hibernation', async () => {
+    const restoreResponse = installMockWebSocketGlobals();
+    try {
+      const d1 = createMockD1();
+      const ctx = createMockDoCtx();
+      const env = {
+        DB: d1,
+        MAX_WS_CLIENTS: '2',
+        BROADCAST_INTERVAL_MS: '500',
+        FLUSH_INTERVAL_MS: '5000',
+        FEED_MAX_ITEMS: '25',
+      };
+
+      const hub = new LiveHub(ctx, env);
+
+      // 1. Connect two clients (up to MAX_WS_CLIENTS=2)
+      const r1 = await hub.fetch(new Request('https://live-hub/live', { headers: { Upgrade: 'websocket' } }));
+      assert.equal(r1._wsStatus, 101);
+      const r2 = await hub.fetch(new Request('https://live-hub/live', { headers: { Upgrade: 'websocket' } }));
+      assert.equal(r2._wsStatus, 101);
+      assert.equal(hub.getOnlineCount(), 2);
+
+      // 2. Third client hits soft cap -> graceful 503 poll fallback
+      const r3 = await hub.fetch(new Request('https://live-hub/live', { headers: { Upgrade: 'websocket' } }));
+      assert.equal(r3.status, 503);
+      const fb = await r3.json();
+      assert.equal(fb.fallback, 'poll');
+      assert.equal(fb.online, 2);
+
+      // 3. Ingest verified select + duplicate burst + raw miss query
+      const now = Date.now();
+      const ev1 = parseEventPayload(
+        { kind: 'select', dishName: 'Tonkotsu Ramen', country: 'Japan', kitchen: 'Kyushu', iso2: 'JP', query: 'ramen' },
+        'DE',
+      );
+      ev1.ts = now;
+      await hub.ingestEvent(ev1);
+      // Duplicate within 10s should still count for D1 analytics, but NOT spam live_feed twice
+      await hub.ingestEvent({ ...ev1, ts: now + 1000 });
+      // Raw miss must NEVER enter live_feed
+      await hub.ingestEvent({ kind: 'miss', query: 'martian noodles', viewerIso: 'US', ts: now + 2000 });
+
+      const feed = hub.getRecentFeed();
+      assert.equal(feed.length, 1);
+      assert.equal(feed[0].dishName, 'Tonkotsu Ramen');
+      assert.equal(feed[0].viewerIso, 'DE');
+
+      // 4. Simulate hibernation: create a brand-new LiveHub instance over the same SQLite DB
+      const wokenHub = new LiveHub(ctx, env);
+      wokenHub.ensureSchema();
+      assert.equal(wokenHub.getRecentFeed().length, 1);
+
+      // Trigger coalesced broadcast tick (pretend broadcast timer elapsed)
+      wokenHub.setMeta('next_broadcast_at', String(Date.now() - 10));
+      await wokenHub.alarm();
+
+      const sockets = ctx.getWebSockets();
+      // Every socket received init + 1 coalesced tick
+      for (const s of sockets) {
+        const ticks = s.sent.map((m) => JSON.parse(m)).filter((m) => m.type === 'tick');
+        assert.equal(ticks.length, 1);
+        assert.equal(ticks[0].online, 2);
+        assert.equal(ticks[0].events.length, 1);
+        assert.equal(ticks[0].events[0].dishName, 'Tonkotsu Ramen');
+      }
+
+      // 5. Simulate D1 outage -> pending rows retained; then recover -> flushed cleanly
+      d1.setFail(true);
+      wokenHub.setMeta('next_flush_at', String(Date.now() - 10));
+      await wokenHub.alarm();
+      assert.equal(ctx.storage.sql.exec('SELECT COUNT(*) AS c FROM pending_dishes').toArray()[0].c, 1);
+
+      d1.setFail(false);
+      wokenHub.setMeta('next_flush_at', String(Date.now() - 10));
+      await wokenHub.alarm();
+      assert.equal(ctx.storage.sql.exec('SELECT COUNT(*) AS c FROM pending_dishes').toArray()[0].c, 0);
+
+      // Verify rolled-up counts in D1
+      const dishRow = d1.db.prepare('SELECT * FROM dish_daily').get();
+      assert.equal(dishRow.dish_key, 'jp:tonkotsu-ramen');
+      assert.equal(dishRow.selects, 2);
+
+      const missRow = d1.db.prepare("SELECT * FROM query_daily WHERE query = 'martian noodles'").get();
+      assert.equal(missRow.zero_results, 1);
+    } finally {
+      restoreResponse();
+    }
+  });
+});
+
+describe('Worker router & D1 trending query', () => {
+  it('ranks surging dishes above stale ones and gates popular queries by MIN_QUERY_HITS', async () => {
+    const d1 = createMockD1();
+    const today = utcDay(Date.now());
+    const fiveDaysAgo = utcDay(Date.now() - 5 * 86_400_000);
+
+    // Dish A: steady older popularity (30 selects 5 days ago, 0 today)
+    d1.db
+      .prepare(
+        'INSERT INTO dish_daily (day, dish_key, dish_name, country, kitchen, iso2, selects, saves) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+      .run(fiveDaysAgo, 'it:carbonara', 'Carbonara', 'Italy', 'Rome', 'IT', 30, 2);
+
+    // Dish B: surging today (18 selects + 4 saves today)
+    d1.db
+      .prepare(
+        'INSERT INTO dish_daily (day, dish_key, dish_name, country, kitchen, iso2, selects, saves) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+      .run(today, 'my:penang-laksa', 'Penang Laksa', 'Malaysia', 'Penang', 'MY', 18, 4);
+
+    // Queries: one above MIN_QUERY_HITS=5, one below, one zero-result only
+    const qStmt = d1.db.prepare('INSERT INTO query_daily (day, query, hits, zero_results) VALUES (?, ?, ?, ?)');
+    qStmt.run(today, 'laksa', 14, 0);
+    qStmt.run(today, 'rare dish', 2, 0);
+    qStmt.run(today, 'unmatched term', 12, 12);
+
+    const trending = await queryTrendingFromD1(d1, { MIN_QUERY_HITS: '5' });
+    assert.equal(trending.trendingDishes[0].dishName, 'Penang Laksa');
+    assert.equal(trending.popularQueries.length, 1);
+    assert.equal(trending.popularQueries[0].query, 'laksa');
+  });
+
+  it('serves /api/health, /api/t, /api/live/snapshot, and /api/trending end-to-end', async () => {
+    const d1 = createMockD1();
+    const ctx = createMockDoCtx();
+    let hubInstance = null;
+
+    const env = {
+      DB: d1,
+      ALLOWED_ORIGINS: 'https://foodmap.lol',
+      SHARD_COUNT: '1',
+      MIN_QUERY_HITS: '1',
+      LIVE_HUB: {
+        idFromName: (name) => name,
+        get: () => {
+          if (!hubInstance) hubInstance = new LiveHub(ctx, env);
+          return {
+            fetch: (input, init) => hubInstance.fetch(input instanceof Request ? input : new Request(input, init)),
+          };
+        },
+      },
+    };
+
+    const healthRes = await worker.fetch(new Request('https://foodmap.lol/api/health'), env);
+    assert.equal(healthRes.status, 200);
+    assert.equal((await healthRes.json()).ok, true);
+
+    // Reject disallowed origin
+    const badOrigin = await worker.fetch(
+      new Request('https://foodmap.lol/api/t', {
+        method: 'POST',
+        headers: { Origin: 'https://evil.site' },
+        body: JSON.stringify({ kind: 'select', dishName: 'Ramen', iso2: 'JP' }),
+      }),
+      env,
+    );
+    assert.equal(badOrigin.status, 403);
+
+    // Accept valid event
+    const okTrack = await worker.fetch(
+      new Request('https://foodmap.lol/api/t', {
+        method: 'POST',
+        headers: { Origin: 'https://foodmap.lol', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ kind: 'select', dishName: 'Pad Thai', country: 'Thailand', iso2: 'TH', query: 'pad thai' }),
+      }),
+      env,
+    );
+    assert.equal(okTrack.status, 204);
+
+    // Snapshot immediately shows Pad Thai in live feed
+    const snapRes = await worker.fetch(new Request('https://foodmap.lol/api/live/snapshot'), env);
+    assert.equal(snapRes.status, 200);
+    const snap = await snapRes.json();
+    assert.equal(snap.feed.length, 1);
+    assert.equal(snap.feed[0].dishName, 'Pad Thai');
+
+    // Flush to D1 & fetch /api/trending
+    await hubInstance.flushToD1();
+    const trendRes = await worker.fetch(new Request('https://foodmap.lol/api/trending'), env);
+    assert.equal(trendRes.status, 200);
+    const trend = await trendRes.json();
+    assert.equal(trend.trendingDishes[0].dishName, 'Pad Thai');
+    assert.equal(trend.popularQueries[0].query, 'pad thai');
+  });
+});

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=11.37" />
+  <link rel="stylesheet" href="/styles.css?v=11.39" />
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T4M6PH7J"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -103,10 +103,13 @@
         <span class="brand-slash" aria-hidden="true">/</span>
         <span class="brand-name-text">foodmap.lol</span>
       </div>
-      <button id="current-dish-btn" class="current-dish-btn" type="button" title="Dish details" aria-label="Dish details">
-        <span id="current-dish-flag" class="current-dish-flag" aria-hidden="true"></span>
-        <span id="current-dish-name" class="current-dish-name">Loading…</span>
-      </button>
+      <div id="current-dish-wrap" class="current-dish-wrap">
+        <button id="current-dish-btn" class="current-dish-btn" type="button" title="Dish details" aria-label="Dish details">
+          <span id="current-dish-flag" class="current-dish-flag" aria-hidden="true"></span>
+          <span id="current-dish-name" class="current-dish-name">Loading…</span>
+        </button>
+        <button id="current-dish-clear" class="current-dish-clear" type="button" title="Exit selected dish" aria-label="Exit selected dish" hidden>×</button>
+      </div>
     </div>
 
     <div class="header-right">
@@ -158,6 +161,32 @@
         </svg>
         <span class="veg-label-desktop">Veg</span>
       </button>
+
+      <!-- Live Explorers Pill & Popover (auto-hidden when Worker /api is offline) -->
+      <div id="live-menu-wrap" class="live-menu-wrap" hidden>
+        <button id="live-pill-btn" class="hdr-btn hdr-live-btn" type="button" aria-haspopup="dialog" aria-expanded="false" title="Live explorers & trending dishes" aria-label="Live explorers and trending dishes">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="live-count" class="live-count mono">1</span>
+          <span class="live-label-desktop">LIVE</span>
+        </button>
+        <div id="live-pop" class="live-pop" role="dialog" aria-label="Live activity and trending dishes" hidden>
+          <div class="live-pop-head">
+            <span class="live-pop-status">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="live-pop-count" class="mono">1 ONLINE</span>
+            </span>
+            <div class="live-pop-head-right">
+              <span id="live-pop-mode" class="live-pop-mode mono">LIVE</span>
+              <button id="live-pop-close" class="modal-close" type="button" aria-label="Close live panel">×</button>
+            </div>
+          </div>
+          <div class="live-tabs" role="tablist" aria-label="Live panel tabs">
+            <button class="live-tab is-active" data-live-tab="live" role="tab" aria-selected="true" type="button">Live Now</button>
+            <button class="live-tab" data-live-tab="trending" role="tab" aria-selected="false" type="button">Trending</button>
+          </div>
+          <div id="live-pop-body" class="live-pop-body modal-scroll"></div>
+        </div>
+      </div>
 
       <!-- Saved Dishes -->
       <button id="saved-trigger" class="hdr-btn" type="button" title="Saved dishes" aria-label="Open saved dishes">
@@ -413,6 +442,6 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=11.36"></script>
+  <script type="module" src="/app.js?v=11.39"></script>
 </body>
 </html>

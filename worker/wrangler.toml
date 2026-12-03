@@ -1,0 +1,45 @@
+name = "foodmap-live"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+# Companion Worker mounted on the same domain as your Cloudflare Pages site.
+# Pages continues to serve foodmap.lol/* (app/public/) completely unchanged.
+routes = [
+  { pattern = "foodmap.lol/api/*", zone_name = "foodmap.lol" },
+  { pattern = "www.foodmap.lol/api/*", zone_name = "foodmap.lol" }
+]
+
+# Create with: npx wrangler d1 create foodmap-analytics
+# Then paste the returned database_id below and run:
+#   npx wrangler d1 migrations apply foodmap-analytics --remote
+[[d1_databases]]
+binding = "DB"
+database_name = "foodmap-analytics"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# SQLite-backed Durable Object (works on both $0 Free and $5 Paid plans).
+[[durable_objects.bindings]]
+name = "LIVE_HUB"
+class_name = "LiveHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LiveHub"]
+
+[vars]
+ALLOWED_ORIGINS = "https://foodmap.lol,https://www.foodmap.lol"
+ALLOW_LOCAL_DEV = "false"
+
+# Scaling & cost-protection knobs:
+# - Free plan safe defaults: MAX_WS_CLIENTS=500, FLUSH_INTERVAL_MS=30000
+# - Paid plan ($5/mo) comfortable defaults: MAX_WS_CLIENTS=1200, FLUSH_INTERVAL_MS=30000
+# - Overflow connections automatically switch to the 5s edge-cached /api/live/snapshot
+MAX_WS_CLIENTS = "500"
+BROADCAST_INTERVAL_MS = "2000"
+FLUSH_INTERVAL_MS = "30000"
+FEED_MAX_ITEMS = "25"
+SHARD_COUNT = "1"
+SNAPSHOT_CACHE_TTL_SEC = "5"
+TRENDING_CACHE_TTL_SEC = "300"
+MIN_QUERY_HITS = "5"

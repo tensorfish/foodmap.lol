@@ -1,7 +1,8 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.33';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.33';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.39';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.39';
 import { audio } from '/js/audio.js?v=11.33';
 import { renderFlagHtml } from '/js/flags.js?v=11.33';
+import { createLiveClient } from '/js/live.js?v=11.39';
 
 const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_SAVED_PLACES = 'foodmap-saved-places-v1';
@@ -107,6 +108,8 @@ const state = {
   comparedTargets: [],
   activeCompareKey: null,
   compareMinimized: false,
+  trendingChips: null,
+  live: null,
 };
 
 // ==========================================================================
@@ -119,6 +122,7 @@ const els = {
   currentDishBtn: document.getElementById('current-dish-btn'),
   currentDishFlag: document.getElementById('current-dish-flag'),
   currentDishName: document.getElementById('current-dish-name'),
+  currentDishClear: document.getElementById('current-dish-clear'),
   undoBtn: document.getElementById('undo-btn'),
   redoBtn: document.getElementById('redo-btn'),
   luckyBtn: document.getElementById('lucky-btn'),
@@ -534,6 +538,7 @@ function syncSoundUI() {
 function setMoreMenuOpen(open) {
   if (!els.moreMenuPop || !els.moreMenuBtn) return;
   const next = Boolean(open);
+  if (next) state.live?.close?.();
   els.moreMenuPop.hidden = !next;
   els.moreMenuBtn.setAttribute('aria-expanded', String(next));
   els.moreMenuBtn.classList.toggle('is-open', next);
@@ -1124,6 +1129,8 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
     <div class="groute-mode-seg" role="group" aria-label="Globe interaction mode">
       <button class="groute-seg-btn${!isBrowse ? ' is-active' : ''}" data-route-action="restore" type="button" aria-pressed="${!isBrowse}" title="Tap countries to compare similar dishes">Compare</button>
       <button class="groute-seg-btn${isBrowse ? ' is-active' : ''}" data-route-action="exit" type="button" aria-pressed="${isBrowse}" title="Tap countries to browse all their dishes">Browse</button>
+      <span class="groute-seg-sep" aria-hidden="true"></span>
+      <button class="groute-seg-btn groute-clear-btn" data-route-action="clear-dish" type="button" title="Exit selected dish (Esc)" aria-label="Exit selected dish">Exit</button>
     </div>
   `;
   syncTopSafeZone();
@@ -1518,6 +1525,16 @@ function commitTransition(dish, meta = {}) {
     instantGlobe: Boolean(meta.instantGlobe),
     animateOrigin: Boolean(meta.animateOrigin),
   });
+
+  if (!meta.skipTrack && state.live) {
+    const prevIso = prev ? getDishPlace(prev).iso2 : '';
+    const nextIso = getDishPlace(dish).iso2;
+    if (prev && prev.id !== dish.id && prevIso && nextIso && prevIso !== nextIso && (meta.viaPlane || state.plane) === 'globe') {
+      state.live.trackTranslate(prev, dish);
+    } else {
+      state.live.trackDishSelect(dish, meta.searchQuery || '');
+    }
+  }
 }
 
 function undo() {
@@ -1536,11 +1553,35 @@ function redo() {
   applyCurrentState({ animateOrigin: true });
 }
 
+function clearSelectedDish({ silent = false } = {}) {
+  if (!getCurrentDish()) return;
+  state.history = [];
+  state.historyIndex = -1;
+  state.lastMoveVisible = false;
+  state.globeBrowseMode = false;
+  state.comparedTargets = [];
+  state.activeCompareKey = null;
+  state.compareMinimized = false;
+  state.hoverCache.clear();
+  clearHoverPreview();
+  state.canvas?.clearPull();
+  state.canvas?.setComparedTargets([]);
+  state.canvas?.clearOriginKitchen?.();
+  state.canvas?.setGlobeOriginHidden(true);
+  els.constellationLayer.innerHTML = '';
+  renderHeaderDishAndHistory();
+  restoreOriginNode();
+  syncPlaneChrome();
+  if (!els.placeBackdrop.hidden) renderPlaceDrawer();
+  if (!silent) audio.tick(0.92);
+}
+
 function renderHeaderDishAndHistory() {
   els.undoBtn.disabled = state.historyIndex <= 0;
   els.redoBtn.disabled = state.historyIndex >= state.history.length - 1;
 
   const dish = getCurrentDish();
+  if (els.currentDishClear) els.currentDishClear.hidden = !dish;
   if (!dish) {
     els.currentDishBtn.classList.add('is-empty');
     els.currentDishFlag.innerHTML = '';
@@ -1607,7 +1648,6 @@ function renderPullHud(res, inCancelZone) {
   const metaRight = isCraft
     ? `${esc(tPlace.regionName)}${target.cookMinutes ? ` · ${formatTimeShort(target.cookMinutes)}` : ''}`
     : `${esc(tPlace.regionName)}${res.sectorLabel ? ` · ${esc(res.sectorLabel)}` : ''}`;
-  const whyLine = res.transformationSummary ? fixArticleGrammar(res.transformationSummary) : '';
 
   els.liveHud.innerHTML = `
     <div class="hud-main">
@@ -1618,7 +1658,6 @@ function renderPullHud(res, inCancelZone) {
           ${flagHtml}<span class="hud-target">${esc(target.name)}</span>
           <span class="hud-meta">${metaRight}</span>
         </div>
-        ${whyLine ? `<div class="hud-subrow"><span class="hud-summary">${esc(whyLine)}</span></div>` : ''}
         ${deltaChips}
       </div>
     </div>
@@ -1660,7 +1699,6 @@ function renderLastMoveHud() {
     ? `${esc(tPlace.regionName)}${toDish.cookMinutes ? ` · ${formatTimeShort(toDish.cookMinutes)}` : ''}`
     : `${esc(tPlace.regionName)}`;
   const sectionDeltas = cur.deltaHtml || '';
-  const whyLine = cur.viaSummary || '';
 
   els.liveHud.innerHTML = `
     <div class="hud-main">
@@ -1670,7 +1708,6 @@ function renderLastMoveHud() {
           ${flagHtml}<span class="hud-target">${esc(toDish.name)}</span>
           <span class="hud-meta">${metaRight}</span>
         </div>
-        ${whyLine ? `<div class="hud-subrow"><span class="hud-summary">${esc(whyLine)}</span></div>` : ''}
         ${sectionDeltas}
       </div>
       <div class="hud-actions">
@@ -2259,23 +2296,17 @@ function openSpecSheet(dish, relation = null) {
     { label: 'Aroma', val: dish.flavor?.aromatic ?? 0.5 },
   ];
 
+  const hasBridge = Boolean(
+    rel && fromName && (rel.whatStays?.length || rel.leaving?.length || rel.arriving?.length)
+  );
+
   els.specScroll.innerHTML = `
     <h2 class="spec-title">${esc(dish.name)}</h2>
     ${renderContextChipsHtml(dish, { max: 3, extraClass: 'is-spec' })}
     <p class="spec-blurb">${esc(cleanCulinaryNote(dish))}</p>
 
-    ${rel && fromName ? `
+    ${hasBridge ? `
       <div class="spec-bridge">
-        ${isOrigin && cur?.viaSummary ? `
-          <div class="spec-bridge-line">
-            <span class="spec-bridge-k">WHY IT MATCHES</span>
-            <span>${esc(cur.viaSummary)}</span>
-          </div>
-        ` : ''}
-        <div class="spec-bridge-line">
-          <span class="spec-bridge-k">VIBE MATCH</span>
-          <span>${esc(rel.kinshipLabel)} with ${esc(fromName)}</span>
-        </div>
         ${rel.whatStays?.length ? `
           <div class="spec-bridge-line">
             <span class="spec-bridge-k">KEEPS</span>
@@ -2404,14 +2435,16 @@ function renderSearchBody() {
     state.searchIdx = Math.min(state.searchIdx, Math.max(0, list.length - 1));
 
     const totalDishes = state.engine?.getStats?.()?.dishCount?.toLocaleString() || '';
+    const chips = state.trendingChips && state.trendingChips.length ? state.trendingChips : QUICK_SEARCH_CHIPS;
+    const chipsLabel = state.trendingChips && state.trendingChips.length ? 'TRENDING SEARCHES' : 'POPULAR QUERIES';
     const quickBar = !q
       ? `
       <div class="ideas-section-head">
-        <span>POPULAR QUERIES</span>
+        <span>${chipsLabel}</span>
         <span>${totalDishes} DISHES</span>
       </div>
       <div class="quick-chips-bar">
-        ${QUICK_SEARCH_CHIPS.map((c) => `<button class="quick-chip" data-quick-query="${esc(c)}" type="button">${esc(c)}</button>`).join('')}
+        ${chips.map((c) => `<button class="quick-chip" data-quick-query="${esc(c)}" type="button">${esc(c)}</button>`).join('')}
       </div>
       <div class="ideas-section-head">
         <span>SUGGESTED STARTING POINTS</span>
@@ -2454,6 +2487,7 @@ function toggleSaveDish(dishId) {
   } else {
     state.savedIds.unshift(dishId);
     audio.warmChime();
+    state.live?.trackDishSave(state.engine?.getDish?.(dishId));
   }
   persistSaved();
   syncSavedBadge();
@@ -2848,6 +2882,7 @@ function bindPullInteractions() {
   let lastY = 0;
   let moved = false;
   let startedOnOrigin = false;
+  let startedOnOriginClose = false;
   let hasEnteredInterior = true;
   let mode = 'pull'; // 'pull' | 'spin' | 'pinch'
   let lastTapCountryId = null;
@@ -2937,32 +2972,38 @@ function bindPullInteractions() {
     moved = false;
     lastPullDistPx = 0;
     startedOnOrigin = fromOrigin;
+    startedOnOriginClose = false;
     hasEnteredInterior = !fromRouteBar;
 
     // On Globe: dragging ALWAYS rotates the Earth smoothly (zero clunky arrow-dragging!).
-    // Tapping the Origin pin/card opens Origin details; tapping any country/region pins it to compare similar dishes!
+    // Tapping the Origin pin/card opens Origin details; tapping its × exits the selected dish;
+    // tapping any country/region pins it to compare similar dishes!
     if (state.plane === 'globe' && !fromOrigin) {
       mode = 'spin';
       els.canvas.style.cursor = 'grabbing';
       if (!state.globeBrowseMode) {
-        const handle = state.canvas.globe.lastOriginHandle;
-        const origScreen = handle
-          ? { x: handle.x, y: handle.y }
-          : state.canvas.globe.lastOriginScreen?.visible
-            ? { x: state.canvas.globe.lastOriginScreen.x, y: state.canvas.globe.lastOriginScreen.y }
-            : null;
-        const distToOrigin = origScreen ? Math.hypot(origScreen.x - e.clientX, origScreen.y - e.clientY) : Infinity;
-        const cRect = state.canvas.globe.lastOriginCardRect;
-        const pad = pointerType === 'touch' ? 4 : 6;
-        const inOrigCard = Boolean(
-          cRect &&
-            e.clientX >= cRect.left - pad &&
-            e.clientX <= cRect.right + pad &&
-            e.clientY >= cRect.top - pad &&
-            e.clientY <= cRect.bottom + pad
-        );
-        if (distToOrigin < 22 || inOrigCard) {
-          startedOnOrigin = true;
+        if (state.canvas.globe.hitTestOriginClose?.(e.clientX, e.clientY)) {
+          startedOnOriginClose = true;
+        } else {
+          const handle = state.canvas.globe.lastOriginHandle;
+          const origScreen = handle
+            ? { x: handle.x, y: handle.y }
+            : state.canvas.globe.lastOriginScreen?.visible
+              ? { x: state.canvas.globe.lastOriginScreen.x, y: state.canvas.globe.lastOriginScreen.y }
+              : null;
+          const distToOrigin = origScreen ? Math.hypot(origScreen.x - e.clientX, origScreen.y - e.clientY) : Infinity;
+          const cRect = state.canvas.globe.lastOriginCardRect;
+          const pad = pointerType === 'touch' ? 4 : 6;
+          const inOrigCard = Boolean(
+            cRect &&
+              e.clientX >= cRect.left - pad &&
+              e.clientX <= cRect.right + pad &&
+              e.clientY >= cRect.top - pad &&
+              e.clientY <= cRect.bottom + pad
+          );
+          if (distToOrigin < 22 || inOrigCard) {
+            startedOnOrigin = true;
+          }
         }
       }
     } else if (state.plane === 'craft' && !fromOrigin && state.canvas.isPointOnCraftRuler(e.clientX, e.clientY)) {
@@ -3272,6 +3313,14 @@ function bindPullInteractions() {
       state.lastOriginPointerOpenTs = performance.now();
     }
 
+    if (!moved && startedOnOriginClose) {
+      if (pointerType !== 'mouse') {
+        suppressGhostClickUntil = performance.now() + 450;
+      }
+      clearSelectedDish();
+      return;
+    }
+
     if (!moved && startedOnOrigin) {
       if (pointerType !== 'mouse') {
         suppressGhostClickUntil = performance.now() + 450;
@@ -3384,6 +3433,7 @@ function bindEvents() {
     if (dish) openSpecSheet(dish);
     else openSearch('ideas');
   });
+  els.currentDishClear?.addEventListener('click', () => clearSelectedDish());
   els.undoBtn.addEventListener('click', undo);
   els.redoBtn.addEventListener('click', redo);
   els.luckyBtn.addEventListener('click', triggerRandomDishRoll);
@@ -3419,6 +3469,10 @@ function bindEvents() {
     const action = btn.dataset.routeAction;
     if (action === 'exit') {
       setGlobeBrowseMode(true);
+      return;
+    }
+    if (action === 'clear-dish') {
+      clearSelectedDish();
       return;
     }
     if (action === 'restore') {
@@ -3791,6 +3845,7 @@ function bindEvents() {
   }
 
   let searchInputTimer = 0;
+  let searchMissTimer = 0;
   els.searchInput.addEventListener('input', (e) => {
     state.searchQuery = e.target.value;
     state.searchIdx = 0;
@@ -3799,7 +3854,12 @@ function bindEvents() {
       syncSearchTabs();
     }
     if (searchInputTimer) clearTimeout(searchInputTimer);
-    if (!state.searchQuery.trim()) {
+    if (searchMissTimer) {
+      clearTimeout(searchMissTimer);
+      searchMissTimer = 0;
+    }
+    const trimmed = state.searchQuery.trim();
+    if (!trimmed) {
       searchInputTimer = 0;
       renderSearchBody();
       return;
@@ -3807,6 +3867,14 @@ function bindEvents() {
     searchInputTimer = setTimeout(() => {
       searchInputTimer = 0;
       renderSearchBody();
+      if (!state.searchResults.length && trimmed.length >= 2) {
+        searchMissTimer = setTimeout(() => {
+          searchMissTimer = 0;
+          if (state.searchQuery.trim() === trimmed && !state.searchResults.length) {
+            state.live?.trackSearchMiss(trimmed);
+          }
+        }, 900);
+      }
     }, 45);
   });
 
@@ -3822,6 +3890,7 @@ function bindEvents() {
     } else if (e.key === 'Enter' && state.searchResults.length) {
       e.preventDefault();
       const dish = state.searchResults[state.searchIdx];
+      const searchQ = state.searchQuery.trim();
       closeSearch();
       if (dish) {
         dismissPrompt();
@@ -3830,6 +3899,7 @@ function bindEvents() {
           viaSummary: cleanCulinaryNote(dish),
           showLastMove: true,
           animateOrigin: true,
+          searchQuery: searchQ,
         });
       }
     }
@@ -3860,6 +3930,7 @@ function bindEvents() {
     const row = e.target.closest('[data-search-id]');
     if (!row) return;
     const dish = state.engine.getDish(Number(row.dataset.searchId));
+    const searchQ = state.searchQuery.trim();
     closeSearch();
     if (dish) {
       dismissPrompt();
@@ -3868,6 +3939,7 @@ function bindEvents() {
         viaSummary: cleanCulinaryNote(dish),
         showLastMove: true,
         animateOrigin: true,
+        searchQuery: searchQ,
       });
     }
   });
@@ -4185,7 +4257,7 @@ function bindEvents() {
       else if (!els.placeBackdrop.hidden) closePlaceDrawer();
       else if (state.tourActive) closeTour({ markDone: true, returnToGlobe: false });
       else if (state.plane === 'globe' && state.comparedTargets.length > 0) clearComparedTargets();
-      else if (state.plane === 'globe' && !state.globeBrowseMode) setGlobeBrowseMode(true);
+      else if (state.plane === 'globe' && getCurrentDish()) clearSelectedDish();
     }
   });
 }
@@ -4342,6 +4414,38 @@ async function init() {
     state.canvas.setPlane('globe', engine.getPlaneConfig('globe'));
 
     state.curatedIdeas = sampleDiverseDishes(8);
+
+    state.live = createLiveClient({
+      getEngine: () => state.engine,
+      getDishPlace,
+      renderFlagHtml,
+      audio,
+      onSelectDish: (dish, sourceLabel) => {
+        dismissPrompt();
+        commitTransition(dish, {
+          viaForce: `${sourceLabel || 'LIVE'} · ${dish.kitchenName.toUpperCase()}`,
+          viaSummary: cleanCulinaryNote(dish),
+          showLastMove: true,
+          animateOrigin: true,
+        });
+      },
+      onSelectQuery: (q) => {
+        openSearch('all');
+        state.searchQuery = q;
+        state.searchIdx = 0;
+        if (els.searchInput) els.searchInput.value = q;
+        renderSearchBody();
+      },
+      onTrendingUpdate: ({ popularChips }) => {
+        if (Array.isArray(popularChips) && popularChips.length) {
+          state.trendingChips = popularChips;
+          if (!els.searchBackdrop.hidden && !state.searchQuery.trim()) {
+            renderSearchBody();
+          }
+        }
+      },
+    });
+    state.live.start();
 
     // Boot cleanly into the open World Globe without auto-selecting a random dish
     state.canvas.setGlobeOriginHidden(true);
