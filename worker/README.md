@@ -6,7 +6,23 @@ Companion Cloudflare Worker mounted at `foodmap.lol/api/*` alongside your existi
 - **Analytics & Trending:** Daily rollup buckets in Cloudflare D1 (`dish_daily`, `query_daily`, `pair_daily`), flushed in batches every 30s.
 - **Scale & Cost Safety:** Coalesced 2s broadcasts, catalog-only live feed (never broadcasts raw free-text search queries), automatic overflow fallback to 5s edge-cached `/api/live/snapshot`.
 
-## 5-Minute Deploy
+## Automatic CI/CD (GitHub Actions)
+
+[.github/workflows/deploy-worker.yml](../.github/workflows/deploy-worker.yml) automatically tests, applies D1 migrations, and deploys the Worker on every push to `main` touching `worker/**` (or via manual **Run workflow** in the GitHub Actions tab).
+
+### One-Time GitHub Setup
+
+1. Create a Cloudflare API Token (**My Profile → API Tokens → Create Custom Token**) with:
+   - **Account → Workers Scripts: Edit**
+   - **Account → D1: Edit**
+   - **Zone → Workers Routes: Edit** (scoped to `foodmap.lol`)
+2. Add two secrets in GitHub (**Repo → Settings → Secrets and variables → Actions**):
+   - `CLOUDFLARE_API_TOKEN` — the token created above
+   - `CLOUDFLARE_ACCOUNT_ID` — your Cloudflare Account ID (from the Cloudflare dashboard sidebar)
+   - *(Optional)* `CLOUDFLARE_D1_DATABASE_ID` — if omitted, the workflow automatically looks up (or creates on first run) the `foodmap-analytics` D1 database!
+3. Run the **Deploy Cloudflare Worker** workflow once from the **Actions** tab (or push a change under `worker/`).
+
+## Manual Deploy (Optional)
 
 Run from `worker/`:
 

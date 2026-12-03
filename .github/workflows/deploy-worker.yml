@@ -1,0 +1,136 @@
+name: Deploy Cloudflare Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - '.github/workflows/deploy-worker.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - '.github/workflows/deploy-worker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-worker-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test Worker & Syntax Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run Worker unit tests (SQLite DO + D1 + Router)
+        run: node --test worker/test/worker.test.mjs
+
+      - name: JS syntax checks
+        run: |
+          node --check worker/src/index.js
+          node --check worker/src/liveHub.js
+          node --check worker/src/sanitize.js
+          node --check app/public/js/live.js
+
+  deploy:
+    name: Migrate D1 & Deploy Worker
+    needs: test
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_D1_DATABASE_ID: ${{ secrets.CLOUDFLARE_D1_DATABASE_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Validate Cloudflare secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID in GitHub Actions Secrets."
+            exit 1
+          fi
+
+      - name: Install Wrangler
+        run: npm install -g wrangler@4
+
+      - name: Resolve or bootstrap D1 database ID
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const { execSync } = require("node:child_process");
+
+            const tomlPath = "wrangler.toml";
+            let toml = fs.readFileSync(tomlPath, "utf8");
+            if (!toml.includes("REPLACE_WITH_D1_DATABASE_ID")) {
+              console.log("Using database_id configured in worker/wrangler.toml");
+              process.exit(0);
+            }
+
+            const listD1 = () => {
+              const raw = execSync("wrangler d1 list --json", { encoding: "utf8" });
+              const start = raw.indexOf("[");
+              const end = raw.lastIndexOf("]");
+              return JSON.parse(start >= 0 && end > start ? raw.slice(start, end + 1) : raw);
+            };
+
+            let dbId = (process.env.CLOUDFLARE_D1_DATABASE_ID || "").trim();
+            if (!dbId) {
+              const existing = listD1().find((d) => d.name === "foodmap-analytics");
+              if (existing && existing.uuid) {
+                dbId = existing.uuid;
+                console.log("Found existing D1 database foodmap-analytics:", dbId);
+              } else {
+                console.log("Creating D1 database foodmap-analytics...");
+                execSync("wrangler d1 create foodmap-analytics", { stdio: "inherit" });
+                const created = listD1().find((d) => d.name === "foodmap-analytics");
+                if (!created || !created.uuid) {
+                  throw new Error("Failed to resolve UUID for newly created D1 database foodmap-analytics");
+                }
+                dbId = created.uuid;
+                console.log("Created D1 database foodmap-analytics:", dbId);
+              }
+            } else {
+              console.log("Using CLOUDFLARE_D1_DATABASE_ID from repository secrets");
+            }
+
+            toml = toml.replace("REPLACE_WITH_D1_DATABASE_ID", dbId);
+            fs.writeFileSync(tomlPath, toml, "utf8");
+          '
+
+      - name: Apply D1 migrations
+        run: wrangler d1 migrations apply foodmap-analytics --remote
+
+      - name: Deploy Worker to Cloudflare
+        run: wrangler deploy
+
+      - name: Smoke check /api/health
+        run: |
+          for i in 1 2 3 4 5; do
+            if curl -fsS "https://foodmap.lol/api/health" | grep -q '"ok":true'; then
+              echo "Health check passed!"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::warning::Smoke check did not see ok:true yet (DNS/route propagation may take a few seconds)."

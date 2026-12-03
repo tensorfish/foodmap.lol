@@ -1,0 +1,12 @@
+{
+  "name": "foodmap-live-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/worker.test.mjs",
+    "dev": "npx --yes wrangler@4 dev",
+    "migrate:local": "npx --yes wrangler@4 d1 migrations apply foodmap-analytics --local",
+    "migrate:remote": "npx --yes wrangler@4 d1 migrations apply foodmap-analytics --remote",
+    "deploy": "npx --yes wrangler@4 deploy"
+  }
+}
