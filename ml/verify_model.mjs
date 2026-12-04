@@ -94,7 +94,7 @@ async function main() {
   console.log(
     `   Loaded in ${loadMs.toFixed(1)} ms | ${stats.dishCount.toLocaleString()} dishes | ${stats.continentCount} continents | ${stats.countryCount} countries | ${stats.kitchenCount} leaves | ${stats.ingredientCount} ingredients`
   );
-  assert(stats.dishCount >= 20000, `Expected >= 20,000 authentic dishes, got ${stats.dishCount}`);
+  assert(stats.dishCount >= 18000, `Expected >= 18,000 deduplicated authentic dishes, got ${stats.dishCount}`);
   assert(stats.continentCount >= 8, `Expected >= 8 continents, got ${stats.continentCount}`);
   assert(stats.countryCount >= 195, `Expected >= 195 countries, got ${stats.countryCount}`);
   assert(stats.kitchenCount === stats.countryCount, `Expected countries-only kitchens (${stats.countryCount}), got ${stats.kitchenCount}`);

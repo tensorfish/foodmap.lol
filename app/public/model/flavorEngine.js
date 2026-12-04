@@ -4,7 +4,7 @@
  * with zero cloud calls and zero runtime regex classification bloat.
  */
 
-const ASSET_VER = '11.40';
+const ASSET_VER = '11.42';
 const RAD = Math.PI / 180;
 const INV255 = 1.0 / 255.0;
 
@@ -1272,7 +1272,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     }
 
     const dietGate = oVeg
-      ? (dVeg ? 0.18 : -0.50)
+      ? (dVeg ? 0.18 : ((sameCat || sameArch) ? -0.22 : -0.48))
       : (oMeatless && dMeat)
         ? ((oP & MEATLESS) ? -0.22 : -0.26)
         : (!oMeatless && protSim < 0 && oCat !== 6)
@@ -1295,16 +1295,17 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const shChill = Boolean(oPr & dPr & PREP_CHILLED), shPoach = Boolean(oPr & dPr & PREP_POACHED);
     const oDel = Boolean(oPr & (PREP_CHILLED | PREP_POACHED)) && !(oPr & PREP_HEAVY_FRY);
     const prepGate = oDel ? ((shChill && shPoach) ? 0.38 : shChill ? 0.26 : shPoach ? 0.18 : (dPr & PREP_HEAVY_FRY) ? -0.18 : (dishCraft[did] === 5 && dishFmt[did] !== 3) ? -0.10 : 0) : (shChill ? 0.14 : 0);
-    const catGate = sameCat ? 0.34 : (cleanMeat && shChill && shPoach) ? 0.26 : (cleanMeat && (shChill || shPoach)) ? 0.20 : catAff >= 0.65 ? 0.16 : catAff >= 0.50 ? 0.06 : catAff < 0.28 ? (cleanMeat ? -0.06 : -0.28) : 0;
+    const catGate = sameCat ? 0.36 : (cleanMeat && shChill && shPoach) ? 0.26 : (cleanMeat && (shChill || shPoach)) ? 0.20 : catAff >= 0.65 ? 0.16 : catAff >= 0.50 ? 0.06 : catAff < 0.28 ? (cleanMeat ? -0.14 : -0.34) : 0;
+    const archGate = sameArch ? 0.12 : (archAff >= 0.65 ? 0.05 : 0);
 
     const pillars = ((sameCat || formSim >= 0.54 || shC || sameArch || (cleanMeat && (shChill || shPoach))) ? 1 : 0)
       + ((cookSim >= 0.62 || shPoach || shChill) ? 1 : 0) + ((oTM ? cleanMeat : protSim >= 0.72) ? 1 : 0)
       + ((vegSim >= 0.72 || savHit) ? 1 : 0) + (spiceSim >= 0.65 ? 1 : 0);
     const anchor = pillars >= 4 ? 0.24 : pillars === 3 ? 0.16 : pillars === 2 ? 0.07 : pillars === 0 ? -0.34 : 0;
 
-    return 0.28 * catAff + 0.14 * formSim + 0.14 * cookSim + (oMeatless ? 0.08 : 0.16) * protSim + (oMeatless ? 0.16 : 0.08) * vegSim
-      + 0.15 * spiceSim + 0.07 * sweetSim + 0.12 * flavSim + (hasV10ML ? 0.28 : 0.10) * dot + 0.18 * ctxSim
-      + linB + catGate + prepGate + subGate + dietGate + fieryGate + sweetGate + meatLock + savGate + anchor
+    return 0.30 * catAff + 0.16 * formSim + 0.14 * cookSim + (oMeatless ? 0.08 : 0.16) * protSim + (oMeatless ? 0.16 : 0.08) * vegSim
+      + 0.14 * spiceSim + 0.07 * sweetSim + 0.12 * flavSim + (hasV10ML ? 0.28 : 0.10) * dot + 0.18 * ctxSim
+      + linB + catGate + archGate + prepGate + subGate + dietGate + fieryGate + sweetGate + meatLock + savGate + anchor
       + ((!oMeatless && protSim >= 0.90) ? 0.055 : 0) + 0.04 * dishRegSpec[did] + titleAdj
       + COURSE_PEN_LUT[courseRow | dishCourse[did]] + ((!origCond && dishIsCondiment[did]) ? -0.24 : 0);
   }
