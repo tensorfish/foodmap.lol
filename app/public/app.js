@@ -642,6 +642,7 @@ function syncGlobeComparisons() {
     isActive: entry.key === activeKey,
   }));
   state.canvas.setComparedTargets(items);
+  syncShareUrl();
 }
 
 const COMPARE_PAGE_SIZE = 5;
@@ -950,6 +951,7 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
           ${activeDishName ? `<span class="gcmp-min-dish">· ${esc(activeDishName)}</span>` : ''}
         </button>
         <div class="gcmp-head-actions">
+          <button class="gcmp-head-btn" data-cmp-action="share-link" type="button" title="Copy shareable link">Share</button>
           <button class="gcmp-head-btn gcmp-min-btn" data-cmp-action="toggle-minimize" type="button" title="Expand comparison" aria-label="Expand comparison">+</button>
           <button class="gcmp-head-btn" data-cmp-action="clear" type="button">Clear</button>
         </div>
@@ -1075,6 +1077,8 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
         ${headerTitleHtml}
       </button>
       <div class="gcmp-head-actions">
+        <button class="gcmp-head-btn" data-cmp-action="share-link" type="button" title="Copy shareable link">Share</button>
+        <button class="gcmp-head-btn" data-cmp-action="share-card" type="button" title="Save comparison image card">Card</button>
         <button class="gcmp-head-btn gcmp-min-btn" data-cmp-action="toggle-minimize" type="button" title="Minimize" aria-label="Minimize">−</button>
         <button class="gcmp-head-btn" data-cmp-action="clear" type="button">Clear</button>
       </div>
@@ -1588,6 +1592,7 @@ function renderHeaderDishAndHistory() {
     els.currentDishName.textContent = 'Pick a dish';
     els.currentDishBtn.setAttribute('aria-label', 'Pick a dish');
     els.currentDishBtn.title = 'Pick a dish';
+    syncShareUrl();
     return;
   }
   els.currentDishBtn.classList.remove('is-empty');
@@ -1596,6 +1601,7 @@ function renderHeaderDishAndHistory() {
   els.currentDishName.textContent = dish.name;
   els.currentDishBtn.setAttribute('aria-label', `Inspect ${dish.name}`);
   els.currentDishBtn.title = `${dish.name} — Click for details`;
+  syncShareUrl();
 }
 
 // ==========================================================================
@@ -2067,6 +2073,7 @@ function setPlane(planeId) {
   const curDish = getCurrentDish();
   state.canvas.clearPull();
   els.constellationLayer.innerHTML = '';
+  syncShareUrl();
 
   if (curDish) {
     const place = getDishPlace(curDish);
@@ -2362,6 +2369,9 @@ function openSpecSheet(dish, relation = null) {
     <div class="spec-actions">
       <button class="btn-land ${isOrigin ? 'is-disabled' : ''}" data-action="spec-set-origin" data-dish-id="${dish.id}" type="button" ${isOrigin ? 'disabled' : ''}>
         <span>${isOrigin ? 'CURRENT DISH' : 'START WITH THIS DISH ↵'}</span>
+      </button>
+      <button class="btn-spec" data-action="spec-share-dish" data-dish-id="${dish.id}" type="button" title="Copy shareable link">
+        SHARE
       </button>
       <button class="btn-spec ${isOrigin ? 'is-promoted' : ''}" data-action="spec-toggle-save" data-dish-id="${dish.id}" type="button">
         ${isSaved ? 'SAVED ✓' : 'SAVE'}
@@ -3511,6 +3521,10 @@ function bindEvents() {
     if (headAct) {
       if (headAct.dataset.cmpAction === 'clear') {
         clearComparedTargets();
+      } else if (headAct.dataset.cmpAction === 'share-link') {
+        copyShareLink(headAct);
+      } else if (headAct.dataset.cmpAction === 'share-card') {
+        exportCompareShareCard(headAct);
       } else if (headAct.dataset.cmpAction === 'toggle-minimize') {
         state.compareMinimized = !state.compareMinimized;
         renderGlobeCompareTray();
@@ -3823,6 +3837,9 @@ function bindEvents() {
           animateOrigin: true,
         });
       }
+    } else if (btn.dataset.action === 'spec-share-dish') {
+      const dish = state.engine.getDish(id);
+      copyShareLink(btn, dish);
     } else if (btn.dataset.action === 'spec-toggle-save') {
       toggleSaveDish(id);
     }
@@ -4370,6 +4387,292 @@ function maybeLaunchFirstTimeTour() {
 }
 
 // ==========================================================================
+// Shareable Deep Links (?dish=...&compare=fi,de,jp) & PNG Comparison Card
+// ==========================================================================
+let _urlReady = false;
+
+function buildShareUrl(overrideDish = null) {
+  const dish = overrideDish || getCurrentDish();
+  const base = `${window.location.origin}${window.location.pathname}`;
+  if (!dish) return base;
+  const params = new URLSearchParams();
+  params.set('dish', dish.name);
+  if (!overrideDish && state.plane === 'globe' && state.comparedTargets.length > 0) {
+    const codes = state.comparedTargets
+      .map((c) => c.country?.id || c.id)
+      .filter(Boolean);
+    if (codes.length) params.set('compare', codes.join(','));
+  } else if (!overrideDish && state.plane !== 'globe') {
+    params.set('plane', state.plane);
+  }
+  return `${base}?${params.toString()}`;
+}
+
+function syncShareUrl() {
+  if (!_urlReady || !window.history?.replaceState) return;
+  try {
+    const nextUrl = buildShareUrl();
+    const rel = nextUrl.replace(window.location.origin, '');
+    if (rel !== `${window.location.pathname}${window.location.search}`) {
+      window.history.replaceState(null, '', rel);
+    }
+  } catch {}
+}
+
+async function copyShareLink(btnEl, overrideDish = null) {
+  const url = buildShareUrl(overrideDish);
+  let ok = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(url);
+      ok = true;
+    }
+  } catch {}
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch {}
+  }
+  audio.tick(ok ? 1.14 : 0.88);
+  if (btnEl) {
+    const prev = btnEl.textContent;
+    btnEl.textContent = ok ? 'Copied ✓' : 'Link Ready';
+    btnEl.classList.add('is-copied');
+    setTimeout(() => {
+      if (btnEl.isConnected) {
+        btnEl.textContent = prev;
+        btnEl.classList.remove('is-copied');
+      }
+    }, 1800);
+  }
+}
+
+async function exportCompareShareCard(btnEl) {
+  const origin = getCurrentDish();
+  if (!origin || !state.comparedTargets.length) return;
+  const oPlace = getDishPlace(origin);
+  const items = state.comparedTargets.slice(0, 6);
+
+  const W = 1200;
+  const H = 630;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d');
+
+  // Background Obsidian #09090B + subtle radial glow
+  c.fillStyle = '#09090B';
+  c.fillRect(0, 0, W, H);
+  const glow = c.createRadialGradient(W * 0.82, H * 0.25, 20, W * 0.82, H * 0.25, 480);
+  glow.addColorStop(0, 'rgba(255, 59, 48, 0.14)');
+  glow.addColorStop(1, 'rgba(9, 9, 11, 0)');
+  c.fillStyle = glow;
+  c.fillRect(0, 0, W, H);
+
+  // Subtle architectural grid
+  c.strokeStyle = 'rgba(255, 255, 255, 0.032)';
+  c.lineWidth = 1;
+  c.beginPath();
+  for (let gx = 60; gx < W; gx += 60) { c.moveTo(gx + 0.5, 24); c.lineTo(gx + 0.5, H - 24); }
+  for (let gy = 60; gy < H; gy += 60) { c.moveTo(24, gy + 0.5); c.lineTo(W - 24, gy + 0.5); }
+  c.stroke();
+
+  // Outer frame + signal corners
+  c.strokeStyle = '#27272A';
+  c.lineWidth = 1;
+  c.strokeRect(24.5, 24.5, W - 49, H - 49);
+  c.strokeStyle = '#FF3B30';
+  c.lineWidth = 2;
+  for (const [x0, y0, dx, dy] of [[24, 24, 16, 16], [W - 24, 24, -16, 16], [24, H - 24, 16, -16], [W - 24, H - 24, -16, -16]]) {
+    c.beginPath();
+    c.moveTo(x0 + dx, y0);
+    c.lineTo(x0, y0);
+    c.lineTo(x0, y0 + dy);
+    c.stroke();
+  }
+
+  // Header brand + eyebrow
+  c.fillStyle = '#FF3B30';
+  c.fillRect(58, 56, 8, 8);
+  c.fillStyle = '#FFFFFF';
+  c.font = '700 20px Inter, -apple-system, system-ui, sans-serif';
+  c.fillText('foodmap.lol', 76, 67);
+  c.fillStyle = '#71717A';
+  c.font = '600 12px "JetBrains Mono", ui-monospace, monospace';
+  c.textAlign = 'right';
+  c.fillText('CROSS-COUNTRY CULINARY TRANSLATION', W - 58, 66);
+  c.textAlign = 'left';
+
+  // Origin Hero
+  c.fillStyle = '#A1A1AA';
+  c.font = '600 13px "JetBrains Mono", ui-monospace, monospace';
+  c.fillText(`ORIGIN DISH · ${(oPlace.name || origin.countryName || '').toUpperCase()}`, 58, 114);
+  c.fillStyle = '#FFFFFF';
+  c.font = '700 44px Inter, -apple-system, system-ui, sans-serif';
+  const heroTitle = `${oPlace.flag ? `${oPlace.flag} ` : ''}${origin.name}`;
+  c.fillText(heroTitle.slice(0, 38), 58, 164);
+
+  // Hairline divider
+  c.strokeStyle = '#27272A';
+  c.beginPath();
+  c.moveTo(58, 192);
+  c.lineTo(W - 58, 192);
+  c.stroke();
+
+  // Comparison cards grid (up to 6 tiles)
+  const cols = items.length === 1 ? 1 : items.length <= 4 ? 2 : 3;
+  const rows = Math.ceil(items.length / cols);
+  const gap = 18;
+  const gridX = 58;
+  const gridY = 216;
+  const gridW = W - 116;
+  const gridH = 330;
+  const cardW = (gridW - gap * (cols - 1)) / cols;
+  const cardH = Math.min(156, (gridH - gap * (rows - 1)) / rows);
+
+  items.forEach((entry, idx) => {
+    const col = idx % cols;
+    const row = Math.floor(idx / cols);
+    const x = gridX + col * (cardW + gap);
+    const y = gridY + row * (cardH + gap);
+    const curItem = entry.ranked?.[entry.selectedIndex || 0] || { dish: entry.dish, relation: entry.relation };
+    const d = curItem.dish || entry.dish;
+    const rel = curItem.relation || entry.relation;
+
+    c.fillStyle = '#121216';
+    c.fillRect(x, y, cardW, cardH);
+    c.strokeStyle = idx === 0 ? '#FF3B30' : '#27272A';
+    c.lineWidth = idx === 0 ? 1.5 : 1;
+    c.strokeRect(x + 0.5, y + 0.5, cardW - 1, cardH - 1);
+
+    c.fillStyle = '#A1A1AA';
+    c.font = '600 12px "JetBrains Mono", ui-monospace, monospace';
+    c.fillText(`${entry.flag ? `${entry.flag}  ` : ''}${(entry.label || '').toUpperCase()}`, x + 18, y + 30);
+
+    c.fillStyle = '#FFFFFF';
+    c.font = `700 ${cols === 3 ? 21 : 25}px Inter, -apple-system, system-ui, sans-serif`;
+    const nm = (d?.name || '').length > (cols === 3 ? 24 : 32)
+      ? `${(d?.name || '').slice(0, cols === 3 ? 23 : 31)}…`
+      : (d?.name || '');
+    c.fillText(nm, x + 18, y + (cols === 3 ? 68 : 72));
+
+    c.fillStyle = '#FF3B30';
+    c.font = '600 11px "JetBrains Mono", ui-monospace, monospace';
+    c.fillText((rel?.kinshipLabel || 'CLOSE EQUIVALENT').toUpperCase(), x + 18, y + cardH - 42);
+
+    const why = (rel?.whatStays || []).slice(0, 2).join(' · ');
+    if (why) {
+      c.fillStyle = '#71717A';
+      c.font = '500 13px Inter, -apple-system, system-ui, sans-serif';
+      const maxChars = cols === 3 ? 34 : 52;
+      c.fillText(why.length > maxChars ? `${why.slice(0, maxChars - 1)}…` : why, x + 18, y + cardH - 18);
+    }
+  });
+
+  // Footer
+  c.fillStyle = '#71717A';
+  c.font = '500 13px "JetBrains Mono", ui-monospace, monospace';
+  c.fillText('EXPLORE 19,000 DISHES ACROSS 213 COUNTRIES · FOODMAP.LOL', 58, H - 46);
+  c.textAlign = 'right';
+  c.fillStyle = '#A1A1AA';
+  c.fillText('made by tensorfish', W - 58, H - 46);
+  c.textAlign = 'left';
+
+  const slug = origin.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'dish';
+  const fileName = `foodmap-${slug}.png`;
+
+  cv.toBlob(async (blob) => {
+    if (!blob) return;
+    let shared = false;
+    try {
+      const file = new File([blob], fileName, { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] }) && navigator.share) {
+        await navigator.share({ title: `${origin.name} around the world — foodmap.lol`, url: buildShareUrl(), files: [file] });
+        shared = true;
+      }
+    } catch {}
+    if (!shared) {
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+    }
+    audio.tick(1.16);
+    if (btnEl) {
+      const prev = btnEl.textContent;
+      btnEl.textContent = 'Saved ✓';
+      btnEl.classList.add('is-copied');
+      setTimeout(() => {
+        if (btnEl.isConnected) {
+          btnEl.textContent = prev;
+          btnEl.classList.remove('is-copied');
+        }
+      }, 1800);
+    }
+  }, 'image/png');
+}
+
+function applyUrlDeepLink() {
+  if (!state.engine) return false;
+  const params = new URLSearchParams(window.location.search);
+  const dishQuery = (params.get('dish') || '').trim();
+  const compareRaw = (params.get('compare') || '').trim();
+  const planeRaw = (params.get('plane') || '').trim().toLowerCase();
+  if (!dishQuery && !compareRaw && !planeRaw) return false;
+
+  let dish = null;
+  if (dishQuery) {
+    if (/^\d+$/.test(dishQuery)) {
+      dish = state.engine.getDish(Number(dishQuery));
+    }
+    if (!dish) {
+      const hits = state.engine.searchDishes(dishQuery, { limit: 8 });
+      const qLow = dishQuery.toLowerCase();
+      dish = hits.find((h) => h.name.toLowerCase() === qLow) || hits[0] || null;
+    }
+  }
+  if (!dish) return false;
+
+  commitTransition(dish, {
+    fromDish: null,
+    viaForce: '',
+    viaSummary: cleanCulinaryNote(dish),
+    showLastMove: false,
+    animateOrigin: false,
+  });
+
+  if (planeRaw === 'palate' || planeRaw === 'flavor') {
+    setPlane('palate');
+  } else if (planeRaw === 'craft' || planeRaw === 'method') {
+    setPlane('craft');
+  } else if (compareRaw) {
+    const codes = compareRaw.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).slice(0, MAX_COMPARED_COUNTRIES);
+    // Add in reverse so the first listed country becomes active
+    for (let i = codes.length - 1; i >= 0; i--) {
+      const c = getCountryById(codes[i]);
+      if (c) toggleCompareTarget({ type: 'country', id: c.id, country: c }, { forceAdd: true });
+    }
+    const first = state.comparedTargets[0];
+    if (first?.country) {
+      state.canvas?.globe?.centerOnPoint(first.country.lat, first.country.lon, { instant: true });
+    }
+  }
+  return true;
+}
+
+// ==========================================================================
 // Bootstrapping
 // ==========================================================================
 async function init() {
@@ -4454,12 +4757,16 @@ async function init() {
     restoreOriginNode();
     syncPlaneChrome();
 
+    const hadDeepLink = applyUrlDeepLink();
+    _urlReady = true;
+    if (hadDeepLink) syncShareUrl();
+
     els.bootPct.textContent = '100%';
     els.bootFill.style.width = '100%';
     els.bootVeil.classList.add('is-gone');
     setTimeout(() => {
       els.bootVeil.hidden = true;
-      maybeLaunchFirstTimeTour();
+      if (!hadDeepLink) maybeLaunchFirstTimeTour();
     }, 280);
   } catch (err) {
     console.error('Failed to load foodmap.lol:', err);
