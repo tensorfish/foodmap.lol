@@ -4,7 +4,7 @@
  * with zero cloud calls and zero runtime regex classification bloat.
  */
 
-const ASSET_VER = '11.42';
+const ASSET_VER = '11.44';
 const RAD = Math.PI / 180;
 const INV255 = 1.0 / 255.0;
 

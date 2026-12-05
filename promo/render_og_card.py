@@ -382,7 +382,7 @@ def main():
     ctx.set_source_rgba(1.0, 0.23, 0.19, 0.50)
     ctx.set_line_width(1.0)
     ctx.stroke()
-    draw_text(ctx, px + 11, py + 6, "19,000 DISHES · 213 COUNTRIES", "JetBrains Mono Bold 8.5", (1.0, 0.38, 0.34, 1))
+    draw_text(ctx, px + 11, py + 6, "14,000+ DISHES · 213 COUNTRIES", "JetBrains Mono Bold 8.5", (1.0, 0.38, 0.34, 1))
 
     # Headline
     draw_text(
@@ -394,7 +394,7 @@ def main():
     # Subtitle (clean 2 lines with generous breathing room)
     draw_text(
         ctx, lx, 254,
-        "Spin the 3D food atlas to find any country's closest local twin to your favorite dish — powered by a 4.5 MB browser neural net.",
+        "Spin the 3D food atlas to find any country's closest local twin to your favorite dish — powered by a 3.5 MB browser neural net.",
         "Inter Regular 13", (0.65, 0.65, 0.69, 1), max_w=548, line_spacing=1.35,
     )
 
