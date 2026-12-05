@@ -8,9 +8,20 @@
  */
 
 export const VALID_KINDS = new Set(['select', 'save', 'translate', 'miss']);
+export const VALID_FEEDBACK_KINDS = new Set([
+  'missing_dish',
+  'bad_match',
+  'wrong_country',
+  'idea',
+  'general',
+]);
+const VALID_PLANES = new Set(['globe', 'palate', 'craft']);
 
-const URL_LIKE_RE = /(https?:\/\/|www\.|\.(com|net|org|io|gg|xyz|ru|cn|lol)\b)/i;
+const URL_LIKE_RE = /(https?:\/\/|www\.|\.(com|net|org|io|gg|xyz|ru|cn|lol|co|me|ly|tv|ai|shop|store|click|top|info)\b)/i;
+const FEEDBACK_SPAM_RE = /\b(viagra|cialis|casino|slots|poker|crypto|bitcoin|binance|forex|telegram|whatsapp|t\.me|onlyfans|escort|backlinks?|seo\s+services?|buy\s+followers|earn\s+money|click\s+here|free\s+money|loan\s+offer|porn|xxx)\b/i;
+const REPEATED_CHAR_RE = /(.)\1{6,}/;
 const CONTROL_RE = /[\u0000-\u001F\u007F]/g;
+const FEEDBACK_CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const MULTI_SPACE_RE = /\s+/g;
 const ISO2_RE = /^[A-Z]{2}$/;
 const DISH_KEY_RE = /^[a-z0-9:_-]{2,96}$/;
@@ -170,4 +181,113 @@ export function corsHeaders(request, env) {
     'Access-Control-Allow-Headers': 'Content-Type',
     'Vary': 'Origin',
   };
+}
+
+export function cleanFeedbackMessage(value, maxLen = 600) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(FEEDBACK_CONTROL_RE, ' ')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, maxLen);
+}
+
+/**
+ * Validates and sanitizes a user feedback submission with anti-spam heuristics.
+ * Returns:
+ *   { honeypot: true }                  -> bot tripped hidden honeypot (silently accept & drop)
+ *   { error: string, status: number }   -> user-facing validation error (400)
+ *   { ok: true, data: {...} }           -> clean feedback ready for D1
+ */
+export function parseFeedbackPayload(raw, viewerIso = '') {
+  if (!raw || typeof raw !== 'object') {
+    return { error: 'Invalid request body.', status: 400 };
+  }
+
+  // 1. Silent honeypot trap (hidden "website" input bots auto-fill)
+  if (typeof raw.website === 'string' && raw.website.trim().length > 0) {
+    return { honeypot: true };
+  }
+
+  // 2. Minimum human dwell time check (bots submit in < 1.2s after opening form)
+  const elapsedMs = Number(raw.elapsedMs);
+  if (Number.isFinite(elapsedMs) && elapsedMs >= 0 && elapsedMs < 1200) {
+    return { honeypot: true };
+  }
+
+  // 3. Message cleanliness & spam heuristics
+  const message = cleanFeedbackMessage(raw.message, 600);
+  if (message.length < 5) {
+    return { error: 'Please write at least 5 characters.', status: 400 };
+  }
+  const letters = message.match(/\p{L}/gu) || [];
+  if (letters.length < 3) {
+    return { error: 'Please include a brief note in words.', status: 400 };
+  }
+  if (URL_LIKE_RE.test(message) || FEEDBACK_SPAM_RE.test(message)) {
+    return { error: 'Links and promotional content are not allowed.', status: 400 };
+  }
+  if (REPEATED_CHAR_RE.test(message)) {
+    return { error: 'Please enter a valid message.', status: 400 };
+  }
+  // Low-entropy keyboard mash guard (single character dominates > 65% of non-space chars)
+  const compact = message.toLowerCase().replace(/\s+/g, '');
+  if (compact.length >= 10) {
+    const freq = new Map();
+    let maxCount = 0;
+    for (const ch of compact) {
+      const c = (freq.get(ch) || 0) + 1;
+      freq.set(ch, c);
+      if (c > maxCount) maxCount = c;
+    }
+    if (maxCount / compact.length > 0.65) {
+      return { error: 'Please enter a valid message.', status: 400 };
+    }
+  }
+  // Excessive ALL-CAPS shouting spam guard (only when >= 25 letters)
+  if (letters.length >= 25) {
+    let upper = 0;
+    for (const ch of letters) {
+      if (ch === ch.toUpperCase() && ch !== ch.toLowerCase()) upper++;
+    }
+    if (upper / letters.length > 0.85) {
+      return { error: 'Please avoid all-caps messages.', status: 400 };
+    }
+  }
+
+  const rawKind = typeof raw.kind === 'string' ? raw.kind.trim().toLowerCase() : 'general';
+  const kind = VALID_FEEDBACK_KINDS.has(rawKind) ? rawKind : 'general';
+
+  const rawRating = Number(raw.rating);
+  const rating = Number.isInteger(rawRating) && rawRating >= 1 && rawRating <= 5 ? rawRating : 0;
+
+  const rawPlane = typeof raw.plane === 'string' ? raw.plane.trim().toLowerCase() : '';
+  const contextPlane = VALID_PLANES.has(rawPlane) ? rawPlane : '';
+
+  const contextDish = cleanText(raw.dish, 80);
+  const contextCountry = cleanText(raw.country, 80);
+  const contextQuery = cleanText(raw.query, 48);
+
+  return {
+    ok: true,
+    data: {
+      kind,
+      rating,
+      message,
+      contextDish: URL_LIKE_RE.test(contextDish) ? '' : contextDish,
+      contextCountry: URL_LIKE_RE.test(contextCountry) ? '' : contextCountry,
+      contextPlane,
+      contextQuery: URL_LIKE_RE.test(contextQuery) ? '' : contextQuery,
+      viewerIso: cleanIso2(viewerIso),
+      normalizedForHash: message.toLowerCase().replace(/[^a-z0-9\p{L}]+/gu, ' ').trim(),
+    },
+  };
+}
+
+export async function sha256Hex(input) {
+  const bytes = new TextEncoder().encode(String(input || ''));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }

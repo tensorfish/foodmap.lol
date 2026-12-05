@@ -8,6 +8,7 @@ const STORAGE_SAVED = 'foodmap-saved-v1';
 const STORAGE_SAVED_PLACES = 'foodmap-saved-places-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
 const STORAGE_TOUR = 'foodmap-tour-v2';
+const STORAGE_FEEDBACK = 'foodmap-feedback-v1';
 
 const COMMIT_THRESHOLD = 0.20;
 const CANCEL_THRESHOLD = 0.15;
@@ -158,6 +159,26 @@ const els = {
   tourBody: document.getElementById('tour-body'),
   tourSkip: document.getElementById('tour-skip'),
   tourNext: document.getElementById('tour-next'),
+
+  feedbackTrigger: document.getElementById('feedback-trigger'),
+  feedbackNudge: document.getElementById('feedback-nudge'),
+  feedbackNudgeClose: document.getElementById('feedback-nudge-close'),
+  feedbackNudgeDismiss: document.getElementById('feedback-nudge-dismiss'),
+  feedbackNudgeOpen: document.getElementById('feedback-nudge-open'),
+  feedbackBackdrop: document.getElementById('feedback-backdrop'),
+  feedbackForm: document.getElementById('feedback-form'),
+  feedbackClose: document.getElementById('feedback-close'),
+  feedbackCancel: document.getElementById('feedback-cancel'),
+  feedbackKinds: [...document.querySelectorAll('.fb-kind-chip[data-fb-kind]')],
+  feedbackMessage: document.getElementById('feedback-message'),
+  feedbackWebsite: document.getElementById('feedback-website'),
+  feedbackCtxWrap: document.getElementById('feedback-ctx-wrap'),
+  feedbackIncludeCtx: document.getElementById('feedback-include-ctx'),
+  feedbackCtxText: document.getElementById('feedback-ctx-text'),
+  feedbackCharCount: document.getElementById('feedback-char-count'),
+  feedbackRateBtns: [...document.querySelectorAll('.fb-rate-btn[data-fb-rate]')],
+  feedbackStatus: document.getElementById('feedback-status'),
+  feedbackSubmit: document.getElementById('feedback-submit'),
 
   planeBtns: [...document.querySelectorAll('.plane-btn[data-plane]')],
   vegBtn: document.getElementById('veg-btn'),
@@ -768,6 +789,7 @@ function toggleCompareTarget(target, { forceAdd = false } = {}) {
   renderGlobeRouteBar();
   renderGlobeNavBar();
   audio.tick(1.10);
+  noteFeedbackEngagement('explore');
 }
 
 function focusComparedTarget(key) {
@@ -1539,6 +1561,10 @@ function commitTransition(dish, meta = {}) {
       state.live.trackDishSelect(dish, meta.searchQuery || '');
     }
   }
+
+  if (meta.animateOrigin !== false) {
+    noteFeedbackEngagement('dish');
+  }
 }
 
 function undo() {
@@ -2074,6 +2100,7 @@ function setPlane(planeId) {
   state.canvas.clearPull();
   els.constellationLayer.innerHTML = '';
   syncShareUrl();
+  if (planeId !== 'globe') noteFeedbackEngagement('explore');
 
   if (curDish) {
     const place = getDishPlace(curDish);
@@ -2548,6 +2575,7 @@ function openPlaceDrawer(target, { mode = 'explore' } = {}) {
   if (els.placeBody) els.placeBody.scrollTop = 0;
   if (els.placeTranslatePanel) els.placeTranslatePanel.scrollTop = 0;
   audio.tick(1.06);
+  noteFeedbackEngagement('explore');
 }
 
 function closePlaceDrawer() {
@@ -3884,6 +3912,9 @@ function bindEvents() {
     searchInputTimer = setTimeout(() => {
       searchInputTimer = 0;
       renderSearchBody();
+      if (trimmed.length >= 2) {
+        noteFeedbackEngagement('search', trimmed);
+      }
       if (!state.searchResults.length && trimmed.length >= 2) {
         searchMissTimer = setTimeout(() => {
           searchMissTimer = 0;
@@ -4267,7 +4298,8 @@ function bindEvents() {
       e.preventDefault();
       openSearch('all');
     } else if (e.key === 'Escape') {
-      if (els.moreMenuPop && !els.moreMenuPop.hidden) setMoreMenuOpen(false);
+      if (els.feedbackBackdrop && !els.feedbackBackdrop.hidden) closeFeedbackModal();
+      else if (els.moreMenuPop && !els.moreMenuPop.hidden) setMoreMenuOpen(false);
       else if (!els.specBackdrop.hidden) closeSpecSheet();
       else if (!els.searchBackdrop.hidden) closeSearch();
       else if (!els.savedBackdrop.hidden) closeSavedDrawer();
@@ -4673,6 +4705,291 @@ function applyUrlDeepLink() {
 }
 
 // ==========================================================================
+// Subtle Post-Exploration Feedback Nudge & Compact Feedback Modal
+// ==========================================================================
+const FB_PLACEHOLDERS = {
+  missing_dish: 'e.g. Please add a classic dish from your country or region…',
+  bad_match: 'e.g. Which cross-country match felt off, and what would fit better?',
+  wrong_country: 'e.g. Which dish is listed under the wrong country?',
+  idea: 'e.g. Feature idea, UI tweak, or general impression…',
+};
+
+const feedbackState = {
+  bootTs: performance.now(),
+  didSearch: false,
+  exploreActions: 0,
+  lastQuery: '',
+  kind: 'missing_dish',
+  rating: 0,
+  openedAt: 0,
+  submitting: false,
+  nudgeTimer: 0,
+  nudgeShownThisSession: false,
+};
+
+function getFeedbackPref() {
+  try { return localStorage.getItem(STORAGE_FEEDBACK) || ''; } catch { return ''; }
+}
+
+function setFeedbackPref(val) {
+  try { localStorage.setItem(STORAGE_FEEDBACK, val); } catch {}
+}
+
+function isAnyOverlayOpen() {
+  return Boolean(
+    state.tourActive ||
+      (els.searchBackdrop && !els.searchBackdrop.hidden) ||
+      (els.specBackdrop && !els.specBackdrop.hidden) ||
+      (els.placeBackdrop && !els.placeBackdrop.hidden) ||
+      (els.savedBackdrop && !els.savedBackdrop.hidden) ||
+      (els.feedbackBackdrop && !els.feedbackBackdrop.hidden)
+  );
+}
+
+function noteFeedbackEngagement(type, query = '') {
+  if (type === 'search') {
+    feedbackState.didSearch = true;
+    if (query) feedbackState.lastQuery = query.slice(0, 48);
+  }
+  feedbackState.exploreActions += 1;
+  scheduleFeedbackNudgeCheck();
+}
+
+function scheduleFeedbackNudgeCheck(delayMs = 4500) {
+  if (feedbackState.nudgeShownThisSession || getFeedbackPref()) return;
+  if (feedbackState.nudgeTimer) clearTimeout(feedbackState.nudgeTimer);
+  feedbackState.nudgeTimer = setTimeout(() => {
+    feedbackState.nudgeTimer = 0;
+    maybeShowFeedbackNudge();
+  }, delayMs);
+}
+
+function maybeShowFeedbackNudge() {
+  if (!els.feedbackNudge || feedbackState.nudgeShownThisSession || getFeedbackPref()) return;
+  const elapsed = performance.now() - feedbackState.bootTs;
+  const searchReady = feedbackState.didSearch && feedbackState.exploreActions >= 2 && elapsed >= 22_000;
+  const browseReady = feedbackState.exploreActions >= 4 && elapsed >= 35_000;
+  if (!searchReady && !browseReady) {
+    if (feedbackState.didSearch || feedbackState.exploreActions >= 2) {
+      scheduleFeedbackNudgeCheck(8000);
+    }
+    return;
+  }
+  if (isAnyOverlayOpen()) {
+    scheduleFeedbackNudgeCheck(6000);
+    return;
+  }
+  feedbackState.nudgeShownThisSession = true;
+  els.feedbackNudge.hidden = false;
+}
+
+function dismissFeedbackNudge({ persist = true } = {}) {
+  if (els.feedbackNudge) els.feedbackNudge.hidden = true;
+  if (persist) setFeedbackPref('dismissed');
+}
+
+function getFeedbackContextSnapshot() {
+  const dish = getCurrentDish();
+  const dishName = dish?.name || '';
+  const compared = state.comparedTargets.map((c) => c.label).filter(Boolean);
+  const country = compared.length
+    ? compared.slice(0, 3).join(', ')
+    : (dish?.countryName || placeState.target?.country?.name || '');
+  const plane = state.plane || 'globe';
+  const query = feedbackState.lastQuery || '';
+  const parts = [];
+  if (dishName) parts.push(dishName);
+  if (country && country !== dishName) parts.push(country);
+  if (!parts.length && query) parts.push(`Search: "${query}"`);
+  return { dish: dishName, country, plane, query, summary: parts.join(' · ') };
+}
+
+function setFeedbackKind(kind) {
+  feedbackState.kind = kind || 'missing_dish';
+  for (const btn of els.feedbackKinds) {
+    const on = btn.dataset.fbKind === feedbackState.kind;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+  if (els.feedbackMessage) {
+    els.feedbackMessage.placeholder = FB_PLACEHOLDERS[feedbackState.kind] || FB_PLACEHOLDERS.idea;
+  }
+}
+
+function setFeedbackRating(val) {
+  feedbackState.rating = feedbackState.rating === val ? 0 : val;
+  for (const btn of els.feedbackRateBtns) {
+    const on = Number(btn.dataset.fbRate) === feedbackState.rating;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  }
+}
+
+function setFeedbackStatus(msg, kind = '') {
+  if (!els.feedbackStatus) return;
+  if (!msg) {
+    els.feedbackStatus.hidden = true;
+    els.feedbackStatus.textContent = '';
+    els.feedbackStatus.className = 'fb-status';
+    return;
+  }
+  els.feedbackStatus.hidden = false;
+  els.feedbackStatus.textContent = msg;
+  els.feedbackStatus.className = `fb-status ${kind === 'ok' ? 'is-ok' : 'is-error'}`;
+}
+
+function openFeedbackModal() {
+  if (!els.feedbackBackdrop) return;
+  setMoreMenuOpen(false);
+  dismissFeedbackNudge({ persist: false });
+  closeSpecSheet();
+  closeSearch();
+  closeSavedDrawer();
+  closePlaceDrawer();
+
+  feedbackState.openedAt = performance.now();
+  feedbackState.submitting = false;
+  setFeedbackKind(feedbackState.kind || 'missing_dish');
+  setFeedbackRating(0);
+  setFeedbackStatus('');
+
+  if (els.feedbackMessage) els.feedbackMessage.value = '';
+  if (els.feedbackWebsite) els.feedbackWebsite.value = '';
+  if (els.feedbackCharCount) els.feedbackCharCount.textContent = '0 / 600';
+  if (els.feedbackSubmit) {
+    els.feedbackSubmit.disabled = false;
+    els.feedbackSubmit.textContent = 'SEND FEEDBACK →';
+  }
+
+  const snap = getFeedbackContextSnapshot();
+  if (els.feedbackCtxWrap && els.feedbackCtxText && els.feedbackIncludeCtx) {
+    if (snap.summary) {
+      els.feedbackCtxWrap.hidden = false;
+      els.feedbackIncludeCtx.checked = true;
+      els.feedbackCtxText.textContent = `Attach: ${snap.summary}`;
+    } else {
+      els.feedbackCtxWrap.hidden = true;
+    }
+  }
+
+  els.feedbackBackdrop.hidden = false;
+  state.canvas?.setPaused?.(true);
+  audio.tick(1.06);
+  setTimeout(() => els.feedbackMessage?.focus(), 40);
+}
+
+function closeFeedbackModal() {
+  if (!els.feedbackBackdrop || els.feedbackBackdrop.hidden) return;
+  els.feedbackBackdrop.hidden = true;
+  state.canvas?.setPaused?.(false);
+}
+
+async function submitFeedbackForm(e) {
+  e.preventDefault();
+  if (feedbackState.submitting) return;
+  const msg = (els.feedbackMessage?.value || '').trim();
+  if (msg.length < 5) {
+    setFeedbackStatus('Please write at least 5 characters.', 'error');
+    els.feedbackMessage?.focus();
+    return;
+  }
+
+  feedbackState.submitting = true;
+  setFeedbackStatus('');
+  if (els.feedbackSubmit) {
+    els.feedbackSubmit.disabled = true;
+    els.feedbackSubmit.textContent = 'SENDING…';
+  }
+
+  const includeCtx = Boolean(els.feedbackIncludeCtx && !els.feedbackCtxWrap?.hidden && els.feedbackIncludeCtx.checked);
+  const snap = includeCtx ? getFeedbackContextSnapshot() : { dish: '', country: '', plane: '', query: '' };
+
+  try {
+    const res = await fetch('/api/feedback', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        kind: feedbackState.kind,
+        rating: feedbackState.rating,
+        message: msg,
+        dish: snap.dish,
+        country: snap.country,
+        plane: snap.plane,
+        query: snap.query,
+        website: els.feedbackWebsite?.value || '',
+        elapsedMs: Math.round(performance.now() - feedbackState.openedAt),
+      }),
+    });
+    let data = {};
+    try { data = await res.json(); } catch {}
+
+    if (!res.ok) {
+      setFeedbackStatus(data?.error || 'Could not send feedback right now.', 'error');
+      feedbackState.submitting = false;
+      if (els.feedbackSubmit) {
+        els.feedbackSubmit.disabled = false;
+        els.feedbackSubmit.textContent = 'SEND FEEDBACK →';
+      }
+      audio.tick(0.86);
+      return;
+    }
+
+    setFeedbackPref('submitted');
+    setFeedbackStatus('Sent — thank you for helping improve foodmap.lol!', 'ok');
+    if (els.feedbackSubmit) els.feedbackSubmit.textContent = 'SENT ✓';
+    audio.tick(1.18);
+    setTimeout(() => {
+      feedbackState.submitting = false;
+      closeFeedbackModal();
+    }, 1350);
+  } catch {
+    setFeedbackStatus('Offline or unable to reach server. Please try again shortly.', 'error');
+    feedbackState.submitting = false;
+    if (els.feedbackSubmit) {
+      els.feedbackSubmit.disabled = false;
+      els.feedbackSubmit.textContent = 'SEND FEEDBACK →';
+    }
+    audio.tick(0.86);
+  }
+}
+
+function bindFeedbackEvents() {
+  els.feedbackTrigger?.addEventListener('click', () => openFeedbackModal());
+  els.feedbackNudgeOpen?.addEventListener('click', () => openFeedbackModal());
+  els.feedbackNudgeClose?.addEventListener('click', () => {
+    dismissFeedbackNudge({ persist: true });
+    audio.tick(0.94);
+  });
+  els.feedbackNudgeDismiss?.addEventListener('click', () => {
+    dismissFeedbackNudge({ persist: true });
+    audio.tick(0.94);
+  });
+  els.feedbackClose?.addEventListener('click', closeFeedbackModal);
+  els.feedbackCancel?.addEventListener('click', closeFeedbackModal);
+  els.feedbackBackdrop?.addEventListener('click', (e) => {
+    if (e.target === els.feedbackBackdrop) closeFeedbackModal();
+  });
+  for (const btn of els.feedbackKinds) {
+    btn.addEventListener('click', () => {
+      setFeedbackKind(btn.dataset.fbKind);
+      audio.tick(1.04);
+    });
+  }
+  for (const btn of els.feedbackRateBtns) {
+    btn.addEventListener('click', () => {
+      setFeedbackRating(Number(btn.dataset.fbRate));
+      audio.tick(1.04);
+    });
+  }
+  els.feedbackMessage?.addEventListener('input', () => {
+    const len = els.feedbackMessage.value.length;
+    if (els.feedbackCharCount) els.feedbackCharCount.textContent = `${len} / 600`;
+    if (els.feedbackStatus && !els.feedbackStatus.hidden) setFeedbackStatus('');
+  });
+  els.feedbackForm?.addEventListener('submit', submitFeedbackForm);
+}
+
+// ==========================================================================
 // Bootstrapping
 // ==========================================================================
 async function init() {
@@ -4682,6 +4999,7 @@ async function init() {
   syncSoundUI();
   syncSavedBadge();
   bindEvents();
+  bindFeedbackEvents();
 
   try {
     const engine = await loadFlavorEngine('/model', {

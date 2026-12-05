@@ -5,6 +5,8 @@ import {
   isAllowedQueryForDisplay,
   isOriginAllowed,
   parseEventPayload,
+  parseFeedbackPayload,
+  sha256Hex,
   utcDay,
 } from './sanitize.js';
 
@@ -303,6 +305,137 @@ async function handleTrending(request, env, ctx) {
   return response;
 }
 
+async function handleFeedback(request, env) {
+  const cors = corsHeaders(request, env);
+  if (!isOriginAllowed(request, env)) {
+    return jsonResponse({ ok: false, error: 'Forbidden origin' }, { status: 403, extraHeaders: cors });
+  }
+
+  let body;
+  try {
+    const text = await request.text();
+    if (!text || text.length > 4096) {
+      return jsonResponse({ ok: false, error: 'Payload too large.' }, { status: 413, extraHeaders: cors });
+    }
+    body = JSON.parse(text);
+  } catch {
+    return jsonResponse({ ok: false, error: 'Invalid JSON.' }, { status: 400, extraHeaders: cors });
+  }
+
+  const viewerIso = cleanIso2(request.cf?.country || '');
+  const parsed = parseFeedbackPayload(body, viewerIso);
+  if (parsed.honeypot) {
+    // Silently drop suspected bot without writing to D1
+    return jsonResponse({ ok: true }, { status: 201, extraHeaders: cors });
+  }
+  if (!parsed.ok) {
+    return jsonResponse({ ok: false, error: parsed.error }, { status: parsed.status || 400, extraHeaders: cors });
+  }
+
+  if (!env?.DB) {
+    return jsonResponse({ ok: false, error: 'Feedback storage unavailable.' }, { status: 503, extraHeaders: cors });
+  }
+
+  const now = Date.now();
+  const day = utcDay(now);
+  const rawIp =
+    request.headers.get('CF-Connecting-IP') ||
+    request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim() ||
+    'unknown';
+  const salt = String(env?.FEEDBACK_HASH_SALT || 'foodmap-fb-v1');
+  const [clientHashFull, msgHashFull] = await Promise.all([
+    sha256Hex(`${day}|${rawIp}|${salt}`),
+    sha256Hex(parsed.data.normalizedForHash),
+  ]);
+  const clientHash = clientHashFull.slice(0, 32);
+  const msgHash = msgHashFull.slice(0, 32);
+
+  const maxPerClientDay = Math.max(1, Number(env?.FEEDBACK_MAX_PER_IP_DAY) || 3);
+  const cooldownMs = Math.max(5_000, Number(env?.FEEDBACK_COOLDOWN_MS) || 30_000);
+  const maxGlobalDay = Math.max(50, Number(env?.FEEDBACK_MAX_PER_DAY) || 500);
+
+  try {
+    const [clientStatRes, dupRes, globalRes] = await Promise.all([
+      env.DB.prepare(
+        `SELECT COUNT(*) AS cnt, MAX(created_at) AS last_ts
+         FROM feedback
+         WHERE day = ? AND client_hash = ?`,
+      )
+        .bind(day, clientHash)
+        .all(),
+      env.DB.prepare(
+        `SELECT COUNT(*) AS cnt
+         FROM feedback
+         WHERE day = ? AND msg_hash = ?`,
+      )
+        .bind(day, msgHash)
+        .all(),
+      env.DB.prepare(
+        `SELECT COUNT(*) AS cnt
+         FROM feedback
+         WHERE day = ?`,
+      )
+        .bind(day)
+        .all(),
+    ]);
+
+    const cRow = clientStatRes?.results?.[0] || {};
+    const clientCnt = Number(cRow.cnt) || 0;
+    const lastTs = Number(cRow.last_ts) || 0;
+    if (clientCnt >= maxPerClientDay || (lastTs > 0 && now - lastTs < cooldownMs)) {
+      return jsonResponse(
+        { ok: false, error: 'Please wait a bit before sending more feedback.' },
+        { status: 429, extraHeaders: cors },
+      );
+    }
+
+    const dupCnt = Number(dupRes?.results?.[0]?.cnt) || 0;
+    if (dupCnt > 0) {
+      return jsonResponse({ ok: true, deduped: true }, { status: 200, extraHeaders: cors });
+    }
+
+    const globalCnt = Number(globalRes?.results?.[0]?.cnt) || 0;
+    if (globalCnt >= maxGlobalDay) {
+      return jsonResponse(
+        { ok: false, error: 'Feedback inbox is full for today — please try again tomorrow.' },
+        { status: 429, extraHeaders: cors },
+      );
+    }
+
+    const d = parsed.data;
+    await env.DB.prepare(
+      `INSERT INTO feedback (
+         created_at, day, kind, rating, message,
+         context_dish, context_country, context_plane, context_query,
+         viewer_iso, client_hash, msg_hash
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        now,
+        day,
+        d.kind,
+        d.rating,
+        d.message,
+        d.contextDish,
+        d.contextCountry,
+        d.contextPlane,
+        d.contextQuery,
+        d.viewerIso,
+        clientHash,
+        msgHash,
+      )
+      .run();
+
+    return jsonResponse({ ok: true }, { status: 201, extraHeaders: cors });
+  } catch (err) {
+    console.error('Feedback D1 write failed:', err);
+    return jsonResponse(
+      { ok: false, error: 'Could not save feedback right now.' },
+      { status: 500, extraHeaders: cors },
+    );
+  }
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -320,6 +453,10 @@ export default {
 
     if (url.pathname === '/api/t' && request.method === 'POST') {
       return handleTrack(request, env, ctx);
+    }
+
+    if (url.pathname === '/api/feedback' && request.method === 'POST') {
+      return handleFeedback(request, env);
     }
 
     if (url.pathname === '/api/live' && request.method === 'GET') {

@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=11.44" />
+  <link rel="stylesheet" href="/styles.css?v=11.45" />
   <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-T4M6PH7J"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -255,6 +255,14 @@
             <span class="more-menu-ico more-menu-q" aria-hidden="true">?</span>
             <span class="more-menu-lbl">Quick Guide</span>
           </button>
+          <button id="feedback-trigger" class="more-menu-item" role="menuitem" type="button">
+            <span class="more-menu-ico" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </span>
+            <span class="more-menu-lbl">Send Feedback</span>
+          </button>
           <div class="more-menu-credit">
             <span>made by <a class="credit-link" href="https://tensor.fish" target="_blank" rel="noopener noreferrer">tensorfish</a></span>
             <a class="credit-x-link" href="https://x.com/tensorfish" target="_blank" rel="noopener noreferrer" aria-label="tensorfish on X" title="@tensorfish on X">
@@ -462,6 +470,75 @@
     </aside>
   </div>
 
+  <!-- Subtle Post-Exploration Feedback Nudge -->
+  <aside id="feedback-nudge" class="feedback-nudge" hidden role="dialog" aria-label="Share feedback">
+    <div class="fb-nudge-top">
+      <span class="fb-nudge-kicker"><span class="fb-nudge-dot" aria-hidden="true"></span>FEEDBACK</span>
+      <button id="feedback-nudge-close" class="fb-nudge-x" type="button" aria-label="Dismiss feedback prompt">×</button>
+    </div>
+    <p class="fb-nudge-body">Spot a missing dish or off match? Help sharpen the atlas.</p>
+    <div class="fb-nudge-actions">
+      <button id="feedback-nudge-dismiss" class="fb-nudge-skip" type="button">Not now</button>
+      <button id="feedback-nudge-open" class="fb-nudge-cta" type="button">Share feedback →</button>
+    </div>
+  </aside>
+
+  <!-- Compact Feedback Modal -->
+  <div id="feedback-backdrop" class="modal-backdrop" hidden>
+    <form id="feedback-form" class="feedback-modal" role="dialog" aria-modal="true" aria-label="Send feedback" novalidate>
+      <div class="modal-head">
+        <span class="modal-kicker">FEEDBACK</span>
+        <button id="feedback-close" class="modal-close modal-close-x" type="button" aria-label="Close">
+          <span class="close-lbl-desktop">ESC</span>
+          <span class="close-lbl-mobile" aria-hidden="true">×</span>
+        </button>
+      </div>
+      <div class="fb-body">
+        <div class="fb-kinds" role="radiogroup" aria-label="Feedback topic">
+          <button class="fb-kind-chip is-active" data-fb-kind="missing_dish" type="button" aria-pressed="true">Missing dish</button>
+          <button class="fb-kind-chip" data-fb-kind="bad_match" type="button" aria-pressed="false">Weird match</button>
+          <button class="fb-kind-chip" data-fb-kind="wrong_country" type="button" aria-pressed="false">Wrong country</button>
+          <button class="fb-kind-chip" data-fb-kind="idea" type="button" aria-pressed="false">Idea</button>
+        </div>
+
+        <label class="fb-field-lbl" for="feedback-message">What should we add or fix?</label>
+        <textarea id="feedback-message" class="fb-textarea" rows="4" maxlength="600" placeholder="e.g. Add a classic dish from your country, or tell us which match felt off…" required></textarea>
+
+        <!-- Visually hidden honeypot field to silently catch automated spam bots -->
+        <div class="fb-hp" aria-hidden="true">
+          <label for="feedback-website">Website</label>
+          <input id="feedback-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <div class="fb-meta-row">
+          <label id="feedback-ctx-wrap" class="fb-ctx-toggle" hidden>
+            <input id="feedback-include-ctx" type="checkbox" checked />
+            <span id="feedback-ctx-text" class="fb-ctx-text"></span>
+          </label>
+          <span id="feedback-char-count" class="fb-char-count mono">0 / 600</span>
+        </div>
+
+        <div class="fb-rating-bar">
+          <span class="fb-rating-lbl">How's it feeling? <span class="fb-opt">(optional)</span></span>
+          <div class="fb-rating-group" role="group" aria-label="Optional rating from 1 to 5">
+            <button class="fb-rate-btn" data-fb-rate="1" type="button" aria-pressed="false">1</button>
+            <button class="fb-rate-btn" data-fb-rate="2" type="button" aria-pressed="false">2</button>
+            <button class="fb-rate-btn" data-fb-rate="3" type="button" aria-pressed="false">3</button>
+            <button class="fb-rate-btn" data-fb-rate="4" type="button" aria-pressed="false">4</button>
+            <button class="fb-rate-btn" data-fb-rate="5" type="button" aria-pressed="false">5</button>
+          </div>
+        </div>
+
+        <div id="feedback-status" class="fb-status" aria-live="polite" hidden></div>
+
+        <div class="fb-actions">
+          <button id="feedback-cancel" class="btn-spec" type="button">CANCEL</button>
+          <button id="feedback-submit" class="btn-land" type="submit">SEND FEEDBACK →</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
   <!-- Architectural Streaming Download Progress Bar -->
   <div id="boot-veil" class="boot-veil">
     <div class="boot-box">
@@ -479,6 +556,6 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=11.44"></script>
+  <script type="module" src="/app.js?v=11.45"></script>
 </body>
 </html>

@@ -6,10 +6,13 @@ import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import worker, { LiveHub, queryTrendingFromD1 } from '../src/index.js';
-import { isOriginAllowed, normalizeQuery, parseEventPayload, slugifyDishKey, utcDay } from '../src/sanitize.js';
+import { isOriginAllowed, normalizeQuery, parseEventPayload, parseFeedbackPayload, slugifyDishKey, utcDay } from '../src/sanitize.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MIGRATION_SQL = fs.readFileSync(path.join(__dirname, '../migrations/0001_analytics.sql'), 'utf8');
+const MIGRATION_SQL =
+  fs.readFileSync(path.join(__dirname, '../migrations/0001_analytics.sql'), 'utf8') +
+  '\n' +
+  fs.readFileSync(path.join(__dirname, '../migrations/0002_feedback.sql'), 'utf8');
 
 /** Minimal D1-compatible wrapper over real Node built-in SQLite */
 function createMockD1({ failBatch = false } = {}) {
@@ -391,5 +394,112 @@ describe('Worker router & D1 trending query', () => {
     const trend = await trendRes.json();
     assert.equal(trend.trendingDishes[0].dishName, 'Pad Thai');
     assert.equal(trend.popularQueries[0].query, 'pad thai');
+  });
+
+  it('stores valid feedback in D1 and blocks bots, spam, duplicates, and floods', async () => {
+    const d1 = createMockD1();
+    const env = {
+      DB: d1,
+      ALLOWED_ORIGINS: 'https://foodmap.lol',
+      FEEDBACK_MAX_PER_IP_DAY: '2',
+      FEEDBACK_COOLDOWN_MS: '60000',
+      FEEDBACK_MAX_PER_DAY: '50',
+    };
+
+    const postFb = (payload, { origin = 'https://foodmap.lol', ip = '203.0.113.10' } = {}) =>
+      worker.fetch(
+        new Request('https://foodmap.lol/api/feedback', {
+          method: 'POST',
+          headers: {
+            Origin: origin,
+            'Content-Type': 'application/json',
+            'CF-Connecting-IP': ip,
+          },
+          body: JSON.stringify(payload),
+        }),
+        env,
+      );
+
+    // 1. Disallowed origin rejected
+    const badOrigin = await postFb({ message: 'Great app, love Brazil dishes!', elapsedMs: 5000 }, { origin: 'https://spam.example' });
+    assert.equal(badOrigin.status, 403);
+
+    // 2. Honeypot silently dropped (201, 0 rows written)
+    const honey = await postFb({ message: 'Looks awesome!', website: 'https://bot.spam', elapsedMs: 5000 });
+    assert.equal(honey.status, 201);
+    assert.equal(d1.db.prepare('SELECT COUNT(*) AS c FROM feedback').get().c, 0);
+
+    // 3. Too-fast bot submit (<1200ms) silently dropped
+    const fastBot = await postFb({ message: 'Automated fast bot message', elapsedMs: 300 });
+    assert.equal(fastBot.status, 201);
+    assert.equal(d1.db.prepare('SELECT COUNT(*) AS c FROM feedback').get().c, 0);
+
+    // 4. URLs, spam keywords, gibberish, and all-caps rejected (400)
+    assert.equal((await postFb({ message: 'Check out https://evil.com now', elapsedMs: 4000 })).status, 400);
+    assert.equal((await postFb({ message: 'Best online casino crypto bonus', elapsedMs: 4000 })).status, 400);
+    assert.equal((await postFb({ message: 'aaaaaaaaaaaaaaa', elapsedMs: 4000 })).status, 400);
+    assert.equal((await postFb({ message: 'THIS IS AN ALL CAPS SHOUTING SPAM MESSAGE', elapsedMs: 4000 })).status, 400);
+    assert.equal((await postFb({ message: 'hi', elapsedMs: 4000 })).status, 400);
+
+    // 5. Valid feedback saved cleanly with context and privacy-safe hashed IP
+    const okRes = await postFb({
+      kind: 'missing_dish',
+      rating: 5,
+      message: 'Please add Farofa de Banana to Brazil — love the globe!',
+      dish: 'Feijoada',
+      country: 'Brazil',
+      plane: 'globe',
+      query: 'farofa',
+      elapsedMs: 6500,
+    });
+    assert.equal(okRes.status, 201);
+    const rows = d1.db.prepare('SELECT * FROM feedback').all();
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].kind, 'missing_dish');
+    assert.equal(rows[0].rating, 5);
+    assert.equal(rows[0].context_dish, 'Feijoada');
+    assert.equal(rows[0].context_country, 'Brazil');
+    assert.equal(rows[0].context_plane, 'globe');
+    assert.equal(rows[0].context_query, 'farofa');
+    assert.notEqual(rows[0].client_hash, '203.0.113.10');
+    assert.equal(rows[0].client_hash.length, 32);
+
+    // 6. Immediate second submission from same IP hits 30s/60s cooldown (429)
+    const coolRes = await postFb({
+      kind: 'idea',
+      message: 'Another quick suggestion right away',
+      elapsedMs: 5000,
+    });
+    assert.equal(coolRes.status, 429);
+
+    // 7. Identical message from a different IP is deduped cleanly (200, no extra row)
+    const dupRes = await postFb(
+      {
+        kind: 'missing_dish',
+        message: 'please add farofa de banana to brazil love the globe',
+        elapsedMs: 5000,
+      },
+      { ip: '198.51.100.42' },
+    );
+    assert.equal(dupRes.status, 200);
+    assert.equal((await dupRes.json()).deduped, true);
+    assert.equal(d1.db.prepare('SELECT COUNT(*) AS c FROM feedback').get().c, 1);
+
+    // 8. Different IP with fresh valid feedback succeeds
+    const secondOk = await postFb(
+      {
+        kind: 'bad_match',
+        message: 'Samosa matching Lihapiirakka in Finland is spot on now!',
+        dish: 'Samosa',
+        country: 'Finland',
+        elapsedMs: 8000,
+      },
+      { ip: '198.51.100.42' },
+    );
+    assert.equal(secondOk.status, 201);
+    assert.equal(d1.db.prepare('SELECT COUNT(*) AS c FROM feedback').get().c, 2);
+
+    // Direct sanitize helper sanity check
+    assert.equal(parseFeedbackPayload({ message: 'Valid note about ramen', website: '' }).ok, true);
   });
 });
