@@ -147,6 +147,145 @@ V15_MEAT_HERO_PATTERNS: list[tuple[int, re.Pattern]] = [
     (1 << 25, re.compile(r"\b(octopus|pulpo|polpo|tako)\b")),
 ]
 
+# Exact 64-bit concrete hero patterns + dessert form/flavor masks (pure-stdlib port from build_v11_features.py)
+HERO_LO_PATTERNS: list[tuple[int, re.Pattern]] = [
+    (1 << 0, re.compile(r"\b(apples?|applesauce|bramley apple|smith apple|apple butter|apple cider(?!\s+vinegar)|apple juice|apfel\w*|pommes?|mela|mele|manzanas?|maca|macas|milopita|appel\w*|ringo|elma|jablk\w*|yablok\w*|sharlotka|szarlotka|tarte tatin)\b")),
+    (1 << 1, re.compile(r"\b(pears?|asian pear|poires?|birne|birnen|pera|pere|nashi)\b")),
+    (1 << 2, re.compile(r"\b(cherry(?!\s+(?:tomato|pepper))|cherries|tart cherry|kirsch|cerise|cerises|ciliegia|ciliegie|cereza|cerezas|visne|griotte|morello|maraschino|black forest|schwarzwalder)\b")),
+    (1 << 3, re.compile(r"\b(peach|peaches|apricot|apricots|dried apricot|nectarine|nectarines|peche|peches|pfirsich|melocoton|pesca|kayisi|marille|marillen)\b")),
+    (1 << 4, re.compile(r"\b(plums?(?!\s+tomato)|prunes?|dried prune|dried plum|sour plum|zwetschge\w*|pflaume\w*|mirabelle|damson|ciruela|prugna|sliv\w*)\b")),
+    (1 << 5, re.compile(r"\b(strawberry|strawberries|fraise|fraises|fraisier|erdbeer\w*|fragol\w*|fresa|fresas|cilek|cilekli|ichigo)\b")),
+    (1 << 6, re.compile(r"\b(blueberry|blueberries|myrtille|heidelbeer\w*|mirtill\w*|arandano|bilberry)\b")),
+    (1 << 7, re.compile(r"\b(raspberry|raspberries|blackberry|blackberries|boysenberry|marionberry|loganberry|lingonberry|lingonberries|cloudberry|cranberry|cranberries|gooseberry|gooseberries|framboise|himbeer\w*|lampone|mora|mures)\b")),
+    (1 << 8, re.compile(r"\b(lemons?(?!\s*(?:grass|pepper))|juice lemon|zest lemon|lemon rind|lemon peel|preserved lemon|citron|zitrone|zitronen|limone|limoncello|limon|yuzu)\b")),
+    (1 << 9, re.compile(r"\b(limes?(?!\s+leaf)|key lime|juice lime|dried lime|calamansi|limette)\b")),
+    (1 << 10, re.compile(r"\b(oranges?(?!\s+blossom)|blood orange|sour orange|orange peel|orange rind|tangerine|mandarin|clementine|kumquat|arancia|naranja|portakal|mikan)\b")),
+    (1 << 11, re.compile(r"\b(mango|mangoes|mangos|green mango|dried mango|mangue)\b")),
+    (1 << 12, re.compile(r"\b(banana|bananas|green banana|plantain|plantains|banoffee|platano|muzlu|pisang)\b")),
+    (1 << 13, re.compile(r"\b(pineapple|pineapples|ananas|pina)\b")),
+    (1 << 14, re.compile(r"\b(coconut(?!\s+(?:oil|vinegar))|coco|cocada|haupia|klappertert|beijinho|kaya|nariyal|kerisik)\b")),
+    (1 << 15, re.compile(r"\b(pumpkin|butternut|kabocha|calabaza|kurbis|zucca|kabak|citrouille|potiron|acorn squash)\b")),
+    (1 << 16, re.compile(r"\b(figs?|dried fig|figue|figues|feige|fico|higo|incir)\b")),
+    (1 << 17, re.compile(r"\b(dates?|medjool|dattes?|datteln?|khajoor)\b")),
+    (1 << 18, re.compile(r"\b(raisins?|currants?|dried currant|sultanas?)\b")),
+    (1 << 19, re.compile(r"\b(rhubarb|rhabarbe|rhabarber)\b")),
+    (1 << 20, re.compile(r"\b(chocolate|white chocolate|semi-sweet chocolate|chocolat|cioccolato|schokolad\w*|cikolat\w*|cocoa|cacao|gianduja|nutella|ganache|brownies?|brigadeiros?|sachertorte|fudge|bonet|opera cake|mocha)\b")),
+    (1 << 21, re.compile(r"\b(coffee|strong coffee|espresso|mocha|tiramisu|affogato|cappuccino|kaffee|kahve|kopi|caffe)\b")),
+    (1 << 22, re.compile(r"\b(matcha|green tea|hojicha|sencha)\b")),
+    (1 << 23, re.compile(r"\b(pistachio|pistachios|pistache|pistacchio|fistik|fistikli)\b")),
+    (1 << 24, re.compile(r"\b(almond|almonds|almond extract|marzipan|frangipane|bakewell|amaretti|amaretto|amande|mandel|mandorla|almendra|badem|badam)\b")),
+    (1 << 25, re.compile(r"\b(hazelnut|hazelnuts|filbert|noisette|nocciola|gianduja|nutella|haselnuss|findik)\b")),
+    (1 << 26, re.compile(r"\b(walnut|walnuts|pecan|pecans|noix|walnuss|noci|nuez|ceviz)\b")),
+    (1 << 27, re.compile(r"\b(peanuts?(?!\s+oil)|peanut butter|peanut sauce|groundnut|cacahuete|arachide)\b")),
+    (1 << 28, re.compile(r"\b((?<!water\s)chestnuts?|chestnut flour|marron|marrons|castagna|castana|kestane)\b")),
+    (1 << 29, re.compile(r"\b(sesame(?!\s+oil)|sesame seed|tahini|halva|halwa|xalwo|goma|susam|benne seed)\b")),
+    (1 << 30, re.compile(r"\b(cheesecakes?|cream cheese|mascarpone|ricotta|quark|cottage cheese|queso|knafeh|kunafa|syrniki|sirniki|cassata|cannoli|tarta de queso|melopita|paneer|rasmalai|rasgulla|sandesh)\b")),
+    (1 << 31, re.compile(r"\b(sticky rice|glutinous rice|sweet rice|arroz con leche|arroz doce|sutlac|sutlaci|kheer|payasam|rice pudding|risalamande|biko|bibingka|puto|mochi|daifuku|tangyuan|songpyeon|firni|firnee|sheer khurma)\b")),
+]
+
+HERO_HI_PATTERNS: list[tuple[int, re.Pattern]] = [
+    (1 << 0, re.compile(r"\b(honey|heather honey|manuka honey|thyme honey|miel|honig|medovik|melomakarona|chak-chak|pryanik)\b")),
+    (1 << 1, re.compile(r"\b(caramel|dulce de leche|cajeta|arequipe|manjar|butterscotch|toffee|banoffee|maple|maple syrup|alfajor|alfajores|creme caramel)\b")),
+    (1 << 2, re.compile(r"\b(cinnamon|ceylon cinnamon|cinnamon powder|kanel\w*|canela|zimt|cannelle|tarcin|dalchini|snickerdoodle)\b")),
+    (1 << 3, re.compile(r"\b(cardamom|black cardamom|cardamom seed|cardamom powder|kardemumma\w*|elaichi|elachi|kardamom)\b")),
+    (1 << 4, re.compile(r"\b(saffron|saffron strand|zafran|azafran|zafferano|kesar|kesari)\b")),
+    (1 << 5, re.compile(r"\b(ginger|ginger paste|ginger powder|gingerbread|lebkuchen|speculoos|gingersnap|galangal)\b")),
+    (1 << 6, re.compile(r"\b(vanilla|vanilla essence|vanilla sugar|vanille|vainilla|vaniglia)\b")),
+    (1 << 7, re.compile(r"\b(rose water|rosewater|rose petal|orange blossom|pandan|lavender|mastic|kewra)\b")),
+    (1 << 8, re.compile(r"\b((?<!sweet\s)potato|(?<!sweet\s)potatoes|rosti|latkes?|boxty|kartoffel\w*|papas|patatas|pommes de terre|aloo|alu|colcannon|gnocchi|hash browns?|kartopilis|reibekuchen|tortilla espanola)\b")),
+    (1 << 9, re.compile(r"\b(sweet potato|sweet potatoes|yams?|camote|batata|boniato|ube|kumara)\b")),
+    (1 << 10, re.compile(r"\b(eggplant|eggplants|aubergine|baingan|brinjal|nasu|berenjena|melanzane|baba ghanoush|imam bayildi|caponata|moussaka|zaalouk|mirza ghasemi|kashke bademjan|mutabbal|patlican|karniyarik)\b")),
+    (1 << 11, re.compile(r"\b(mushroom|mushrooms|wild mushroom|shiitake|porcini|chanterelle|portobello|enoki|oyster mushroom|champignon|funghi|morel|wood ear|matsutake|huitlacoche|cremini)\b")),
+    (1 << 12, re.compile(r"\b(tomato|tomatoes|cherry tomato|sun-dried tomato|pomodoro|marinara|shakshuka|gazpacho|salmorejo|tomate|passata|pisto|menemen|caprese|amatriciana|arrabbiata|tomatillo)\b")),
+    (1 << 13, re.compile(r"\b(spinach|water spinach|palak|saag|spanakopita|kale|chard|swiss chard|collard|mustard green|bok choy|watercress|arugula|rapini|rabe|sorrel|cavolo nero|escarole|turnip green)\b")),
+    (1 << 14, re.compile(r"\b(cabbage|napa cabbage|black cabbage|kimchi|sauerkraut|slaw|choucroute|kraut|colcannon|brussels|golabki|sarmale|kapustnica)\b")),
+    (1 << 15, re.compile(r"\b(cauliflower|gobi|gobhi|broccoli|broccoli rabe|romanesco)\b")),
+    (1 << 16, re.compile(r"\b(corn(?!\s*(?:starch|oil|syrup)|ed\b)|kernel corn|creamed corn|white corn|yellow corn|cornmeal|yellow cornmeal|white cornmeal|corn meal|corn flour|cornbread|corn masa|corn tortilla|maize|polenta|grits|elote|hominy|tamales?|arepas?|pupusas?|choclo|humita|cachapa|masa|nshima|sadza|ugali|pap\b|papa\b)\b")),
+    (1 << 17, re.compile(r"\b(bell pepper|poblano|poblano chili|capsicum|pimento|piquillo|chile relleno|piperade|lecso|shishito|roasted red pepper|sweet pepper|yellow pepper|green pepper|stuffed pepper)\b")),
+    (1 << 18, re.compile(r"\b(avocado|guacamole|aguacate|palta)\b")),
+    (1 << 19, re.compile(r"\b(chickpea|chickpeas|chickpea flour|besan|garbanzo|hummus|falafel|chana|channa|chole|socca|farinata)\b")),
+    (1 << 20, re.compile(r"\b(lentil|lentils|red lentil|dal|daal|dahl|urad dal|masoor|moong|toor|mujaddara|khichdi|sambar|rasam)\b")),
+    (1 << 21, re.compile(r"\b(black bean|kidney bean|pinto bean|white bean|cannellini|fava|fava bean|broad bean|mung bean|black-eyed pea|black-eyed peas|rajma|ful medames|cassoulet|feijoada|frijoles|haricot|refried bean|baked bean|azuki|red bean|runner bean|cowpea|fasolada|ribollita|pasta e fagioli|bean stew)\b")),
+    (1 << 22, re.compile(r"\b(olives?(?!\s+oil)|tapenade|puttanesca)\b")),
+    (1 << 23, re.compile(r"\b(artichoke|artichokes|asparagus|white asparagus|fennel(?!\s+seed))\b")),
+    (1 << 24, re.compile(r"\b(okra|bhindi|bamia|gombo)\b")),
+    (1 << 25, re.compile(r"\b(beets?|beetroot|borscht|borsch|remolacha|barbabietola)\b")),
+    (1 << 26, re.compile(r"\b(carrots?|gajar|zanahoria|carote|karotte)\b")),
+    (1 << 27, re.compile(r"\b(taro|cassava|yuca|manioc|cocoyam|dasheen|breadfruit|fufu|tapioca|sago)\b")),
+]
+
+HERO_ORCHARD_LO = (1 << 0) | (1 << 1) | (1 << 2) | (1 << 3) | (1 << 4) | (1 << 16) | (1 << 19)
+HERO_BERRY_LO = (1 << 5) | (1 << 6) | (1 << 7)
+HERO_CITRUS_LO = (1 << 8) | (1 << 9) | (1 << 10)
+HERO_TROPICAL_LO = (1 << 11) | (1 << 12) | (1 << 13) | (1 << 14)
+HERO_FRUIT_ALL_LO = HERO_ORCHARD_LO | HERO_BERRY_LO | HERO_CITRUS_LO | HERO_TROPICAL_LO | (1 << 15) | (1 << 17) | (1 << 18)
+RE_HERO_ACC_SPLIT = re.compile(r"\b(with|con|served with|topped with)\b")
+RE_HERO_STANDALONE_FORM = re.compile(r"\b(churros?|donuts?|doughnuts?|beignets?|loukoumades|lokma|gulab jamun|jalebi|bunuelos?|oliebollen|baklava|cannoli|tiramisu|creme brulee|panna cotta|flan|panettone|pavlovas?|lamingtons?|waffles?|crepes?)\b")
+
+DESSERT_FORM_PATTERNS: list[tuple[int, re.Pattern]] = [
+    (1 << 14, re.compile(r"\b(arroz con leche|arroz doce|sutlac|sutlaci|kheer|payasam|rice pudding|sticky rice|sweet rice|tapioca|sago|bubur|firni|sheer khurma|thiakry|degue|biko|mazamorra|canjica)\b")),
+    (1 << 0, re.compile(r"\b((?<!vettu\s)cakes?|tortes?|gateau|bolo|tarta|cheesecakes?|sponge(?!\s+candy)|chiffon|castella|medovik|tres leches|brownies?|cupcakes?|muffins?|shortcake|lamingtons?|sachertorte|kuchen|sharlotka|bustrengo)\b")),
+    (1 << 1, re.compile(r"\b(pies?|tarts?|tarte|tartlets?|taart|galettes?|crostata|clafoutis?|cobblers?|crumbles?|strudels?|pastel de nata|egg tarts?|melktert|tarte tatin|banoffee|turnovers?|hand pie)\b")),
+    (1 << 2, re.compile(r"\b(churros?|donuts?|doughnuts?|beignets?|zeppole|bomboloni|paczki|oliebollen|lokma|loukoumades|jalebi|gulab jamun|malpua|puff[- ]?puff|mandazi|mandasi|mikate|makara|vitumbuwa|zitumbuwa|koeksister|picarones|bunuelos?|sopapillas?|fritters?|malasadas?|turon|hotteok|chebakia|chak-chak)\b")),
+    (1 << 3, re.compile(r"\b(baklava|baklawa|knafeh|kunafa|sfogliatell[ae]|cannoli|mille[- ]feuille|croissants?|kouign[- ]amann|galaktoboureko|kataifi|basbousa|revani|eclairs?|profiteroles?|puff pastry|phyllo|filo|briouat)\b")),
+    (1 << 4, re.compile(r"\b(puddings?|pouding|custards?|flan|creme brulee|panna cotta|mousse|tiramisu|zabaglione|trifle|parfait|natillas|crema catalana|pudim|quindim|malva|rasmalai|umm ali|mahalabia|muhallebi|cendol|halo[- ]halo|serradura|haupia|ladob|bananas? au lait)\b")),
+    (1 << 5, re.compile(r"\b(ice[- ]?cream|gelato|sorbet|sherbet|granita|kulfi|bingsu|kakigori|semifreddo|affogato|frozen|paletas?|falooda|dondurma)\b")),
+    (1 << 6, re.compile(r"\b(cookies?|biscuits?|shortbread|macarons?|macaroons?|biscotti|alfajor|alfajores|polvoron|speculaas|stroopwafel|madeleines?|pryanik|maamoul|melomakarona|kourabiedes|gingerbread|amaretti|mooncakes?|brittle|chikki|nougat|turron|wafers?|sables?)\b")),
+    (1 << 7, re.compile(r"\b(brigadeiros?|beijinho|truffles?|fudge|marzipan|halva|halwa|xalwo|ladoo|laddu|barfi|burfi|peda|sandesh|rasgulla|mochi|daifuku|dorayaki|taiyaki|kuih|kue|bibingka|puto|cocada|dulce de leche|cajeta|lokum|turkish delight|churchkhela|pavlova|candy|bonbon)\b")),
+    (1 << 8, re.compile(r"\b(pancakes?|waffles?|crepes?|malawah|blintz|syrniki|aebleskiver|poffertjes|kaiserschmarrn|french toast|pain perdu|scones?|brioche|cinnamon rolls?|sweet rolls?|kanelbulle|semla|kolaches?|pan dulce|concha|sweet bread|banana bread|panettone|babka|stollen|tsoureki|ablo|akpan)\b")),
+]
+
+DESSERT_FLAV_PATTERNS: list[tuple[int, re.Pattern]] = [
+    (1 << 9, re.compile(r"\b(chocolate|cocoa|cacao|espresso|coffee|mocha|tiramisu|nutella|ganache|brownies?|brigadeiros?)\b")),
+    (1 << 10, re.compile(r"\b(apple|pear|berry|strawberry|blueberry|raspberry|cherry|peach|apricot|plum|lemon|lime|orange|yuzu|fig|date|raisin|cranberry|rhubarb|pumpkin)\b")),
+    (1 << 11, re.compile(r"\b(almond|pistachio|walnut|hazelnut|pecan|peanut|cashew|sesame|tahini|marzipan|praline|chestnut|pine nut)\b")),
+    (1 << 12, re.compile(r"\b(cinnamon|cardamom|vanilla|nutmeg|clove|ginger|saffron|rose water|rosewater|orange blossom|anise|matcha|green tea)\b")),
+    (1 << 13, re.compile(r"\b(caramel|honey|maple|dulce de leche|condensed milk|mascarpone|ricotta|cream cheese|whipped cream|custard|heavy cream|butterscotch|toffee|molasses|jaggery|palm sugar)\b")),
+    (1 << 15, re.compile(r"\b(mango|coconut|banana|plantain|pineapple|passionfruit|papaya|pandan|ube)\b")),
+]
+DESSERT_FORM_MASK = 0x41FF
+RE_DESSERT_FALLBACK_CONF = re.compile(r"\b(caramel|toffee|praline|meringues?)\b")
+
+
+def compute_dish_hero_masks(name: str, ing_names: list[str], is_sweet: bool) -> tuple[int, int, int, int]:
+    """Compute exact 64-bit (hero_t_lo, hero_t_hi, hero_a_lo, hero_a_hi) matching build_v11_features.py."""
+    n_fold = fold_ascii(name)
+    ing_text = fold_ascii(" ".join(ing_names))
+    all_t_lo = compute_mask(n_fold, HERO_LO_PATTERNS)
+    all_t_hi = compute_mask(n_fold, HERO_HI_PATTERNS)
+    m = RE_HERO_ACC_SPLIT.search(n_fold)
+    if not m:
+        th_lo, th_hi = all_t_lo, all_t_hi
+    else:
+        head_str = n_fold[: m.start()].strip()
+        h_lo = compute_mask(head_str, HERO_LO_PATTERNS)
+        h_hi = compute_mask(head_str, HERO_HI_PATTERNS)
+        if h_lo != 0 or h_hi != 0:
+            tail_fruit = (all_t_lo & ~h_lo) & HERO_FRUIT_ALL_LO
+            if (h_lo & ~(1 << 30)) == 0 and tail_fruit != 0:
+                th_lo, th_hi = (h_lo | tail_fruit), h_hi
+            else:
+                th_lo, th_hi = h_lo, h_hi
+        elif is_sweet and RE_HERO_STANDALONE_FORM.search(head_str):
+            th_lo, th_hi = 0, 0
+        else:
+            th_lo, th_hi = all_t_lo, all_t_hi
+    ah_lo = all_t_lo | compute_mask(ing_text, HERO_LO_PATTERNS)
+    ah_hi = all_t_hi | compute_mask(ing_text, HERO_HI_PATTERNS)
+    return th_lo, th_hi, ah_lo, ah_hi
+
+
+def classify_dessert_mask_v15(name: str, ing_names: list[str], is_sweet: bool) -> int:
+    """Compute exact 16-bit dessert form+flavor bitmask matching build_v11_features.py."""
+    if not is_sweet:
+        return 0
+    text = fold_ascii(f"{name} {' '.join(ing_names)}")
+    m = compute_mask(text, DESSERT_FORM_PATTERNS)
+    if (m & DESSERT_FORM_MASK) == 0 and RE_DESSERT_FALLBACK_CONF.search(text):
+        m |= (1 << 7)
+    m |= compute_mask(text, DESSERT_FLAV_PATTERNS)
+    return m if m != 0 else 1
+
 MEAT_STOCK_OR_SAUCE_INGS = {
     "chicken stock", "beef stock", "pork stock", "fish stock", "bone broth",
     "chicken broth", "beef broth", "fish sauce", "oyster sauce", "shrimp paste",
@@ -178,7 +317,8 @@ SAVORY_VETO_RE = re.compile(
     r"ramen|pho|laksa|rice|pilaf|biryani|paella|risotto|noodle|pasta|taco|"
     r"burrito|sandwich|burger|pizza|flatbread|salad|slaw|ceviche|quiche|empanada|"
     r"samosa|borek|burek|spanakopita|khachapuri|pierogi|dumpling|gyoza|momo|"
-    r"crab cake|fish cake|rice cake|taro cake|turnip cake|yam cake|potato cake|"
+    r"crab cake|fish cake|rice cake|taro cake|turnip cake|yam cake|(?<!sweet\s)potato cake|"
+    r"tuna|salmon|cod|sardine|anchovy|potato fritter|stuffed|brik\b|pastel\b|"
     r"onion fritter|cod fritter|saltfish|conch fritter|bean fritter|akara|acaraje)\b",
     re.I,
 )
@@ -227,20 +367,47 @@ def is_rejected_harvest_entry(name: str, blurb: str = "") -> bool:
 
 
 def has_same_country_name_overlap(cand_name: str, existing_folded_names: list[str]) -> bool:
-    """Reject near-duplicate single-word/short variants of an existing dish in the same country."""
+    """Reject near-duplicate single-word/short/hyphen-folded variants of an existing dish in the same country."""
     cf = fold_ascii(cand_name)
     c_base = re.sub(r"\([^)]*\)", "", cf).strip()
+    c_compact = re.sub(r"[^a-z0-9]", "", c_base)
     c_toks = [t for t in re.split(r"[\s\-']+", c_base) if len(t) >= 4]
+    c_lead = re.sub(r"[^a-z0-9]", "", c_base.split()[0]) if c_base.split() else ""
     for ef in existing_folded_names:
         e_base = re.sub(r"\([^)]*\)", "", ef).strip()
-        if c_base == e_base:
+        e_compact = re.sub(r"[^a-z0-9]", "", e_base)
+        if c_base == e_base or (c_compact and c_compact == e_compact):
             return True
+        # Catch hyphenated vs non-hyphenated duplicates (e.g. "Blá-Blá de Fruta-Pão" vs "Bláblá")
+        if len(c_compact) >= 5 and len(e_compact) >= 5:
+            if c_compact.startswith(e_compact) or e_compact.startswith(c_compact):
+                return True
         # e.g., candidate "Sigá" vs existing "Siga Okra and Seafood Stew", or "Ladob" vs "Ladob Bannann"
         if len(c_toks) == 1 and re.search(rf"\b{re.escape(c_toks[0])}\b", e_base):
             return True
         e_toks = [t for t in re.split(r"[\s\-']+", e_base) if len(t) >= 4]
         if len(e_toks) == 1 and re.search(rf"\b{re.escape(e_toks[0])}\b", c_base):
             return True
+        # Also catch hyphenated lead token ("bla-bla" -> "blabla" in "blabla")
+        if len(c_lead) >= 5 and re.search(rf"\b{re.escape(c_lead)}\b", e_compact):
+            return True
+    return False
+
+
+# Generic pan-regional bare titles capped across countries (prefer local dish names!)
+CAPPED_BARE_TITLES = {
+    "ugali", "fufu", "peppersoup", "pepper soup", "jollof rice", "puff-puff", "puff puff",
+    "akara", "mandazi", "kachumbari", "chakalaka", "boerewors", "cachupa", "baba ghanoush",
+    "hummus", "shakshuka", "baklava", "kebab", "pilov", "plov", "dolma", "sarma", "empanada",
+    "ceviche", "tamale", "arepa", "pupusa", "roti", "soto", "satay", "laksa", "congee",
+}
+
+
+def is_overused_bare_title(name: str, global_bare_counts: Counter[str], max_countries: int = 2) -> bool:
+    """Prevent identical pan-regional bare titles (like Ugali x7 or Peppersoup x3) from flooding multiple nations."""
+    nf = fold_ascii(name).strip()
+    if nf in CAPPED_BARE_TITLES and global_bare_counts[nf] >= max_countries:
+        return True
     return False
 
 
@@ -406,12 +573,21 @@ def sanitize_clean_blurb(
     is_sweet: bool,
     used_blurbs: set[str],
 ) -> str:
-    """Produce a clean, unique, <= 108-char culinary blurb with 0 em-dashes, 0 Cyrillic, 0 jargon."""
+    """Produce a clean, unique, <= 108-char culinary blurb with 0 em-dashes, 0 Cyrillic, 0 jargon, 0 Wiki IPA/fragments."""
     b = unicodedata.normalize("NFC", str(raw_blurb or "")).strip()
+    # Strip Wikipedia pronunciation parentheticals "(; Afrikaans: [...])" and IPA brackets "[...]"
+    b = re.sub(r"\(\s*;[^)]*\)", "", b)
+    b = re.sub(r"\[[^\]]+\]", "", b)
+    b = re.sub(r"\(\s*\)", "", b)
     b = EM_EN_DASH_RE.sub(", ", b)
-    b = re.sub(r"\[\d+\]", "", b)
     b = CYRILLIC_RE.sub("", b)
+    b = re.sub(r"\s+([,.;:])", r"\1", b)
     b = re.sub(r"\s+", " ", b).strip()
+    # Reject truncated lowercase Wikipedia fragments (e.g., "is a traditional Santomean dish...")
+    if b and (b[0].islower() or re.match(r"^(is|are|was|were|a|an)\s+", b)):
+        b = ""
+    if "(;" in b or "[" in b or "]" in b:
+        b = ""
     for _w, rx in BANNED_BLURB_RES:
         if rx.search(b):
             b = ""
@@ -477,6 +653,8 @@ def sanitize_clean_blurb(
             "Baked & Gratin": "oven bake",
         }
         noun = fmt_nouns.get(fmt_label, "specialty")
+        if fmt_label == "Rice Dish" and re.search(r"\b(porridge|ugali|nshima|sadza|fufu|pap\b|papa\b|polenta|couscous|boule|to\b|millet|sorghum|cornmeal|maize|salamat)\b", fold_ascii(name)):
+            noun = "grain porridge"
         cands = [
             f"Traditional {country_name} {noun} {verb} {ing_phrase}.",
             f"Regional {country_name} {noun} featuring {ing_phrase}.",
@@ -510,9 +688,16 @@ def infer_dish_taxonomy(
     full_text = f"{nf} {ing_str}"
     title_desc = f"{nf} {bf} {hc}"
 
-    # 1. Sweet vs Savory polarity
+    # 1. Sweet vs Savory polarity (NEVER sweet if real meat/fish ingredient is present!)
+    raw_meat_a = compute_mask(full_text, V15_MEAT_HERO_PATTERNS)
+    raw_prot_a = compute_mask(full_text, V15_PROTEIN_PATTERNS)
+    has_animal_meat = (raw_meat_a != 0) or ((raw_prot_a & MEAT_PROT_BITS) != 0)
     is_sweet = False
-    if ("dessert" in hc or "sweet" in hc or SWEET_TITLE_RE.search(nf)) and not SAVORY_VETO_RE.search(nf):
+    if (
+        not has_animal_meat
+        and ("dessert" in hc or "sweet" in hc or SWEET_TITLE_RE.search(nf))
+        and not SAVORY_VETO_RE.search(nf)
+    ):
         is_sweet = True
 
     # 2. Meat & protein bitmasks (fixed V15 patterns)
@@ -553,23 +738,32 @@ def infer_dish_taxonomy(
         cat = CAT_IDX["dessert_sweet"]
         fmt = 15
         course = 3
-        if re.search(r"\b(fried|fritter|donut|doughnut|churro|beignet|puff puff|mandazi|mahamri|lokma|jalebi|bunuelo|koeksister)\b", title_desc):
+        if re.search(r"\b(fried|fritter|fritters|donut|donuts|doughnut|doughnuts|churro|churros|beignet|beignets|puff[- ]?puff|mandazi|mandasi|mikate|makara|vitumbuwa|zitumbuwa|mahamri|lokma|jalebi|bunuelo|koeksister)\b", title_desc):
             lane = 3
-            mins = det_int(name, 20, 35)
-        elif re.search(r"\b(pudding|custard|mousse|gelato|ice cream|kulfi|chilled|no-bake|tiramisu|flan|kheer|arroz doce|porridge)\b", title_desc):
-            lane = 0 if re.search(r"\b(chilled|ice cream|gelato|mousse|tiramisu|no-bake|kulfi)\b", title_desc) else 6
-            mins = det_int(name, 15, 25) if lane == 0 else det_int(name, 30, 48)
+            mins = det_int(name, 20, 32)
+        elif re.search(r"\b(chilled|ice cream|gelato|mousse|tiramisu|no-bake|kulfi|degue|thiakry|sorbet)\b", title_desc):
+            lane = 0
+            mins = det_int(name, 14, 24)
+        elif re.search(r"\b(tart|tarte|pie|melktert|cake|bolo|torte|cookie|biscuit|baklava|knafeh|pastry|strudel|bustrengo|scone|muffin|brownie|brioche|babka|stollen|panettone)\b", title_desc):
+            lane = 5
+            mins = det_int(name, 35, 58)
+        elif re.search(r"\b(pudding|custard|flan|kheer|arroz doce|porridge|poached|simmered|ladob|bananas? au lait|halva|halwa|xalwo|canjica|compote)\b", title_desc):
+            lane = 6
+            mins = det_int(name, 25, 42)
         else:
             lane = 5
-            mins = det_int(name, 35, 65)
+            mins = det_int(name, 35, 58)
     elif re.search(r"\b(ramen|pho\b|laksa|noodle soup|udon soup|soba soup|lagman|mohinga|thukpa|khao soi|batchoy)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["noodle_soup"], 1, 1, 4, det_int(name, 35, 65)
-    elif re.search(r"\b(pasta|spaghetti|noodle|noodles|macaroni|lasagna|vermicelli|chow mein|pad thai|fideua|halushky|spatzle)\b", title_desc):
+    elif re.search(r"\b(pasta|spaghetti|noodle|noodles|macaroni|lasagna|vermicelli|chow mein|pad thai|fideua|halushky|spatzle|naengmyeon)\b", title_desc):
         cat, fmt, course = CAT_IDX["dry_noodle_pasta"], 2, 1
-        lane, mins = (1, det_int(name, 20, 35)) if is_asian else (4, det_int(name, 22, 40))
+        if "naengmyeon" in title_desc or re.search(r"\b(chilled|cold)\s+.*noodle", title_desc):
+            lane, mins = 0, det_int(name, 12, 20)
+        else:
+            lane, mins = (1, det_int(name, 20, 35)) if is_asian else (4, det_int(name, 22, 40))
     elif re.search(r"\b(ceviche|crudo|tartare|carpaccio|sashimi|poke\b|kokoda|ika mata|kinilaw|stroganina|gravlax|kitfo|raw fish)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["raw_cured_seafood"], 11, 2, 0, det_int(name, 12, 22)
-    elif re.search(r"\b(salad|slaw|tabbouleh|fattoush|salade|ensalada|insalata|achard|kachumber)\b", title_desc):
+    elif re.search(r"\b(salad|slaw|tabbouleh|fattoush|salade|ensalada|insalata|achard|kachumber)\b", title_desc) or (re.search(r"\bkimchi\b", nf) and not re.search(r"\b(soup|jjigae|stew|pancake|jeon|fried rice|noodle)\b", title_desc)):
         cat, fmt, course, lane, mins = CAT_IDX["fresh_salad"], 11, 2, 0, det_int(name, 10, 22)
     elif re.search(r"\b(soup|broth|chowder|bisque|borscht|borsch|sopa|caldo|shorba|chorba|harira|soto|sinigang|jjigae|potage|gumbo|bouillabaisse|yushka|kapusniak|bograch)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["soup_broth"], 1, 1, 4, det_int(name, 35, 75)
@@ -583,22 +777,26 @@ def infer_dish_taxonomy(
         mins = det_int(name, 30, 55)
     elif re.search(r"\b(taco|burrito|quesadilla|wrap|sandwich|burger|banh mi|shawarma|gyro|doner|arepa|pupusa|panini|roll|roti wrap|kathi)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["wrap_taco_sandwich"], 4, 0, 1, det_int(name, 18, 35)
-    elif re.search(r"\b(pizza|flatbread|naan|paratha|roti|chapati|dosa|injera|lahoh|khachapuri|pide|lahmacun|focaccia|bread|crepe|galette|blini|pancake|nalysnyky|pampushky|kisra|aish|msemen)\b", title_desc):
+    elif re.search(r"\b(pizza|flatbread|naan|paratha|roti|chapati|dosa|injera|lahoh|khachapuri|pide|lahmacun|focaccia|bread|crepe|galette|blini|pancakes?|bindaetteok|jeon\b|nalysnyky|pampushky|kisra|aish|msemen)\b", title_desc):
         cat, fmt, course = CAT_IDX["flatbread_pizza_pancake"], 5, 0
-        lane = 1 if re.search(r"\b(pancake|crepe|dosa|blini|injera|lahoh|msemen|paratha|roti|nalysnyky)\b", title_desc) else 5
+        lane = 1 if re.search(r"\b(pancakes?|bindaetteok|jeon\b|crepe|dosa|blini|injera|lahoh|msemen|paratha|roti|nalysnyky)\b", title_desc) else 5
         mins = det_int(name, 20, 45)
+    elif re.search(r"\b(stir[- ]?fri(?:ed)?|stir[- ]?fry|wok)\b", title_desc):
+        cat, fmt, course, lane, mins = CAT_IDX["grilled_roasted_seared"], (9 if is_asian else 13), 0, 1, det_int(name, 16, 26)
     elif re.search(r"\b(fried|crispy|fritter|akara|acaraje|pakora|bhaji|vada|croquette|schnitzel|katsu|tempura|falafel|deruny|latke|tostones|plantain chips|beignet)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["crisp_fried"], 8, 0, 3, det_int(name, 18, 35)
-    elif re.search(r"\b(hummus|baba ganoush|mutabbal|muhammara|tzatziki|guacamole|salsa|dip|spread|pate|chutney|sambal|mezze|tapenade|zaalouk|raita)\b", title_desc):
-        cat, fmt, course, lane, mins = CAT_IDX["dip_small_plate"], 12, 2, 0, det_int(name, 10, 22)
+    elif re.search(r"\b(hummus|baba ganoush|mutabbal|muhammara|tzatziki|guacamole|salsa|dip|spread|pate|chutney|sambal|mezze|tapenade|zaalouk|raita|relish|poutou|hot sauce|pepper sauce|achard)\b", title_desc):
+        cat, fmt, course, lane, mins = CAT_IDX["dip_small_plate"], 12, 2, 0, det_int(name, 10, 20)
+    elif re.search(r"\b(curry|masala|stew|braise|braised|ragout|ragu|goulash|tagine|tajine|rendang|gulai|adobo|mole|wat\b|mafe|yassa|egusi|moambe|nyembwe|calulu|moqueca|feijoada|cassoulet|dal|daal|chana|rajma|potjie|vereshchaka|pechenia|mataba|molho|mash|bean mash|greens|leaves|salona|thareed|marag|machboos|majboos|harees|madrooba|riha|tacho|minchi|eobok|jjigae|jeongol)\b", title_desc):
+        cat = CAT_IDX["curry_stew_braise"]
+        fmt = 0 if re.search(r"\b(curry|masala|korma|vindaloo|rendang|gulai|mole|wat\b|mafe|dal|daal|riha)\b", title_desc) else 10
+        course, lane, mins = 0, 6, det_int(name, 38, 75)
     elif re.search(r"\b(omelet|omelette|frittata|shakshuka|menemen|scrambled|egg\b|kuku|chilaquiles)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["egg_skillet"], 13, 0, 1, det_int(name, 15, 28)
-    elif re.search(r"\b(grill|grilled|kebab|kabob|skewer|satay|suya|nyama choma|brochette|bbq|barbecue|smoked|charred|tandoori|tikka|asado|churrasco|mechoui|braai|jerk|inihaw|yakitori)\b", title_desc):
+    elif re.search(r"\b(grill|grilled|kebab|kabob|skewer|satay|suya|nyama choma|brochette|bbq|barbecue|charred|tandoori|tikka|asado|churrasco|mechoui|braai|jerk|inihaw|yakitori)\b", title_desc) or re.search(r"\bsmoked\b", nf):
         cat, fmt, course, lane, mins = CAT_IDX["grilled_roasted_seared"], 7, 0, 2, det_int(name, 25, 50)
-    elif re.search(r"\b(curry|masala|stew|braise|braised|ragout|ragu|goulash|tagine|tajine|rendang|gulai|adobo|mole|wat\b|mafe|yassa|egusi|moambe|nyembwe|calulu|moqueca|feijoada|cassoulet|dal|daal|chana|rajma|sauce|potjie|vereshchaka|pechenia)\b", title_desc):
-        cat = CAT_IDX["curry_stew_braise"]
-        fmt = 0 if re.search(r"\b(curry|masala|korma|vindaloo|rendang|gulai|mole|wat\b|mafe|dal|daal)\b", title_desc) else 10
-        course, lane, mins = 0, 6, det_int(name, 38, 75)
+    elif re.search(r"\bsauce\b", title_desc):
+        cat, fmt, course, lane, mins = CAT_IDX["curry_stew_braise"], 10, 0, 6, det_int(name, 35, 65)
     elif re.search(r"\b(roast|roasted|baked|bake|gratin|casserole|oven)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["grilled_roasted_seared"], 14, 0, 5, det_int(name, 38, 70)
     elif is_asian and re.search(r"\b(stir[- ]?fry|wok|glazed|teriyaki|sauteed)\b", title_desc):
@@ -754,6 +952,8 @@ def synthesize_v15_dish(
     spice_mask = compute_mask(full_text, SPICE_COMBO_PATTERNS)
     veg_t = compute_mask(nf, VEG_PRODUCE_PATTERNS)
     veg_a = compute_mask(full_text, VEG_PRODUCE_PATTERNS)
+    hero_t_lo, hero_t_hi, hero_a_lo, hero_a_hi = compute_dish_hero_masks(clean_nm, ing_names, tax["is_sweet"])
+    dessert_mask = classify_dessert_mask_v15(clean_nm, ing_names, tax["is_sweet"])
 
     dish_flags = 1 if tax["is_sweet"] else 0
     if tax["cat"] == CAT_IDX["dip_small_plate"]:
@@ -790,14 +990,14 @@ def synthesize_v15_dish(
         "quality": 6,
         "meat_title": tax["meat_title"],
         "meat_all": tax["meat_all"],
-        "hero_t_lo": 0,
-        "hero_t_hi": 0,
-        "hero_a_lo": 0,
-        "hero_a_hi": 0,
+        "hero_t_lo": hero_t_lo,
+        "hero_t_hi": hero_t_hi,
+        "hero_a_lo": hero_a_lo,
+        "hero_a_hi": hero_a_hi,
         "prot_title": tax["prot_title"],
         "prot_all": tax["prot_all"],
         "carrier": carrier,
-        "dessert": 1 if tax["is_sweet"] else 0,
+        "dessert": dessert_mask,
         "spice_mask": spice_mask,
         "veg_title": veg_t,
         "veg_all": veg_a,

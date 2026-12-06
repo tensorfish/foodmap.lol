@@ -101,17 +101,19 @@ const DEFAULT_THRESHOLDS = {
   lowSweetDesserts: 0,
   highSweetSavory: 0,
   negQualityStubs: 450,
-  hardStubsQleNeg25: 18,
+  hardStubsQleNeg25: 11,
   deadVocabSlots: 85,
   garbledVocabSlots: 0,
   vocabCollisionSlots: 0,
   activeJunkVocabSlots: 0,
-  roboticFallbackBlurbPct: 87.5,
+  roboticFallbackBlurbPct: 85.2,
   duplicateBlurbGroups: 0,
   recipeStepOrMtBlurbs: 0,
   sweetSavoryBlurb: 0,
-  thinCountriesLe10: 52,
-  thinCountriesLe15: 104,
+  wikiArtifactBlurbs: 0,
+  zeroHeroMaskPct: 13.8,
+  thinCountriesLe10: 14,
+  thinCountriesLe15: 66,
   thinCountriesLe20: 115,
 };
 
@@ -176,6 +178,7 @@ const JUNK_VOCAB_SET = new Set([
 
 const SWEET_SAVORY_ALLOWED_RX = /\b(sweet\s+and\s+sour|sweet[- ]?sour|sweet\s+chili|sweet\s+soy|teriyaki|glaze|glazed|bbq|barbecue|barbeque|mole|honey|maple|pineapple|peach|mango|apricot|plum|pomegranate|cranberry|apple|cherry|orange|tamarind|date|fig|raisin|prune|coconut|caramel|hoisin|kecap\s+manis|brown\s+sugar|palm\s+sugar|jaggery|molasses|char\s+siu|huli\s+huli|tahitian|nogada|general\s+tso|sesame\s+chicken|orange\s+chicken|sweet\s+potato|plantain|butternut|pumpkin|marmalade|jam|chutney|fruit\s+salad)\b/i;
 const SWEET_SAVORY_BLURB_RX = /\b(spiced stew|braised plate|hearty stew|rich stew|savory stew|noodle soup|brothy soup)\b/i;
+const WIKI_ARTIFACT_BLURB_RX = /\[[^\]]+\]|\(;|^[a-z]/;
 
 const MEAT_ING_STRICT_RX = /^(chicken|beef|pork|lamb|mutton|veal|duck|turkey|venison|boar|rabbit|bacon|ham|smoked ham|prosciutto|pancetta|chorizo|sausage|salami|andouille|oxtail|brisket|white fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|scallop|calamari|squid|octopus|anchovy|sardine|herring|mackerel|trout|ground beef|ground pork|ground chicken|pork belly|pork rib|beef short rib|chicken wing)$/i;
 const MEAT_ING_NON_SEASONING_RX = /^(chicken|beef|pork|lamb|mutton|veal|duck|turkey|venison|boar|rabbit|bacon|ham|smoked ham|prosciutto|pancetta|chorizo|sausage|salami|andouille|oxtail|brisket|white fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|scallop|calamari|squid|octopus|sardine|herring|mackerel|trout|ground beef|ground pork|ground chicken|pork belly|pork rib|beef short rib|chicken wing)$/i;
@@ -449,6 +452,8 @@ async function main() {
   let hardStubsQleNeg25 = 0;
   let roboticFallbackBlurbs = 0;
   let sweetSavoryBlurb = 0;
+  let zeroHeroMasks = 0;
+  const wikiArtifactBlurbs = [];
   const recipeStepBlurbs = [];
   const blurbFreq = new Map();
   const actualIngUses = new Uint32Array(atlas.ingredients.length);
@@ -563,9 +568,15 @@ async function main() {
     if (bin.inv && bin.inv.quality[i] < 0) negQualityStubs++;
     if (bin.inv && bin.inv.quality[i] <= -25) hardStubsQleNeg25++;
 
-    // 8. Blurbs: robotic fallback, duplicates, raw recipe-step/MT, sweet-with-savory blurb
+    // 8. Blurbs: robotic fallback, duplicates, raw recipe-step/MT, sweet-with-savory blurb, wiki IPA/fragment artifacts
     if (ROBOTIC_BLURB_RX.test(blurb)) roboticFallbackBlurbs++;
     if (d.course === 'Sweet & Bakery' && SWEET_SAVORY_BLURB_RX.test(blurb)) sweetSavoryBlurb++;
+    if (WIKI_ARTIFACT_BLURB_RX.test(blurb)) {
+      wikiArtifactBlurbs.push({ id: i, cid: d.countryId, name: d.name, blurb: blurb.slice(0, 80) });
+    }
+    if (bin.inv && bin.inv.heroAllLo[i] === 0 && bin.inv.heroAllHi[i] === 0 && bin.inv.heroTitleLo[i] === 0 && bin.inv.heroTitleHi[i] === 0) {
+      zeroHeroMasks++;
+    }
     if (RECIPE_STEP_OR_MT_BLURB_RX.test(blurb)) {
       recipeStepBlurbs.push({ id: i, cid: d.countryId, name: d.name, blurb: blurb.slice(0, 90) });
     }
@@ -708,6 +719,7 @@ async function main() {
 
   const shiftedFmtIdxArchetypes = Object.values(shiftedBreakdown).reduce((a, b) => a + b, 0);
   const roboticFallbackBlurbPct = +((100 * roboticFallbackBlurbs) / stats.dishCount).toFixed(2);
+  const zeroHeroMaskPct = +((100 * zeroHeroMasks) / stats.dishCount).toFixed(2);
 
   const v15Metrics = {
     shiftedFmtIdxArchetypes,
@@ -741,6 +753,9 @@ async function main() {
     duplicateBlurbDishes,
     recipeStepOrMtBlurbs: recipeStepBlurbs.length,
     sweetSavoryBlurb,
+    wikiArtifactBlurbs: wikiArtifactBlurbs.length,
+    zeroHeroMasks,
+    zeroHeroMaskPct,
     thinCountriesLe10,
     thinCountriesLe15,
     thinCountriesLe20,
@@ -755,6 +770,7 @@ async function main() {
     rawSaladGe40: rawSaladGe40Samples.slice(0, 10),
     slowBraiseLe20: slowBraiseLe20Samples.slice(0, 10),
     recipeStepBlurbs: recipeStepBlurbs.slice(0, 10),
+    wikiArtifactBlurbs: wikiArtifactBlurbs.slice(0, 15),
     garbledVocab: garbledVocabList.slice(0, 20),
     vocabCollisions: vocabCollisionList.slice(0, 20),
     activeJunkVocab: activeJunkVocabList.slice(0, 20),
@@ -795,6 +811,8 @@ async function main() {
     ['duplicateBlurbGroups', 'Duplicate blurb groups', v15Metrics.duplicateBlurbGroups, thresholds.duplicateBlurbGroups, ''],
     ['recipeStepOrMtBlurbs', 'Raw recipe-step / MT blurbs', v15Metrics.recipeStepOrMtBlurbs, thresholds.recipeStepOrMtBlurbs, ''],
     ['sweetSavoryBlurb', 'Desserts w/ savory stew/braise blurb', v15Metrics.sweetSavoryBlurb, thresholds.sweetSavoryBlurb, ''],
+    ['wikiArtifactBlurbs', 'Wiki IPA / fragment blurb leaks', v15Metrics.wikiArtifactBlurbs, thresholds.wikiArtifactBlurbs, ''],
+    ['zeroHeroMaskPct', 'Zero-hero-mask catalog rate', v15Metrics.zeroHeroMaskPct, thresholds.zeroHeroMaskPct, '%'],
     ['thinCountriesLe10', 'Thin countries (<= 10 dishes)', v15Metrics.thinCountriesLe10, thresholds.thinCountriesLe10, ''],
     ['thinCountriesLe15', 'Thin countries (<= 15 dishes)', v15Metrics.thinCountriesLe15, thresholds.thinCountriesLe15, ''],
     ['thinCountriesLe20', 'Thin countries (<= 20 dishes)', v15Metrics.thinCountriesLe20, thresholds.thinCountriesLe20, ''],
