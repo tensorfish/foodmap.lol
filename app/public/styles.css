@@ -4233,11 +4233,13 @@ input:focus-visible {
 }
 
 .gcmp-sim-block {
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-top: 6px;
-  border-top: 1px solid var(--border);
+  gap: 5px;
+  padding: 9px 12px 10px;
+  border-top: 1px solid var(--border-strong);
+  background: var(--bg-solid);
 }
 
 .gcmp-sim-hdr,
@@ -4248,12 +4250,16 @@ input:focus-visible {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-muted);
+  flex-shrink: 0;
 }
 
 .gcmp-sim-list {
   display: flex;
   flex-direction: column;
   gap: 3px;
+  height: calc(5 * 36px + 4 * 3px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .gcmp-pager {
@@ -4302,6 +4308,8 @@ input:focus-visible {
   display: flex;
   align-items: center;
   gap: 4px;
+  height: 36px;
+  flex: 0 0 36px;
   border-left: 2px solid transparent;
   border-radius: 1px;
   background: transparent;
@@ -4619,12 +4627,21 @@ input:focus-visible {
   }
 
   .globe-compare-tray .gcmp-sim-block {
-    padding-top: 5px;
+    padding: 7px 10px 8px;
     gap: 4px;
   }
 
+  .globe-compare-tray .gcmp-sim-list {
+    height: min(calc(5 * 33px + 4 * 3px), 24dvh);
+  }
+
+  .globe-compare-tray .gcmp-sim-row {
+    height: 33px;
+    flex: 0 0 33px;
+  }
+
   .globe-compare-tray .gcmp-sim-pick {
-    padding: 4px 6px;
+    padding: 3px 6px;
   }
 
   .globe-compare-tray .gcmp-sim-name {
@@ -4647,7 +4664,7 @@ input:focus-visible {
   }
 
   .globe-compare-tray.is-expanded .gcmp-list {
-    padding: 10px 10px 14px;
+    padding: 0;
   }
 }
 

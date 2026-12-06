@@ -1,4 +1,4 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=15.0';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=15.1';
 import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.39';
 import { audio } from '/js/audio.js?v=11.33';
 import { renderFlagHtml } from '/js/flags.js?v=11.33';
@@ -895,7 +895,7 @@ function selectComparedDish(key, idx) {
     }
   }
   syncGlobeComparisons();
-  renderGlobeCompareTray({ preserveScroll: sameCountry });
+  renderGlobeCompareTray({ preserveScroll: false });
   audio.tick(1.08);
 }
 
@@ -1090,7 +1090,6 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
         <button class="gcmp-act-btn is-primary" data-cmp-origin="${curDish.id}" type="button">Jump Here</button>
         <button class="gcmp-act-btn" data-cmp-browse="${esc(entry.key)}" type="button">All Dishes</button>
       </div>
-      ${simListHtml}
     </article>
   `;
 
@@ -1108,6 +1107,7 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
     </div>
     ${tabsHtml}
     <div class="gcmp-list">${cardHtml}</div>
+    ${simListHtml}
   `;
 
   const nextTabs = tray.querySelector('.gcmp-tabs');
