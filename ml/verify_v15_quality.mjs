@@ -119,6 +119,8 @@ const DEFAULT_THRESHOLDS = {
   countriesMissingVegSavory: 0,
   zeroDessertMaskCount: 0,
   missingTitleProteinCount: 0,
+  staleEmbeddingPolarityOutliers: 0,
+  severeCategoryEmbeddingOutliers: 0,
   zeroHeroMaskPct: 12.2,
   thinCountriesLe10: 0,
   thinCountriesLe15: 0,
@@ -241,17 +243,49 @@ function parseDishesBinFull(dBuf, ctxDimHint = 20) {
   const readU32 = (len) => { const a = new Uint32Array(buf, off, len); off += len * 4; return a; };
   const readF32 = (len) => { const a = new Float32Array(buf, off, len); off += len * 4; return a; };
 
-  readI8(nDishes * dSoul);
-  readF32(nDishes);
+  const zsQ = readI8(nDishes * dSoul);
+  const zsS = readF32(nDishes);
+  const zSoul = new Float32Array(nDishes * dSoul);
+  for (let i = 0; i < nDishes; i++) {
+    const sc = zsS[i];
+    const base = i * dSoul;
+    let ns = 0;
+    for (let j = 0; j < dSoul; j++) {
+      const v = zsQ[base + j] * sc;
+      zSoul[base + j] = v;
+      ns += v * v;
+    }
+    if (ns > 1e-12) {
+      const inv = 1.0 / Math.sqrt(ns);
+      for (let j = 0; j < dSoul; j++) zSoul[base + j] *= inv;
+    }
+  }
   const flavors = readU8(nDishes * nFlavor);
   const archetype = readU8(nDishes);
   const regSpec = readU8(nDishes);
   const ctx = (flags & 2) ? readU8(nDishes * ctxDimHint) : null;
   const lineage = (flags & 4) ? readU8(nDishes) : null;
+  let dCore = 0;
+  let zCore = null;
   if (flags & 8) {
-    const dCore = readU32(1)[0];
-    readI8(nDishes * dCore);
-    readF32(nDishes);
+    dCore = readU32(1)[0];
+    const zcQ = readI8(nDishes * dCore);
+    const zcS = readF32(nDishes);
+    zCore = new Float32Array(nDishes * dCore);
+    for (let i = 0; i < nDishes; i++) {
+      const sc = zcS[i];
+      const base = i * dCore;
+      let ns = 0;
+      for (let j = 0; j < dCore; j++) {
+        const v = zcQ[base + j] * sc;
+        zCore[base + j] = v;
+        ns += v * v;
+      }
+      if (ns > 1e-12) {
+        const inv = 1.0 / Math.sqrt(ns);
+        for (let j = 0; j < dCore; j++) zCore[base + j] *= inv;
+      }
+    }
   }
   const craftProbs = (flags & 16) ? readU8(nDishes * 7) : null;
   const cookCal = (flags & 16) ? readU16(nDishes) : null;
@@ -267,7 +301,7 @@ function parseDishesBinFull(dBuf, ctxDimHint = 20) {
       spiceMask: readU16(nDishes), vegTitle: readU16(nDishes), vegAll: readU16(nDishes),
     };
   }
-  return { nDishes, dSoul, nFlavor, nArchetypes, flags, flavors, archetype, regSpec, ctx, lineage, craftProbs, cookCal, inv };
+  return { nDishes, dSoul, zSoul, dCore, zCore, nFlavor, nArchetypes, flags, flavors, archetype, regSpec, ctx, lineage, craftProbs, cookCal, inv };
 }
 
 function runCmd(args) {
@@ -627,6 +661,88 @@ async function main() {
     blurbFreq.set(blurb, (blurbFreq.get(blurb) || 0) + 1);
   }
 
+  // Stale embedding polarity outliers (z_core wrong-polarity cosine margin > 0.25)
+  // and severe savory category outliers (z_core or z_soul: own_cat_sim < 0.30 && best - own > 0.35)
+  let staleEmbeddingPolarityOutliers = 0;
+  const staleEmbeddingSamples = [];
+  const severeCatOutlierSet = new Set();
+  const severeCatSamples = [];
+  const computeCatCentroids = (vecs, dim) => {
+    const cent = Array.from({ length: 15 }, () => new Float32Array(dim));
+    for (let i = 0; i < stats.dishCount; i++) {
+      const c = bin.inv.cat[i];
+      if (c >= 15) continue;
+      const b = i * dim;
+      const t = cent[c];
+      for (let j = 0; j < dim; j++) t[j] += vecs[b + j];
+    }
+    for (let c = 0; c < 15; c++) {
+      let ns = 0;
+      for (let j = 0; j < dim; j++) ns += cent[c][j] * cent[c][j];
+      if (ns > 1e-12) {
+        const inv = 1.0 / Math.sqrt(ns);
+        for (let j = 0; j < dim; j++) cent[c][j] *= inv;
+      }
+    }
+    return cent;
+  };
+  if (bin.zCore && bin.dCore > 0 && bin.inv) {
+    const dCore = bin.dCore;
+    const cent = computeCatCentroids(bin.zCore, dCore);
+    const sims = new Float32Array(15);
+    for (let i = 0; i < stats.dishCount; i++) {
+      const c = bin.inv.cat[i];
+      if (c >= 15) continue;
+      const b = i * dCore;
+      for (let k = 0; k < 15; k++) {
+        let s = 0;
+        const ck = cent[k];
+        for (let j = 0; j < dCore; j++) s += bin.zCore[b + j] * ck[j];
+        sims[k] = s;
+      }
+      let maxSav = -2;
+      for (let k = 0; k < 14; k++) if (sims[k] > maxSav) maxSav = sims[k];
+      const margin = c === 14 ? (maxSav - sims[14]) : (sims[14] - maxSav);
+      if (margin > 0.25) {
+        staleEmbeddingPolarityOutliers++;
+        if (staleEmbeddingSamples.length < 10) {
+          staleEmbeddingSamples.push({ id: i, name: atlas.dishes[i][0], cat: c, margin: +margin.toFixed(3) });
+        }
+      }
+      if (c < 14 && sims[c] < 0.30 && (maxSav - sims[c]) > 0.35) {
+        severeCatOutlierSet.add(i);
+        if (severeCatSamples.length < 10) {
+          severeCatSamples.push({ id: i, name: atlas.dishes[i][0], cat: c, space: 'z_core', own: +sims[c].toFixed(3), best: +maxSav.toFixed(3) });
+        }
+      }
+    }
+  }
+  if (bin.zSoul && bin.dSoul > 0 && bin.inv) {
+    const dSoul = bin.dSoul;
+    const cent = computeCatCentroids(bin.zSoul, dSoul);
+    const sims = new Float32Array(15);
+    for (let i = 0; i < stats.dishCount; i++) {
+      const c = bin.inv.cat[i];
+      if (c >= 14) continue;
+      const b = i * dSoul;
+      let maxSav = -2;
+      for (let k = 0; k < 14; k++) {
+        let s = 0;
+        const ck = cent[k];
+        for (let j = 0; j < dSoul; j++) s += bin.zSoul[b + j] * ck[j];
+        sims[k] = s;
+        if (s > maxSav) maxSav = s;
+      }
+      if (sims[c] < 0.30 && (maxSav - sims[c]) > 0.35) {
+        if (!severeCatOutlierSet.has(i) && severeCatSamples.length < 10) {
+          severeCatSamples.push({ id: i, name: atlas.dishes[i][0], cat: c, space: 'z_soul', own: +sims[c].toFixed(3), best: +maxSav.toFixed(3) });
+        }
+        severeCatOutlierSet.add(i);
+      }
+    }
+  }
+  const severeCategoryEmbeddingOutliers = severeCatOutlierSet.size;
+
   // Country-level checks: sparse (<6), dishCount sync, thin countries (<=10, <=15, <=20), rotated-staple clones
   let sparseCountries = 0;
   let dishCountMismatches = 0;
@@ -818,6 +934,8 @@ async function main() {
     countriesMissingVegSavory: countriesMissingVegSavoryList.length,
     zeroDessertMaskCount,
     missingTitleProteinCount: missingTitleProteinSamples.length,
+    staleEmbeddingPolarityOutliers,
+    severeCategoryEmbeddingOutliers,
     zeroHeroMasks,
     zeroHeroMaskPct,
     thinCountriesLe10,
@@ -837,6 +955,8 @@ async function main() {
     wikiArtifactBlurbs: wikiArtifactBlurbs.slice(0, 15),
     savoryFritterMarkedSweet: savoryFritterMarkedSweetSamples.slice(0, 10),
     missingTitleProtein: missingTitleProteinSamples.slice(0, 15),
+    staleEmbeddingPolarityOutliers: staleEmbeddingSamples,
+    severeCategoryEmbeddingOutliers: severeCatSamples,
     countriesMissingDessert: countriesMissingDessertList,
     countriesMissingBowl: countriesMissingBowlList,
     countriesMissingFresh: countriesMissingFreshList,
@@ -890,6 +1010,8 @@ async function main() {
     ['countriesMissingVegSavory', 'Countries missing Veg Savory (of 213)', v15Metrics.countriesMissingVegSavory, thresholds.countriesMissingVegSavory, ''],
     ['zeroDessertMaskCount', 'Desserts with zero dessert bitmask', v15Metrics.zeroDessertMaskCount, thresholds.zeroDessertMaskCount, ''],
     ['missingTitleProteinCount', 'Savory dishes missing title protein', v15Metrics.missingTitleProteinCount, thresholds.missingTitleProteinCount, ''],
+    ['staleEmbeddingPolarityOutliers', 'Stale z_core wrong-polarity (>0.25)', v15Metrics.staleEmbeddingPolarityOutliers, thresholds.staleEmbeddingPolarityOutliers, ''],
+    ['severeCategoryEmbeddingOutliers', 'Severe savory cat outliers (z_c/z_s)', v15Metrics.severeCategoryEmbeddingOutliers, thresholds.severeCategoryEmbeddingOutliers, ''],
     ['zeroHeroMaskPct', 'Zero-hero-mask catalog rate', v15Metrics.zeroHeroMaskPct, thresholds.zeroHeroMaskPct, '%'],
     ['thinCountriesLe10', 'Thin countries (<= 10 dishes)', v15Metrics.thinCountriesLe10, thresholds.thinCountriesLe10, ''],
     ['thinCountriesLe15', 'Thin countries (<= 15 dishes)', v15Metrics.thinCountriesLe15, thresholds.thinCountriesLe15, ''],
