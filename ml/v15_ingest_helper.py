@@ -719,17 +719,17 @@ def infer_dish_taxonomy(
     has_animal_meat = (raw_meat_a != 0) or ((raw_prot_a & MEAT_PROT_BITS) != 0)
     has_hard_savory_ing = bool(ing_set & HARD_SAVORY_DESSERT_VETO_INGS)
     is_sweet = False
-    is_sweet_potato_or_nut_cake = bool(
-        re.search(r"\b(cake|tart|pudding|bolo)\b", nf)
-        and (ing_set & {"sugar", "brown sugar", "honey"})
+    is_explicit_sweet_bake = bool(
+        re.search(r"\b(cake|tart|pie|pudding|bolo|cobbler|crisp|clafoutis|galette|strudel|cheesecake)\b", nf)
+        and (ing_set & {"sugar", "brown sugar", "honey", "maple syrup"})
         and not has_animal_meat
-        and not has_hard_savory_ing
+        and not bool(ing_set & {"onion", "red onion", "garlic", "shallot", "scallion", "habanero", "jalapeno", "chili", "tomato", "soy sauce", "fish sauce", "curry powder", "cumin", "black-eyed peas", "kidney bean"})
     )
     if (
         not has_animal_meat
-        and not has_hard_savory_ing
+        and (is_explicit_sweet_bake or not has_hard_savory_ing)
         and ("dessert" in hc or "sweet" in hc or SWEET_TITLE_RE.search(nf))
-        and (is_sweet_potato_or_nut_cake or not SAVORY_VETO_RE.search(nf))
+        and (is_explicit_sweet_bake or not SAVORY_VETO_RE.search(nf))
     ):
         is_sweet = True
 
@@ -816,7 +816,7 @@ def infer_dish_taxonomy(
         mins = det_int(name, 20, 45)
     elif re.search(r"\b(stir[- ]?fri(?:ed)?|stir[- ]?fry|wok)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["grilled_roasted_seared"], (9 if is_asian else 13), 0, 1, det_int(name, 16, 26)
-    elif re.search(r"\b(fried|crispy|fritter|akara|acaraje|pakora|bhaji|vada|croquette|schnitzel|katsu|tempura|falafel|deruny|latke|tostones|plantain chips|beignet)\b", title_desc):
+    elif re.search(r"\b(frybread|fry bread|fried|crispy|fritter|akara|acaraje|pakora|bhaji|vada|croquette|schnitzel|katsu|tempura|falafel|deruny|latke|tostones|plantain chips|beignet)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["crisp_fried"], 8, 0, 3, det_int(name, 18, 35)
     elif re.search(r"\b(hummus|baba ganoush|mutabbal|muhammara|tzatziki|guacamole|salsa|dip|spread|pate|chutney|sambal|mezze|tapenade|zaalouk|raita|relish|poutou|hot sauce|pepper sauce|achard)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["dip_small_plate"], 12, 2, 0, det_int(name, 10, 20)
@@ -835,11 +835,14 @@ def infer_dish_taxonomy(
     elif is_asian and re.search(r"\b(stir[- ]?fry|wok|glazed|teriyaki|sauteed)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["grilled_roasted_seared"], 9, 0, 1, det_int(name, 18, 30)
     else:
-        cat = CAT_IDX["curry_stew_braise"] if re.search(r"\b(leaves|greens|bean|beans|lentil|peanut|okra|palm oil|tomato)\b", ing_str) else CAT_IDX["grilled_roasted_seared"]
-        fmt = 10 if cat == CAT_IDX["curry_stew_braise"] else 13
-        course = 0
-        lane = 6 if fmt == 10 else 1
-        mins = det_int(name, 32, 55) if lane == 6 else det_int(name, 20, 35)
+        if re.search(r"\b(simmered|braised|rich|stew|cream|wine|leaves|greens|bean|beans|lentil|peanut|okra|palm oil|tomato|coconut|squash|mushroom)\b", f"{title_desc} {ing_str}"):
+            cat, fmt, course, lane, mins = CAT_IDX["curry_stew_braise"], 10, 0, 6, det_int(name, 35, 60)
+        elif re.search(r"\b(fresh|raw|chilled|cold|pickled|cured|marinated)\b", title_desc):
+            cat, fmt, course, lane, mins = CAT_IDX["fresh_salad"], 11, 2, 0, det_int(name, 12, 20)
+        elif re.search(r"\b(egg|eggs|omelet|frittata|breakfast|skillet)\b", f"{nf} {ing_str}"):
+            cat, fmt, course, lane, mins = CAT_IDX["egg_skillet"], 13, 0, 1, det_int(name, 16, 26)
+        else:
+            cat, fmt, course, lane, mins = CAT_IDX["grilled_roasted_seared"], 14, 0, 5, det_int(name, 30, 50)
 
     # 5. Archetype & Lineage (using fixed V15 classifiers + 8-bucket shifted-fmt guard!)
     techs = [5] if lane == 5 else ([7] if lane == 3 else ([6] if lane == 2 else ([17] if lane == 0 else ([3] if lane == 1 else [0]))))

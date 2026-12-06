@@ -106,14 +106,18 @@ const DEFAULT_THRESHOLDS = {
   garbledVocabSlots: 0,
   vocabCollisionSlots: 0,
   activeJunkVocabSlots: 0,
-  roboticFallbackBlurbPct: 83.5,
+  roboticFallbackBlurbPct: 82.2,
   duplicateBlurbGroups: 0,
   recipeStepOrMtBlurbs: 0,
   sweetSavoryBlurb: 0,
   wikiArtifactBlurbs: 0,
   savoryFritterMarkedSweet: 0,
   countriesMissingDessert: 0,
-  zeroHeroMaskPct: 13.3,
+  countriesMissingBowl: 0,
+  countriesMissingFresh: 0,
+  countriesMissingVegSavory: 0,
+  zeroDessertMaskCount: 0,
+  zeroHeroMaskPct: 13.1,
   thinCountriesLe10: 0,
   thinCountriesLe15: 0,
   thinCountriesLe20: 115,
@@ -457,6 +461,7 @@ async function main() {
   let roboticFallbackBlurbs = 0;
   let sweetSavoryBlurb = 0;
   let zeroHeroMasks = 0;
+  let zeroDessertMaskCount = 0;
   const wikiArtifactBlurbs = [];
   const savoryFritterMarkedSweetSamples = [];
   const recipeStepBlurbs = [];
@@ -585,6 +590,9 @@ async function main() {
     if (bin.inv && bin.inv.heroAllLo[i] === 0 && bin.inv.heroAllHi[i] === 0 && bin.inv.heroTitleLo[i] === 0 && bin.inv.heroTitleHi[i] === 0) {
       zeroHeroMasks++;
     }
+    if (d.course === 'Sweet & Bakery' && bin.inv && bin.inv.dessert[i] === 0) {
+      zeroDessertMaskCount++;
+    }
     if (RECIPE_STEP_OR_MT_BLURB_RX.test(blurb)) {
       recipeStepBlurbs.push({ id: i, cid: d.countryId, name: d.name, blurb: blurb.slice(0, 90) });
     }
@@ -598,6 +606,9 @@ async function main() {
   let thinCountriesLe15 = 0;
   let thinCountriesLe20 = 0;
   const countriesMissingDessertList = [];
+  const countriesMissingBowlList = [];
+  const countriesMissingFreshList = [];
+  const countriesMissingVegSavoryList = [];
   let rotatedStapleExactClones = 0;
   let rotatedStapleCloneDishes = 0;
   let rotatedStapleCountries = 0;
@@ -614,6 +625,9 @@ async function main() {
     if (actual <= 15) thinCountriesLe15++;
     if (actual <= 20) thinCountriesLe20++;
     if (!list.some((x) => x.d.course === 'Sweet & Bakery')) countriesMissingDessertList.push(c.id);
+    if (!list.some((x) => x.d.course === 'Bowl & Soup')) countriesMissingBowlList.push(c.id);
+    if (!list.some((x) => x.d.course === 'Fresh & Small Plate')) countriesMissingFreshList.push(c.id);
+    if (!list.some((x) => x.d.isVegetarian && x.d.course !== 'Sweet & Bakery')) countriesMissingVegSavoryList.push(c.id);
 
     // Within-country ingredient clone detection (rotated-staple clones)
     const clonedSet = new Set();
@@ -766,6 +780,10 @@ async function main() {
     wikiArtifactBlurbs: wikiArtifactBlurbs.length,
     savoryFritterMarkedSweet: savoryFritterMarkedSweetSamples.length,
     countriesMissingDessert: countriesMissingDessertList.length,
+    countriesMissingBowl: countriesMissingBowlList.length,
+    countriesMissingFresh: countriesMissingFreshList.length,
+    countriesMissingVegSavory: countriesMissingVegSavoryList.length,
+    zeroDessertMaskCount,
     zeroHeroMasks,
     zeroHeroMaskPct,
     thinCountriesLe10,
@@ -785,6 +803,9 @@ async function main() {
     wikiArtifactBlurbs: wikiArtifactBlurbs.slice(0, 15),
     savoryFritterMarkedSweet: savoryFritterMarkedSweetSamples.slice(0, 10),
     countriesMissingDessert: countriesMissingDessertList,
+    countriesMissingBowl: countriesMissingBowlList,
+    countriesMissingFresh: countriesMissingFreshList,
+    countriesMissingVegSavory: countriesMissingVegSavoryList,
     garbledVocab: garbledVocabList.slice(0, 20),
     vocabCollisions: vocabCollisionList.slice(0, 20),
     activeJunkVocab: activeJunkVocabList.slice(0, 20),
@@ -828,6 +849,10 @@ async function main() {
     ['wikiArtifactBlurbs', 'Wiki IPA / fragment blurb leaks', v15Metrics.wikiArtifactBlurbs, thresholds.wikiArtifactBlurbs, ''],
     ['savoryFritterMarkedSweet', 'Savory fritters wrongly marked sweet', v15Metrics.savoryFritterMarkedSweet, thresholds.savoryFritterMarkedSweet, ''],
     ['countriesMissingDessert', 'Countries missing any dessert (of 213)', v15Metrics.countriesMissingDessert, thresholds.countriesMissingDessert, ''],
+    ['countriesMissingBowl', 'Countries missing Bowl & Soup (of 213)', v15Metrics.countriesMissingBowl, thresholds.countriesMissingBowl, ''],
+    ['countriesMissingFresh', 'Countries missing Fresh/Small (of 213)', v15Metrics.countriesMissingFresh, thresholds.countriesMissingFresh, ''],
+    ['countriesMissingVegSavory', 'Countries missing Veg Savory (of 213)', v15Metrics.countriesMissingVegSavory, thresholds.countriesMissingVegSavory, ''],
+    ['zeroDessertMaskCount', 'Desserts with zero dessert bitmask', v15Metrics.zeroDessertMaskCount, thresholds.zeroDessertMaskCount, ''],
     ['zeroHeroMaskPct', 'Zero-hero-mask catalog rate', v15Metrics.zeroHeroMaskPct, thresholds.zeroHeroMaskPct, '%'],
     ['thinCountriesLe10', 'Thin countries (<= 10 dishes)', v15Metrics.thinCountriesLe10, thresholds.thinCountriesLe10, ''],
     ['thinCountriesLe15', 'Thin countries (<= 15 dishes)', v15Metrics.thinCountriesLe15, thresholds.thinCountriesLe15, ''],
