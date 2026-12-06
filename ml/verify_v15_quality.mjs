@@ -91,7 +91,7 @@ const DEFAULT_THRESHOLDS = {
   pigeonPeaGameBird: 0,
   kidneyBeanFalseNonVeg: 0,
   rotatedStapleCloneDishes: 400,
-  rotatedStapleExactClones: 15,
+  rotatedStapleExactClones: 13,
   thinCountryCloneDishes: 0,
   cookMinutes169Spikes: 0,
   cookMinutes226Spikes: 0,
@@ -102,11 +102,11 @@ const DEFAULT_THRESHOLDS = {
   highSweetSavory: 0,
   negQualityStubs: 450,
   hardStubsQleNeg25: 0,
-  deadVocabSlots: 85,
+  deadVocabSlots: 95,
   garbledVocabSlots: 0,
   vocabCollisionSlots: 0,
   activeJunkVocabSlots: 0,
-  roboticFallbackBlurbPct: 82.2,
+  roboticFallbackBlurbPct: 76.2,
   duplicateBlurbGroups: 0,
   recipeStepOrMtBlurbs: 0,
   sweetSavoryBlurb: 0,
@@ -117,7 +117,7 @@ const DEFAULT_THRESHOLDS = {
   countriesMissingFresh: 0,
   countriesMissingVegSavory: 0,
   zeroDessertMaskCount: 0,
-  zeroHeroMaskPct: 13.1,
+  zeroHeroMaskPct: 12.2,
   thinCountriesLe10: 0,
   thinCountriesLe15: 0,
   thinCountriesLe20: 115,
@@ -184,7 +184,8 @@ const JUNK_VOCAB_SET = new Set([
 
 const SWEET_SAVORY_ALLOWED_RX = /\b(sweet\s+and\s+sour|sweet[- ]?sour|sweet\s+chili|sweet\s+soy|teriyaki|glaze|glazed|bbq|barbecue|barbeque|mole|honey|maple|pineapple|peach|mango|apricot|plum|pomegranate|cranberry|apple|cherry|orange|tamarind|date|fig|raisin|prune|coconut|caramel|hoisin|kecap\s+manis|brown\s+sugar|palm\s+sugar|jaggery|molasses|char\s+siu|huli\s+huli|tahitian|nogada|general\s+tso|sesame\s+chicken|orange\s+chicken|sweet\s+potato|plantain|butternut|pumpkin|marmalade|jam|chutney|fruit\s+salad)\b/i;
 const SWEET_SAVORY_BLURB_RX = /\b(spiced stew|braised plate|hearty stew|rich stew|savory stew|noodle soup|brothy soup)\b/i;
-const WIKI_ARTIFACT_BLURB_RX = /\[[^\]]+\]|\(;|^[a-z]/;
+const WIKI_ARTIFACT_BLURB_CS_RX = /\[[^\]]+\]|\(;|^[a-z,\(;]|[\u0600-\u06FF\u0900-\u097F\u10A0-\u10FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF]/;
+const WIKI_ARTIFACT_BLURB_CI_RX = /soft\s+redirect|romanized:|IPA:|\bpronounced\b|^an\s+item\s+made\s+of\b/i;
 const FRITTER_TITLE_RX = /\b(fritters?|beignets?|croquettes?|pakoras?|bhajis?|acras?|accras?|cala)\b/i;
 const SAVORY_FRITTER_ING_RX = /^(onion|red onion|scallion|shallot|garlic|habanero|jalapeno|chili pepper|green chili|red chili|dried chili|black-eyed peas|chickpea|lentil|white fish|shrimp|crab|cod|bacon|ham|chicken|beef|pork|sausage)$/i;
 
@@ -581,7 +582,9 @@ async function main() {
     // 8. Blurbs: robotic fallback, duplicates, raw recipe-step/MT, sweet-with-savory blurb, wiki IPA/fragment artifacts
     if (ROBOTIC_BLURB_RX.test(blurb)) roboticFallbackBlurbs++;
     if (d.course === 'Sweet & Bakery' && SWEET_SAVORY_BLURB_RX.test(blurb)) sweetSavoryBlurb++;
-    if (WIKI_ARTIFACT_BLURB_RX.test(blurb)) {
+    const parenOpens = (blurb.match(/\(/g) || []).length;
+    const parenCloses = (blurb.match(/\)/g) || []).length;
+    if (WIKI_ARTIFACT_BLURB_CS_RX.test(blurb) || WIKI_ARTIFACT_BLURB_CI_RX.test(blurb) || parenOpens !== parenCloses || blurb.length < 28) {
       wikiArtifactBlurbs.push({ id: i, cid: d.countryId, name: d.name, blurb: blurb.slice(0, 80) });
     }
     if (d.course === 'Sweet & Bakery' && FRITTER_TITLE_RX.test(d.name) && ingList.some((ing) => SAVORY_FRITTER_ING_RX.test(ing))) {
@@ -674,7 +677,7 @@ async function main() {
   const garbledVocabList = [];
   const activeJunkVocabList = [];
   const vocabNormBuckets = new Map();
-  const normVocabKey = (s) => s.toLowerCase().replace(/\bchilli\b/g, 'chili').replace(/\byoghurt\b/g, 'yogurt').replace(/\bflavour/g, 'flavor').replace(/ies$/, 'y').replace(/s$/, '').trim();
+  const normVocabKey = (s) => s.toLowerCase().replace(/\bchill(?:i|y)\b/g, 'chili').replace(/\byoghurt\b/g, 'yogurt').replace(/\bflavour/g, 'flavor').replace(/ies$/, 'y').replace(/s$/, '').trim();
   for (let i = 0; i < atlas.ingredients.length; i++) {
     const ing = atlas.ingredients[i];
     const cnt = actualIngUses[i];

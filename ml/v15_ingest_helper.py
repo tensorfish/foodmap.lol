@@ -55,6 +55,8 @@ ASIAN_CONTINENTS = {"asia"}
 MEAT_PROT_BITS = 0x087F
 
 CYRILLIC_RE = re.compile(r"[\u0400-\u04FF]")
+NON_LATIN_RE = re.compile(r"[\u0400-\u04FF\u0600-\u06FF\u0900-\u097F\u10A0-\u10FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0E00-\u0E7F\u0590-\u05FF\u0370-\u03FF]")
+WIKI_BAD_BLURB_RE = re.compile(r"soft redirect|romanized:|IPA:|pronounced\b|\[[^\]]+\]|\(;|an item made of", re.I)
 EM_EN_DASH_RE = re.compile(r"[—–]")
 
 # Strict drink / beverage / article / raw-crop / non-dish rejector
@@ -116,13 +118,13 @@ REJECT_DESC_RE = re.compile(
 
 # Fixed V15 Meat & Protein Patterns (no bare rind, no pigeon peas, no potato rendang, no char siu style)
 V15_PROTEIN_PATTERNS: list[tuple[int, re.Pattern]] = [
-    (1 << 0, re.compile(r"\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|hen|capon|poussin|coq|manok|tavuk|frango|kurczak)\b")),
+    (1 << 0, re.compile(r"\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|hen|capon|poussin|coq|manok|tavuk|frango|kurczak|dapanji)\b")),
     (1 << 1, re.compile(r"\b(duck(?!\s+eggs?)|canard|pato|ente|anatra|kamo|bebek|magret|foie gras|goose|quail|pheasant|pigeon(?!\s+peas?)|squab|guinea fowl)\b")),
     (1 << 2, re.compile(r"\b(beef|veal|veau|vitello|kalb|ternera|brisket|chuck|oxtail|short ribs?|sirloin|ribeye|filet|boeuf|manzo|rindfleisch|rinder\w*|gyu|kalbi|galbi|venison|deer|elk|reindeer|bison|caribou|kudu|osso ?buco|sauerbraten|stroganoff|pastrami|corned beef|rabbit|hare|boar|meatball|meatballs|keema|kibbeh|sucuk|matambre|lomo saltado|picanha|carne seca|charque|bife|churrasco|biltong|meat)\b")),
-    (1 << 3, re.compile(r"\b(lamb|mutton|goat(?!\s+cheese)|chivo|cabrito|cordero|agneau|agnello|lamm|gosht|kleftiko|haggis|kuzu|isi ewu|rogan josh|mechoui)\b")),
-    (1 << 4, re.compile(r"\b(pork|schwein|cerdo|maiale|porc|schabowy|dwaeji|buta|bacon|ham|smoked ham|prosciutto|pancetta|panceta|chorizo|salami|pepperoni|mortadella|baboy|pork belly|loin chop|samgyeopsal|carnitas|char siu(?!\s+style\b)|tonkatsu|chashu|kielbasa|bratwurst|lardon|jamon|guanciale|nduja|spare ?ribs?|al pastor|cochinita|lechon|sisig|andouille|porchetta|salsiccia|linguica|feijoada|sausage)\b")),
+    (1 << 3, re.compile(r"\b(lamb|mutton|goat(?!\s+cheese)|chivo|cabrito|cordero|agneau|agnello|lamm|gosht|kleftiko|haggis|kuzu|isi ewu|rogan josh|mechoui|yangrou)\b")),
+    (1 << 4, re.compile(r"\b(pork|schwein|cerdo|maiale|porc|schabowy|dwaeji|buta|bacon|ham|smoked ham|prosciutto|pancetta|panceta|chorizo|salami|pepperoni|mortadella|baboy|pork belly|loin chop|samgyeopsal|carnitas|char siu(?!\s+style\b)|tonkatsu|chashu|kielbasa|bratwurst|lardon|jamon|guanciale|nduja|spare ?ribs?|al pastor|cochinita|lechon|sisig|andouille|porchetta|salsiccia|linguica|feijoada|sausage|gogi)\b")),
     (1 << 5, re.compile(r"\b(fish|white fish|smoked fish|dried fish|freshwater fish|seafood|salmon|saumon|salmone|lachs|lox|gravlax|tuna|thon|tonno|atun|maguro|cod|halibut|trout|sea bass|branzino|bass|snapper|mackerel|sardines?|anchovy|herring|catfish|tilapia|haddock|swordfish|mahi|bacalhau|bacalao|pescado|poisson|ikan|peixe|saba|unagi|eel|flounder|sole|perch|carp|pike|barramundi|pollock|whitefish|monkfish|pomfret|bream|turbot|arctic char|moqueca)\b")),
-    (1 << 6, re.compile(r"\b(shrimp|dried shrimp|prawn|prawns|camarao|camaron|gambas|ebi|crab|king crab|crabs|lobster|clam|clams|geoduck|mussel|mussels|oyster|oysters|squid|calamari|octopus|pulpo|polpo|tako|scallop|scallops|crawfish|crayfish|langoustine|scampi|vongole|crevettes?|conch|sea cucumber|lambi)\b")),
+    (1 << 6, re.compile(r"\b(shrimp|dried shrimp|prawn|prawns|camarao|camaron|gambas|ebi|crab|king crab|crabs|lobster|clam|clams|geoduck|mussel|mussels|oyster|oysters|squid|calamari|octopus|pulpo|polpo|tako|nakji|scallop|scallops|crawfish|crayfish|langoustine|scampi|vongole|crevettes?|conch|sea cucumber|lambi)\b")),
     (1 << 7, re.compile(r"\b(egg|eggs|omelet|omelette|frittata|shakshuka|quiche|tamago|oyako|huevos|menemen)\b")),
     (1 << 8, re.compile(r"\b(tofu|tempeh|seitan)\b")),
     (1 << 9, re.compile(r"\b(lentil|dal|daal|dahl|chickpea|garbanzo|black bean|kidney bean|pinto bean|white bean|cannellini|fava|broad bean|split pea|mung bean|black[- ]?eyed peas?|cowpea|pigeon peas?|hummus|falafel|chana|chole|rajma|ful medames|cassoulet|feijoada|frijoles|feijao|koshari|harira|mercimek)\b")),
@@ -131,15 +133,15 @@ V15_PROTEIN_PATTERNS: list[tuple[int, re.Pattern]] = [
 ]
 
 V15_MEAT_HERO_PATTERNS: list[tuple[int, re.Pattern]] = [
-    (1 << 0, re.compile(r"\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|hen|capon|poussin|coq|manok|tavuk|frango|kurczak)\b")),
+    (1 << 0, re.compile(r"\b(chicken|poulet|pollo|huhn|hahnchen|ayam|tori|murgh|dak|gai|hen|capon|poussin|coq|manok|tavuk|frango|kurczak|dapanji)\b")),
     (1 << 1, re.compile(r"\b(duck(?!\s+eggs?)|canard|pato|ente|anatra|kamo|bebek|magret|foie gras)\b")),
     (1 << 2, re.compile(r"\b(turkey|dinde|pavo|tacchino|pute|hindi)\b")),
     (1 << 3, re.compile(r"\b(goose|quail|pheasant|pigeon(?!\s+peas?)|squab|guinea fowl)\b")),
     (1 << 4, re.compile(r"\b(beef|brisket|chuck|oxtail|short ribs?|sirloin|ribeye|filet|boeuf|carne asada|carne guisada|manzo|rindfleisch|rinder\w*|gyu|kalbi|galbi|bison|sauerbraten|stroganoff|pastrami|corned beef|sucuk|matambre|bistecca|entrecote|lomo saltado|picanha|carne seca|charque|biltong|meat)\b")),
     (1 << 5, re.compile(r"\b(veal|veau|vitello|kalb|ternera|osso ?buco|blanquette de veau)\b")),
-    (1 << 6, re.compile(r"\b(lamb|mutton|agneau|cordero|agnello|lamm|kuzu|gosht|kleftiko|haggis|mechoui)\b")),
+    (1 << 6, re.compile(r"\b(lamb|mutton|agneau|cordero|agnello|lamm|kuzu|gosht|kleftiko|haggis|mechoui|yangrou)\b")),
     (1 << 7, re.compile(r"\b(goat(?!\s+cheese)|cabrito|chivo|capretto|isi ewu|curry goat)\b")),
-    (1 << 8, re.compile(r"\b(pork|schwein|cerdo|maiale|porc|schabowy|dwaeji|buta|bacon|ham|smoked ham|prosciutto|pancetta|chorizo|salami|pepperoni|pork belly|loin chop|samgyeopsal|carnitas|char siu(?!\s+style\b)|tonkatsu|chashu|kielbasa|bratwurst|lardon|jamon|guanciale|nduja|spare ?ribs?|al pastor|cochinita|lechon|sisig|andouille|porchetta|salsiccia|linguica|sausage)\b")),
+    (1 << 8, re.compile(r"\b(pork|schwein|cerdo|maiale|porc|schabowy|dwaeji|buta|bacon|ham|smoked ham|prosciutto|pancetta|chorizo|salami|pepperoni|pork belly|loin chop|samgyeopsal|carnitas|char siu(?!\s+style\b)|tonkatsu|chashu|kielbasa|bratwurst|lardon|jamon|guanciale|nduja|spare ?ribs?|al pastor|cochinita|lechon|sisig|andouille|porchetta|salsiccia|linguica|sausage|gogi)\b")),
     (1 << 9, re.compile(r"\b(rabbit|hare|lapin|conejo|coniglio)\b")),
     (1 << 10, re.compile(r"\b(venison|deer|elk|reindeer|moose|caribou|kudu)\b")),
     (1 << 11, re.compile(r"\b(wild boar|boar|cinghiale|sanglier)\b")),
@@ -156,7 +158,7 @@ V15_MEAT_HERO_PATTERNS: list[tuple[int, re.Pattern]] = [
     (1 << 22, re.compile(r"\b(mussel|mussels|moules|cozze)\b")),
     (1 << 23, re.compile(r"\b(oyster|oysters|scallop|scallops)\b")),
     (1 << 24, re.compile(r"\b(squid|calamari|calamares|sepia|cuttlefish)\b")),
-    (1 << 25, re.compile(r"\b(octopus|pulpo|polpo|tako)\b")),
+    (1 << 25, re.compile(r"\b(octopus|pulpo|polpo|tako|nakji)\b")),
 ]
 
 # Exact 64-bit concrete hero patterns + dessert form/flavor masks (pure-stdlib port from build_v11_features.py)
@@ -597,10 +599,14 @@ def sanitize_clean_blurb(
     b = CYRILLIC_RE.sub("", b)
     b = re.sub(r"\s+([,.;:])", r"\1", b)
     b = re.sub(r"\s+", " ", b).strip()
-    # Reject truncated lowercase Wikipedia fragments (e.g., "is a traditional Santomean dish...")
-    if b and (b[0].islower() or re.match(r"^(is|are|was|were|a|an)\s+", b)):
+    # Reject truncated lowercase/punctuation Wikipedia fragments, unbalanced parens, non-Latin scripts, or Wiki artifacts
+    if b and (b[0].islower() or b[0] in ",(;" or re.match(r"^(is|are|was|were|a|an)\s+", b)):
+        b = ""
+    if b and (b.count("(") != b.count(")") or NON_LATIN_RE.search(b) or WIKI_BAD_BLURB_RE.search(b)):
         b = ""
     if "(;" in b or "[" in b or "]" in b:
+        b = ""
+    if b and len(b) < 28:
         b = ""
     for _w, rx in BANNED_BLURB_RES:
         if rx.search(b):
@@ -786,7 +792,7 @@ def infer_dish_taxonomy(
         else:
             lane = 5
             mins = det_int(name, 35, 58)
-    elif re.search(r"\b(ramen|pho\b|laksa|noodle soup|udon soup|soba soup|lagman|mohinga|thukpa|khao soi|batchoy)\b", title_desc):
+    elif re.search(r"\b(ramen|pho\b|laksa|noodle soup|udon soup|soba soup|lagman|mohinga|thukpa|khao soi|batchoy|guksu)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["noodle_soup"], 1, 1, 4, det_int(name, 35, 65)
     elif re.search(r"\b(pasta|spaghetti|noodle|noodles|macaroni|lasagna|vermicelli|chow mein|pad thai|fideua|halushky|spatzle|naengmyeon)\b", title_desc):
         cat, fmt, course = CAT_IDX["dry_noodle_pasta"], 2, 1
@@ -798,7 +804,7 @@ def infer_dish_taxonomy(
         cat, fmt, course, lane, mins = CAT_IDX["raw_cured_seafood"], 11, 2, 0, det_int(name, 12, 22)
     elif re.search(r"\b(salad|slaw|tabbouleh|fattoush|salade|ensalada|insalata|achard|kachumber|smorrebrod)\b", title_desc) or (re.search(r"\bkimchi\b", nf) and not re.search(r"\b(soup|jjigae|stew|pancake|jeon|fried rice|noodle)\b", title_desc)):
         cat, fmt, course, lane, mins = CAT_IDX["fresh_salad"], 11, 2, 0, det_int(name, 10, 22)
-    elif re.search(r"\b(soup|broth|chowder|bisque|borscht|borsch|sopa|caldo|shorba|chorba|harira|soto|sinigang|jjigae|potage|gumbo|bouillabaisse|yushka|kapusniak|bograch)\b", title_desc):
+    elif re.search(r"\b(soup|broth|chowder|bisque|borscht|borsch|sopa|caldo|shorba|chorba|harira|soto|sinigang|jjigae|potage|gumbo|bouillabaisse|yushka|kapusniak|bograch|nabe\b|paomo)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["soup_broth"], 1, 1, 4, det_int(name, 35, 75)
     elif re.search(r"\b(biryani|pulao|pilaf|plov|paella|risotto|jollof|thieboudienne|fried rice|nasi|kabsa|mandi|maqluba|rice|porridge|congee|polenta|fufu|ugali|nsima|sadza|banosh|kulish|couscous|attieke|fonio|garri|eba|banku|kenkey|to\b|tuwo)\b", title_desc):
         cat, fmt, course = CAT_IDX["rice_grain_dish"], 3, 1
@@ -814,7 +820,7 @@ def infer_dish_taxonomy(
         cat, fmt, course = CAT_IDX["flatbread_pizza_pancake"], 5, 0
         lane = 1 if re.search(r"\b(pancakes?|bindaetteok|jeon\b|crepe|dosa|blini|injera|lahoh|msemen|paratha|roti|nalysnyky)\b", title_desc) else 5
         mins = det_int(name, 20, 45)
-    elif re.search(r"\b(stir[- ]?fri(?:ed)?|stir[- ]?fry|wok)\b", title_desc):
+    elif re.search(r"\b(stir[- ]?fri(?:ed)?|stir[- ]?fry|wok|bokkeum|champuru)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["grilled_roasted_seared"], (9 if is_asian else 13), 0, 1, det_int(name, 16, 26)
     elif re.search(r"\b(frybread|fry bread|fried|crispy|fritter|akara|acaraje|pakora|bhaji|vada|croquette|schnitzel|katsu|tempura|falafel|deruny|latke|tostones|plantain chips|beignet)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["crisp_fried"], 8, 0, 3, det_int(name, 18, 35)
