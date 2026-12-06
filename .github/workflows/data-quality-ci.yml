@@ -26,5 +26,8 @@ jobs:
       - name: Run strict V15 quality & regression gate
         run: node ml/verify_v15_quality.mjs --strict
 
+      - name: Run Golden Cross-Country Culinary Twins & Hard-Negatives
+        run: node ml/verify_golden_twins.mjs
+
       - name: Run Cloudflare Worker unit tests
         run: node --test worker/test/worker.test.mjs

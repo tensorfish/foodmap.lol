@@ -4,7 +4,7 @@
  * with zero cloud calls and zero runtime regex classification bloat.
  */
 
-const ASSET_VER = '11.45';
+const ASSET_VER = '11.46';
 const RAD = Math.PI / 180;
 const INV255 = 1.0 / 255.0;
 
@@ -1272,7 +1272,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     }
 
     const dietGate = oVeg
-      ? (dVeg ? 0.18 : ((sameCat || sameArch) ? -0.22 : -0.48))
+      ? (dVeg ? 0.24 : ((sameCat || sameArch) ? -0.44 : -0.62))
       : (oMeatless && dMeat)
         ? ((oP & MEATLESS) ? -0.22 : -0.26)
         : (!oMeatless && protSim < 0 && oCat !== 6)
@@ -1824,7 +1824,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           if (p3 < 0.25 && df3 > maxOffD) maxOffD = df3;
           if (p4 < 0.25 && df4 > maxOffD) maxOffD = df4;
           if (p5 < 0.25 && df5 > maxOffD) maxOffD = df5;
-          const compPen = maxOffD > posDelta - 0.02 ? -0.96 * (maxOffD - (posDelta - 0.02)) : 0;
+          const compPen = maxOffD > posDelta - 0.03 ? -1.32 * (maxOffD - (posDelta - 0.03)) : 0;
           const adjOver = (f0 > posLevel ? x0 * (f0 - posLevel) : 0) + (f1 > posLevel ? x1 * (f1 - posLevel) : 0)
             + (f2 > posLevel ? x2 * (f2 - posLevel) : 0) + (f3 > posLevel ? x3 * (f3 - posLevel) : 0)
             + (f4 > posLevel ? x4 * (f4 - posLevel) : 0) + (f5 > posLevel ? x5 * (f5 - posLevel) : 0);
