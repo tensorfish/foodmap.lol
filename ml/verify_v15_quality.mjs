@@ -90,8 +90,8 @@ const DEFAULT_THRESHOLDS = {
   dessertsWithMeatIngs: 0,
   pigeonPeaGameBird: 0,
   kidneyBeanFalseNonVeg: 0,
-  rotatedStapleCloneDishes: 400,
-  rotatedStapleExactClones: 13,
+  rotatedStapleCloneDishes: 390,
+  rotatedStapleExactClones: 6,
   thinCountryCloneDishes: 0,
   cookMinutes169Spikes: 0,
   cookMinutes226Spikes: 0,
@@ -106,7 +106,8 @@ const DEFAULT_THRESHOLDS = {
   garbledVocabSlots: 0,
   vocabCollisionSlots: 0,
   activeJunkVocabSlots: 0,
-  roboticFallbackBlurbPct: 76.2,
+  roboticFallbackBlurbPct: 66.2,
+  page1RoboticBlurbCount: 0,
   duplicateBlurbGroups: 0,
   recipeStepOrMtBlurbs: 0,
   sweetSavoryBlurb: 0,
@@ -706,12 +707,16 @@ async function main() {
     if (arr.length > 1) vocabCollisionList.push(`${k}:[${arr.join('|')}]`);
   }
 
-  // Page-1 exact/folded duplicates check across 213 countries (>7 dish countries)
+  // Page-1 exact/folded duplicates & Page-1 robotic blurbs check across 213 countries
   let page1ExactDupes = 0;
+  let page1RoboticBlurbCount = 0;
   for (const c of atlas.countries || []) {
-    if ((c.dishCount || 0) <= 7) continue;
     const ks = engine.getKitchensForCountry(c.id);
     const top15 = ks.length ? engine.searchDishes('', { kitchenId: ks[0].id, limit: 15 }) : [];
+    for (let rank = 0; rank < Math.min(12, top15.length); rank++) {
+      if (ROBOTIC_BLURB_RX.test((top15[rank].blurb || '').trim())) page1RoboticBlurbCount++;
+    }
+    if ((c.dishCount || 0) <= 7) continue;
     const seen = new Set();
     for (const d of top15) {
       const norm = normalizeCanon(d.name);
@@ -776,6 +781,7 @@ async function main() {
     activeJunkVocabSlots: activeJunkVocabList.length,
     roboticFallbackBlurbs,
     roboticFallbackBlurbPct,
+    page1RoboticBlurbCount,
     duplicateBlurbGroups,
     duplicateBlurbDishes,
     recipeStepOrMtBlurbs: recipeStepBlurbs.length,
@@ -846,6 +852,7 @@ async function main() {
     ['vocabCollisionSlots', 'Active spelling/plural vocab dupes', v15Metrics.vocabCollisionSlots, thresholds.vocabCollisionSlots, ''],
     ['activeJunkVocabSlots', 'Active junk/foreign-salt vocab slots', v15Metrics.activeJunkVocabSlots, thresholds.activeJunkVocabSlots, ''],
     ['roboticFallbackBlurbPct', 'Robotic fallback blurb %', v15Metrics.roboticFallbackBlurbPct, thresholds.roboticFallbackBlurbPct, '%'],
+    ['page1RoboticBlurbCount', 'Page-1 (top 12 x 213) robotic blurbs', v15Metrics.page1RoboticBlurbCount, thresholds.page1RoboticBlurbCount, ''],
     ['duplicateBlurbGroups', 'Duplicate blurb groups', v15Metrics.duplicateBlurbGroups, thresholds.duplicateBlurbGroups, ''],
     ['recipeStepOrMtBlurbs', 'Raw recipe-step / MT blurbs', v15Metrics.recipeStepOrMtBlurbs, thresholds.recipeStepOrMtBlurbs, ''],
     ['sweetSavoryBlurb', 'Desserts w/ savory stew/braise blurb', v15Metrics.sweetSavoryBlurb, thresholds.sweetSavoryBlurb, ''],
