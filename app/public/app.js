@@ -1,4 +1,4 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.48';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=15.0';
 import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.39';
 import { audio } from '/js/audio.js?v=11.33';
 import { renderFlagHtml } from '/js/flags.js?v=11.33';
@@ -4613,7 +4613,7 @@ async function exportCompareShareCard(btnEl) {
   // Footer
   c.fillStyle = '#71717A';
   c.font = '500 13px "JetBrains Mono", ui-monospace, monospace';
-  c.fillText('EXPLORE 14,000+ DISHES ACROSS 213 COUNTRIES · FOODMAP.LOL', 58, H - 46);
+  c.fillText('EXPLORE 15,000+ DISHES ACROSS 213 COUNTRIES · FOODMAP.LOL', 58, H - 46);
   c.textAlign = 'right';
   c.fillStyle = '#A1A1AA';
   c.fillText('made by tensorfish', W - 58, H - 46);

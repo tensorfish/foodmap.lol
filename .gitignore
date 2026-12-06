@@ -12,6 +12,7 @@ __pycache__/
 *.py[cod]
 
 # Raw & intermediate ML datasets / checkpoints (regenerated via ml/ scripts)
+ml/external_sources/
 ml/raw/
 ml/raw_*/
 ml/processed/

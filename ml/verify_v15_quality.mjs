@@ -189,7 +189,7 @@ const JUNK_VOCAB_SET = new Set([
 const SWEET_SAVORY_ALLOWED_RX = /\b(sweet\s+and\s+sour|sweet[- ]?sour|sweet\s+chili|sweet\s+soy|teriyaki|glaze|glazed|bbq|barbecue|barbeque|mole|honey|maple|pineapple|peach|mango|apricot|plum|pomegranate|cranberry|apple|cherry|orange|tamarind|date|fig|raisin|prune|coconut|caramel|hoisin|kecap\s+manis|brown\s+sugar|palm\s+sugar|jaggery|molasses|char\s+siu|huli\s+huli|tahitian|nogada|general\s+tso|sesame\s+chicken|orange\s+chicken|sweet\s+potato|plantain|butternut|pumpkin|marmalade|jam|chutney|fruit\s+salad)\b/i;
 const SWEET_SAVORY_BLURB_RX = /\b(spiced stew|braised plate|hearty stew|rich stew|savory stew|noodle soup|brothy soup)\b/i;
 const WIKI_ARTIFACT_BLURB_CS_RX = /\[[^\]]+\]|\(;|^[a-z,\(;]|[\u0600-\u06FF\u0900-\u097F\u10A0-\u10FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0400-\u04FF]/;
-const WIKI_ARTIFACT_BLURB_CI_RX = /soft\s+redirect|romanized:|IPA:|\bpronounced\b|^an\s+item\s+made\s+of\b/i;
+const WIKI_ARTIFACT_BLURB_CI_RX = /soft\s+redirect|romanized:|IPA:|\bpronounced\b|^an\s+item\s+made\s+of\b|\(\s*[^()]*:\s*\)|\(\s*\)|\b(?:and|or|sometimes|then|is|are|usually|typically|often)\s+(?:deep|slow|pan|stir|char|oven|hand|home|double|flash|dry)\.\s*$/i;
 const FRITTER_TITLE_RX = /\b(fritters?|beignets?|croquettes?|pakoras?|bhajis?|acras?|accras?|cala)\b/i;
 const SAVORY_FRITTER_ING_RX = /^(onion|red onion|scallion|shallot|garlic|habanero|jalapeno|chili pepper|green chili|red chili|dried chili|black-eyed peas|chickpea|lentil|white fish|shrimp|crab|cod|bacon|ham|chicken|beef|pork|sausage)$/i;
 

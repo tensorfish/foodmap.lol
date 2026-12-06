@@ -434,8 +434,8 @@ def infer_dish_noun_and_method(name: str, fmt: int, course: int, lane: int, mins
         return "egg dish", "pan-cooked"
     if re.search(r"\b(wing|kebab|kabob|skewer|satay|grill|bbq|barbecue|suya|yakitori|souvlaki|shashlik|brochette|asado|churrasco|tikka|tandoori)\b", nl):
         return "grilled plate", "char-grilled"
-    if re.search(r"\b(roast|steak|chop|ribs|brisket|cutlet|schnitzel|katsu|escalope|meatball|kofta|kibbeh|patty|fish ball|cake|fritter|croquette|pakora|bhaji|acra)\b", nl):
-        if re.search(r"\b(meatball|kofta|kibbeh|fish ball|croquette|fritter|pakora|bhaji|acra|cake)\b", nl):
+    if re.search(r"\b(roast|steak|chop|ribs|brisket|cutlet|schnitzel|katsu|escalope|meatball|kofta|kibbeh|patt(?:y|ies)|fish ball|cake|fritter|croquette|pakora|bhaji|acra)\b", nl):
+        if re.search(r"\b(meatball|kofta|kibbeh|fish ball|croquette|fritter|pakora|bhaji|acra|cake|patt(?:y|ies))\b", nl):
             return "savory bites", ("crisp-fried" if lane == 3 else "pan-seared")
         return "roast plate", ("oven-roasted" if lane == 5 else "seared")
 
