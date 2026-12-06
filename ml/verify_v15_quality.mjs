@@ -90,7 +90,7 @@ const DEFAULT_THRESHOLDS = {
   dessertsWithMeatIngs: 0,
   pigeonPeaGameBird: 0,
   kidneyBeanFalseNonVeg: 0,
-  rotatedStapleCloneDishes: 390,
+  rotatedStapleCloneDishes: 382,
   rotatedStapleExactClones: 6,
   thinCountryCloneDishes: 0,
   cookMinutes169Spikes: 0,
@@ -106,7 +106,7 @@ const DEFAULT_THRESHOLDS = {
   garbledVocabSlots: 0,
   vocabCollisionSlots: 0,
   activeJunkVocabSlots: 0,
-  roboticFallbackBlurbPct: 66.2,
+  roboticFallbackBlurbPct: 0.0,
   page1RoboticBlurbCount: 0,
   duplicateBlurbGroups: 0,
   recipeStepOrMtBlurbs: 0,
@@ -118,6 +118,7 @@ const DEFAULT_THRESHOLDS = {
   countriesMissingFresh: 0,
   countriesMissingVegSavory: 0,
   zeroDessertMaskCount: 0,
+  missingTitleProteinCount: 0,
   zeroHeroMaskPct: 12.2,
   thinCountriesLe10: 0,
   thinCountriesLe15: 0,
@@ -189,6 +190,19 @@ const WIKI_ARTIFACT_BLURB_CS_RX = /\[[^\]]+\]|\(;|^[a-z,\(;]|[\u0600-\u06FF\u090
 const WIKI_ARTIFACT_BLURB_CI_RX = /soft\s+redirect|romanized:|IPA:|\bpronounced\b|^an\s+item\s+made\s+of\b/i;
 const FRITTER_TITLE_RX = /\b(fritters?|beignets?|croquettes?|pakoras?|bhajis?|acras?|accras?|cala)\b/i;
 const SAVORY_FRITTER_ING_RX = /^(onion|red onion|scallion|shallot|garlic|habanero|jalapeno|chili pepper|green chili|red chili|dried chili|black-eyed peas|chickpea|lentil|white fish|shrimp|crab|cod|bacon|ham|chicken|beef|pork|sausage)$/i;
+
+const TITLE_PROTEIN_EXEMPT_RX = /\b(vegan|vegetarian|veggie|plant[- ]based|meatless|mountain\s+chicken|mock|tofu|seitan|tempeh|beefsteak\s+tomato|chicken[- ]of[- ]the[- ]woods|duck\s+egg|geoduck|pork\s+and\s+beans)\b/i;
+const TITLE_PROTEIN_RULES = [
+  ['beef', /\bbeef\b/i, /\b(beef|ground beef|beef short rib|brisket|oxtail|steak|veal|sirloin|chuck|ribeye|flank|tri-tip|corned beef|roast beef|pastrami|bresaola|beef stock|beef gravy)\b/i],
+  ['chicken', /\bchicken\b/i, /\b(chicken|ground chicken|chicken wing|chicken breast|chicken thigh|chicken stock|poultry|hen|rotisserie)\b/i],
+  ['lamb', /\blamb\b/i, /\b(lamb|mutton|goat)\b/i],
+  ['pork', /\bpork\b/i, /\b(pork|ground pork|pork belly|pork rib|pork shoulder|pork chop|bacon|ham|smoked ham|prosciutto|pancetta|chorizo|sausage|lard|carnitas|char siu)\b/i],
+  ['shrimp', /\b(shrimp|prawns?)\b/i, /\b(shrimp|prawn|langoustine|scampi|shrimp paste)\b/i],
+  ['tuna', /\btuna\b/i, /\b(tuna|bonito|katsuobushi)\b/i],
+  ['salmon', /\bsalmon\b/i, /\b(salmon|smoked salmon|trout)\b/i],
+  ['herring', /\bherring\b/i, /\b(herring|kipper|sardine|mackerel|white fish)\b/i],
+  ['duck', /\bduck\b/i, /\b(duck|duck fat|goose)\b/i],
+];
 
 const MEAT_ING_STRICT_RX = /^(chicken|beef|pork|lamb|mutton|veal|duck|turkey|venison|boar|rabbit|bacon|ham|smoked ham|prosciutto|pancetta|chorizo|sausage|salami|andouille|oxtail|brisket|white fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|scallop|calamari|squid|octopus|anchovy|sardine|herring|mackerel|trout|ground beef|ground pork|ground chicken|pork belly|pork rib|beef short rib|chicken wing)$/i;
 const MEAT_ING_NON_SEASONING_RX = /^(chicken|beef|pork|lamb|mutton|veal|duck|turkey|venison|boar|rabbit|bacon|ham|smoked ham|prosciutto|pancetta|chorizo|sausage|salami|andouille|oxtail|brisket|white fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|scallop|calamari|squid|octopus|sardine|herring|mackerel|trout|ground beef|ground pork|ground chicken|pork belly|pork rib|beef short rib|chicken wing)$/i;
@@ -466,6 +480,7 @@ async function main() {
   let zeroDessertMaskCount = 0;
   const wikiArtifactBlurbs = [];
   const savoryFritterMarkedSweetSamples = [];
+  const missingTitleProteinSamples = [];
   const recipeStepBlurbs = [];
   const blurbFreq = new Map();
   const actualIngUses = new Uint32Array(atlas.ingredients.length);
@@ -596,6 +611,15 @@ async function main() {
     }
     if (d.course === 'Sweet & Bakery' && bin.inv && bin.inv.dessert[i] === 0) {
       zeroDessertMaskCount++;
+    }
+    if (d.course !== 'Sweet & Bakery' && !d.isVegetarian && !TITLE_PROTEIN_EXEMPT_RX.test(d.name)) {
+      const ingPipe = ingList.join(' | ');
+      for (const [label, tRx, iRx] of TITLE_PROTEIN_RULES) {
+        if (tRx.test(d.name) && !iRx.test(ingPipe)) {
+          missingTitleProteinSamples.push({ id: i, cid: d.countryId, name: d.name, missing: label });
+          break;
+        }
+      }
     }
     if (RECIPE_STEP_OR_MT_BLURB_RX.test(blurb)) {
       recipeStepBlurbs.push({ id: i, cid: d.countryId, name: d.name, blurb: blurb.slice(0, 90) });
@@ -793,6 +817,7 @@ async function main() {
     countriesMissingFresh: countriesMissingFreshList.length,
     countriesMissingVegSavory: countriesMissingVegSavoryList.length,
     zeroDessertMaskCount,
+    missingTitleProteinCount: missingTitleProteinSamples.length,
     zeroHeroMasks,
     zeroHeroMaskPct,
     thinCountriesLe10,
@@ -811,6 +836,7 @@ async function main() {
     recipeStepBlurbs: recipeStepBlurbs.slice(0, 10),
     wikiArtifactBlurbs: wikiArtifactBlurbs.slice(0, 15),
     savoryFritterMarkedSweet: savoryFritterMarkedSweetSamples.slice(0, 10),
+    missingTitleProtein: missingTitleProteinSamples.slice(0, 15),
     countriesMissingDessert: countriesMissingDessertList,
     countriesMissingBowl: countriesMissingBowlList,
     countriesMissingFresh: countriesMissingFreshList,
@@ -863,6 +889,7 @@ async function main() {
     ['countriesMissingFresh', 'Countries missing Fresh/Small (of 213)', v15Metrics.countriesMissingFresh, thresholds.countriesMissingFresh, ''],
     ['countriesMissingVegSavory', 'Countries missing Veg Savory (of 213)', v15Metrics.countriesMissingVegSavory, thresholds.countriesMissingVegSavory, ''],
     ['zeroDessertMaskCount', 'Desserts with zero dessert bitmask', v15Metrics.zeroDessertMaskCount, thresholds.zeroDessertMaskCount, ''],
+    ['missingTitleProteinCount', 'Savory dishes missing title protein', v15Metrics.missingTitleProteinCount, thresholds.missingTitleProteinCount, ''],
     ['zeroHeroMaskPct', 'Zero-hero-mask catalog rate', v15Metrics.zeroHeroMaskPct, thresholds.zeroHeroMaskPct, '%'],
     ['thinCountriesLe10', 'Thin countries (<= 10 dishes)', v15Metrics.thinCountriesLe10, thresholds.thinCountriesLe10, ''],
     ['thinCountriesLe15', 'Thin countries (<= 15 dishes)', v15Metrics.thinCountriesLe15, thresholds.thinCountriesLe15, ''],
