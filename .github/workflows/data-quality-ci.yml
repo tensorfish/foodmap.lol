@@ -15,7 +15,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
 
       - name: Check JS syntax (frontend, engine & worker)
         run: node --check app/public/app.js && node --check app/public/model/flavorEngine.js && node --check worker/src/index.js
