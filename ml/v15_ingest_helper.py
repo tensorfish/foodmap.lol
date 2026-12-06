@@ -72,7 +72,8 @@ REJECT_TITLE_RE = re.compile(
     r"buttercream|fondant|ganache|simple syrup|syrup\b|margarine|lard\b|tallow|"
     r"flour\b|sugar\b|salt\b|water\b|milk\b|cream\b|oil\b|"
     r"as food\b|also known as\b|dairy product|salting\b|smoking\b|curing\b|"
-    r"pickling\b|fermentation\b|bakery\b|butchery\b|chili sauce and paste|peanut butter)\b",
+    r"pickling\b|fermentation\b|bakery\b|butchery\b|chili sauce and paste|peanut butter|"
+    r"(?:bolognese|marinara|alfredo|bechamel|hollandaise|tartar|barbecue|bbq|teriyaki|pesto|veloute|bearnaise|remoulade|tomato|garlic|chili|pepper|hot|soy|fish|oyster)\s+sauce\b)\b",
     re.I,
 )
 
@@ -87,13 +88,24 @@ REJECT_EXACT_TITLES = {
     "ma'amoul", "niter kibbeh", "iru", "egusi", "combo", "saffron rice", "fried plantain",
     "couscous", "beignet", "halva", "injera", "wat", "oxtail stew",
     "dough", "batter", "pastry", "crust", "filling", "topping", "broth", "stock",
+    "fudge", "brittle", "chicken curry", "cassava cake", "bolognese sauce",
 }
 
-# Generic Wikidata hypernyms to strip from raw harvested ingredient arrays
+HARD_SAVORY_DESSERT_VETO_INGS = {
+    "onion", "red onion", "garlic", "shallot", "scallion", "leek",
+    "habanero", "jalapeno", "chili", "red chili", "green chili", "bell pepper",
+    "tomato", "tomato paste", "black-eyed peas", "kidney bean", "black bean",
+    "white bean", "chickpea", "lentil", "soy sauce", "fish sauce", "oyster sauce",
+    "curry powder", "cumin", "turmeric", "paprika", "thyme", "parsley", "cilantro",
+    "black pepper", "okra", "eggplant", "cabbage", "spinach", "kale", "mushroom",
+}
+
+# Generic Wikidata hypernyms & verb-junk tokens to strip from ingredient arrays
 HARVEST_HYPERNYM_INGS = {
     "vegetable", "meat", "fat", "sauce", "green", "nut", "herb", "seafood",
-    "soda", "stock", "broth", "cake", "bread", "wheat", "bean",
+    "soda", "stock", "broth", "cake", "bread", "wheat", "bean", "serve",
 }
+ALWAYS_SKIP_VOCAB = {"serve"}
 
 REJECT_DESC_RE = re.compile(
     r"\b(alcoholic beverage|fermented drink|fermented beverage|soft drink|traditional drink|"
@@ -371,25 +383,25 @@ def has_same_country_name_overlap(cand_name: str, existing_folded_names: list[st
     cf = fold_ascii(cand_name)
     c_base = re.sub(r"\([^)]*\)", "", cf).strip()
     c_compact = re.sub(r"[^a-z0-9]", "", c_base)
-    c_toks = [t for t in re.split(r"[\s\-']+", c_base) if len(t) >= 4]
-    c_lead = re.sub(r"[^a-z0-9]", "", c_base.split()[0]) if c_base.split() else ""
+    c_words = [t for t in re.split(r"[\s']+", c_base) if t]
+    c_lead = re.sub(r"[^a-z0-9]", "", c_words[0]) if c_words else ""
     for ef in existing_folded_names:
         e_base = re.sub(r"\([^)]*\)", "", ef).strip()
         e_compact = re.sub(r"[^a-z0-9]", "", e_base)
+        e_words = [t for t in re.split(r"[\s']+", e_base) if t]
         if c_base == e_base or (c_compact and c_compact == e_compact):
             return True
         # Catch hyphenated vs non-hyphenated duplicates (e.g. "Blá-Blá de Fruta-Pão" vs "Bláblá")
-        if len(c_compact) >= 5 and len(e_compact) >= 5:
-            if c_compact.startswith(e_compact) or e_compact.startswith(c_compact):
-                return True
-        # e.g., candidate "Sigá" vs existing "Siga Okra and Seafood Stew", or "Ladob" vs "Ladob Bannann"
-        if len(c_toks) == 1 and re.search(rf"\b{re.escape(c_toks[0])}\b", e_base):
+        if len(c_words) == 1 and len(c_compact) >= 5 and e_compact.startswith(c_compact):
             return True
-        e_toks = [t for t in re.split(r"[\s\-']+", e_base) if len(t) >= 4]
-        if len(e_toks) == 1 and re.search(rf"\b{re.escape(e_toks[0])}\b", c_base):
+        if len(e_words) == 1 and len(e_compact) >= 5 and c_compact.startswith(e_compact):
             return True
-        # Also catch hyphenated lead token ("bla-bla" -> "blabla" in "blabla")
-        if len(c_lead) >= 5 and re.search(rf"\b{re.escape(c_lead)}\b", e_compact):
+        # Only treat as single-word dish stem when the base title is ACTUALLY 1 word (not "Tajik Non"!)
+        if len(c_words) == 1 and len(c_words[0]) >= 4 and re.search(rf"\b{re.escape(c_words[0])}\b", e_base):
+            return True
+        if len(e_words) == 1 and len(e_words[0]) >= 4 and re.search(rf"\b{re.escape(e_words[0])}\b", c_base):
+            return True
+        if len(e_words) == 1 and len(c_lead) >= 5 and c_lead == e_compact:
             return True
     return False
 
@@ -517,6 +529,8 @@ def map_ingredients_to_active_vocab(
         if iid not in active_ids:
             return
         nm = ings[iid].lower()
+        if nm in ALWAYS_SKIP_VOCAB:
+            return
         if strip_hypernyms and nm in HARVEST_HYPERNYM_INGS:
             return
         if strip_hypernyms and nm in redundant_collapse:
@@ -598,6 +612,14 @@ def sanitize_clean_blurb(
         b = ""
     if re.search(r"\b(recipe|this dish is|is a dish of|is a traditional dish|popular in|also known as|click here|http)\b", b, re.I):
         b = ""
+    # Reject wrong-country Wikipedia blurbs (e.g. "Filipino" in GF or "New Caledonia" in VU)
+    if b:
+        bl_f = fold_ascii(b)
+        cn_f = fold_ascii(country_name)
+        for foreign_tag in ("filipino", "philippines", "new caledonia", "new caledonian", "vietnamese", "japanese", "korean", "mexican", "indian", "chinese", "italian"):
+            if re.search(rf"\b{foreign_tag}\b", bl_f) and foreign_tag[:5] not in cn_f:
+                b = ""
+                break
 
     # Trim cleanly to <= 108 chars if valid
     if b and len(b) >= 24:
@@ -686,17 +708,28 @@ def infer_dish_taxonomy(
     ing_str = " ".join(ing_names)
     ing_set = set(ing_names)
     full_text = f"{nf} {ing_str}"
-    title_desc = f"{nf} {bf} {hc}"
+    # Split trailing "with ..." / "served with ..." side clauses so accompaniments never override head dish craft!
+    head_nf = re.split(r"\b(?:served\s+with|topped\s+with|with)\b", nf, maxsplit=1)[0].strip() or nf
+    head_bf = re.split(r"\b(?:served\s+with|topped\s+with|alongside|paired\s+with)\b", bf, maxsplit=1)[0].strip() or bf
+    title_desc = f"{head_nf} {head_bf} {hc}"
 
-    # 1. Sweet vs Savory polarity (NEVER sweet if real meat/fish ingredient is present!)
+    # 1. Sweet vs Savory polarity (NEVER sweet if real meat/fish OR hard savory aromatics are present!)
     raw_meat_a = compute_mask(full_text, V15_MEAT_HERO_PATTERNS)
     raw_prot_a = compute_mask(full_text, V15_PROTEIN_PATTERNS)
     has_animal_meat = (raw_meat_a != 0) or ((raw_prot_a & MEAT_PROT_BITS) != 0)
+    has_hard_savory_ing = bool(ing_set & HARD_SAVORY_DESSERT_VETO_INGS)
     is_sweet = False
+    is_sweet_potato_or_nut_cake = bool(
+        re.search(r"\b(cake|tart|pudding|bolo)\b", nf)
+        and (ing_set & {"sugar", "brown sugar", "honey"})
+        and not has_animal_meat
+        and not has_hard_savory_ing
+    )
     if (
         not has_animal_meat
+        and not has_hard_savory_ing
         and ("dessert" in hc or "sweet" in hc or SWEET_TITLE_RE.search(nf))
-        and not SAVORY_VETO_RE.search(nf)
+        and (is_sweet_potato_or_nut_cake or not SAVORY_VETO_RE.search(nf))
     ):
         is_sweet = True
 
@@ -761,9 +794,9 @@ def infer_dish_taxonomy(
             lane, mins = 0, det_int(name, 12, 20)
         else:
             lane, mins = (1, det_int(name, 20, 35)) if is_asian else (4, det_int(name, 22, 40))
-    elif re.search(r"\b(ceviche|crudo|tartare|carpaccio|sashimi|poke\b|kokoda|ika mata|kinilaw|stroganina|gravlax|kitfo|raw fish)\b", title_desc):
+    elif re.search(r"\b(ceviche|crudo|tartare|carpaccio|sashimi|poke\b|kokoda|ika mata|ota ika|kinilaw|stroganina|gravlax|kitfo|raw fish|pickled herring)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["raw_cured_seafood"], 11, 2, 0, det_int(name, 12, 22)
-    elif re.search(r"\b(salad|slaw|tabbouleh|fattoush|salade|ensalada|insalata|achard|kachumber)\b", title_desc) or (re.search(r"\bkimchi\b", nf) and not re.search(r"\b(soup|jjigae|stew|pancake|jeon|fried rice|noodle)\b", title_desc)):
+    elif re.search(r"\b(salad|slaw|tabbouleh|fattoush|salade|ensalada|insalata|achard|kachumber|smorrebrod)\b", title_desc) or (re.search(r"\bkimchi\b", nf) and not re.search(r"\b(soup|jjigae|stew|pancake|jeon|fried rice|noodle)\b", title_desc)):
         cat, fmt, course, lane, mins = CAT_IDX["fresh_salad"], 11, 2, 0, det_int(name, 10, 22)
     elif re.search(r"\b(soup|broth|chowder|bisque|borscht|borsch|sopa|caldo|shorba|chorba|harira|soto|sinigang|jjigae|potage|gumbo|bouillabaisse|yushka|kapusniak|bograch)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["soup_broth"], 1, 1, 4, det_int(name, 35, 75)
@@ -793,7 +826,7 @@ def infer_dish_taxonomy(
         course, lane, mins = 0, 6, det_int(name, 38, 75)
     elif re.search(r"\b(omelet|omelette|frittata|shakshuka|menemen|scrambled|egg\b|kuku|chilaquiles)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["egg_skillet"], 13, 0, 1, det_int(name, 15, 28)
-    elif re.search(r"\b(grill|grilled|kebab|kabob|skewer|satay|suya|nyama choma|brochette|bbq|barbecue|charred|tandoori|tikka|asado|churrasco|mechoui|braai|jerk|inihaw|yakitori)\b", title_desc) or re.search(r"\bsmoked\b", nf):
+    elif re.search(r"\b(grill|grilled|kebab|kabob|cevapi|qebapa|skewer|satay|suya|nyama choma|brochette|bbq|barbecue|charred|tandoori|tikka|asado|churrasco|mechoui|braai|jerk|inihaw|yakitori)\b", title_desc) or re.search(r"\bsmoked\b", head_nf):
         cat, fmt, course, lane, mins = CAT_IDX["grilled_roasted_seared"], 7, 0, 2, det_int(name, 25, 50)
     elif re.search(r"\bsauce\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["curry_stew_braise"], 10, 0, 6, det_int(name, 35, 65)
