@@ -4,7 +4,7 @@
  * with zero cloud calls and zero runtime regex classification bloat.
  */
 
-const ASSET_VER = '11.46';
+const ASSET_VER = '11.48';
 const RAD = Math.PI / 180;
 const INV255 = 1.0 / 255.0;
 
@@ -233,9 +233,9 @@ async function loadBinaryAndJson(baseUrl, onProgress) {
   }
 
   const assets = [
-    { url: `${cleanBase}/atlas.json?v=${ASSET_VER}`, fallback: 3450000 },
-    { url: `${cleanBase}/weights.bin?v=${ASSET_VER}`, fallback: 850000 },
-    { url: `${cleanBase}/dishes.bin?v=${ASSET_VER}`, fallback: 4400000 },
+    { url: `${cleanBase}/atlas.json?v=${ASSET_VER}`, fallback: 2640000 },
+    { url: `${cleanBase}/weights.bin?v=${ASSET_VER}`, fallback: 820000 },
+    { url: `${cleanBase}/dishes.bin?v=${ASSET_VER}`, fallback: 3290000 },
   ];
   const st = assets.map((a) => ({ loaded: 0, total: a.fallback }));
   const emit = () => {
@@ -620,6 +620,31 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
   const vocabEntries = [];
   for (const [w, arr] of _wordBuckets.entries()) vocabEntries.push({ w, len: w.length, c0: w.charCodeAt(0), ids: Int32Array.from(arr) });
   _wordBuckets.clear();
+
+  // Precompute ingredient postings + multilingual/CJK synonym lookup maps (atlas.synonyms)
+  const _ingPostArr = Array.from({ length: nIng }, () => []);
+  for (let i = 0; i < nDishes; i++) {
+    for (let p = ingOff[i], e = ingOff[i + 1]; p < e; p++) _ingPostArr[ingData[p]].push(i);
+  }
+  const ingPostings = _ingPostArr.map((arr) => Int32Array.from(arr));
+  const synRawMap = new Map(), synFoldMap = new Map();
+  for (let id = 0; id < nIng; id++) {
+    if (!ingPostings[id].length) continue;
+    const rawName = String(ingredients[id] || '').trim().toLowerCase();
+    if (rawName) synRawMap.set(rawName, id);
+    const fName = foldAscii(rawName).replace(/[^a-z0-9]+/g, ' ').trim();
+    if (fName) synFoldMap.set(fName, id);
+  }
+  if (atlas.synonyms && typeof atlas.synonyms === 'object') {
+    for (const [term, rawId] of Object.entries(atlas.synonyms)) {
+      const id = Number(rawId);
+      if (!Number.isInteger(id) || id < 0 || id >= nIng || !ingPostings[id].length) continue;
+      const tRaw = String(term || '').trim().toLowerCase();
+      if (tRaw && !synRawMap.has(tRaw)) synRawMap.set(tRaw, id);
+      const tFold = foldAscii(tRaw).replace(/[^a-z0-9]+/g, ' ').trim();
+      if (tFold && !synFoldMap.has(tFold)) synFoldMap.set(tFold, id);
+    }
+  }
 
   const kwMap = new Map();
   for (let k = 0; k < nKitchens; k++) {
@@ -1587,11 +1612,38 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         for (let idx = 0; idx < scanLen && out.length < limit; idx++) { const i = scanPool ? scanPool[idx] : idx; if (!vegOnly || dishVeg[i] === 1) out.push(getDish(i)); }
         return out;
       }
+      const qLow = rawQ.toLowerCase();
       const qFold = foldAscii(rawQ).replace(/[^a-z0-9]+/g, ' ').trim();
-      if (!qFold) return [];
+      // Resolve multilingual / CJK / regional ingredient synonyms from atlas.synonyms
+      let synIngId = -1;
+      if (synRawMap.has(qLow)) synIngId = synRawMap.get(qLow);
+      else if (qFold && synFoldMap.has(qFold)) synIngId = synFoldMap.get(qFold);
+
+      if (!qFold) {
+        if (synIngId < 0) return [];
+        const post = ingPostings[synIngId];
+        const synMatches = [];
+        for (let j = 0; j < post.length; j++) {
+          const i = post[j];
+          if (kIdx >= 0 && dishKit[i] !== kIdx) continue;
+          if (vegOnly && dishVeg[i] !== 1) continue;
+          synMatches.push({ i, s: 28 + dishSearchPop[i] });
+        }
+        return synMatches.sort((a, b) => b.s - a.s).slice(0, limit).map((m) => getDish(m.i));
+      }
       const qNoSpace = qFold.replace(/ /g, ''), rawT = qFold.split(' ').filter(Boolean);
       const filtT = rawT.filter((t) => !SEARCH_STOP.has(t)), effT = filtT.length ? filtT : rawT, nTok = effT.length;
       const qSet = new Set(effT), qLast = effT[nTok - 1];
+      const tokSynIds = [];
+      if (synIngId >= 0) tokSynIds.push(synIngId);
+      else if (nTok > 1) {
+        for (const tok of effT) {
+          if (tok.length >= 3 && synFoldMap.has(tok)) {
+            const sid = synFoldMap.get(tok);
+            if (!tokSynIds.includes(sid)) tokSynIds.push(sid);
+          }
+        }
+      }
 
       let candPool = scanPool, candLen = scanLen;
       if (!scanPool) {
@@ -1616,6 +1668,16 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         }
         let fLen = 0;
         for (let c = 0; c < nC; c++) if (_candHit[_candList[c]] >= nTok) _candList[fLen++] = _candList[c];
+        // Also union exact full-query synonym ingredient postings into candidate pool
+        if (synIngId >= 0) {
+          const post = ingPostings[synIngId];
+          const synEp = qEp + 63;
+          for (let c = 0; c < fLen; c++) _candTok[_candList[c]] = synEp;
+          for (let j = 0; j < post.length; j++) {
+            const d = post[j];
+            if (_candTok[d] !== synEp) { _candTok[d] = synEp; _candList[fLen++] = d; }
+          }
+        }
         if (fLen >= 1 || (nTok === 1 && qFold.length < 5)) { candPool = _candList; candLen = fLen; }
       }
 
@@ -1638,7 +1700,12 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
             const wf = wordFuzzyScore(tok, words);
             if (wf >= 0.46) { nH++; nQ += wf; continue; }
             if (tok.length >= 2 && kPad.includes(' ' + tok)) { kH++; continue; }
-            if (tok.length >= 3) for (let p = ingOff[i], e = ingOff[i + 1]; p < e; p++) if (ingredients[ingData[p]].includes(tok)) { iH++; break; }
+            if (tok.length >= 3) {
+              const tSyn = synFoldMap.has(tok) ? synFoldMap.get(tok) : -1;
+              for (let p = ingOff[i], e = ingOff[i + 1]; p < e; p++) {
+                if (ingData[p] === tSyn || ingredients[ingData[p]].includes(tok)) { iH++; break; }
+              }
+            }
           }
           if (nH === nTok) {
             const avg = nQ / nTok;
@@ -1649,6 +1716,11 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
           } else if (nTok === 1 && qFold.length >= 5) {
             const ns = dishSearchNoSpace[i], maxD = qNoSpace.length >= 8 ? 2 : 1;
             if (Math.abs(ns.length - qNoSpace.length) <= maxD) { const d = damerauBounded(qNoSpace, ns, maxD); if (d <= maxD) { ts = d === 1 ? 66 : 54; strong = true; } }
+          }
+          if (ts <= 0 && synIngId >= 0) {
+            for (let p = ingOff[i], e = ingOff[i + 1]; p < e; p++) {
+              if (ingData[p] === synIngId) { ts = 26; break; }
+            }
           }
         }
         if (ts <= 0) continue;

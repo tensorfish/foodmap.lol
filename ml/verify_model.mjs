@@ -193,6 +193,22 @@ async function main() {
   console.log(`   [Method: BC -> Charred 20m] ★ ${bcCharred.primary.dish.name} (${bcCharred.primary.dish.cookMinutes}m)`);
   console.log(`   [Method: BC -> Skillet 15m] ★ ${bcQuick15.primary.dish.name} (${bcQuick15.primary.dish.cookMinutes}m) ✅\n`);
 
+  // Multilingual & CJK synonym search verification (4,174 atlas.synonyms wired into searchDishes)
+  const synQueries = [
+    ['saure sahne', 10],
+    ['crema agria', 10],
+    ['courgette', 10],
+    ['aubergine', 10],
+    ['花椒', 10],
+    ['生抽', 10],
+    ['豆瓣酱', 5],
+  ];
+  for (const [q, minHits] of synQueries) {
+    const res = engine.searchDishes(q, { limit: 20 });
+    assert(res.length >= minHits, `Multilingual synonym search '${q}' returned ${res.length} < ${minHits}`);
+  }
+  console.log(`   ✅ Multilingual & CJK synonym search (${synQueries.length}/${synQueries.length} queries passed)\n`);
+
   // 5. 60fps Hot-Frame Latency Benchmarks (Globe + Flavor + Method)
   console.log('4. 60FPS HOT-FRAME LATENCY BENCHMARKS:');
   engine.warmOriginCache(bc.id);

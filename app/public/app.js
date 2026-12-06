@@ -1,4 +1,4 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.46';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=11.48';
 import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.39';
 import { audio } from '/js/audio.js?v=11.33';
 import { renderFlagHtml } from '/js/flags.js?v=11.33';
@@ -23,10 +23,11 @@ const SPARK_TEMPLATES = [
   {
     query: 'Butter Chicken',
     plane: 'globe',
-    targetKitchenId: 'penang_north_malay',
+    targetCountryId: 'my',
+    targetKitchenId: 'my',
     kicker: 'GLOBE · FOOD TRIP',
     title: 'Fly Butter Chicken to Penang',
-    sub: 'India → Penang · trading ghee & cream for belacan & lemongrass',
+    sub: 'India → Malaysia · trading ghee & cream for belacan & lemongrass',
   },
   {
     query: 'Cacio e Pepe',
@@ -50,7 +51,7 @@ const SPARK_TEMPLATES = [
     query: 'Chicken Curry',
     plane: 'globe',
     targetCountryId: 'za',
-    targetKitchenId: 'south_african_cape_malay',
+    targetKitchenId: 'za',
     kicker: 'GLOBE · LONG HAUL',
     title: 'Send Chicken Curry to Cape Town',
     sub: 'Global Curry → Cape Malay · warm clove, cinnamon & sweet apricot',
