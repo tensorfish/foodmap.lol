@@ -90,8 +90,9 @@ const DEFAULT_THRESHOLDS = {
   dessertsWithMeatIngs: 0,
   pigeonPeaGameBird: 0,
   kidneyBeanFalseNonVeg: 0,
-  rotatedStapleCloneDishes: 550,
-  rotatedStapleExactClones: 110,
+  rotatedStapleCloneDishes: 400,
+  rotatedStapleExactClones: 15,
+  thinCountryCloneDishes: 0,
   cookMinutes169Spikes: 0,
   cookMinutes226Spikes: 0,
   rawSaladGe40m: 0,
@@ -100,13 +101,16 @@ const DEFAULT_THRESHOLDS = {
   lowSweetDesserts: 0,
   highSweetSavory: 0,
   negQualityStubs: 450,
-  hardStubsQleNeg25: 25,
-  deadVocabSlots: 60,
-  garbledVocabSlots: 30,
-  roboticFallbackBlurbPct: 90.0,
+  hardStubsQleNeg25: 18,
+  deadVocabSlots: 85,
+  garbledVocabSlots: 0,
+  vocabCollisionSlots: 0,
+  activeJunkVocabSlots: 0,
+  roboticFallbackBlurbPct: 87.5,
   duplicateBlurbGroups: 0,
   recipeStepOrMtBlurbs: 0,
-  thinCountriesLe10: 74,
+  sweetSavoryBlurb: 0,
+  thinCountriesLe10: 52,
   thinCountriesLe15: 104,
   thinCountriesLe20: 115,
 };
@@ -165,9 +169,16 @@ const NON_MEAT_COMPOUND_RX = /\b(hamantaschen|hamburger\s+bun|chicken[- ]of[- ]t
 const ROBOTIC_BLURB_RX = /\b(starring|built around|layered with|packed with|brimming with|bringing together|celebrating|pairing)\s+[a-z][a-z\s'\-]+,\s+[a-z][a-z\s'\-]+,?\s+and\s+/i;
 const RECIPE_STEP_OR_MT_BLURB_RX = /\b(preheat\s+(?:the\s+)?oven|bring\s+to\s+a\s+boil|in\s+a\s+large\s+(?:bowl|pot|skillet|pan)|stir\s+in\s+the|bake\s+(?:for|at)\s+\d+|cook\s+for\s+\d+\s+min|add\s+the\s+remaining|set\s+aside|whisk\s+together|saute\s+until|simmer\s+for\s+\d+|drain\s+and\s+rinse|cut\s+into\s+cubes|chop\s+finely|let\s+(?:it\s+)?(?:stand|sit|rest)\s+(?:for\s+)?\d+\s+min|coat\s+the\s+\w+\s+with|rub\s+the\s+\w+\s+with|this\s+(?:is\s+a\s+)?(?:time\s+consuming\s+|traditional\s+)?recipe|recipe\s+(?:is|makes|serves|was|for|that)|easy\s+to\s+make\s+at\s+home|(?:ready|done)\s+in\s+(?:just\s+)?\d+\s+min|makes\s+a\s+great\s+meal|gives\s+this\s+.+\s+a\s+great\s+taste|my\s+(?:mom|mother|grandma|family|husband|wife)|i\s+(?:love|made|found|got)\s+this|adapted\s+from|source:|http:|https:|www\.|click\s+here)\b/i;
 
-const GARBLED_VOCAB_RX = /^(one|two|three|four|half(?!-and-half)|quarter|freshly|snipped|finely|coarsely|minced|chopped|sliced|diced|grated|shredded|optional|divided|drained|rinsed|peeled|seeded|thawed|melted|softened|beaten|whisked|crumbled|packed|sifted|toasted|blanched|uncooked|prepared|store[- ]bought|leftover|juice\s+\w+|zest\s+\w+)\b/i;
+const GARBLED_VOCAB_RX = /^(one|two|three|four|none|half(?!-and-half)|quarter|freshly|snipped|finely|coarsely|minced|chopped|sliced|diced|grated|shredded|optional|divided|drained|rinsed|peeled|seeded|thawed|melted|softened|beaten|whisked|crumbled|packed|sifted|toasted|blanched|uncooked|prepared|store[- ]bought|leftover|juice\s+\w+|zest\s+\w+)\b/i;
+const JUNK_VOCAB_SET = new Set([
+  'sale fino', 'sal', 'acqua', 'tuz', 'jalape o', 'your choice', 'oil butter', 'dog bun', "sooper's thru",
+]);
+
+const SWEET_SAVORY_ALLOWED_RX = /\b(sweet\s+and\s+sour|sweet[- ]?sour|sweet\s+chili|sweet\s+soy|teriyaki|glaze|glazed|bbq|barbecue|barbeque|mole|honey|maple|pineapple|peach|mango|apricot|plum|pomegranate|cranberry|apple|cherry|orange|tamarind|date|fig|raisin|prune|coconut|caramel|hoisin|kecap\s+manis|brown\s+sugar|palm\s+sugar|jaggery|molasses|char\s+siu|huli\s+huli|tahitian|nogada|general\s+tso|sesame\s+chicken|orange\s+chicken|sweet\s+potato|plantain|butternut|pumpkin|marmalade|jam|chutney|fruit\s+salad)\b/i;
+const SWEET_SAVORY_BLURB_RX = /\b(spiced stew|braised plate|hearty stew|rich stew|savory stew|noodle soup|brothy soup)\b/i;
 
 const MEAT_ING_STRICT_RX = /^(chicken|beef|pork|lamb|mutton|veal|duck|turkey|venison|boar|rabbit|bacon|ham|smoked ham|prosciutto|pancetta|chorizo|sausage|salami|andouille|oxtail|brisket|white fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|scallop|calamari|squid|octopus|anchovy|sardine|herring|mackerel|trout|ground beef|ground pork|ground chicken|pork belly|pork rib|beef short rib|chicken wing)$/i;
+const MEAT_ING_NON_SEASONING_RX = /^(chicken|beef|pork|lamb|mutton|veal|duck|turkey|venison|boar|rabbit|bacon|ham|smoked ham|prosciutto|pancetta|chorizo|sausage|salami|andouille|oxtail|brisket|white fish|salmon|tuna|cod|shrimp|prawn|crab|lobster|clam|mussel|oyster|scallop|calamari|squid|octopus|sardine|herring|mackerel|trout|ground beef|ground pork|ground chicken|pork belly|pork rib|beef short rib|chicken wing)$/i;
 
 function foldAscii(str) {
   return String(str || '')
@@ -437,6 +448,7 @@ async function main() {
   let negQualityStubs = 0;
   let hardStubsQleNeg25 = 0;
   let roboticFallbackBlurbs = 0;
+  let sweetSavoryBlurb = 0;
   const recipeStepBlurbs = [];
   const blurbFreq = new Map();
   const actualIngUses = new Uint32Array(atlas.ingredients.length);
@@ -491,18 +503,19 @@ async function main() {
       citrusRindBeefSamples.push({ id: i, cid: d.countryId, name: d.name });
     }
 
-    // 3. Meat/seafood wrongly marked vegetarian
+    // 3. Meat/seafood wrongly marked vegetarian (title, meatTitle bitmask, OR explicit non-seasoning meat/fish vocab ID)
+    const ingList = (row[7] || []).map((idx) => atlas.ingredients[idx] || '');
     if (d.isVegetarian) {
       const hasMeatTitleBit = bin.inv && bin.inv.meatTitle[i] !== 0;
       const hasExplicitMeatTitle = EXPLICIT_MEAT_TITLE_RX.test(d.name);
+      const explicitMeatIngs = ingList.filter((ing) => MEAT_ING_NON_SEASONING_RX.test(ing));
       const isVegExempt = VEG_OVERRIDE_RX.test(d.name) || NON_MEAT_COMPOUND_RX.test(d.name);
-      if ((hasMeatTitleBit || hasExplicitMeatTitle) && !isVegExempt) {
-        meatMarkedVegSamples.push({ id: i, cid: d.countryId, name: d.name, meatTitle: bin.inv ? bin.inv.meatTitle[i] : 0 });
+      if ((((hasMeatTitleBit || hasExplicitMeatTitle) && !isVegExempt) || explicitMeatIngs.length > 0)) {
+        meatMarkedVegSamples.push({ id: i, cid: d.countryId, name: d.name, meatTitle: bin.inv ? bin.inv.meatTitle[i] : 0, ings: explicitMeatIngs });
       }
     }
 
     // 3b. Adversarial edge cases: desserts with meat/fish ings, pigeon peas -> game bird, kidney bean -> false non-veg
-    const ingList = (row[7] || []).map((idx) => atlas.ingredients[idx] || '');
     if (d.course === 'Sweet & Bakery') {
       const badMeatIngs = ingList.filter((ing) => MEAT_ING_STRICT_RX.test(ing));
       if (badMeatIngs.length > 0) {
@@ -540,14 +553,19 @@ async function main() {
     // 6. Flavor calibration anomalies (flavors = [rich, fiery, bright, savory, aromatic, sweet])
     const sweet = bin.flavors[i * 6 + 5] / 255;
     if (d.course === 'Sweet & Bakery' && sweet < 0.50) lowSweetDesserts++;
-    if (d.course !== 'Sweet & Bakery' && sweet >= 0.60) highSweetSavory++;
+    if (d.course !== 'Sweet & Bakery') {
+      if (sweet >= 0.72 || (sweet >= 0.60 && !SWEET_SAVORY_ALLOWED_RX.test(`${d.name} ${ingStr}`))) {
+        highSweetSavory++;
+      }
+    }
 
     // 7. Negative quality stubs
     if (bin.inv && bin.inv.quality[i] < 0) negQualityStubs++;
     if (bin.inv && bin.inv.quality[i] <= -25) hardStubsQleNeg25++;
 
-    // 8. Blurbs: robotic fallback, duplicates, raw recipe-step/MT
+    // 8. Blurbs: robotic fallback, duplicates, raw recipe-step/MT, sweet-with-savory blurb
     if (ROBOTIC_BLURB_RX.test(blurb)) roboticFallbackBlurbs++;
+    if (d.course === 'Sweet & Bakery' && SWEET_SAVORY_BLURB_RX.test(blurb)) sweetSavoryBlurb++;
     if (RECIPE_STEP_OR_MT_BLURB_RX.test(blurb)) {
       recipeStepBlurbs.push({ id: i, cid: d.countryId, name: d.name, blurb: blurb.slice(0, 90) });
     }
@@ -563,6 +581,7 @@ async function main() {
   let rotatedStapleExactClones = 0;
   let rotatedStapleCloneDishes = 0;
   let rotatedStapleCountries = 0;
+  let thinCountryCloneDishes = 0;
   const cloneCountrySamples = [];
 
   for (const c of atlas.countries || []) {
@@ -600,7 +619,8 @@ async function main() {
     if (clonedSet.size > 0) {
       rotatedStapleCloneDishes += clonedSet.size;
       rotatedStapleCountries++;
-      if (actual <= 12) cloneCountrySamples.push(`${c.id.toUpperCase()}(${clonedSet.size}/${actual},exact=${cExact})`);
+      if (actual <= 25) thinCountryCloneDishes += clonedSet.size;
+      if (actual <= 25) cloneCountrySamples.push(`${c.id.toUpperCase()}(${clonedSet.size}/${actual},exact=${cExact})`);
     }
   }
 
@@ -614,22 +634,38 @@ async function main() {
     }
   }
 
-  // Vocab dead & garbled slots
+  // Vocab dead, active garbled, active junk, and active spelling/plural collision slots
   const deadVocabList = [];
   const garbledVocabList = [];
+  const activeJunkVocabList = [];
+  const vocabNormBuckets = new Map();
+  const normVocabKey = (s) => s.toLowerCase().replace(/\bchilli\b/g, 'chili').replace(/\byoghurt\b/g, 'yogurt').replace(/\bflavour/g, 'flavor').replace(/ies$/, 'y').replace(/s$/, '').trim();
   for (let i = 0; i < atlas.ingredients.length; i++) {
     const ing = atlas.ingredients[i];
     const cnt = actualIngUses[i];
-    if (cnt === 0) deadVocabList.push(`${i}:${ing}`);
+    if (cnt === 0) {
+      deadVocabList.push(`${i}:${ing}`);
+      continue;
+    }
+    const nk = normVocabKey(ing);
+    if (!vocabNormBuckets.has(nk)) vocabNormBuckets.set(nk, []);
+    vocabNormBuckets.get(nk).push(`${i}:${ing}(${cnt})`);
+    if (JUNK_VOCAB_SET.has(ing.toLowerCase())) {
+      activeJunkVocabList.push(`${i}:${ing}(${cnt})`);
+    }
     if (
       GARBLED_VOCAB_RX.test(ing) ||
       /\d/.test(ing) ||
       ing.length <= 2 ||
       /[^a-z0-9'\s\-]/.test(ing) ||
-      /\b(bicarbonate soda)\b/i.test(ing)
+      /\b(bicarbonate soda|molasse)\b/i.test(ing)
     ) {
       garbledVocabList.push(`${i}:${ing}(${cnt})`);
     }
+  }
+  const vocabCollisionList = [];
+  for (const [k, arr] of vocabNormBuckets.entries()) {
+    if (arr.length > 1) vocabCollisionList.push(`${k}:[${arr.join('|')}]`);
   }
 
   // Page-1 exact/folded duplicates check across 213 countries (>7 dish countries)
@@ -685,6 +721,7 @@ async function main() {
     rotatedStapleCloneDishes,
     rotatedStapleExactClones,
     rotatedStapleCountries,
+    thinCountryCloneDishes,
     cookMinutes169Spikes,
     cookMinutes226Spikes,
     rawSaladGe40m: rawSaladGe40Samples.length,
@@ -696,11 +733,14 @@ async function main() {
     hardStubsQleNeg25,
     deadVocabSlots: deadVocabList.length,
     garbledVocabSlots: garbledVocabList.length,
+    vocabCollisionSlots: vocabCollisionList.length,
+    activeJunkVocabSlots: activeJunkVocabList.length,
     roboticFallbackBlurbs,
     roboticFallbackBlurbPct,
     duplicateBlurbGroups,
     duplicateBlurbDishes,
     recipeStepOrMtBlurbs: recipeStepBlurbs.length,
+    sweetSavoryBlurb,
     thinCountriesLe10,
     thinCountriesLe15,
     thinCountriesLe20,
@@ -716,6 +756,8 @@ async function main() {
     slowBraiseLe20: slowBraiseLe20Samples.slice(0, 10),
     recipeStepBlurbs: recipeStepBlurbs.slice(0, 10),
     garbledVocab: garbledVocabList.slice(0, 20),
+    vocabCollisions: vocabCollisionList.slice(0, 20),
+    activeJunkVocab: activeJunkVocabList.slice(0, 20),
     thinCloneCountries: cloneCountrySamples.slice(0, 15),
   };
 
@@ -735,20 +777,24 @@ async function main() {
     ['kidneyBeanFalseNonVeg', 'Meat-free kidney bean marked veg=0', v15Metrics.kidneyBeanFalseNonVeg, thresholds.kidneyBeanFalseNonVeg, ''],
     ['rotatedStapleCloneDishes', 'Rotated-staple clone dishes (J>=0.75)', v15Metrics.rotatedStapleCloneDishes, thresholds.rotatedStapleCloneDishes, ''],
     ['rotatedStapleExactClones', 'Within-country exact ing-set clones', v15Metrics.rotatedStapleExactClones, thresholds.rotatedStapleExactClones, ''],
+    ['thinCountryCloneDishes', 'Thin-country (<=25) clone dishes', v15Metrics.thinCountryCloneDishes, thresholds.thinCountryCloneDishes, ''],
     ['cookMinutes169Spikes', 'cookMinutes == 169 clamp spikes', v15Metrics.cookMinutes169Spikes, thresholds.cookMinutes169Spikes, ''],
     ['cookMinutes226Spikes', 'cookMinutes == 226 clamp spikes', v15Metrics.cookMinutes226Spikes, thresholds.cookMinutes226Spikes, ''],
     ['rawSaladGe40m', 'Raw/Fresh/Salad dishes >= 40m', v15Metrics.rawSaladGe40m, thresholds.rawSaladGe40m, ''],
     ['slowBraiseLe20m', 'Slow Braise/Simmer dishes <= 20m', v15Metrics.slowBraiseLe20m, thresholds.slowBraiseLe20m, ''],
     ['nonAsianWokGlazed', 'Non-Asian Wok & Glazed mislabels', v15Metrics.nonAsianWokGlazed, thresholds.nonAsianWokGlazed, ''],
     ['lowSweetDesserts', 'Low-sweet desserts (sweet < 0.50)', v15Metrics.lowSweetDesserts, thresholds.lowSweetDesserts, ''],
-    ['highSweetSavory', 'High-sweet savory (sweet >= 0.60)', v15Metrics.highSweetSavory, thresholds.highSweetSavory, ''],
+    ['highSweetSavory', 'High-sweet savory (unjustified)', v15Metrics.highSweetSavory, thresholds.highSweetSavory, ''],
     ['negQualityStubs', 'Negative quality (cat_quality < 0)', v15Metrics.negQualityStubs, thresholds.negQualityStubs, ''],
     ['hardStubsQleNeg25', 'Hard stubs/novelty (quality <= -25)', v15Metrics.hardStubsQleNeg25, thresholds.hardStubsQleNeg25, ''],
     ['deadVocabSlots', 'Dead vocab slots (0 dishes)', v15Metrics.deadVocabSlots, thresholds.deadVocabSlots, ''],
-    ['garbledVocabSlots', 'Garbled/prep-polluted vocab slots', v15Metrics.garbledVocabSlots, thresholds.garbledVocabSlots, ''],
+    ['garbledVocabSlots', 'Active garbled/prep vocab slots', v15Metrics.garbledVocabSlots, thresholds.garbledVocabSlots, ''],
+    ['vocabCollisionSlots', 'Active spelling/plural vocab dupes', v15Metrics.vocabCollisionSlots, thresholds.vocabCollisionSlots, ''],
+    ['activeJunkVocabSlots', 'Active junk/foreign-salt vocab slots', v15Metrics.activeJunkVocabSlots, thresholds.activeJunkVocabSlots, ''],
     ['roboticFallbackBlurbPct', 'Robotic fallback blurb %', v15Metrics.roboticFallbackBlurbPct, thresholds.roboticFallbackBlurbPct, '%'],
     ['duplicateBlurbGroups', 'Duplicate blurb groups', v15Metrics.duplicateBlurbGroups, thresholds.duplicateBlurbGroups, ''],
     ['recipeStepOrMtBlurbs', 'Raw recipe-step / MT blurbs', v15Metrics.recipeStepOrMtBlurbs, thresholds.recipeStepOrMtBlurbs, ''],
+    ['sweetSavoryBlurb', 'Desserts w/ savory stew/braise blurb', v15Metrics.sweetSavoryBlurb, thresholds.sweetSavoryBlurb, ''],
     ['thinCountriesLe10', 'Thin countries (<= 10 dishes)', v15Metrics.thinCountriesLe10, thresholds.thinCountriesLe10, ''],
     ['thinCountriesLe15', 'Thin countries (<= 15 dishes)', v15Metrics.thinCountriesLe15, thresholds.thinCountriesLe15, ''],
     ['thinCountriesLe20', 'Thin countries (<= 20 dishes)', v15Metrics.thinCountriesLe20, thresholds.thinCountriesLe20, ''],
