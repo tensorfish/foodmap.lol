@@ -1,0 +1,30 @@
+name: Data Quality & ML Benchmark CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify-dataset-and-worker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Verify model bundle & 60fps latency
+        run: node ml/verify_model.mjs
+
+      - name: Run 3-plane ML accuracy benchmark
+        run: node ml/benchmark_all_planes.mjs
+
+      - name: Run strict V15 quality & regression gate
+        run: node ml/verify_v15_quality.mjs --strict
+
+      - name: Run Cloudflare Worker unit tests
+        run: node --test worker/test/worker.test.mjs

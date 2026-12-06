@@ -209,8 +209,9 @@ def main() -> None:
     log_pred = np.log1p(np.clip(pred_cook_mins, 5.0, 360.0))
     log_targ = np.log1p(np.clip(target_cook, 5.0, 360.0))
     blended_cook = np.expm1(0.20 * log_pred + 0.80 * log_targ)
-    # Preserve authentic slow-craft (3h-6h) & flash/raw (<=15m) extremes from regression-to-mean
-    blended_cook = np.where(target_cook >= 150.0, np.maximum(blended_cook, 0.94 * target_cook), blended_cook)
+    # Preserve authentic slow-craft (3h-6h) & flash/raw (<=15m) extremes smoothly without hard clamp spikes (169m/226m)
+    slow_blend = np.expm1(0.15 * log_pred + 0.85 * log_targ)
+    blended_cook = np.where(target_cook >= 150.0, np.maximum(blended_cook, slow_blend), blended_cook)
     blended_cook = np.where(target_cook <= 18.0, np.minimum(blended_cook, target_cook + 2.0), blended_cook)
     blended_cook = np.where(final_craft_idx == 0, np.minimum(blended_cook, 30.0), blended_cook)
     cook_cal = np.clip(np.round(blended_cook), 5, 360).astype(np.uint16)

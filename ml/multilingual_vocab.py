@@ -718,7 +718,7 @@ _ARCH_RULES: List[Tuple[str, re.Pattern]] = [
     )),
     # Savory Archetypes
     ("dumpling", re.compile(
-        r"\b(dumpling|dumplings|gyoza|jiaozi|wonton|xiao long bao|baozi|dim sum|shumai|siu mai|har gow|pierogi|pelmeni|vareniki|manti|manty|khinkali|momo|momos|buuz|buuzy|berigi|dushbara|chuchvara|ravioli|tortellini|agnolotti|gnocchi|knodel|knoedel|maultaschen|koldunai|cepelinai|pyzy|kopytka|manduguk|mandu|potsticker|kreplach|modak|kuzhi paniyaram|tamale|tamales|hallaca|humita|pasteles|pamonha|zongzi|bánh bột lọc|banh bao)\b",
+        r"\b(dumplings?|gyoza|jiaozi|wontons?|xiao long bao|baozi|bao\b|dim sum|shumai|siu mai|har gow|pierogi|pelmeni|vareniki|manti|manty|khinkali|momos?|buuz|buuzy|berigi|dushbara|chuchvara|ravioli|tortellini|agnolotti|gnocchi|knodel|knoedel|maultaschen|koldunai|cepelinai|pyzy|kopytka|manduguk|mandu|potstickers?|kreplach|modak|kuzhi paniyaram|tamales?|hallaca|humita|pasteles|pamonha|zongzi|bánh bột lọc|banh bao)\b",
         re.I,
     )),
     ("noodle_soup", re.compile(
@@ -738,15 +738,15 @@ _ARCH_RULES: List[Tuple[str, re.Pattern]] = [
         re.I,
     )),
     ("taco_wrap_roll", re.compile(
-        r"\b(taco|tacos|burrito|quesadilla|enchilada|tostada|flauta|taquito|chimichanga|gordita|sope|tlacoyo|tlayuda|torta\b|arepa|pupusa|cachapa|banh mi|goi cuon|summer roll|spring roll|egg roll|lumpia|popiah|shawarma|doner|gyro|gyros|souvlaki wrap|falafel wrap|kathi roll|frankie|murtabak|roti john|sandwich|cheesesteak|cubano|medianoche|po'? ?boy|lobster roll|reuben|french dip|beef on weck|hot brown|croque monsieur|croque madame|panini|smorrebrod|bánh cuốn|kimbap|gimbap|onigiri|musubi|burger|slider|hot dog|coney dog|choripan|chivito|doubles|bunny chow|gatsby|vetkoek)\b",
+        r"\b(tacos?|burritos?|quesadillas?|enchiladas?|tostadas?|flautas?|taquitos?|chimichangas?|gorditas?|sopes?|tlacoyo|tlayuda|torta\b|arepas?|pupusas?|cachapas?|banh mi|goi cuon|summer rolls?|spring rolls?|egg rolls?|lumpia|popiah|shawarma|doner|gyros?|souvlaki wrap|falafel wrap|kathi rolls?|frankie|murtabak|roti john|sandwich(?:es)?|cheesesteak|cubano|medianoche|po'? ?boys?|lobster rolls?|reuben|french dip|beef on weck|hot brown|croque monsieur|croque madame|panini|smorrebrod|bánh cuốn|kimbap|gimbap|onigiri|musubi|burgers?|sliders?|hot dogs?|coney dog|choripan|chivito|doubles|bunny chow|gatsby|vetkoek|wraps?)\b",
         re.I,
     )),
     ("flatbread_pizza", re.compile(
-        r"\b(pizza|focaccia|flatbread|naan|paratha|roti\b|chapati|dosa|uttapam|appam|injera|lahoh|khachapuri|pide|lahmacun|manakish|manoushe|gozleme|qutab|lavash|tarte flambee|flammkuchen|piadina|farinata|socca|ceci|pane carasau|schiacciata|ciabatta|baguette|sourdough|rye bread|soda bread|damper|bannock|frybread|msemen|meloui|baghrir|harcha|malawach|jachnun|lafa|pita|puri|bhatura|kachori|roti canai|roti prata|scallion pancake|cong you bing|bing\b|lefse|flatbrod|khobz|bolani|shirmal|taftan|sangak|barbari|non\b)\b",
+        r"\b(pizzas?|focaccia|flatbreads?|naan|parathas?|roti\b|chapati|dosas?|uttapam|appam|injera|lahoh|khachapuri|pide|lahmacun|manakish|manoushe|gozleme|qutab|lavash|tarte flambee|flammkuchen|piadina|farinata|socca|ceci|pane carasau|schiacciata|ciabatta|baguette|sourdough|rye bread|soda bread|damper|bannock|frybread|msemen|meloui|baghrir|harcha|malawach|jachnun|lafa|pita|puri|bhatura|kachori|roti canai|roti prata|scallion pancakes?|cong you bing|bing\b|lefse|flatbrod|khobz|bolani|shirmal|taftan|sangak|barbari|non\b|garlic bread)\b",
         re.I,
     )),
     ("stuffed_pastry_pie", re.compile(
-        r"\b(empanada|samosa|pasty|meat pie|pot pie|shepherd'?s pie|cottage pie|tourtiere|spanakopita|tiropita|borek|burek|banitsa|gibanica|khachapuri|pirozhki|pirogi|kulebyaka|coulibiac|rybnik|kalitki|elesh|vak[- ]balesh|echpochmak|gubadiya|samsa|sambusa|khuushuur|chebureki|pastilla|bastilla|b'stilla|quiche|galette|vol[- ]au[- ]vent|wellington|en croute|calzone|stromboli|saltena|pastel de choclo|coxinha|pastel de feira|hand pie|sausage roll|pepperoni roll|knish|kolache|curry puff|karipap|fataer|fatayer|sfiha|kibbeh)\b",
+        r"\b(empanadas?|samosas?|past(?:y|ies)|meat pies?|pot pies?|shepherd'?s pie|cottage pie|tourtiere|spanakopita|tiropita|boreks?|bureks?|banitsa|gibanica|khachapuri|pirozhki|pirogi|kulebyaka|coulibiac|rybnik|kalitki|elesh|vak[- ]balesh|echpochmak|gubadiya|samsa|sambusa|khuushuur|chebureki|pastilla|bastilla|b'stilla|quiche|galette|vol[- ]au[- ]vent|wellington|en croute|calzones?|stromboli|saltenas?|pastel de choclo|coxinha|pastel de feira|hand pies?|sausage rolls?|pepperoni rolls?|knish|kolache|curry puffs?|karipap|fataer|fatayer|sfiha|kibbeh)\b",
         re.I,
     )),
     ("rice_pilaf_biryani", re.compile(
@@ -762,7 +762,7 @@ _ARCH_RULES: List[Tuple[str, re.Pattern]] = [
         re.I,
     )),
     ("grilled_skewer_bbq", re.compile(
-        r"\b(kebab|kabob|kabab|shish|adana|urfa|iskender|koobideh|joojeh|shashlik|khorovats|satay|sate|yakitori|skewer|souvlaki|suya|nyama choma|mishkaki|sosaties|brochette|anticucho|churrasco|asado|picanha|al pastor|carne asada|pollo a la brasa|tandoori|tikka(?!\s+masala)|seekh|galouti|bulgogi|galbi|kalbi|samgyeopsal|dakgalbi|jerk|peri peri|piri piri|ikan bakar|ayam bakar|ayam percik|inihaw|inasal|lechon|barbacoa|bbq|barbecue|brisket|burnt ends|pulled pork|ribs|tri[- ]tip|pit beef|braai|char[- ]?grilled|smoked|grill(?:ed)?)\b",
+        r"\b(kebabs?|kabobs?|kababs?|shish|adana|urfa|iskender|koobideh|joojeh|shashlik|khorovats|satay|sate|yakitori|skewers?|souvlaki|suya|nyama choma|mishkaki|sosaties|brochettes?|anticuchos?|churrasco|asado|picanha|al pastor|carne asada|pollo a la brasa|tandoori|tikka(?!\s+masala)|seekh|galouti|bulgogi|galbi|kalbi|samgyeopsal|dakgalbi|jerk|peri peri|piri piri|ikan bakar|ayam bakar|ayam percik|inihaw|inasal|lechon|barbacoa|bbq|barbecue|brisket|burnt ends|pulled pork|ribs|tri[- ]tip|pit beef|braai|char[- ]?grilled|smoked|grill(?:ed)?)\b",
         re.I,
     )),
     ("fried_crispy_cutlet", re.compile(
@@ -842,10 +842,21 @@ def classify_archetype(
             return ARCHETYPE_ID_TO_IDX[aid]
 
     # 3. Grounded fallback using format + base + craft + ingredients
+    #    Aligned 1:1 with ml/taxonomy.py DISH_FORMATS (0..15) and PRIMARY_BASES (0..7)
+    _legume_ings = {
+        "lentil", "red lentil", "yellow lentil", "black lentil", "urad dal", "toor dal",
+        "moong dal", "masoor dal", "chana dal", "chickpea", "black bean", "kidney bean",
+        "pinto bean", "white bean", "cannellini bean", "fava bean", "split pea", "mung bean",
+        "black-eyed pea", "navy bean", "lima bean", "soybean", "dal", "beans",
+    }
+    if fmt_idx == 0:  # simmered_curry
+        if base_idx == 5 and (ing_set & _legume_ings):
+            return ARCHETYPE_ID_TO_IDX["braised_legume_dal"]
+        return ARCHETYPE_ID_TO_IDX["rich_curry_stew"]
     if fmt_idx == 1:  # soup_broth
         if ing_set & {"ramen noodle", "rice noodle", "udon", "soba", "egg noodle", "glass noodle", "noodle"}:
             return ARCHETYPE_ID_TO_IDX["noodle_soup"]
-        if base_idx == 4:  # seafood
+        if base_idx == 3:  # seafood (PRIMARY_BASES[3])
             return ARCHETYPE_ID_TO_IDX["seafood_stew_roast"]
         return ARCHETYPE_ID_TO_IDX["clear_soup_broth"]
     if fmt_idx == 2:  # noodles_pasta
@@ -854,38 +865,44 @@ def classify_archetype(
         if craft_idx == CRAFT_ID_TO_IDX["brothy"]:
             return ARCHETYPE_ID_TO_IDX["noodle_soup"]
         return ARCHETYPE_ID_TO_IDX["stir_fry_noodle"]
-    if fmt_idx == 3:  # rice_grain
+    if fmt_idx == 3:  # rice_bowl
         return ARCHETYPE_ID_TO_IDX["rice_pilaf_biryani"]
-    if fmt_idx == 4:  # grilled_skewer
+    if fmt_idx == 4:  # taco_wrap
+        return ARCHETYPE_ID_TO_IDX["taco_wrap_roll"]
+    if fmt_idx == 5:  # flatbread_pizza
+        return ARCHETYPE_ID_TO_IDX["flatbread_pizza"]
+    if fmt_idx == 6:  # dumpling_filled
+        return ARCHETYPE_ID_TO_IDX["dumpling"]
+    if fmt_idx == 7:  # grilled_skewer
         return ARCHETYPE_ID_TO_IDX["grilled_skewer_bbq"]
-    if fmt_idx == 5:  # crisp_fried
+    if fmt_idx == 8:  # crisp_fried
         return ARCHETYPE_ID_TO_IDX["fried_crispy_cutlet"]
-    if fmt_idx == 6:  # slow_braise
-        if base_idx == 5:
-            return ARCHETYPE_ID_TO_IDX["braised_legume_dal"]
-        return ARCHETYPE_ID_TO_IDX["rich_curry_stew"]
-    if fmt_idx == 7:  # wok_glazed
-        if base_idx == 4:
+    if fmt_idx == 9:  # wok_glazed
+        if base_idx == 3:  # seafood
             return ARCHETYPE_ID_TO_IDX["seafood_stew_roast"]
         return ARCHETYPE_ID_TO_IDX["roasted_meat_poultry"]
-    if fmt_idx == 8:  # flatbread_wrap
-        return ARCHETYPE_ID_TO_IDX["flatbread_pizza"]
-    if fmt_idx == 9:  # dumpling_filled
-        return ARCHETYPE_ID_TO_IDX["dumpling"]
-    if fmt_idx == 10:  # baked_savory
-        return ARCHETYPE_ID_TO_IDX["stuffed_pastry_pie"]
+    if fmt_idx == 10:  # slow_braise
+        if base_idx == 5 and (ing_set & _legume_ings):
+            return ARCHETYPE_ID_TO_IDX["braised_legume_dal"]
+        if base_idx == 3:  # seafood
+            return ARCHETYPE_ID_TO_IDX["seafood_stew_roast"]
+        if craft_idx == CRAFT_ID_TO_IDX["baked"]:
+            return ARCHETYPE_ID_TO_IDX["roasted_meat_poultry"]
+        return ARCHETYPE_ID_TO_IDX["rich_curry_stew"]
     if fmt_idx == 11:  # salad_fresh
         return ARCHETYPE_ID_TO_IDX["fresh_salad_slaw"]
     if fmt_idx == 12:  # dip_mezze
         return ARCHETYPE_ID_TO_IDX["dip_mezze_spread"]
-    if fmt_idx == 13:  # pancake_egg
+    if fmt_idx == 13:  # egg_brunch
         return ARCHETYPE_ID_TO_IDX["egg_savory_pancake"]
-    if fmt_idx == 14:  # seafood_plate
-        return ARCHETYPE_ID_TO_IDX["seafood_stew_roast"]
-    if fmt_idx == 0:  # simmered_curry
-        if base_idx == 5:
-            return ARCHETYPE_ID_TO_IDX["braised_legume_dal"]
-        return ARCHETYPE_ID_TO_IDX["rich_curry_stew"]
+    if fmt_idx == 14:  # baked_savory
+        if re.search(r"\b(pie|pastry|tart|quiche|galette|gratin|casserole|en croute|strudel|bake|pot pie|shepherd|cottage|moussaka|pastitsio|souffle|terrine|timbale|tian|parmigiana)\b", t):
+            return ARCHETYPE_ID_TO_IDX["stuffed_pastry_pie"]
+        if base_idx == 3:  # seafood
+            return ARCHETYPE_ID_TO_IDX["seafood_stew_roast"]
+        return ARCHETYPE_ID_TO_IDX["roasted_meat_poultry"]
+    if fmt_idx == 15:  # sweet_pastry
+        return ARCHETYPE_ID_TO_IDX["sweet_cake_tart"]
 
     if craft_idx == CRAFT_ID_TO_IDX["charred"]:
         return ARCHETYPE_ID_TO_IDX["grilled_skewer_bbq"]
