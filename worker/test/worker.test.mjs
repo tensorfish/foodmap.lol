@@ -503,3 +503,127 @@ describe('Worker router & D1 trending query', () => {
     assert.equal(parseFeedbackPayload({ message: 'Valid note about ramen', website: '' }).ok, true);
   });
 });
+
+describe('Remote Streamable HTTP MCP server (/mcp)', () => {
+  it('handles initialize, tools/list, all 5 tools against live V15 engine, widget resource, and Meta Muse / OpenAI error contracts', async () => {
+    const { loadFlavorEngine } = await import('../../app/public/model/flavorEngine.js');
+    const engine = await loadFlavorEngine(path.join(__dirname, '../../app/public/model'));
+    const env = { __TEST_ENGINE: engine };
+
+    const postMcp = (payload) =>
+      worker.fetch(
+        new Request('https://foodmap.lol/mcp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: typeof payload === 'string' ? payload : JSON.stringify(payload),
+        }),
+        env,
+      );
+
+    // 1. Clean 404 JSON on /.well-known/oauth-* (required by Meta Muse for no-auth servers)
+    const oauthRes = await worker.fetch(new Request('https://foodmap.lol/.well-known/oauth-authorization-server'), env);
+    assert.equal(oauthRes.status, 404);
+    assert.equal((await oauthRes.json()).error, 'oauth_not_required');
+
+    // 2. Malformed JSON returns strict JSON-RPC -32700 Parse Error (never HTML 500)
+    const badJsonRes = await postMcp('{not valid json');
+    assert.equal(badJsonRes.status, 400);
+    assert.equal((await badJsonRes.json()).error.code, -32700);
+
+    // 3. GET /mcp discovery metadata
+    const infoRes = await worker.fetch(new Request('https://foodmap.lol/mcp', { method: 'GET' }), env);
+    assert.equal(infoRes.status, 200);
+    const info = await infoRes.json();
+    assert.equal(info.ok, true);
+    assert.equal(info.tools.length, 5);
+
+    // 4. initialize handshake
+    const initRes = await postMcp({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'initialize',
+      params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1.0' } },
+    });
+    assert.equal(initRes.status, 200);
+    const initData = await initRes.json();
+    assert.equal(initData.result.protocolVersion, '2025-03-26');
+    assert.equal(initData.result.serverInfo.name, 'foodmap-lol');
+
+    // 5. tools/list has 5 strictly readOnlyHint: true tools
+    const listRes = await postMcp({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} });
+    const listData = await listRes.json();
+    assert.equal(listData.result.tools.length, 5);
+    for (const tool of listData.result.tools) {
+      assert.equal(tool.annotations.readOnlyHint, true);
+      assert.ok(tool.description.length > 20);
+    }
+
+    // 6. translate_dish_to_country (Butter Chicken -> Japan)
+    const trRes = await postMcp({
+      jsonrpc: '2.0',
+      id: 3,
+      method: 'tools/call',
+      params: { name: 'translate_dish_to_country', arguments: { dishName: 'Butter Chicken', targetCountry: 'Japan', limit: 3 } },
+    });
+    const trData = await trRes.json();
+    assert.equal(trData.result.structuredContent.matches.length, 3);
+    assert.equal(trData.result.structuredContent.targetCountry.id, 'jp');
+    assert.ok(trData.result.structuredContent.exploreUrl.includes('compare=jp'));
+
+    // 7. search_dishes (multilingual CJK synonym: 花椒)
+    const searchRes = await postMcp({
+      jsonrpc: '2.0',
+      id: 4,
+      method: 'tools/call',
+      params: { name: 'search_dishes', arguments: { query: '花椒', limit: 5 } },
+    });
+    const searchData = await searchRes.json();
+    assert.ok(searchData.result.structuredContent.count >= 5);
+
+    // 8. shift_dish_flavor (Pad Thai -> spicier)
+    const flavRes = await postMcp({
+      jsonrpc: '2.0',
+      id: 5,
+      method: 'tools/call',
+      params: { name: 'shift_dish_flavor', arguments: { dishName: 'Pad Thai', direction: 'spicier', limit: 3 } },
+    });
+    const flavData = await flavRes.json();
+    assert.equal(flavData.result.structuredContent.matches.length, 3);
+
+    // 9. shift_dish_cooking_method (Butter Chicken -> skillet 15m)
+    const methRes = await postMcp({
+      jsonrpc: '2.0',
+      id: 6,
+      method: 'tools/call',
+      params: { name: 'shift_dish_cooking_method', arguments: { dishName: 'Butter Chicken', method: 'skillet', targetMinutes: 15, limit: 3 } },
+    });
+    const methData = await methRes.json();
+    assert.equal(methData.result.structuredContent.matches.length, 3);
+    assert.ok(methData.result.structuredContent.matches[0].cookMinutes <= 30);
+
+    // 10. explore_country_cuisine (Bhutan -> dessert)
+    const expRes = await postMcp({
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'tools/call',
+      params: { name: 'explore_country_cuisine', arguments: { country: 'Bhutan', course: 'dessert', limit: 5 } },
+    });
+    const expData = await expRes.json();
+    assert.ok(expData.result.structuredContent.dishes.length >= 1);
+
+    // 11. resources/read ChatGPT Apps SDK widget HTML
+    const widRes = await postMcp({
+      jsonrpc: '2.0',
+      id: 8,
+      method: 'resources/read',
+      params: { uri: 'ui://widget/foodmap-card.html' },
+    });
+    const widData = await widRes.json();
+    assert.equal(widData.result.contents[0].mimeType, 'text/html+skybridge');
+    assert.ok(widData.result.contents[0].text.includes('foodmap.lol'));
+
+    // 12. Unknown method returns -32601
+    const unkRes = await postMcp({ jsonrpc: '2.0', id: 9, method: 'unknown/method', params: {} });
+    assert.equal((await unkRes.json()).error.code, -32601);
+  });
+});

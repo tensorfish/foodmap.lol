@@ -1,4 +1,5 @@
 import { LiveHub } from './liveHub.js';
+import { handleMcpRequest, handleWellKnownOAuth } from './mcp.js';
 import {
   cleanIso2,
   corsHeaders,
@@ -439,6 +440,14 @@ async function handleFeedback(request, env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+
+    if (url.pathname === '/mcp' || url.pathname === '/api/mcp') {
+      return handleMcpRequest(request, env);
+    }
+
+    if (url.pathname.startsWith('/.well-known/oauth-')) {
+      return handleWellKnownOAuth();
+    }
 
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: corsHeaders(request, env) });

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Connect Foodmap.lol to ChatGPT, Meta Muse, Claude & Cursor (MCP) — foodmap.lol</title>
+  <meta name="description" content="Connect the Foodmap.lol World Culinary Atlas (15,209 dishes across 213 countries) to ChatGPT, Meta Muse, Claude, and Cursor via our free public remote MCP endpoint." />
+  <link rel="canonical" href="https://foodmap.lol/connect/" />
+  <meta property="og:title" content="Connect Foodmap.lol via MCP — ChatGPT, Meta Muse & Claude" />
+  <meta property="og:description" content="Free public remote MCP server for 15,209 dishes across 213 countries. Translate any dish across borders, shift flavors, and remix cooking methods inside AI assistants." />
+  <meta property="og:image" content="https://foodmap.lol/og-card.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg:#0d1017; --panel:#141923; --border:#252e40; --ink:#f3f4f6; --muted:#9ca3af; --accent:#ff4d4d; --mono:'JetBrains Mono',monospace; --sans:'Inter',system-ui,sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); line-height:1.6; }
+    .wrap { max-width:860px; margin:0 auto; padding:32px 20px 72px; }
+    .nav { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-bottom:20px; border-bottom:1px solid var(--border); margin-bottom:32px; }
+    .brand { font-family:var(--mono); font-weight:700; font-size:14px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink); text-decoration:none; }
+    .nav-links { display:flex; gap:16px; flex-wrap:wrap; }
+    .nav-links a { color:var(--muted); text-decoration:none; font-size:13px; }
+    .nav-links a:hover { color:var(--ink); }
+    .eyebrow { font-family:var(--mono); font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); font-weight:600; }
+    h1 { font-size:clamp(26px,4vw,38px); line-height:1.15; margin:8px 0 12px; letter-spacing:-.02em; }
+    h2 { font-size:20px; margin:34px 0 12px; letter-spacing:-.01em; }
+    p { color:var(--muted); margin:0 0 14px; }
+    .endpoint-box { display:flex; align-items:center; justify-content:space-between; gap:12px; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin:18px 0 24px; font-family:var(--mono); font-size:14px; }
+    .endpoint-box code { color:#fff; word-break:break-all; }
+    .copy-btn { border:1px solid var(--border); background:#1d2433; color:#fff; font-family:var(--mono); font-size:12px; padding:7px 12px; border-radius:6px; cursor:pointer; flex-shrink:0; }
+    .copy-btn:hover { border-color:var(--accent); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin:18px 0; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:16px; }
+    .card h3 { margin:0 0 6px; font-size:15px; color:#fff; }
+    .card p { font-size:13px; margin:0; }
+    .tool { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:10px; }
+    .tool-name { font-family:var(--mono); font-size:13px; color:#fff; font-weight:600; }
+    .badge { display:inline-block; font-family:var(--mono); font-size:10px; padding:2px 6px; border-radius:4px; background:rgba(255,77,77,.14); color:var(--accent); margin-left:8px; }
+    pre { background:#090c12; border:1px solid var(--border); border-radius:8px; padding:14px; overflow-x:auto; font-family:var(--mono); font-size:12.5px; color:#e5e7eb; }
+    footer { margin-top:48px; padding-top:20px; border-top:1px solid var(--border); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-size:12.5px; color:var(--muted); }
+    footer a { color:var(--muted); text-decoration:none; }
+    footer a:hover { color:#fff; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav class="nav">
+      <a class="brand" href="/">FOODMAP.LOL</a>
+      <div class="nav-links">
+        <a href="/">3D Globe</a>
+        <a href="/study/">213-Country Study</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="/terms/">Terms</a>
+      </div>
+    </nav>
+
+    <div class="eyebrow">REMOTE STREAMABLE HTTP MCP SERVER · PUBLIC READ-ONLY · ZERO AUTH</div>
+    <h1>Connect Foodmap.lol to ChatGPT, Meta Muse &amp; AI Assistants</h1>
+    <p>Query <strong>15,209 authentic dishes across all 213 countries</strong> directly inside ChatGPT, Meta Muse, Claude, Cursor, or any MCP-compatible assistant. Translate dishes across borders, shift flavors, remix cooking methods, and search 4,174 multilingual &amp; CJK ingredient synonyms in real time.</p>
+
+    <div class="endpoint-box">
+      <code id="ep">https://foodmap.lol/mcp</code>
+      <button class="copy-btn" type="button" onclick="navigator.clipboard?.writeText('https://foodmap.lol/mcp'); this.textContent='Copied!'; setTimeout(()=>this.textContent='Copy URL',1600);">Copy URL</button>
+    </div>
+
+    <h2>Quick Setup</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>ChatGPT (Apps &amp; Connectors)</h3>
+        <p>Open <strong>Settings → Apps &amp; Connectors</strong> (enable Developer Mode if using custom MCP), add a new remote MCP connector, and paste <code>https://foodmap.lol/mcp</code> with authentication set to <strong>None</strong>.</p>
+      </div>
+      <div class="card">
+        <h3>Meta Muse</h3>
+        <p>Ask Muse to connect to the public remote MCP server at <code>https://foodmap.lol/mcp</code> (no login required), or search for <strong>Foodmap.lol</strong> in the Muse Connector catalog once approved.</p>
+      </div>
+      <div class="card">
+        <h3>Claude / Cursor / Windsurf</h3>
+        <p>Add <code>https://foodmap.lol/mcp</code> as a Streamable HTTP remote MCP server in your Connectors or <code>mcp.json</code> config.</p>
+      </div>
+    </div>
+
+    <pre>{
+  "mcpServers": {
+    "foodmap": {
+      "url": "https://foodmap.lol/mcp"
+    }
+  }
+}</pre>
+
+    <h2>Available Read-Only MCP Tools</h2>
+    <div class="tool">
+      <div class="tool-name">translate_dish_to_country <span class="badge">readOnly</span></div>
+      <p style="margin-top:6px;">Find the closest authentic culinary twins of any dish in any of 213 countries (e.g., <em>"What is the Finnish equivalent of Samosa?"</em> or <em>"Translate Butter Chicken to Ethiopia"</em>), with ingredient swaps and direct 3D Globe links.</p>
+    </div>
+    <div class="tool">
+      <div class="tool-name">search_dishes <span class="badge">readOnly</span></div>
+      <p style="margin-top:6px;">Search 15,209 dishes by name, country, diet, or multilingual/CJK ingredient synonym (<code>courgette</code>, <code>saure sahne</code>, <code>crema agria</code>, <code>花椒</code>, <code>生抽</code>).</p>
+    </div>
+    <div class="tool">
+      <div class="tool-name">shift_dish_flavor <span class="badge">readOnly</span></div>
+      <p style="margin-top:6px;">Push any dish along the Flavor Compass: <code>spicier</code>, <code>milder</code>, <code>sweeter</code>, <code>tangier</code>, <code>richer</code>, <code>lighter</code>, <code>more_aromatic</code>, or <code>more_savory</code>.</p>
+    </div>
+    <div class="tool">
+      <div class="tool-name">shift_dish_cooking_method <span class="badge">readOnly</span></div>
+      <p style="margin-top:6px;">Re-imagine a dish into another technique and cook time: <code>fresh</code>, <code>skillet</code>, <code>charred</code>, <code>crisp</code>, <code>brothy</code>, <code>baked</code>, or <code>simmer</code>.</p>
+    </div>
+    <div class="tool">
+      <div class="tool-name">explore_country_cuisine <span class="badge">readOnly</span></div>
+      <p style="margin-top:6px;">Browse verified authentic dishes across all 4 courses (<code>main</code>, <code>bowl</code>, <code>fresh</code>, <code>dessert</code>) and vegetarian options for all 213 nations.</p>
+    </div>
+
+    <h2>Example Prompts to Try</h2>
+    <pre>"Using Foodmap, translate Tonkotsu Ramen to Korea, Vietnam, Malaysia, and Peru."
+"Using Foodmap, build me an authentic 4-course dinner menu from Bhutan."
+"Using Foodmap, find a 20-minute weeknight skillet cousin of Boeuf Bourguignon."
+"Using Foodmap, search for vegetarian dishes using 花椒 (Sichuan peppercorn)."</pre>
+
+    <footer>
+      <span>Foodmap.lol · Made by <a href="https://tensor.fish" target="_blank" rel="noopener">tensorfish</a></span>
+      <span><a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Use</a> · <a href="/">Launch App</a></span>
+    </footer>
+  </div>
+</body>
+</html>

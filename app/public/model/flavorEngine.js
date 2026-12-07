@@ -218,8 +218,10 @@ async function fetchWithProgress(url, fallbackBytes, onChunk) {
 async function loadBinaryAndJson(baseUrl, onProgress) {
   const cleanBase = baseUrl.replace(/\/+$/, '');
   if (typeof process !== 'undefined' && process.versions?.node && !/^https?:\/\//i.test(cleanBase)) {
-    const fs = await import('node:fs/promises');
-    const path = await import('node:path');
+    const fsMod = 'node:fs/promises';
+    const pathMod = 'node:path';
+    const fs = await import(/* @vite-ignore */ fsMod);
+    const path = await import(/* @vite-ignore */ pathMod);
     const dir = cleanBase.startsWith('file://') ? new URL(cleanBase).pathname : cleanBase;
     const [wBuf, dBuf, aTxt] = await Promise.all([
       fs.readFile(path.join(dir, 'weights.bin')), fs.readFile(path.join(dir, 'dishes.bin')), fs.readFile(path.join(dir, 'atlas.json'), 'utf8'),

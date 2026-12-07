@@ -1,12 +1,17 @@
 name = "foodmap-live"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
 
 # Companion Worker mounted on the same domain as your Cloudflare Pages site.
 # Pages continues to serve foodmap.lol/* (app/public/) completely unchanged.
 routes = [
   { pattern = "foodmap.lol/api/*", zone_name = "foodmap.lol" },
-  { pattern = "www.foodmap.lol/api/*", zone_name = "foodmap.lol" }
+  { pattern = "www.foodmap.lol/api/*", zone_name = "foodmap.lol" },
+  { pattern = "foodmap.lol/mcp", zone_name = "foodmap.lol" },
+  { pattern = "www.foodmap.lol/mcp", zone_name = "foodmap.lol" },
+  { pattern = "foodmap.lol/.well-known/oauth-*", zone_name = "foodmap.lol" },
+  { pattern = "www.foodmap.lol/.well-known/oauth-*", zone_name = "foodmap.lol" }
 ]
 
 # Create with: npx wrangler d1 create foodmap-analytics

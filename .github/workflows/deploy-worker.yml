@@ -41,6 +41,7 @@ jobs:
           node --check worker/src/index.js
           node --check worker/src/liveHub.js
           node --check worker/src/sanitize.js
+          node --check worker/src/mcp.js
           node --check app/public/js/live.js
 
   deploy:
