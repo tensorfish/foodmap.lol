@@ -1,10 +1,12 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=15.1';
-import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.39';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=16.1';
+import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.40';
 import { audio } from '/js/audio.js?v=11.33';
 import { renderFlagHtml } from '/js/flags.js?v=11.33';
-import { createLiveClient } from '/js/live.js?v=11.39';
+import { createLiveClient } from '/js/live.js?v=16.1';
+import { cleanSearchText } from '/js/telemetry.js?v=17';
 
-const STORAGE_SAVED = 'foodmap-saved-v1';
+const STORAGE_SAVED = 'foodmap-saved-v2';
+const LEGACY_SAVED = 'foodmap-saved-v1';
 const STORAGE_SAVED_PLACES = 'foodmap-saved-places-v1';
 const STORAGE_THEME = 'foodmap-theme-v1';
 const STORAGE_TOUR = 'foodmap-tour-v2';
@@ -14,7 +16,10 @@ const COMMIT_THRESHOLD = 0.20;
 const CANCEL_THRESHOLD = 0.15;
 const GLOBE_CANCEL_PX = 18;
 const CRAFT_CANCEL_PX = 24;
-const QUICK_SEARCH_CHIPS = ['Ramen', 'Laksa', 'Biryani', 'Tacos', 'Pasta', 'Rendang'];
+const QUICK_SEARCH_CHIPS = ['Ramen', 'Pizza', 'Biryani', 'Tacos', 'Pasta', 'Rendang'];
+const DISCOVERY_CHIPS = ['Chocolate', 'Spicy noodles', 'Comfort food', 'Like biryani'];
+const SEARCH_PAGE = 18;
+const PLACE_PAGE = 60;
 
 const BLOG_CHATTER_RE =
   /[?!]|\b(picky|sneak|company|great for|great-tasting|family|kids|husband|wife|mom|yummy|delicious|best ever|recipe|this dish|this is a|my |i made|i love|i developed|easy |quick and easy|try this|everyone loves|crowd pleaser|leftovers|baked potato|super easy)\b/i;
@@ -97,12 +102,18 @@ const state = {
 
   featuredDishes: [],
   curatedIdeas: [],
-  savedIds: loadSavedIds(),
+  savedIds: [],
   savedPlaces: loadSavedPlaces(),
   searchTab: 'ideas',
   searchQuery: '',
   searchResults: [],
   searchIdx: 0,
+  searchLimit: SEARCH_PAGE,
+  searchCourse: '',
+  searchSource: 'typed',
+  searchCatalog: null,
+  discovery: null,
+  compareExpanded: false,
   activeSpecDishId: null,
   lastOriginPointerOpenTs: 0,
   tourActive: false,
@@ -190,6 +201,7 @@ const els = {
   searchTabAll: document.getElementById('search-tab-all'),
   searchInput: document.getElementById('search-input'),
   searchResults: document.getElementById('search-results'),
+  searchStatus: document.createElement('div'),
   searchClose: document.getElementById('search-close'),
 
   specBackdrop: document.getElementById('spec-backdrop'),
@@ -377,13 +389,23 @@ function buildTargetMeta(target, res) {
   };
 }
 
-function loadSavedIds() {
+function restoreSavedDishes(variants) {
   try {
     const raw = localStorage.getItem(STORAGE_SAVED);
-    const arr = raw ? JSON.parse(raw) : [];
-    return Array.isArray(arr) ? arr.filter((x) => Number.isFinite(Number(x))).map(Number) : [];
+    const rows = JSON.parse(raw ?? localStorage.getItem(LEGACY_SAVED) ?? '[]');
+    if (!Array.isArray(rows)) return;
+    const ids = new Set();
+    for (const value of rows) {
+      const id = raw === null ? value : variants.rowFor(value);
+      if (Number.isInteger(id) && variants.idFor(id)) ids.add(id);
+    }
+    state.savedIds = [...ids];
+    if (raw === null && rows.length) {
+      localStorage.setItem(STORAGE_SAVED, JSON.stringify(state.savedIds.map(id => variants.idFor(id))));
+      localStorage.removeItem(LEGACY_SAVED);
+    }
   } catch {
-    return [];
+    // Storage can be blocked or contain invalid JSON. Keep in-memory saves usable.
   }
 }
 
@@ -401,7 +423,7 @@ function loadSavedPlaces() {
 
 function persistSaved() {
   try {
-    localStorage.setItem(STORAGE_SAVED, JSON.stringify(state.savedIds));
+    localStorage.setItem(STORAGE_SAVED, JSON.stringify(state.savedIds.map(id => state.engine.variants.idFor(id))));
     localStorage.setItem(STORAGE_SAVED_PLACES, JSON.stringify(state.savedPlaces));
   } catch {}
 }
@@ -602,6 +624,7 @@ function syncZoomReadout({ userGesture = false } = {}) {
       const g = state.canvas?.globe;
       if (!g || g.targetZoom < 1.75) return;
       const centered = g.getCenteredMultiRegionCountry(18);
+      if (state.discovery && !state.discovery.counts.has(centered?.id)) return;
       if (centered && (state.globeNavLevel !== 'country' || state.globeCountryId !== centered.id)) {
         state.globeNavLevel = 'country';
         state.globeContinentId = centered.continent || state.globeContinentId;
@@ -617,7 +640,7 @@ function syncZoomReadout({ userGesture = false } = {}) {
 function setGlobeBrowseMode(on, { silent = false } = {}) {
   const next = Boolean(on);
   state.globeBrowseMode = next;
-  state.canvas?.setGlobeOriginHidden(next);
+  state.canvas?.setGlobeOriginHidden(next || !getCurrentDish());
   clearHoverPreview();
   if (next) {
     state.canvas?.clearPull();
@@ -780,6 +803,7 @@ function toggleCompareTarget(target, { forceAdd = false } = {}) {
     closeTour({ markDone: true, returnToGlobe: false });
   }
   state.comparedTargets.unshift(entry);
+  state.live?.trackMatch({ origin, dish: entry.dish, plane: 'globe', action: 'compare' });
   if (state.comparedTargets.length > MAX_COMPARED_COUNTRIES) {
     state.comparedTargets.length = MAX_COMPARED_COUNTRIES;
   }
@@ -955,6 +979,7 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
 
   const isMin = Boolean(state.compareMinimized);
   tray.classList.toggle('is-minimized', isMin);
+  tray.classList.toggle('is-expanded', !isMin && state.compareExpanded);
   const count = state.comparedTargets.length;
   const activeKey = state.activeCompareKey || state.comparedTargets[0]?.key || null;
   const activeEntry = state.comparedTargets.find((c) => c.key === activeKey) || state.comparedTargets[0];
@@ -1010,7 +1035,7 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
   const curDish = curItem.dish;
   const curRel = curItem.relation || entry.relation;
   const tier = curRel?.kinshipTier || 2;
-  const badge = curRel?.kinshipLabel || 'Close Equivalent';
+  const badge = tier === 4 ? 'No close equivalent' : curRel?.kinshipLabel || 'Related dish';
   const blurb = cleanCulinaryNote(curDish);
   const stays = curRel?.whatStays?.length
     ? `Matches: ${curRel.whatStays.slice(0, 3).join(' · ')}`
@@ -1040,7 +1065,7 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
         const d = item.dish;
         const r = item.relation;
         const isSel = idx === selIdx;
-        const tLabel = r?.kinshipLabel || 'Similar';
+        const tLabel = r?.kinshipTier === 4 ? 'No close equivalent' : r?.kinshipLabel || 'Related dish';
         const tagPreview = Array.isArray(d.contextTags) && d.contextTags.length
           ? ` · ${d.contextTags[0]}`
           : '';
@@ -1082,13 +1107,21 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
         <div class="gcmp-dish-title">${esc(curDish.name)}</div>
         <span class="gcmp-match is-tier-${tier}">${esc(badge)}</span>
       </div>
+      ${origin.isVegetarian && !curDish.isVegetarian ? '<div class="diet-warning">Not vegetarian</div>' : ''}
       ${renderContextChipsHtml(curDish)}
       ${blurb ? `<div class="gcmp-blurb">${esc(blurb)}</div>` : ''}
       ${stays || twistText ? `<div class="gcmp-meta-lines">${stays ? `<div class="gcmp-why">${esc(stays)}</div>` : ''}${twistText ? `<div class="gcmp-twist">${esc(twistText)}</div>` : ''}</div>` : ''}
       <div class="gcmp-actions">
+        <button class="gcmp-act-btn gcmp-expand" data-cmp-action="why" aria-expanded="${state.compareExpanded}" type="button">${state.compareExpanded ? 'Less' : 'Why?'}</button>
         <button class="gcmp-act-btn" data-cmp-details="${curDish.id}" type="button">Details</button>
         <button class="gcmp-act-btn is-primary" data-cmp-origin="${curDish.id}" type="button">Jump Here</button>
         <button class="gcmp-act-btn" data-cmp-browse="${esc(entry.key)}" type="button">All Dishes</button>
+      </div>
+      <div class="match-feedback" role="group" aria-label="Rate this match" data-match-id="${curDish.id}">
+        <button type="button" data-match="good">Good match</button>
+        <button type="button" data-match="bad">Not similar</button>
+        <button type="button" data-match="ingredients">Wrong ingredients</button>
+        <button type="button" data-match="country">Wrong country</button>
       </div>
     </article>
   `;
@@ -1125,6 +1158,16 @@ function renderGlobeRouteBar(liveRes = null, inCancelZone = false, { isHover = f
   if (!els.globeRouteBar) return;
   const cur = getCurrentState();
   const origin = cur?.dish;
+  if (state.discovery && state.plane === 'globe') {
+    const { query, counts, course } = state.discovery;
+    els.globeRouteBar.hidden = false;
+    els.globeRouteBar.classList.remove('is-preview', 'is-pulling', 'is-cancel');
+    els.globeRouteBar.innerHTML = `
+      <button class="discovery-label" data-route-action="edit-search" type="button" title="Edit search"><span>${esc(query)}</span>${course ? ` · ${course}` : ''} · ${counts.size} ${counts.size === 1 ? 'country' : 'countries'}</button>
+      <button class="quick-chip" data-route-action="clear-search" type="button" aria-label="Clear globe search">Clear</button>`;
+    syncTopSafeZone();
+    return;
+  }
   if (state.plane !== 'globe' || !origin) {
     els.globeRouteBar.hidden = true;
     els.globeRouteBar.classList.remove('is-pulling', 'is-cancel', 'is-preview', 'is-browse');
@@ -1173,6 +1216,9 @@ function renderGlobeNavBar() {
   const curPlace = getDishPlace(curDish);
   const continents = getContinents();
   const countries = getCountries();
+  const discovery = state.discovery;
+  const hadFocus = els.globeNavBar.contains(document.activeElement);
+  const dishCount = count => `<span class="gnav-count">· ${count} ${count === 1 ? 'dish' : 'dishes'}</span>`;
 
   let backHtml = '';
   let chipsHtml = '';
@@ -1191,13 +1237,22 @@ function renderGlobeNavBar() {
       const flagHtml = renderFlagHtml(country.flag, country.iso2, 'sm');
       const allCompared = state.comparedTargets.some((ct) => ct.type === 'country' && ct.id === country.id);
       const allActive = allCompared || (state.activeTarget?.type === 'country' && state.activeTarget.id === country.id);
-      const allChip = `<button class="gnav-chip ${allActive ? 'is-target' : ''} ${allCompared ? 'is-compared' : ''}" data-nav-country-all="${esc(country.id)}" type="button">${flagHtml}<span>All ${esc(country.name)}</span></button>`;
-      const leafChips = leaves
+      const kitchens = discovery && new Map();
+      if (discovery) {
+        for (const hit of discovery.hits) {
+          if (hit.countryId !== country.id) continue;
+          const id = state.engine.getDish(hit.id).kitchenId;
+          kitchens.set(id, (kitchens.get(id) || 0) + 1);
+        }
+      }
+      const count = discovery ? dishCount(discovery.counts.get(country.id) || 0) : '';
+      const allChip = `<button class="gnav-chip ${allActive ? 'is-target' : ''} ${allCompared ? 'is-compared' : ''}" data-nav-country-all="${esc(country.id)}" type="button">${flagHtml}<span>All ${esc(country.name)}</span>${count}</button>`;
+      const leafChips = (discovery ? leaves.filter(k => kitchens.has(k.id)) : leaves)
         .map((k) => {
           const isOrig = !state.globeBrowseMode && curDish?.kitchenId === k.id;
           const isCompared = state.comparedTargets.some((ct) => ct.type === 'kitchen' && ct.id === k.id);
           const isTarget = isCompared || (state.activeTarget?.type === 'kitchen' && state.activeTarget.id === k.id);
-          return `<button class="gnav-chip ${isOrig ? 'is-origin' : ''} ${isTarget ? 'is-target' : ''} ${isCompared ? 'is-compared' : ''}" data-nav-kitchen="${esc(k.id)}" type="button"><span>${esc(k.shortName || k.name)}</span></button>`;
+          return `<button class="gnav-chip ${isOrig ? 'is-origin' : ''} ${isTarget ? 'is-target' : ''} ${isCompared ? 'is-compared' : ''}" data-nav-kitchen="${esc(k.id)}" type="button"><span>${esc(k.shortName || k.name)}</span>${discovery ? dishCount(kitchens.get(k.id)) : ''}</button>`;
         })
         .join('');
       chipsHtml = allChip + leafChips;
@@ -1212,7 +1267,7 @@ function renderGlobeNavBar() {
     } else {
       backHtml = `<button class="gnav-back" data-nav-back="world" type="button" aria-label="Back to World"><span class="gnav-back-chev" aria-hidden="true">‹</span><span>World</span></button>`;
       const list = countries
-        .filter((c) => c.continent === cont.id)
+        .filter((c) => c.continent === cont.id && (!discovery || discovery.counts.has(c.id)))
         .sort((a, b) => (b.prominence || 0) - (a.prominence || 0) || a.name.localeCompare(b.name));
       chipsHtml = list
         .map((c) => {
@@ -1220,7 +1275,8 @@ function renderGlobeNavBar() {
           const isCompared = state.comparedTargets.some((ct) => ct.type === 'country' && ct.id === c.id);
           const isTarget = isCompared || (state.activeTarget?.type === 'country' && state.activeTarget.id === c.id);
           const flagHtml = renderFlagHtml(c.flag, c.iso2, 'sm');
-          const cnt = c.childIds?.length ? `<span class="gnav-count">·${c.childIds.length}</span>` : '';
+          const cnt = discovery ? dishCount(discovery.counts.get(c.id))
+            : c.childIds?.length ? `<span class="gnav-count">·${c.childIds.length}</span>` : '';
           return `<button class="gnav-chip ${isOrig ? 'is-origin' : ''} ${isTarget ? 'is-target' : ''} ${isCompared ? 'is-compared' : ''}" data-nav-country="${esc(c.id)}" type="button">${flagHtml}<span>${esc(c.name)}</span>${cnt}</button>`;
         })
         .join('');
@@ -1229,8 +1285,8 @@ function renderGlobeNavBar() {
 
   if (isWorldLevel) {
     const worldChip = `<button class="gnav-chip is-active" data-nav-world="1" type="button"><span>World</span></button>`;
-    const contChips = continents
-      .map((c) => `<button class="gnav-chip" data-nav-continent="${esc(c.id)}" type="button"><span>${esc(c.shortName || c.name)}</span></button>`)
+    const contChips = (discovery ? continents.filter(c => discovery.continents.has(c.id)) : continents)
+      .map((c) => `<button class="gnav-chip" data-nav-continent="${esc(c.id)}" type="button"><span>${esc(c.shortName || c.name)}</span>${discovery ? dishCount(discovery.continents.get(c.id)) : ''}</button>`)
       .join('');
     chipsHtml = worldChip + contChips;
   }
@@ -1238,11 +1294,12 @@ function renderGlobeNavBar() {
   els.globeNavBar.innerHTML = `${backHtml}<div class="gnav-track">${chipsHtml}</div>`;
 
   const track = els.globeNavBar.querySelector('.gnav-track');
+  if (hadFocus) els.globeNavBar.querySelector('button')?.focus({ preventScroll: true });
   if (track) {
     const fitsAll = track.scrollWidth <= track.clientWidth + 4;
     track.classList.toggle('no-fade', fitsAll);
     const focusChip = track.querySelector('.gnav-chip.is-target') || track.querySelector('.gnav-chip.is-origin');
-    if (focusChip && !fitsAll) {
+    if (focusChip && !fitsAll && !hadFocus) {
       focusChip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
     }
   }
@@ -1454,6 +1511,7 @@ function syncPlaneChrome() {
 // Immutable State Machine Transitions (Commit / Back / Forward)
 // ==========================================================================
 function applyCurrentState({ instantGlobe = false, animateOrigin = false } = {}) {
+  clearDiscovery();
   const cur = getCurrentState();
   if (!cur || !state.engine) return;
   const dish = cur.dish;
@@ -1556,10 +1614,11 @@ function commitTransition(dish, meta = {}) {
   if (!meta.skipTrack && state.live) {
     const prevIso = prev ? getDishPlace(prev).iso2 : '';
     const nextIso = getDishPlace(dish).iso2;
-    if (prev && prev.id !== dish.id && prevIso && nextIso && prevIso !== nextIso && (meta.viaPlane || state.plane) === 'globe') {
-      state.live.trackTranslate(prev, dish);
-    } else {
-      state.live.trackDishSelect(dish, meta.searchQuery || '');
+    state.live.trackDishSelect(dish);
+    if (prev && prev.id !== dish.id && (meta.relation || meta.acceptedMatch)) {
+      const plane = meta.viaPlane || state.plane;
+      state.live.trackMatch({ origin: prev, dish, action: 'accepted', plane });
+      if (plane === 'globe' && prevIso && nextIso && prevIso !== nextIso) state.live.trackTranslate(prev, dish);
     }
   }
 
@@ -1585,6 +1644,7 @@ function redo() {
 }
 
 function clearSelectedDish({ silent = false } = {}) {
+  clearDiscovery();
   if (!getCurrentDish()) return;
   state.history = [];
   state.historyIndex = -1;
@@ -1829,7 +1889,9 @@ function updateGlobeHover(clientX, clientY) {
       state.canvas.setActiveTarget({ ...meta, isHoverPreview: true });
       renderGlobeRouteBar(res, false, { isHover: true });
     } else {
+      state.hoverResult = null;
       state.canvas.setActiveTarget(null);
+      renderGlobeRouteBar();
     }
   }
 }
@@ -1872,8 +1934,9 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, rawDistPx = null
     : effectiveR < CANCEL_THRESHOLD;
   state.inCancelZone = inCancel;
 
-  if (inCancel || (state.plane === 'globe' && !resolvedTarget)) {
+  function resetPreview() {
     const hadTarget = Boolean(state.activeTarget || state.liveResult);
+    state.lastLivePrimaryId = null;
     state.liveResult = null;
     state.activeTarget = null;
     state.canvas.setPull(dx, dy, {
@@ -1885,12 +1948,12 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, rawDistPx = null
     });
     state.canvas.setActiveTarget(null);
     state.canvas.setReadout({ sectorLabel: '', intensityPct: 0 });
-    if (inCancel) restoreOriginNode();
+    if (inCancel || hadTarget) restoreOriginNode();
     renderPullHud(null, inCancel);
     if (state.plane === 'palate') renderPalateDeltaStrip(null);
     if (state.plane === 'globe' && hadTarget) renderGlobeNavBar();
-    return;
   }
+  if (inCancel || (state.plane === 'globe' && !resolvedTarget)) return resetPreview();
 
   // Same locked globe target -> keep arrow & HUD rock-solid without redundant recompute or DOM churn
   if (
@@ -1916,7 +1979,7 @@ function evaluateGlobeOrPalatePull(dx, dy, { rawFingerR = null, rawDistPx = null
           limit: 1,
         });
 
-  if (!res?.primary?.dish) return;
+  if (!res?.primary?.dish) return resetPreview();
   state.liveResult = res;
 
   const nextId = res.primary.dish.id;
@@ -2089,6 +2152,7 @@ function jumpToGlobeTarget(target, { autoZoomCountry = false } = {}) {
 
 function setPlane(planeId) {
   if (!state.engine) return;
+  if (planeId !== 'globe') clearDiscovery();
   state.plane = planeId;
   const cfg = state.engine.getPlaneConfig(planeId);
   state.canvas.setPlane(planeId, cfg);
@@ -2215,7 +2279,8 @@ function triggerRandomDishRoll() {
       !/\b(seasoning|marinade|dressing|rub|mix|sauce|dip)\b/i.test(d.name)
   );
   const pool = quality.length ? quality : cands;
-  const pick = pool[Math.floor(Math.random() * Math.min(25, pool.length))] || state.featuredDishes[0];
+  const pick = pool[Math.floor(Math.random() * Math.min(25, pool.length))] ||
+    state.featuredDishes.find(d => !state.vegOnly || d.isVegetarian);
   if (!pick) return;
 
   commitTransition(pick, {
@@ -2407,50 +2472,165 @@ function openSpecSheet(dish, relation = null) {
     </div>
   `;
 
-  els.specBackdrop.hidden = false;
+  if (els.specBackdrop.hidden) openDialog(els.specBackdrop, els.specClose);
 }
 
 function closeSpecSheet() {
   state.activeSpecDishId = null;
-  els.specBackdrop.hidden = true;
+  closeDialog(els.specBackdrop);
+}
+
+const dialogTriggers = new WeakMap();
+
+function openDialog(backdrop, initialFocus) {
+  dialogTriggers.set(backdrop, document.activeElement);
+  backdrop.hidden = false;
+  initialFocus.focus({ preventScroll: true });
+}
+
+function closeDialog(backdrop) {
+  if (backdrop.hidden) return;
+  backdrop.hidden = true;
+  const trigger = dialogTriggers.get(backdrop);
+  dialogTriggers.delete(backdrop);
+  if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+  if (document.activeElement === document.body) {
+    (els.placeBackdrop.hidden ? els.searchTrigger : els.placeClose).focus({ preventScroll: true });
+  }
 }
 
 // ==========================================================================
 // Search & Ideas Modal (⌘K, with Country Flags)
 // ==========================================================================
-function openSearch(tab = 'ideas') {
+let searchInputTimer = 0;
+let placeFilterTimer = 0;
+let attempt = null;
+let previousSelection = '';
+
+function recordSearch(query, count, source, prefilled = false) {
+  // A filter or region changes the ranked list, not the user's search text.
+  if (attempt && attempt.query === query && attempt.source === source && attempt.vegOnly === state.vegOnly) {
+    attempt.count = count;
+    attempt.prefilled = prefilled;
+    return;
+  }
+  finishSearch('reformulated');
+  if (query.length < 2) return;
+  attempt = { query, count, source, vegOnly: state.vegOnly, started: performance.now(), prefilled };
+}
+
+function finishSearch(outcome, rank = 0) {
+  if (!attempt) return;
+  const { started, prefilled, ...event } = attempt;
+  attempt = null;
+  if (prefilled && (!outcome || outcome === 'reformulated')) return;
+  // Edits during normal typing are one search, not failures on every prefix.
+  if (outcome === 'reformulated' && event.source !== 'chip' && performance.now() - started < 900) return;
+  if (event.source !== 'place') noteFeedbackEngagement('search', event.query);
+  state.live?.trackSearchOutcome({ ...event, rank, outcome: outcome || (event.count ? 'abandoned' : 'miss') });
+}
+
+function openSearch(tab = 'ideas', query = '', course = '', source = 'typed') {
+  if (!state.engine) return;
+  closePlaceDrawer();
+  closeSavedDrawer();
+  setMoreMenuOpen(false);
   state.searchTab = tab;
-  state.searchQuery = '';
-  state.searchIdx = 0;
-  els.searchInput.value = '';
-  if (!state.curatedIdeas.length && state.engine) {
-    state.curatedIdeas = sampleDiverseDishes(8, getCurrentDish()?.id);
-  }
-  syncSearchTabs();
-  els.searchBackdrop.hidden = false;
   state.canvas?.setPaused?.(true);
-  renderSearchBody();
-  const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  if (!isTouch) {
-    requestAnimationFrame(() => els.searchInput.focus());
-  }
+  updateQuery(query, source, course, source === 'typed' && Boolean(query));
+  const focusInput = tab === 'all' || !window.matchMedia('(pointer: coarse)').matches;
+  openDialog(els.searchBackdrop, focusInput ? els.searchInput : els.searchTabs[0]);
+  if (focusInput) els.searchInput.select();
   audio.tick(1.06);
 }
 
 function closeSearch() {
-  els.searchBackdrop.hidden = true;
+  if (els.searchBackdrop.hidden) return;
+  finishSearch(searchInputTimer ? 'reformulated' : undefined);
+  clearTimeout(searchInputTimer);
+  searchInputTimer = 0;
+  closeDialog(els.searchBackdrop);
   state.canvas?.setPaused?.(false);
+}
+
+function updateQuery(query, source, course = '', prefilled = false) {
+  clearTimeout(searchInputTimer);
+  searchInputTimer = 0;
+  state.searchQuery = query;
+  state.searchSource = source;
+  state.searchCourse = course;
+  state.searchLimit = SEARCH_PAGE;
+  state.searchIdx = 0;
+  if (query) state.searchTab = 'all';
+  if (els.searchInput.value !== query) els.searchInput.value = query;
+  syncSearchTabs();
+  const q = query.trim();
+  state.searchCatalog = q ? state.engine.searchCatalog(q, { vegetarianOnly: state.vegOnly, course }) : null;
+  recordSearch(q, state.searchCatalog?.hits.length || 0, source, prefilled);
+  els.searchResults.scrollTop = 0;
+  renderSearchBody();
+}
+
+function selectSearchDish(index) {
+  const dish = state.searchResults[index];
+  if (!dish) return;
+  previousSelection = state.searchQuery.trim();
+  finishSearch('selected', index + 1);
+  closeSearch();
+  dismissPrompt();
+  commitTransition(dish, {
+    viaForce: dish.kitchenName.toUpperCase(), viaSummary: cleanCulinaryNote(dish),
+    showLastMove: true, animateOrigin: true,
+  });
+}
+
+function setDiscoveryResults(query, course, hits) {
+  const counts = new Map();
+  const continents = new Map();
+  for (const hit of hits) counts.set(hit.countryId, (counts.get(hit.countryId) || 0) + 1);
+  for (const [id, count] of counts) {
+    const continent = getCountryById(id).continent;
+    continents.set(continent, (continents.get(continent) || 0) + count);
+  }
+  state.discovery = { query, course, counts, continents, hits };
+  state.canvas.setDiscoveryCounts(counts);
+  state.globeNavLevel = 'world';
+  state.globeContinentId = null;
+  state.globeCountryId = null;
+  setGlobeBrowseMode(true, { silent: true });
+}
+
+function showDiscovery() {
+  finishSearch('browse');
+  closeSearch();
+  if (state.plane !== 'globe') setPlane('globe');
+  dismissPrompt();
+  clearComparedTargets({ silent: true });
+  dismissFeedbackNudge({ persist: false });
+  state.canvas.globe.resetWorld();
+  syncZoomReadout();
+  setDiscoveryResults(state.searchQuery.trim(), state.searchCourse, state.searchCatalog.hits);
+  els.globeRouteBar.querySelector('[data-route-action="edit-search"]').focus({ preventScroll: true });
+}
+
+function clearDiscovery() {
+  if (!state.discovery) return;
+  state.discovery = null;
+  state.canvas.setDiscoveryCounts(null);
+  setGlobeBrowseMode(false, { silent: true });
 }
 
 function syncSearchTabs() {
   for (const btn of els.searchTabs) {
     const active = btn.dataset.searchTab === state.searchTab;
+    btn.tabIndex = active ? 0 : -1;
+    if (active) els.searchResults.setAttribute('aria-labelledby', btn.id);
     btn.classList.toggle('is-active', active);
     btn.setAttribute('aria-selected', String(active));
   }
 }
 
-function renderSearchRow(d, selected = false) {
+function renderSearchRow(d, selected = false, reason = '') {
   const place = getDishPlace(d);
   const flagHtml = renderFlagHtml(place.flag, place.iso2, 'sm');
   return `
@@ -2458,54 +2638,86 @@ function renderSearchRow(d, selected = false) {
       <span>
         <div class="search-row-title">${esc(d.name)}</div>
         <div class="search-row-sub">${flagHtml} ${esc(d.countryName && d.countryName !== d.kitchenName ? `${d.countryName} · ${d.kitchenName}` : d.kitchenName)} · ${esc(d.format)}${d.cookMinutes ? ` · ${d.cookMinutes}m` : ''}</div>
+        ${reason ? `<div class="search-reason">${esc(reason)}</div>` : ''}
       </span>
       <span class="search-row-cta">SELECT ↵</span>
     </button>`;
 }
 
-function renderSearchBody() {
-  const q = state.searchQuery.trim();
-  if (q.length > 0 || state.searchTab === 'all') {
-    const list = q
-      ? state.engine.searchDishes(q, { vegetarianOnly: state.vegOnly, limit: 18 })
-      : state.curatedIdeas;
-    state.searchResults = list;
-    state.searchIdx = Math.min(state.searchIdx, Math.max(0, list.length - 1));
+function queryChips(terms) {
+  return `<div class="quick-chips-bar">${terms.map(q => `<button class="quick-chip" data-quick-query="${esc(q)}" type="button">${esc(q)}</button>`).join('')}</div>`;
+}
 
-    const totalDishes = state.engine?.getStats?.()?.dishCount?.toLocaleString() || '';
-    const chips = state.trendingChips && state.trendingChips.length ? state.trendingChips : QUICK_SEARCH_CHIPS;
-    const chipsLabel = state.trendingChips && state.trendingChips.length ? 'TRENDING SEARCHES' : 'POPULAR QUERIES';
-    const quickBar = !q
-      ? `
-      <div class="ideas-section-head">
-        <span>${chipsLabel}</span>
-        <span>${totalDishes} DISHES</span>
-      </div>
-      <div class="quick-chips-bar">
-        ${chips.map((c) => `<button class="quick-chip" data-quick-query="${esc(c)}" type="button">${esc(c)}</button>`).join('')}
-      </div>
-      <div class="ideas-section-head">
-        <span>SUGGESTED STARTING POINTS</span>
-      </div>`
-      : '';
-
-    if (!list.length) {
-      els.searchResults.innerHTML = `${quickBar}<div class="spec-blurb" style="padding:18px 8px">No matching dishes found.</div>`;
-      return;
+function emptyResults(q, constrained) {
+  const tokens = q.split(/\s+/);
+  // A bare dish name can broaden a filtered query to unrestricted variants.
+  const parts = constrained ? [] : tokens.filter(t => t.length >= 3).slice(0, 3);
+  if (parts.length && tokens.length > 2) parts.unshift(tokens.slice(0, -1).join(' '));
+  const alternatives = constrained ? [] : state.searchCatalog.suggestions || [];
+  const related = new Set(alternatives.map(h => state.engine.getDish(h.id).name));
+  for (const part of parts) {
+    if (alternatives.length) break;
+    if (part === q) continue;
+    for (const dish of state.engine.searchDishes(part, { vegetarianOnly: state.vegOnly, limit: 2, literal: true })) {
+      if (dish.name.length <= 44) related.add(dish.name);
     }
+    if (related.size >= 4) break;
+  }
+  return `<p class="spec-blurb">No matching dishes${state.vegOnly ? ' with Veg on' : ''}.</p>
+    ${related.size ? `<div class="ideas-section-head">${alternatives.length ? 'LOCAL ALTERNATIVES' : 'RELATED DISHES'}</div>${queryChips([...related])}` : ''}
+    <div class="quick-chips-bar">
+      ${state.vegOnly ? '<button class="quick-chip" data-action="clear-veg" type="button">Remove Veg filter</button>' : ''}
+      <button class="quick-chip" data-action="request" type="button">Request this dish</button>
+    </div>`;
+}
 
-    els.searchResults.innerHTML = quickBar + list.map((d, i) => renderSearchRow(d, i === state.searchIdx)).join('');
+function renderSearchBody() {
+  const catalog = state.searchCatalog;
+  const q = state.searchQuery.trim();
+  if (!catalog) {
+    if (!state.curatedIdeas.length) state.curatedIdeas = sampleDiverseDishes(8, getCurrentDish()?.id);
+    state.searchResults = state.curatedIdeas;
+    els.searchStatus.textContent = `${state.searchResults.length} starting points`;
+    const chips = state.trendingChips?.length ? state.trendingChips : QUICK_SEARCH_CHIPS;
+    els.searchResults.innerHTML = (state.searchTab === 'all' ? `
+      <div class="ideas-section-head">${state.trendingChips?.length ? 'TRENDING' : 'POPULAR SEARCHES'}</div>
+      ${queryChips(chips)}
+      <div class="ideas-section-head">EXPLORE THE GLOBE</div>
+      ${queryChips(DISCOVERY_CHIPS)}` : '') + `
+      <div class="ideas-section-head">STARTING POINTS
+        <button class="modal-close" data-action="shuffle-ideas" type="button">SHUFFLE ↻</button>
+      </div>${state.curatedIdeas.map((d, i) => renderSearchRow(d, i === state.searchIdx)).join('')}`;
     return;
   }
 
-  state.searchResults = state.curatedIdeas;
+  const { hits, countryId, vegan } = catalog;
+  const visible = hits.slice(0, state.searchLimit);
+  state.searchResults = visible.map(h => state.engine.getDish(h.id));
+  const constrained = vegan || /\b(vegan|vegetarian)\b/i.test(q.normalize('NFD').replace(/\p{M}/gu, '')) || Boolean(state.searchCourse);
+  const country = !constrained && countryId && getCountryById(countryId);
+  const canCompare = country && getCurrentDish() && getCurrentDish().countryId !== countryId;
+  const countryIds = new Set();
+  for (const hit of hits) countryIds.add(hit.countryId);
+  const countries = countryIds.size;
+  const count = `${visible.length} of ${hits.length} ${hits.length === 1 ? 'dish' : 'dishes'}${state.vegOnly ? ' · Veg' : ''}`;
+  els.searchStatus.textContent = hits.length
+    ? `${count}. ${state.searchResults[state.searchIdx].name} highlighted. Use up and down arrows, Enter to choose.`
+    : 'No matching dishes';
+  const filter = (label, course) => `<button class="quick-chip" data-course="${course}" aria-pressed="${state.searchCourse === course}" type="button">${label}</button>`;
   els.searchResults.innerHTML = `
-    <div class="ideas-section-head">
-      <span>STARTING POINTS ACROSS WORLD KITCHENS</span>
-      <button class="modal-close" data-action="shuffle-ideas" type="button">SHUFFLE ↻</button>
-    </div>
-    ${state.curatedIdeas.map((d) => renderSearchRow(d, false)).join('')}
-  `;
+    ${country ? `<div class="quick-chips-bar">
+      <button class="quick-chip" data-country-action="browse" type="button">Browse ${esc(country.name)}</button>
+      ${canCompare ? `<button class="quick-chip" data-country-action="compare" type="button">Compare with ${esc(country.name)}</button>` : ''}
+    </div>` : ''}
+    ${vegan ? '<p class="spec-blurb">Plant-based suggestions from listed ingredients. Recipes vary; check before ordering.</p>' : ''}
+    ${hits.length > SEARCH_PAGE || state.searchCourse || countries > 1 ? `<div class="quick-chips-bar">
+      ${filter('All', '')}${filter('Sweet', 'sweet')}${filter('Savory', 'savory')}
+      ${countries > 1 ? `<button type="button" class="quick-chip map-action" data-action="map">View on globe · ${countries}</button>` : ''}
+    </div>` : ''}
+    ${!hits.length ? emptyResults(q, constrained) : `
+      <div class="ideas-section-head">${count.toUpperCase()}</div>
+      ${visible.map((h, i) => renderSearchRow(state.searchResults[i], i === state.searchIdx, h.reason)).join('')}
+      ${hits.length > visible.length ? '<button type="button" class="quick-chip more-results" data-action="more">Show more dishes</button>' : ''}`}`;
 }
 
 // ==========================================================================
@@ -2568,11 +2780,12 @@ function openPlaceDrawer(target, { mode = 'explore' } = {}) {
   placeState.target = target;
   placeState.activeSubId = target.type === 'kitchen' ? target.id : 'all';
   placeState.mode = mode === 'translate' ? 'translate' : 'explore';
-  placeState.query = '';
+  placeState.limit = PLACE_PAGE;
+  placeState.query = state.discovery?.query || '';
   placeState.openedAt = performance.now();
-  els.placeFilterInput.value = '';
+  els.placeFilterInput.value = placeState.query;
   renderPlaceDrawer();
-  els.placeBackdrop.hidden = false;
+  openDialog(els.placeBackdrop, els.placeClose);
   if (els.placeBody) els.placeBody.scrollTop = 0;
   if (els.placeTranslatePanel) els.placeTranslatePanel.scrollTop = 0;
   audio.tick(1.06);
@@ -2580,7 +2793,10 @@ function openPlaceDrawer(target, { mode = 'explore' } = {}) {
 }
 
 function closePlaceDrawer() {
-  els.placeBackdrop.hidden = true;
+  if (attempt?.source === 'place') finishSearch(placeFilterTimer ? 'reformulated' : undefined);
+  clearTimeout(placeFilterTimer);
+  placeFilterTimer = 0;
+  closeDialog(els.placeBackdrop);
   if (els.placeDrawer) {
     els.placeDrawer.style.transform = '';
     els.placeDrawer.style.transition = '';
@@ -2594,27 +2810,17 @@ function getPlaceDishes() {
   const q = placeState.query.trim();
   const veg = state.vegOnly;
 
-  // Specific city / state / single-node country
-  if (t.type === 'kitchen' || !t.country?.childIds?.length || placeState.activeSubId !== 'all') {
-    const kid = placeState.activeSubId !== 'all' ? placeState.activeSubId : (t.kitchen?.id || t.id);
-    const all = state.engine.searchDishes(q, { kitchenId: kid, vegetarianOnly: veg, limit: 250 });
-    return { dishes: all, totalInPlace: all.length };
+  const scope = getActivePlaceScope();
+  const countryId = scope.country?.id || scope.id;
+  const kitchenId = scope.type === 'kitchen' ? scope.id : null;
+  let hits;
+  if (state.discovery && q === state.discovery.query) {
+    hits = state.discovery.hits.filter(h => h.countryId === countryId && (!kitchenId || state.engine.getDish(h.id).kitchenId === kitchenId));
+  } else {
+    hits = state.engine.searchCatalog(q, { kitchenId, countryId, vegetarianOnly: veg }).hits;
   }
-
-  // Multi-region country ("All"): interleave dishes round-robin across sub-regions so every city shines!
-  const childIds = t.country.childIds;
-  const buckets = childIds.map((kid) =>
-    state.engine.searchDishes(q, { kitchenId: kid, vegetarianOnly: veg, limit: q ? 60 : 35 })
-  );
-  const totalInPlace = buckets.reduce((s, b) => s + b.length, 0);
-  const merged = [];
-  const maxLen = Math.max(0, ...buckets.map((b) => b.length));
-  for (let i = 0; i < maxLen && merged.length < 220; i++) {
-    for (let b = 0; b < buckets.length && merged.length < 220; b++) {
-      if (buckets[b][i]) merged.push(buckets[b][i]);
-    }
-  }
-  return { dishes: merged, totalInPlace };
+  const dishes = hits.slice(0, placeState.limit).map(h => state.engine.getDish(h.id));
+  return { dishes, totalInPlace: hits.length };
 }
 
 function getActivePlaceScope() {
@@ -2670,11 +2876,11 @@ function renderPlaceDrawer() {
     const kids = country.childIds.map((id) => state.engine.getKitchen(id)).filter(Boolean);
     els.placeSubregions.hidden = false;
     els.placeSubregions.innerHTML =
-      `<button class="place-sub-chip${placeState.activeSubId === 'all' ? ' is-active' : ''}" data-place-sub="all" type="button">All (${kids.length})</button>` +
+      `<button class="place-sub-chip${placeState.activeSubId === 'all' ? ' is-active' : ''}" aria-pressed="${placeState.activeSubId === 'all'}" data-place-sub="all" type="button">All (${kids.length})</button>` +
       kids
         .map(
           (k) =>
-            `<button class="place-sub-chip${placeState.activeSubId === k.id ? ' is-active' : ''}" data-place-sub="${esc(k.id)}" type="button">${esc(k.shortName || k.name)}</button>`
+            `<button class="place-sub-chip${placeState.activeSubId === k.id ? ' is-active' : ''}" aria-pressed="${placeState.activeSubId === k.id}" data-place-sub="${esc(k.id)}" type="button">${esc(k.shortName || k.name)}</button>`
         )
         .join('');
   } else {
@@ -2683,6 +2889,9 @@ function renderPlaceDrawer() {
   }
 
   const { dishes, totalInPlace } = getPlaceDishes();
+  placeState.visible = dishes;
+  placeState.total = totalInPlace;
+  if (attempt?.source === 'place' && attempt.query === placeState.query) attempt.count = totalInPlace;
   const activeSubKitchen = placeState.activeSubId !== 'all' ? state.engine.getKitchen(placeState.activeSubId) : null;
   const scopeLabel = activeSubKitchen ? activeSubKitchen.shortName || activeSubKitchen.name : (country?.shortName || country?.name || t.id);
 
@@ -2728,9 +2937,10 @@ function renderPlaceDrawer() {
   if (els.placeTranslatePanel) els.placeTranslatePanel.hidden = !isTranslateTab;
 
   els.placeFilterInput.placeholder = `Filter ${scopeLabel} dishes…`;
+  els.placeFilterInput.setAttribute('aria-label', `Filter ${scopeLabel} dishes`);
   els.placeMeta.textContent = isTranslateTab
     ? `SIMILAR TO ${originDish.name.toUpperCase()} IN ${scopeLabel.toUpperCase()}`
-    : `${totalInPlace.toLocaleString()} ${totalInPlace === 1 ? 'DISH' : 'DISHES'} · ${scopeLabel.toUpperCase()}${state.vegOnly ? ' · VEG' : ''}`;
+    : `${dishes.length < totalInPlace ? `${dishes.length} OF ` : ''}${totalInPlace.toLocaleString()} ${totalInPlace === 1 ? 'DISH' : 'DISHES'} · ${scopeLabel.toUpperCase()}${state.vegOnly ? ' · VEG' : ''}`;
 
   if (isTranslateTab && els.placeTranslatePanel && matchedDish) {
     const oFlag = renderFlagHtml(originPlace.flag, originPlace.iso2, 'sm');
@@ -2794,7 +3004,8 @@ function renderPlaceDrawer() {
   }
 
   if (!dishes.length) {
-    els.placeBody.innerHTML = `<div class="spec-blurb" style="padding:18px 6px">No matching dishes in ${esc(scopeLabel)}${state.vegOnly ? ' (Veg filter is on)' : ''}.</div>`;
+    els.placeBody.innerHTML = `<div class="spec-blurb">No matching dishes in ${esc(scopeLabel)}${state.vegOnly ? ' (Veg filter is on)' : ''}.</div>
+      ${placeState.query ? '<button class="quick-chip" type="button" data-place-clear>Clear filter</button>' : ''}`;
     return;
   }
 
@@ -2818,7 +3029,7 @@ function renderPlaceDrawer() {
           <button class="place-save-btn${isSaved ? ' is-saved' : ''}" data-place-save-dish="${d.id}" type="button" aria-pressed="${isSaved}" title="${isSaved ? 'Unsave dish' : 'Save dish'}" aria-label="${isSaved ? 'Unsave' : 'Save'} ${esc(d.name)}">${isSaved ? '♥' : '♡'}</button>
         </div>`;
     })
-    .join('');
+    .join('') + (totalInPlace > dishes.length ? '<button class="quick-chip more-results" type="button" data-place-more>Show more dishes</button>' : '');
 }
 
 function renderSavedDrawer() {
@@ -3493,10 +3704,18 @@ function bindEvents() {
 
   els.vegBtn.addEventListener('click', () => {
     state.vegOnly = !state.vegOnly;
+    state.curatedIdeas = [];
+    if (state.discovery) {
+      const { query, course } = state.discovery;
+      const { hits } = state.engine.searchCatalog(query, { vegetarianOnly: state.vegOnly, course });
+      setDiscoveryResults(query, course, hits);
+    }
     els.vegBtn.classList.toggle('is-on', state.vegOnly);
     els.vegBtn.setAttribute('aria-pressed', String(state.vegOnly));
     state.hoverCache.clear();
     refreshComparedTargets();
+    // Comparison mode syncs its URL during refresh; browse mode hides those pins.
+    if (state.globeBrowseMode) syncShareUrl();
     if (!els.placeBackdrop.hidden) renderPlaceDrawer();
     audio.tick(state.vegOnly ? 1.12 : 0.92);
   });
@@ -3506,6 +3725,15 @@ function bindEvents() {
     const btn = e.target.closest('[data-route-action]');
     if (!btn) return;
     const action = btn.dataset.routeAction;
+    if (action === 'clear-search') {
+      clearDiscovery();
+      els.searchTrigger.focus({ preventScroll: true });
+      return;
+    }
+    if (action === 'edit-search') {
+      openSearch('all', state.discovery.query, state.discovery.course);
+      return;
+    }
     if (action === 'exit') {
       setGlobeBrowseMode(true);
       return;
@@ -3546,9 +3774,20 @@ function bindEvents() {
 
   // Globe Multi-Country Similar Dishes Comparison Tray actions
   els.globeCompareTray?.addEventListener('click', (e) => {
+    const vote = e.target.closest('[data-match]');
+    if (vote) {
+      const group = vote.closest('[data-match-id]');
+      const dish = state.engine.getDish(Number(group.dataset.matchId));
+      state.live?.trackMatch({ origin: getCurrentDish(), dish, plane: 'globe', action: vote.dataset.match });
+      group.textContent = 'Thanks for rating this match.';
+      return;
+    }
     const headAct = e.target.closest('[data-cmp-action]');
     if (headAct) {
-      if (headAct.dataset.cmpAction === 'clear') {
+      if (headAct.dataset.cmpAction === 'why') {
+        state.compareExpanded = !state.compareExpanded;
+        renderGlobeCompareTray();
+      } else if (headAct.dataset.cmpAction === 'clear') {
         clearComparedTargets();
       } else if (headAct.dataset.cmpAction === 'share-link') {
         copyShareLink(headAct);
@@ -3591,6 +3830,7 @@ function bindEvents() {
       const dish = state.engine.getDish(Number(originBtn.dataset.cmpOrigin));
       if (dish) {
         commitTransition(dish, {
+          acceptedMatch: true,
           fromDish: null,
           viaForce: '',
           viaSummary: '',
@@ -3782,7 +4022,7 @@ function bindEvents() {
       if (!country) return;
       state.programmaticZoomUntil = performance.now() + 850;
       state.globeContinentId = country.continent || state.globeContinentId;
-      if (country.childIds?.length > 0) {
+      if (!state.discovery && country.childIds?.length > 0) {
         state.globeNavLevel = 'country';
         state.globeCountryId = country.id;
       }
@@ -3790,8 +4030,10 @@ function bindEvents() {
       const curOrigin = getCurrentDish();
       if (curOrigin && !state.globeBrowseMode && !isSameScopeAsOrigin(curOrigin, { type: 'country', id: country.id, country })) {
         toggleCompareTarget({ type: 'country', id: country.id, country }, { forceAdd: true });
-      } else if (!curOrigin && (!country.childIds || country.childIds.length === 0)) {
+      } else if (state.discovery || ((!curOrigin || state.globeBrowseMode) && !country.childIds?.length)) {
         openPlaceDrawer({ type: 'country', id: country.id, country }, { mode: 'explore' });
+        syncZoomReadout();
+        return;
       }
       renderGlobeNavBar();
       syncZoomReadout();
@@ -3856,6 +4098,9 @@ function bindEvents() {
     if (btn.dataset.action === 'spec-set-origin') {
       const dish = state.engine.getDish(id);
       closeSpecSheet();
+      if (attempt?.source === 'place' && placeState.mode === 'explore') {
+        finishSearch('selected', placeState.visible.findIndex(d => d.id === id) + 1);
+      }
       closePlaceDrawer();
       if (dish && dish.id !== getCurrentDish()?.id) {
         commitTransition(dish, {
@@ -3874,123 +4119,152 @@ function bindEvents() {
     }
   });
 
+  // Mobile keyboards can shrink the visual viewport without resizing the layout viewport.
+  const viewport = window.visualViewport;
+  if (viewport) {
+    const positionDialogs = () => {
+      if (viewport.scale !== 1) return;
+      document.documentElement.style.setProperty('--dialog-height', `${viewport.height}px`);
+      document.documentElement.style.setProperty('--dialog-top', `${viewport.offsetTop}px`);
+    };
+    viewport.addEventListener('resize', positionDialogs);
+    viewport.addEventListener('scroll', positionDialogs);
+    positionDialogs();
+  }
+
   // Search Modal (⌘K)
-  els.searchTrigger.addEventListener('click', () => openSearch('ideas'));
+  els.searchTabs[0].id = 'search-tab-ideas';
+  els.searchTabs[0].parentElement.setAttribute('aria-label', 'Search views');
+  els.searchResults.setAttribute('role', 'tabpanel');
+  els.searchResults.tabIndex = -1;
+  els.searchStatus.className = 'search-status';
+  els.searchStatus.setAttribute('role', 'status');
+  els.searchResults.before(els.searchStatus);
+  els.searchInput.enterKeyHint = 'go';
+  els.placeMeta.setAttribute('role', 'status');
+  els.placeFilterInput.setAttribute('aria-controls', els.placeBody.id);
+  els.searchTrigger.addEventListener('click', () => openSearch('all', previousSelection));
   els.searchClose.addEventListener('click', closeSearch);
   els.searchBackdrop.addEventListener('click', (e) => {
     if (e.target === els.searchBackdrop) closeSearch();
   });
 
   for (const tabBtn of els.searchTabs) {
+    tabBtn.setAttribute('aria-controls', els.searchResults.id);
+    tabBtn.addEventListener('keydown', e => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+      e.preventDefault();
+      const next = e.key === 'Home' ? els.searchTabs[0] : e.key === 'End' ? els.searchTabs[1]
+        : els.searchTabs.find(btn => btn !== tabBtn);
+      next.focus();
+      next.click();
+    });
     tabBtn.addEventListener('click', () => {
+      if (tabBtn.dataset.searchTab === state.searchTab) return;
       state.searchTab = tabBtn.dataset.searchTab;
-      syncSearchTabs();
-      renderSearchBody();
+      updateQuery('', 'typed');
       audio.tick(1.02);
     });
   }
 
-  let searchInputTimer = 0;
-  let searchMissTimer = 0;
-  els.searchInput.addEventListener('input', (e) => {
-    state.searchQuery = e.target.value;
-    state.searchIdx = 0;
-    if (state.searchQuery.trim().length > 0 && state.searchTab !== 'all') {
-      state.searchTab = 'all';
-      syncSearchTabs();
-    }
-    if (searchInputTimer) clearTimeout(searchInputTimer);
-    if (searchMissTimer) {
-      clearTimeout(searchMissTimer);
-      searchMissTimer = 0;
-    }
-    const trimmed = state.searchQuery.trim();
-    if (!trimmed) {
-      searchInputTimer = 0;
-      renderSearchBody();
+  // Chromium can fire the last input while still composing, before compositionend.
+  const scheduleQuery = e => {
+    clearTimeout(searchInputTimer);
+    searchInputTimer = e.isComposing || els.searchBackdrop.hidden
+      ? 0 : setTimeout(() => updateQuery(els.searchInput.value, 'typed'), 45);
+  };
+  els.searchInput.addEventListener('input', scheduleQuery);
+  els.searchInput.addEventListener('compositionend', scheduleQuery);
+  els.searchInput.addEventListener('keydown', e => {
+    if (e.isComposing || !['ArrowDown', 'ArrowUp', 'Enter'].includes(e.key)) return;
+    e.preventDefault();
+    if (searchInputTimer) updateQuery(els.searchInput.value, 'typed');
+    const n = state.searchResults.length;
+    if (e.key === 'Enter') {
+      if (n) selectSearchDish(state.searchIdx);
+      else finishSearch();
       return;
     }
-    searchInputTimer = setTimeout(() => {
-      searchInputTimer = 0;
-      renderSearchBody();
-      if (trimmed.length >= 2) {
-        noteFeedbackEngagement('search', trimmed);
-      }
-      if (!state.searchResults.length && trimmed.length >= 2) {
-        searchMissTimer = setTimeout(() => {
-          searchMissTimer = 0;
-          if (state.searchQuery.trim() === trimmed && !state.searchResults.length) {
-            state.live?.trackSearchMiss(trimmed);
-          }
-        }, 900);
-      }
-    }, 45);
+    if (!n) return;
+    const rows = els.searchResults.getElementsByClassName('search-row');
+    rows[state.searchIdx].classList.remove('is-selected');
+    state.searchIdx = (state.searchIdx + (e.key === 'ArrowDown' ? 1 : -1) + n) % n;
+    const row = rows[state.searchIdx];
+    row.classList.add('is-selected');
+    row.scrollIntoView({ block: 'nearest' });
+    els.searchStatus.textContent = `${state.searchIdx + 1} of ${n}. ${state.searchResults[state.searchIdx].name}`;
   });
-
-  els.searchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'ArrowDown' && state.searchResults.length) {
-      e.preventDefault();
-      state.searchIdx = (state.searchIdx + 1) % state.searchResults.length;
+  els.searchResults.addEventListener('click', e => {
+    if (searchInputTimer) {
+      updateQuery(els.searchInput.value, 'typed');
+      return;
+    }
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const { action, quickQuery, course, countryAction } = btn.dataset;
+    const q = state.searchQuery.trim();
+    if (quickQuery) {
+      updateQuery(quickQuery, 'chip');
+      (e.detail ? els.searchResults : els.searchInput).focus({ preventScroll: true });
+      return;
+    }
+    if (course !== undefined) {
+      if (course === state.searchCourse) return;
+      updateQuery(q, state.searchSource, course);
+      els.searchResults.querySelector('[data-course][aria-pressed="true"]')?.focus({ preventScroll: true });
+      return;
+    }
+    if (action === 'map') return showDiscovery();
+    if (action === 'more') {
+      const firstNew = state.searchLimit;
+      state.searchIdx = firstNew;
+      state.searchLimit += SEARCH_PAGE;
       renderSearchBody();
-    } else if (e.key === 'ArrowUp' && state.searchResults.length) {
-      e.preventDefault();
-      state.searchIdx = (state.searchIdx - 1 + state.searchResults.length) % state.searchResults.length;
-      renderSearchBody();
-    } else if (e.key === 'Enter' && state.searchResults.length) {
-      e.preventDefault();
-      const dish = state.searchResults[state.searchIdx];
-      const searchQ = state.searchQuery.trim();
+      els.searchResults.getElementsByClassName('search-row')[firstNew].focus({ preventScroll: true });
+      return;
+    }
+    if (action === 'clear-veg') {
+      finishSearch();
+      els.vegBtn.click();
+      updateQuery(q, state.searchSource, state.searchCourse);
+      (e.detail ? els.searchResults : els.searchInput).focus({ preventScroll: true });
+      return;
+    }
+    if (action === 'request') {
+      finishSearch();
+      setFeedbackKind('missing_dish');
+      openFeedbackModal();
+      els.feedbackMessage.value = `Please add: ${q}`;
+      els.feedbackMessage.dispatchEvent(new Event('input'));
+      return;
+    }
+    if (countryAction) {
+      const id = state.searchCatalog.countryId;
+      const country = getCountryById(id);
+      const target = { type: 'country', id, country };
+      finishSearch(countryAction);
       closeSearch();
-      if (dish) {
-        dismissPrompt();
-        commitTransition(dish, {
-          viaForce: dish.kitchenName.toUpperCase(),
-          viaSummary: cleanCulinaryNote(dish),
-          showLastMove: true,
-          animateOrigin: true,
-          searchQuery: searchQ,
-        });
+      clearDiscovery();
+      if (countryAction === 'browse') openPlaceDrawer(target);
+      else {
+        if (state.plane !== 'globe') setPlane('globe');
+        setGlobeBrowseMode(false, { silent: true });
+        state.compareMinimized = false;
+        toggleCompareTarget(target, { forceAdd: true });
       }
-    }
-  });
-
-  els.searchResults.addEventListener('click', (e) => {
-    const quickBtn = e.target.closest('[data-quick-query]');
-    if (quickBtn) {
-      const q = quickBtn.dataset.quickQuery || '';
-      state.searchQuery = q;
-      state.searchTab = 'all';
-      state.searchIdx = 0;
-      els.searchInput.value = q;
-      syncSearchTabs();
-      renderSearchBody();
-      audio.tick(1.04);
       return;
     }
-
     const shuffleBtn = e.target.closest('[data-action="shuffle-ideas"]');
     if (shuffleBtn) {
       state.curatedIdeas = sampleDiverseDishes(8, getCurrentDish()?.id);
+      state.searchIdx = 0;
       audio.tick(1.08);
       renderSearchBody();
+      els.searchResults.querySelector('[data-action="shuffle-ideas"]').focus({ preventScroll: true });
       return;
     }
 
-    const row = e.target.closest('[data-search-id]');
-    if (!row) return;
-    const dish = state.engine.getDish(Number(row.dataset.searchId));
-    const searchQ = state.searchQuery.trim();
-    closeSearch();
-    if (dish) {
-      dismissPrompt();
-      commitTransition(dish, {
-        viaForce: dish.kitchenName.toUpperCase(),
-        viaSummary: cleanCulinaryNote(dish),
-        showLastMove: true,
-        animateOrigin: true,
-        searchQuery: searchQ,
-      });
-    }
+    if (btn.dataset.searchId) selectSearchDish(state.searchResults.findIndex(d => d.id === Number(btn.dataset.searchId)));
   });
 
   // Saved Drawer
@@ -4030,23 +4304,31 @@ function bindEvents() {
     const chip = e.target.closest('[data-place-sub]');
     if (!chip) return;
     placeState.activeSubId = chip.dataset.placeSub;
+    placeState.limit = PLACE_PAGE;
     renderPlaceDrawer();
+    els.placeSubregions.querySelector('.is-active').focus();
     els.placeBody.scrollTop = 0;
     audio.tick(1.04);
   });
-  let placeFilterTimer = 0;
-  els.placeFilterInput.addEventListener('input', () => {
-    placeState.query = els.placeFilterInput.value;
-    if (placeFilterTimer) clearTimeout(placeFilterTimer);
-    if (!placeState.query.trim()) {
-      placeFilterTimer = 0;
-      renderPlaceDrawer();
-      return;
-    }
-    placeFilterTimer = setTimeout(() => {
-      placeFilterTimer = 0;
-      renderPlaceDrawer();
-    }, 45);
+  const updatePlaceFilter = () => {
+    placeFilterTimer = 0;
+    placeState.query = els.placeFilterInput.value.trim();
+    placeState.limit = PLACE_PAGE;
+    renderPlaceDrawer();
+    els.placeBody.scrollTop = 0;
+    recordSearch(placeState.query, placeState.total, 'place');
+  };
+  const schedulePlaceFilter = e => {
+    clearTimeout(placeFilterTimer);
+    placeFilterTimer = e.isComposing || els.placeBackdrop.hidden ? 0 : setTimeout(updatePlaceFilter, 45);
+  };
+  els.placeFilterInput.addEventListener('input', schedulePlaceFilter);
+  els.placeFilterInput.addEventListener('compositionend', schedulePlaceFilter);
+  window.addEventListener('pagehide', () => {
+    finishSearch(searchInputTimer || placeFilterTimer ? 'reformulated' : undefined);
+    clearTimeout(searchInputTimer);
+    clearTimeout(placeFilterTimer);
+    searchInputTimer = placeFilterTimer = 0;
   });
   els.placeSaveBtn?.addEventListener('click', () => {
     const scope = getActivePlaceScope();
@@ -4096,6 +4378,19 @@ function bindEvents() {
     }
   });
   els.placeBody.addEventListener('click', (e) => {
+    if (placeFilterTimer) return;
+    if (e.target.closest('[data-place-more]')) {
+      const firstNew = placeState.limit;
+      placeState.limit += PLACE_PAGE;
+      renderPlaceDrawer();
+      els.placeBody.getElementsByClassName('place-row-main')[firstNew].focus({ preventScroll: true });
+      return;
+    }
+    if (e.target.closest('[data-place-clear]')) {
+      els.placeFilterInput.value = '';
+      els.placeFilterInput.dispatchEvent(new Event('input'));
+      return;
+    }
     const saveBtn = e.target.closest('[data-place-save-dish]');
     if (saveBtn) {
       toggleSaveDish(Number(saveBtn.dataset.placeSaveDish));
@@ -4110,6 +4405,7 @@ function bindEvents() {
     const row = e.target.closest('[data-place-dish-id]');
     if (!row) return;
     const dish = state.engine.getDish(Number(row.dataset.placeDishId));
+    finishSearch('selected', placeState.visible.findIndex(d => d.id === dish.id) + 1);
     closePlaceDrawer();
     if (dish) {
       dismissPrompt();
@@ -4284,11 +4580,27 @@ function bindEvents() {
   window.addEventListener('keydown', (e) => {
     const mod = e.metaKey || e.ctrlKey;
     const inInput = e.target.matches('input, textarea');
-
+    if (e.isComposing) return;
+    const dialog = !els.feedbackBackdrop.hidden ? els.feedbackBackdrop : !els.specBackdrop.hidden ? els.specBackdrop
+      : !els.searchBackdrop.hidden ? els.searchBackdrop : !els.placeBackdrop.hidden ? els.placeBackdrop
+      : !els.savedBackdrop.hidden ? els.savedBackdrop : null;
+    if (e.key === 'Tab' && dialog) {
+      const controls = [...dialog.querySelectorAll('button, input, textarea, a[href]')]
+        .filter(el => el.tabIndex >= 0 && !el.disabled && el.getClientRects().length);
+      const first = controls[0], last = controls.at(-1);
+      if (!dialog.contains(e.target) || e.target === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus();
+      }
+      return;
+    }
     if (mod && e.key.toLowerCase() === 'k') {
+      if (dialog === els.feedbackBackdrop || dialog === els.specBackdrop) return;
       e.preventDefault();
-      if (els.searchBackdrop.hidden) openSearch('ideas');
+      if (els.searchBackdrop.hidden) openSearch('all', previousSelection);
       else closeSearch();
+    } else if (dialog && e.key !== 'Escape') {
+      return;
     } else if (mod && !inInput && e.key.toLowerCase() === 'z' && !e.shiftKey) {
       e.preventDefault();
       undo();
@@ -4306,6 +4618,7 @@ function bindEvents() {
       else if (!els.savedBackdrop.hidden) closeSavedDrawer();
       else if (!els.placeBackdrop.hidden) closePlaceDrawer();
       else if (state.tourActive) closeTour({ markDone: true, returnToGlobe: false });
+      else if (state.discovery) clearDiscovery();
       else if (state.plane === 'globe' && state.comparedTargets.length > 0) clearComparedTargets();
       else if (state.plane === 'globe' && getCurrentDish()) clearSelectedDish();
     }
@@ -4430,6 +4743,8 @@ function buildShareUrl(overrideDish = null) {
   if (!dish) return base;
   const params = new URLSearchParams();
   params.set('dish', dish.name);
+  params.set('variant', state.engine.variants.idFor(dish.id));
+  if (state.vegOnly) params.set('veg', '1');
   if (!overrideDish && state.plane === 'globe' && state.comparedTargets.length > 0) {
     const codes = state.comparedTargets
       .map((c) => c.country?.id || c.id)
@@ -4663,10 +4978,12 @@ function applyUrlDeepLink() {
   const dishQuery = (params.get('dish') || '').trim();
   const compareRaw = (params.get('compare') || '').trim();
   const planeRaw = (params.get('plane') || '').trim().toLowerCase();
-  if (!dishQuery && !compareRaw && !planeRaw) return false;
+  const variant = params.get('variant');
+  if (!dishQuery && !variant) return false;
 
-  let dish = null;
-  if (dishQuery) {
+  let dish = variant ? state.engine.getDish(state.engine.variants.rowFor(variant)) : null;
+  if (variant && !dish) return false;
+  if (!dish && dishQuery) {
     if (/^\d+$/.test(dishQuery)) {
       dish = state.engine.getDish(Number(dishQuery));
     }
@@ -4677,6 +4994,12 @@ function applyUrlDeepLink() {
     }
   }
   if (!dish) return false;
+  if (params.get('veg') === '1') {
+    state.vegOnly = true;
+    state.curatedIdeas = [];
+    els.vegBtn.classList.add('is-on');
+    els.vegBtn.setAttribute('aria-pressed', 'true');
+  }
 
   commitTransition(dish, {
     fromDish: null,
@@ -4750,7 +5073,7 @@ function isAnyOverlayOpen() {
 function noteFeedbackEngagement(type, query = '') {
   if (type === 'search') {
     feedbackState.didSearch = true;
-    if (query) feedbackState.lastQuery = query.slice(0, 48);
+    feedbackState.lastQuery = cleanSearchText(query);
   }
   feedbackState.exploreActions += 1;
   scheduleFeedbackNudgeCheck();
@@ -4776,7 +5099,7 @@ function maybeShowFeedbackNudge() {
     }
     return;
   }
-  if (isAnyOverlayOpen()) {
+  if (isAnyOverlayOpen() || state.discovery) {
     scheduleFeedbackNudgeCheck(6000);
     return;
   }
@@ -4998,7 +5321,6 @@ async function init() {
 
   initTheme();
   syncSoundUI();
-  syncSavedBadge();
   bindEvents();
   bindFeedbackEvents();
 
@@ -5015,6 +5337,8 @@ async function init() {
       },
     });
     state.engine = engine;
+    restoreSavedDishes(engine.variants);
+    syncSavedBadge();
 
     const stats = engine.getStats();
     const kitchens = engine.getKitchens();
@@ -5052,11 +5376,7 @@ async function init() {
         });
       },
       onSelectQuery: (q) => {
-        openSearch('all');
-        state.searchQuery = q;
-        state.searchIdx = 0;
-        if (els.searchInput) els.searchInput.value = q;
-        renderSearchBody();
+        openSearch('all', q, '', 'chip');
       },
       onTrendingUpdate: ({ popularChips }) => {
         if (Array.isArray(popularChips) && popularChips.length) {

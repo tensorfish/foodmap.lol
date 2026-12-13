@@ -1,6 +1,7 @@
 import { LiveHub } from './liveHub.js';
 import { handleMcpRequest, handleWellKnownOAuth } from './mcp.js';
 import {
+  catalogDish,
   cleanIso2,
   corsHeaders,
   isAllowedQueryForDisplay,
@@ -55,7 +56,7 @@ function jsonResponse(data, { status = 200, cacheControl = 'no-store', extraHead
   });
 }
 
-async function handleTrack(request, env, ctx) {
+async function handleTrack(request, env) {
   if (!isOriginAllowed(request, env)) {
     return new Response('Forbidden origin', { status: 403 });
   }
@@ -77,23 +78,20 @@ async function handleTrack(request, env, ctx) {
     return new Response('Invalid event', { status: 400 });
   }
 
-  const stub = getHubStub(request, env);
-  const work = stub.fetch('https://live-hub/ingest', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(event),
-  });
-
-  if (ctx && typeof ctx.waitUntil === 'function') {
-    ctx.waitUntil(work.catch((err) => console.error('ingest failed:', err)));
-  } else {
-    await work;
+  // Don't acknowledge a beacon until LiveHub has durably queued the counters.
+  const headers = corsHeaders(request, env);
+  try {
+    const res = await getHubStub(request, env).fetch('https://live-hub/ingest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(event),
+    });
+    if (res.ok) return new Response(null, { status: 204, headers });
+  } catch {
+    // Do not log the request, query, or storage error text.
   }
-
-  return new Response(null, {
-    status: 204,
-    headers: corsHeaders(request, env),
-  });
+  console.error('analytics_ingest_failed');
+  return new Response('Analytics unavailable', { status: 503, headers });
 }
 
 async function handleLiveWs(request, env) {
@@ -111,7 +109,7 @@ async function handleLiveWs(request, env) {
 async function handleLiveSnapshot(request, env, ctx) {
   const ttl = Math.max(2, Number(env?.SNAPSHOT_CACHE_TTL_SEC) || 5);
   const cache = await getEdgeCache();
-  const cacheKey = new Request('https://cache.foodmap.lol/api/live/snapshot', { method: 'GET' });
+  const cacheKey = new Request('https://cache.foodmap.lol/api/live/snapshot?v=2', { method: 'GET' });
 
   if (cache) {
     const cached = await cache.match(cacheKey);
@@ -174,7 +172,7 @@ export async function queryTrendingFromD1(db, env) {
   const dayToday = utcDay(now);
   const dayYesterday = utcDay(now - 86_400_000);
   const day7dAgo = utcDay(now - 7 * 86_400_000);
-  const minQueryHits = Math.max(1, Number(env?.MIN_QUERY_HITS) || 5);
+  const minQueryHits = Math.max(5, Number(env?.MIN_QUERY_HITS) || 5);
 
   if (!db) {
     return { trendingDishes: [], popularQueries: [], trendingRoutes: [], updatedAt: now };
@@ -187,8 +185,6 @@ export async function queryTrendingFromD1(db, env) {
         `SELECT
            dish_key,
            MAX(dish_name) AS dish_name,
-           MAX(country) AS country,
-           MAX(kitchen) AS kitchen,
            MAX(iso2) AS iso2,
            SUM(CASE WHEN day >= ? THEN selects + saves * 2 ELSE 0 END) AS recent_score,
            SUM(CASE WHEN day < ? THEN selects + saves * 2 ELSE 0 END) AS prev_score,
@@ -206,11 +202,11 @@ export async function queryTrendingFromD1(db, env) {
 
     db
       .prepare(
-        `SELECT query, SUM(hits) AS hits
+        `SELECT query, SUM(hits - zero_results) AS hits
          FROM query_daily
-         WHERE day >= ? AND zero_results < hits
+         WHERE day >= ?
          GROUP BY query
-         HAVING SUM(hits) >= ?
+         HAVING SUM(hits - zero_results) >= ?
          ORDER BY hits DESC
          LIMIT 12`,
       )
@@ -230,16 +226,16 @@ export async function queryTrendingFromD1(db, env) {
       .all(),
   ]);
 
-  const trendingDishes = (dishRes?.results || []).map((r) => ({
-    dishKey: r.dish_key,
-    dishName: r.dish_name,
-    country: r.country || '',
-    kitchen: r.kitchen || '',
-    iso2: r.iso2 || '',
-    selects: Number(r.total_selects) || 0,
-    saves: Number(r.total_saves) || 0,
-    recent: Number(r.recent_score) || 0,
-  }));
+  const trendingDishes = [];
+  for (const r of dishRes?.results || []) {
+    const dish = catalogDish(r.dish_name, r.iso2, r.dish_key);
+    if (dish) trendingDishes.push({
+      ...dish,
+      selects: Number(r.total_selects) || 0,
+      saves: Number(r.total_saves) || 0,
+      recent: Number(r.recent_score) || 0,
+    });
+  }
 
   const popularQueries = (queryRes?.results || [])
     .filter((r) => isAllowedQueryForDisplay(r.query))
@@ -249,11 +245,14 @@ export async function queryTrendingFromD1(db, env) {
       hits: Number(r.hits) || 0,
     }));
 
-  const trendingRoutes = (routeRes?.results || []).map((r) => ({
-    fromIso: r.from_iso,
-    toIso: r.to_iso,
-    hits: Number(r.hits) || 0,
-  }));
+  const trendingRoutes = [];
+  for (const r of routeRes?.results || []) {
+    const fromIso = cleanIso2(r.from_iso);
+    const toIso = cleanIso2(r.to_iso);
+    if (fromIso && toIso && fromIso !== toIso) {
+      trendingRoutes.push({ fromIso, toIso, hits: Number(r.hits) || 0 });
+    }
+  }
 
   return {
     day: dayToday,
@@ -267,7 +266,7 @@ export async function queryTrendingFromD1(db, env) {
 async function handleTrending(request, env, ctx) {
   const ttl = Math.max(30, Number(env?.TRENDING_CACHE_TTL_SEC) || 300);
   const cache = await getEdgeCache();
-  const cacheKey = new Request('https://cache.foodmap.lol/api/trending', { method: 'GET' });
+  const cacheKey = new Request('https://cache.foodmap.lol/api/trending?v=3', { method: 'GET' });
 
   if (cache) {
     const cached = await cache.match(cacheKey);
@@ -281,8 +280,8 @@ async function handleTrending(request, env, ctx) {
   let data;
   try {
     data = await queryTrendingFromD1(env.DB, env);
-  } catch (err) {
-    console.error('Trending D1 query failed:', err);
+  } catch {
+    console.error('trending_query_failed');
     return jsonResponse(
       { trendingDishes: [], popularQueries: [], trendingRoutes: [], updatedAt: Date.now() },
       { status: 200, cacheControl: 'public, max-age=30', extraHeaders: corsHeaders(request, env) },
@@ -428,8 +427,8 @@ async function handleFeedback(request, env) {
       .run();
 
     return jsonResponse({ ok: true }, { status: 201, extraHeaders: cors });
-  } catch (err) {
-    console.error('Feedback D1 write failed:', err);
+  } catch {
+    console.error('feedback_write_failed');
     return jsonResponse(
       { ok: false, error: 'Could not save feedback right now.' },
       { status: 500, extraHeaders: cors },
@@ -461,7 +460,7 @@ export default {
     }
 
     if (url.pathname === '/api/t' && request.method === 'POST') {
-      return handleTrack(request, env, ctx);
+      return handleTrack(request, env);
     }
 
     if (url.pathname === '/api/feedback' && request.method === 'POST') {

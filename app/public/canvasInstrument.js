@@ -7,7 +7,7 @@
  */
 
 import { PALETTES, drawDraftingGrid } from './instruments/shared.js?v=11.32';
-import { GlobeInstrument } from './instruments/globeInstrument.js?v=11.39';
+import { GlobeInstrument } from './instruments/globeInstrument.js?v=11.40';
 import { PalateInstrument } from './instruments/palateInstrument.js?v=11.33';
 import { CraftInstrument } from './instruments/craftInstrument.js?v=11.33';
 
@@ -66,6 +66,11 @@ export class VectorInstrumentCanvas {
 
   setKitchens(kitchens, macroRegions = []) {
     this.globeInst.setKitchens(kitchens, macroRegions);
+  }
+
+  /** Map of country id to matching dishes; null restores normal globe detail. */
+  setDiscoveryCounts(counts) {
+    this.globe.discoveryCounts = counts;
   }
 
   setOriginKitchen(kitchen, opts) {

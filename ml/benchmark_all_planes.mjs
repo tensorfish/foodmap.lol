@@ -164,6 +164,8 @@ async function main() {
   // =========================================================================
   const globe = {
     pairs: 0,
+    emptyRoutes: 0,
+    equivalentConflicts: 0,
     samePolarity: 0,
     sameCategory: 0,
     catAvail: 0,
@@ -201,7 +203,11 @@ async function main() {
 
       const res = engine.transformFromOrigin(orig.id, { plane: 'globe', targetCountryId: cid, limit: 5 });
       const pri = res.primary?.dish;
-      if (!pri) continue;
+      if (!pri) {
+        globe.emptyRoutes++;
+        globe.misses.push(`NO_MATCH: ${orig.name} -> ${cid}`);
+        continue;
+      }
       globe.pairs++;
 
       const pSweet = pri.course === 'Sweet & Bakery';
@@ -219,7 +225,15 @@ async function main() {
       globe.flavSimSum += flavorSim(orig, pri);
 
       const tier = res.relation?.kinshipTier ?? 4;
-      if (tier <= 2) globe.tier12Count++;
+      if (tier <= 2) {
+        globe.tier12Count++;
+        if (orig.course !== pri.course || orig.isVegetarian !== pri.isVegetarian
+          || !orig.techniques.some((t) => pri.techniques.includes(t))
+          || !orig.ingredients.some((i) => pri.ingredients.includes(i))) {
+          globe.equivalentConflicts++;
+          globe.misses.push(`EQUIVALENT_CONFLICT: ${orig.name} -> ${cid}:${pri.name}`);
+        }
+      }
 
       if (!oCond) {
         globe.nonCondimentOrigins++;
@@ -493,7 +507,10 @@ async function main() {
       pairs: globe.pairs,
       msPerPair: Number(globeMs.toFixed(3)),
       polarityPct: pct(globe.samePolarity, globe.pairs),
+      emptyRoutes: globe.emptyRoutes,
       exactCategoryPct: pct(globe.sameCategory, globe.catAvail),
+      exactCategoryAllRoutesPct: pct(globe.sameCategory, globe.pairs + globe.emptyRoutes),
+      equivalentConflicts: globe.equivalentConflicts,
       coursePct: pct(globe.sameCourse, globe.pairs),
       formatOrCraftPct: pct(globe.sameFormatOrCraft, globe.pairs),
       tier12Pct: pct(globe.tier12Count, globe.pairs),

@@ -1,4 +1,65 @@
-import { utcDay } from './sanitize.js';
+import { catalogDish, cleanIso2, utcDay } from './sanitize.js';
+
+// Old ring-buffer rows predate catalog verification. Project both snapshots
+// and WebSocket ticks onto the same public fields, including after restarts.
+function publicFeed(rows) {
+  const events = [];
+  for (const { payload } of rows) {
+    let item;
+    try {
+      item = JSON.parse(payload);
+    } catch {
+      continue;
+    }
+    if (!item || !Number.isFinite(item.ts)) continue;
+    const { kind, ts } = item;
+    if (kind !== 'select' && kind !== 'save' && kind !== 'translate') continue;
+    const dish = catalogDish(item.dishName, item.iso2, item.dishKey);
+    if (!dish) continue;
+    const event = { kind, ...dish, viewerIso: cleanIso2(item.viewerIso), ts };
+    if (kind === 'translate') {
+      event.fromIso = cleanIso2(item.fromIso);
+      event.toIso = dish.iso2;
+    }
+    events.push(event);
+  }
+  return events;
+}
+
+// Both SQLite stores use identical columns and increments. D1 checks the
+// per-hub receipt inside the same transaction as the additive upserts.
+function rollup(name, target, columns, update = 'hits = hits + excluded.hits') {
+  const fields = columns.split(', ');
+  const slots = fields.map(() => '?').join(', ');
+  return {
+    fields,
+    add: `INSERT INTO pending_${name} (${columns}) VALUES (${slots}) ON CONFLICT DO UPDATE SET ${update}`,
+    take: `DELETE FROM pending_${name}
+           WHERE rowid IN (SELECT rowid FROM pending_${name} ORDER BY rowid LIMIT ?)
+           RETURNING ${columns}`,
+    apply: `INSERT INTO ${target} (${columns}) SELECT ${slots}
+            WHERE NOT EXISTS (SELECT 1 FROM analytics_flush WHERE hub = ? AND sequence >= ?)
+            ON CONFLICT DO UPDATE SET ${update}`,
+  };
+}
+
+const ROLLUPS = {
+  dishes: rollup('dishes', 'dish_daily', 'day, dish_key, dish_name, country, kitchen, iso2, selects, saves',
+    `dish_name = excluded.dish_name,
+     country = COALESCE(NULLIF(excluded.country, ''), country),
+     kitchen = COALESCE(NULLIF(excluded.kitchen, ''), kitchen),
+     iso2 = COALESCE(NULLIF(excluded.iso2, ''), iso2),
+     selects = selects + excluded.selects, saves = saves + excluded.saves`),
+  queries: rollup('queries', 'query_daily', 'day, query, hits, zero_results',
+    'hits = hits + excluded.hits, zero_results = zero_results + excluded.zero_results'),
+  pairs: rollup('pairs', 'pair_daily', 'day, from_iso, to_iso, hits'),
+  searches: rollup('searches', 'search_outcome_daily',
+    'day, version, query, outcome, source, veg_only, result_bucket, selected_rank, hits'),
+  geo: rollup('geo', 'search_geo_daily', 'day, version, viewer_iso, outcome, hits'),
+  matches: rollup('matches', 'match_response_daily', 'day, version, origin_id, dish_id, action, plane, hits'),
+};
+
+const BATCH_SIZE = 80;
 
 /**
  * LiveHub — SQLite-backed Cloudflare Durable Object with WebSocket Hibernation.
@@ -85,6 +146,30 @@ export class LiveHub {
         PRIMARY KEY (day, from_iso, to_iso)
       );
 
+      CREATE TABLE IF NOT EXISTS pending_searches (
+        day TEXT NOT NULL, version TEXT NOT NULL, query TEXT NOT NULL,
+        outcome TEXT NOT NULL, source TEXT NOT NULL, veg_only INTEGER NOT NULL,
+        result_bucket TEXT NOT NULL, selected_rank INTEGER NOT NULL, hits INTEGER NOT NULL,
+        PRIMARY KEY (day, version, query, outcome, source, veg_only, result_bucket, selected_rank)
+      );
+
+      CREATE TABLE IF NOT EXISTS pending_geo (
+        day TEXT NOT NULL, version TEXT NOT NULL, viewer_iso TEXT NOT NULL,
+        outcome TEXT NOT NULL, hits INTEGER NOT NULL,
+        PRIMARY KEY (day, version, viewer_iso, outcome)
+      );
+
+      CREATE TABLE IF NOT EXISTS pending_matches (
+        day TEXT NOT NULL, version TEXT NOT NULL, origin_id INTEGER NOT NULL,
+        dish_id INTEGER NOT NULL, action TEXT NOT NULL, plane TEXT NOT NULL, hits INTEGER NOT NULL,
+        PRIMARY KEY (day, version, origin_id, dish_id, action, plane)
+      );
+
+      CREATE TABLE IF NOT EXISTS flush_outbox (
+        metric TEXT PRIMARY KEY,
+        payload TEXT NOT NULL
+      );
+
       CREATE TABLE IF NOT EXISTS meta (
         k TEXT PRIMARY KEY,
         v TEXT NOT NULL
@@ -110,15 +195,7 @@ export class LiveHub {
     const rows = this.ctx.storage.sql
       .exec('SELECT payload FROM live_feed ORDER BY id DESC LIMIT ?', limit)
       .toArray();
-    const out = [];
-    for (const r of rows) {
-      try {
-        out.push(JSON.parse(r.payload));
-      } catch {
-        // ignore malformed row
-      }
-    }
-    return out;
+    return publicFeed(rows);
   }
 
   getOnlineCount() {
@@ -134,14 +211,17 @@ export class LiveHub {
 
   async scheduleBroadcast(now = Date.now()) {
     const nextBroadcastAt = Number(this.getMeta('next_broadcast_at', '0'));
-    const target = nextBroadcastAt > now ? nextBroadcastAt : now + this.broadcastIntervalMs;
+    if (nextBroadcastAt) return this.scheduleEarliestAlarm(nextBroadcastAt);
+    const target = now + this.broadcastIntervalMs;
     this.setMeta('next_broadcast_at', target);
     await this.scheduleEarliestAlarm(target);
   }
 
   async scheduleFlush(now = Date.now()) {
     const nextFlushAt = Number(this.getMeta('next_flush_at', '0'));
-    if (nextFlushAt > now) {
+    // Arrivals after a deadline must not postpone a due flush/retry. During
+    // an active flush the outbox is frozen and new arrivals need a new tick.
+    if (nextFlushAt && (nextFlushAt > now || !this.flushing)) {
       await this.scheduleEarliestAlarm(nextFlushAt);
       return;
     }
@@ -283,41 +363,26 @@ export class LiveHub {
     const now = Number.isFinite(ev.ts) ? ev.ts : Date.now();
     const day = utcDay(now);
     const sql = this.ctx.storage.sql;
-    let hasPendingD1 = false;
     let addedToFeed = false;
 
-    if (ev.kind === 'select' || ev.kind === 'save') {
-      const selInc = ev.kind === 'select' ? 1 : 0;
-      const saveInc = ev.kind === 'save' ? 1 : 0;
-      sql.exec(
-        `INSERT INTO pending_dishes (day, dish_key, dish_name, country, kitchen, iso2, selects, saves)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(day, dish_key) DO UPDATE SET
-           dish_name = excluded.dish_name,
-           country = CASE WHEN excluded.country != '' THEN excluded.country ELSE pending_dishes.country END,
-           kitchen = CASE WHEN excluded.kitchen != '' THEN excluded.kitchen ELSE pending_dishes.kitchen END,
-           iso2 = CASE WHEN excluded.iso2 != '' THEN excluded.iso2 ELSE pending_dishes.iso2 END,
-           selects = pending_dishes.selects + excluded.selects,
-           saves = pending_dishes.saves + excluded.saves`,
-        day,
-        ev.dishKey,
-        ev.dishName,
-        ev.country || '',
-        ev.kitchen || '',
-        ev.iso2 || '',
-        selInc,
-        saveInc,
-      );
-      hasPendingD1 = true;
-
-      if (ev.query) {
-        sql.exec(
-          `INSERT INTO pending_queries (day, query, hits, zero_results)
-           VALUES (?, ?, 1, 0)
-           ON CONFLICT(day, query) DO UPDATE SET hits = pending_queries.hits + 1`,
-          day,
-          ev.query,
-        );
+    if (ev.kind === 'search_outcome') {
+      sql.exec(ROLLUPS.searches.add, day, ev.version, ev.query, ev.outcome, ev.source,
+        Number(ev.vegOnly), ev.bucket, ev.rank, 1);
+      if (ev.viewerIso) {
+        sql.exec(ROLLUPS.geo.add, day, ev.version, ev.viewerIso, ev.outcome, 1);
+      }
+      // Keep query_daily comparable with old clients: selections and misses
+      // only. A reformulation or unselected result must not inflate trending.
+      if (ev.rank > 0 || ev.outcome === 'miss') {
+        sql.exec(ROLLUPS.queries.add, day, ev.query, 1, Number(ev.outcome === 'miss'));
+      }
+    } else if (ev.kind === 'match_response') {
+      sql.exec(ROLLUPS.matches.add, day, ev.version, ev.originId, ev.dishId, ev.action, ev.plane, 1);
+    } else if (ev.kind === 'select' || ev.kind === 'save') {
+      sql.exec(ROLLUPS.dishes.add, day, ev.dishKey, ev.dishName, ev.country || '',
+        ev.kitchen || '', ev.iso2 || '', Number(ev.kind === 'select'), Number(ev.kind === 'save'));
+      if (ev.kind === 'select' && ev.query) {
+        sql.exec(ROLLUPS.queries.add, day, ev.query, 1, 0);
       }
 
       addedToFeed = this.appendToLiveFeed({
@@ -331,27 +396,9 @@ export class LiveHub {
         ts: now,
       });
     } else if (ev.kind === 'miss' && ev.query) {
-      sql.exec(
-        `INSERT INTO pending_queries (day, query, hits, zero_results)
-         VALUES (?, ?, 1, 1)
-         ON CONFLICT(day, query) DO UPDATE SET
-           hits = pending_queries.hits + 1,
-           zero_results = pending_queries.zero_results + 1`,
-        day,
-        ev.query,
-      );
-      hasPendingD1 = true;
-      // Intentionally NEVER broadcast raw miss queries to the live feed.
+      sql.exec(ROLLUPS.queries.add, day, ev.query, 1, 1);
     } else if (ev.kind === 'translate' && ev.fromIso && ev.toIso) {
-      sql.exec(
-        `INSERT INTO pending_pairs (day, from_iso, to_iso, hits)
-         VALUES (?, ?, ?, 1)
-         ON CONFLICT(day, from_iso, to_iso) DO UPDATE SET hits = pending_pairs.hits + 1`,
-        day,
-        ev.fromIso,
-        ev.toIso,
-      );
-      hasPendingD1 = true;
+      sql.exec(ROLLUPS.pairs.add, day, ev.fromIso, ev.toIso, 1);
 
       if (ev.dishKey && ev.dishName) {
         addedToFeed = this.appendToLiveFeed({
@@ -367,14 +414,12 @@ export class LiveHub {
           ts: now,
         });
       }
+    } else {
+      return;
     }
 
-    if (addedToFeed) {
-      await this.scheduleBroadcast(now);
-    }
-    if (hasPendingD1) {
-      await this.scheduleFlush(now);
-    }
+    await this.scheduleFlush(now);
+    if (addedToFeed) await this.scheduleBroadcast(now);
   }
 
   appendToLiveFeed(item) {
@@ -422,11 +467,9 @@ export class LiveHub {
     const nextFlushAt = Number(this.getMeta('next_flush_at', '0'));
     if (nextFlushAt > 0 && now >= nextFlushAt) {
       const ok = await this.flushToD1();
-      if (ok) {
-        this.setMeta('next_flush_at', '0');
-      } else {
-        // Retry on next flush interval if D1 transiently failed
-        this.setMeta('next_flush_at', now + this.flushIntervalMs);
+      // An event may have scheduled a new flush while D1 was in flight.
+      if (Number(this.getMeta('next_flush_at')) === nextFlushAt) {
+        this.setMeta('next_flush_at', ok ? 0 : Date.now() + this.flushIntervalMs);
       }
     }
 
@@ -462,19 +505,10 @@ export class LiveHub {
     const sockets = this.ctx.getWebSockets();
     if (sockets.length === 0) return 0;
 
-    const events = [];
-    for (const r of newRows) {
-      try {
-        events.push(JSON.parse(r.payload));
-      } catch {
-        // ignore
-      }
-    }
-
     const frame = JSON.stringify({
       type: 'tick',
       online,
-      events,
+      events: publicFeed(newRows),
       serverTime: now,
     });
 
@@ -494,74 +528,74 @@ export class LiveHub {
     return sent;
   }
 
-  async flushToD1() {
-    const sql = this.ctx.storage.sql;
-    const dishes = sql.exec('SELECT * FROM pending_dishes').toArray();
-    const queries = sql.exec('SELECT * FROM pending_queries').toArray();
-    const pairs = sql.exec('SELECT * FROM pending_pairs').toArray();
-
-    if (dishes.length === 0 && queries.length === 0 && pairs.length === 0) {
-      return true;
+  takeBatch() {
+    const { storage } = this.ctx;
+    const sql = storage.sql;
+    const saved = sql.exec('SELECT metric, payload FROM flush_outbox').toArray();
+    if (saved.length) {
+      return saved.map(({ metric, payload }) => ({ metric, rows: JSON.parse(payload) }));
     }
 
-    if (!this.env?.DB) {
-      // Allow local/test usage without D1 bound
-      return true;
-    }
-
-    const stmts = [];
-    for (const d of dishes) {
-      stmts.push(
-        this.env.DB.prepare(
-          `INSERT INTO dish_daily (day, dish_key, dish_name, country, kitchen, iso2, selects, saves)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT(day, dish_key) DO UPDATE SET
-             dish_name = excluded.dish_name,
-             country = CASE WHEN excluded.country != '' THEN excluded.country ELSE dish_daily.country END,
-             kitchen = CASE WHEN excluded.kitchen != '' THEN excluded.kitchen ELSE dish_daily.kitchen END,
-             iso2 = CASE WHEN excluded.iso2 != '' THEN excluded.iso2 ELSE dish_daily.iso2 END,
-             selects = dish_daily.selects + excluded.selects,
-             saves = dish_daily.saves + excluded.saves`,
-        ).bind(d.day, d.dish_key, d.dish_name, d.country, d.kitchen, d.iso2, d.selects, d.saves),
-      );
-    }
-
-    for (const q of queries) {
-      stmts.push(
-        this.env.DB.prepare(
-          `INSERT INTO query_daily (day, query, hits, zero_results)
-           VALUES (?, ?, ?, ?)
-           ON CONFLICT(day, query) DO UPDATE SET
-             hits = query_daily.hits + excluded.hits,
-             zero_results = query_daily.zero_results + excluded.zero_results`,
-        ).bind(q.day, q.query, q.hits, q.zero_results),
-      );
-    }
-
-    for (const p of pairs) {
-      stmts.push(
-        this.env.DB.prepare(
-          `INSERT INTO pair_daily (day, from_iso, to_iso, hits)
-           VALUES (?, ?, ?, ?)
-           ON CONFLICT(day, from_iso, to_iso) DO UPDATE SET
-             hits = pair_daily.hits + excluded.hits`,
-        ).bind(p.day, p.from_iso, p.to_iso, p.hits),
-      );
-    }
-
-    try {
-      // D1 batch executes up to ~100 statements comfortably per chunk
-      const CHUNK = 80;
-      for (let i = 0; i < stmts.length; i += CHUNK) {
-        await this.env.DB.batch(stmts.slice(i, i + CHUNK));
+    // Freeze at most one batch. New arrivals (even for the same daily key)
+    // now accumulate separately, and a restart can resume the exact snapshot.
+    return storage.transactionSync(() => {
+      const groups = [];
+      let remaining = BATCH_SIZE;
+      for (const metric in ROLLUPS) {
+        const rows = sql.exec(ROLLUPS[metric].take, remaining).toArray();
+        if (!rows.length) continue;
+        sql.exec('INSERT INTO flush_outbox (metric, payload) VALUES (?, ?)', metric, JSON.stringify(rows));
+        groups.push({ metric, rows });
+        remaining -= rows.length;
+        if (!remaining) break;
       }
-      sql.exec('DELETE FROM pending_dishes');
-      sql.exec('DELETE FROM pending_queries');
-      sql.exec('DELETE FROM pending_pairs');
-      return true;
-    } catch (err) {
-      console.error('LiveHub D1 flush failed, retaining pending rows for retry:', err);
-      return false;
+      if (groups.length) this.setMeta('flush_sequence', Number(this.getMeta('flush_sequence', '0')) + 1);
+      return groups;
+    });
+  }
+
+  flushToD1() {
+    // Internal /flush and an alarm can overlap across the D1 await.
+    this.flushing ??= this.drainBatches().finally(() => { this.flushing = null; });
+    return this.flushing;
+  }
+
+  async drainBatches() {
+    const db = this.env.DB;
+    const hub = this.ctx.id.toString();
+    // Bound work per invocation even if writes keep arriving during a flush.
+    for (let batch = 0; batch < 4; batch++) {
+      const groups = this.takeBatch();
+      if (!groups.length) return true;
+      const sequence = Number(this.getMeta('flush_sequence'));
+      try {
+        const stmts = [];
+        for (const { metric, rows } of groups) {
+          const { apply, fields } = ROLLUPS[metric];
+          const statement = db.prepare(apply);
+          for (const row of rows) {
+            stmts.push(statement.bind(...fields.map((key) => row[key]), hub, sequence));
+          }
+        }
+        stmts.push(db.prepare(
+          `INSERT INTO analytics_flush (hub, sequence) VALUES (?, ?)
+           ON CONFLICT(hub) DO UPDATE SET sequence = MAX(sequence, excluded.sequence)`,
+        ).bind(hub, sequence));
+        const results = await db.batch(stmts);
+        if (results.length !== stmts.length || results.some((r) => r.success === false)) {
+          throw new Error('Incomplete analytics batch');
+        }
+      } catch {
+        this.setMeta('flush_failures', Number(this.getMeta('flush_failures', '0')) + 1);
+        console.error('analytics_flush_failed');
+        return false;
+      }
+      // If the response or this local acknowledgement is lost, replaying
+      // the same sequence cannot increment previously committed D1 rows.
+      this.ctx.storage.sql.exec('DELETE FROM flush_outbox');
     }
+    this.setMeta('next_flush_at', Date.now() + 250);
+    await this.scheduleEarliestAlarm(Number(this.getMeta('next_flush_at')));
+    return true;
   }
 }

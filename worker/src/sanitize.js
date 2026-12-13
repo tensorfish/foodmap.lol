@@ -3,11 +3,13 @@
  *
  * Golden rule:
  *   - NEVER broadcast raw free-text search queries to other users in the live feed.
- *   - Only verified catalog dish events (select/save/translate) enter the live feed.
- *   - Raw queries are strictly sanitized, length-capped, and threshold-gated in D1.
+ *   - Only select/save/translate events enter the live feed.
+ *   - Only catalog terms and reviewed food searches can be displayed.
  */
+import { cleanSearchText, matchResponse, searchOutcome } from '../../app/public/js/telemetry.js';
+import atlas from '../../app/public/model/atlas.json' with { type: 'json' };
 
-export const VALID_KINDS = new Set(['select', 'save', 'translate', 'miss']);
+export const VALID_KINDS = new Set(['select', 'save', 'translate', 'miss', 'search_outcome', 'match_response']);
 export const VALID_FEEDBACK_KINDS = new Set([
   'missing_dish',
   'bad_match',
@@ -24,10 +26,23 @@ const CONTROL_RE = /[\u0000-\u001F\u007F]/g;
 const FEEDBACK_CONTROL_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const MULTI_SPACE_RE = /\s+/g;
 const ISO2_RE = /^[A-Z]{2}$/;
-const DISH_KEY_RE = /^[a-z0-9:_-]{2,96}$/;
 
-// Small safety blocklist for public "popular queries" chips (not exhaustive,
-// paired with MIN_QUERY_HITS threshold and URL/symbol filtering).
+// Popularity is not proof a string is food. Only exact public vocabulary
+// matches may leave the Worker, even for old, already-aggregated rows.
+const PUBLIC_TERMS = new Set([
+  'ramen', 'pizza', 'biryani', 'tacos', 'pasta', 'rendang', 'laksa', 'pho',
+  'curry', 'dumplings', 'noodles', 'sushi', 'soup', 'salad', 'dessert', 'chocolate cake',
+  ...atlas.ingredients,
+  ...atlas.countries.map(({ name }) => name.toLowerCase()),
+]);
+const DISHES_BY_NAME = new Map();
+for (const dish of atlas.dishes) {
+  const name = dish[0].toLowerCase();
+  const variants = DISHES_BY_NAME.get(name);
+  if (variants) variants.push(dish);
+  else DISHES_BY_NAME.set(name, [dish]);
+}
+
 const BLOCKED_QUERY_WORDS = new Set([
   'fuck', 'shit', 'bitch', 'cunt', 'nigger', 'nigga', 'faggot', 'retard',
   'porn', 'xxx', 'sex', 'nude', 'dick', 'pussy', 'whore', 'slut', 'nazi',
@@ -66,30 +81,37 @@ export function slugifyDishKey(name, iso2 = '') {
   return prefix ? `${prefix}:${base}` : base;
 }
 
-export function cleanDishKey(value, fallbackName = '', fallbackIso2 = '') {
-  if (typeof value === 'string') {
-    const trimmed = value.trim().toLowerCase().slice(0, 96);
-    if (DISH_KEY_RE.test(trimmed)) return trimmed;
-  }
-  return slugifyDishKey(fallbackName, fallbackIso2);
+// Resolve public labels from the atlas, never from submitted geography or
+// presentation fields. Older clients can omit the key or an unambiguous ISO.
+export function catalogDish(dishName, iso2, dishKey) {
+  if (typeof dishName !== 'string') return null;
+  const variants = DISHES_BY_NAME.get(dishName.trim().toLowerCase());
+  if (!variants) return null;
+  const key = typeof dishKey === 'string' ? dishKey.trim().toLowerCase() : '';
+  const iso = cleanIso2(iso2) || (key[2] === ':' ? cleanIso2(key.slice(0, 2)) : '');
+  const row = iso ? variants.find((d) => atlas.kitchens[d[1]].iso2 === iso)
+    : variants.length === 1 ? variants[0] : null;
+  if (!row) return null;
+  const kitchen = atlas.kitchens[row[1]];
+  const canonicalKey = slugifyDishKey(row[0], kitchen.iso2);
+  if (key && key !== canonicalKey) return null;
+  return {
+    dishName: row[0], dishKey: canonicalKey, country: kitchen.countryName,
+    kitchen: kitchen.name, iso2: kitchen.iso2,
+  };
+}
+
+function blockedQuery(query) {
+  return query.split(/[^a-z0-9]+/).some((token) => BLOCKED_QUERY_WORDS.has(token));
 }
 
 export function normalizeQuery(value) {
-  const raw = cleanText(value, 48).toLowerCase();
-  if (raw.length < 2 || raw.length > 48) return '';
-  if (URL_LIKE_RE.test(raw)) return '';
-  // Reject queries that are mostly punctuation/digits
-  const letterCount = (raw.match(/\p{L}/gu) || []).length;
-  if (letterCount < 2) return '';
-  const tokens = raw.split(/[^a-z0-9]+/i).filter(Boolean);
-  for (const tok of tokens) {
-    if (BLOCKED_QUERY_WORDS.has(tok)) return '';
-  }
-  return raw;
+  const query = cleanSearchText(value);
+  return query && !blockedQuery(query) ? query : '';
 }
 
 export function isAllowedQueryForDisplay(query) {
-  return Boolean(normalizeQuery(query));
+  return (DISHES_BY_NAME.has(query) || PUBLIC_TERMS.has(query)) && normalizeQuery(query) === query;
 }
 
 export function parseEventPayload(raw, viewerIso = '') {
@@ -101,55 +123,40 @@ export function parseEventPayload(raw, viewerIso = '') {
   const ts = Date.now();
   const viewer = cleanIso2(viewerIso);
 
+  if (kind === 'search_outcome') {
+    const event = searchOutcome(raw);
+    if (!event || blockedQuery(event.query)) return null;
+    const n = event.count;
+    const bucket = n === 0 ? '0' : n === 1 ? '1' : n <= 5 ? '2-5' : n <= 10 ? '6-10' : '11+';
+    return {
+      kind, version: event.version, query: event.query, bucket, rank: event.rank,
+      source: event.source, vegOnly: event.vegOnly, outcome: event.outcome, viewerIso: viewer, ts,
+    };
+  }
+
+  if (kind === 'match_response') {
+    const event = matchResponse(raw);
+    return event ? { ...event, ts } : null;
+  }
+
   if (kind === 'miss') {
     const query = normalizeQuery(raw.query);
     if (!query) return null;
-    return { kind: 'miss', query, viewerIso: viewer, ts };
+    return { kind: 'miss', query, ts };
   }
 
   if (kind === 'translate') {
     const fromIso = cleanIso2(raw.fromIso);
     const toIso = cleanIso2(raw.toIso);
-    const dishName = cleanText(raw.dishName, 72);
-    const iso2 = cleanIso2(raw.iso2) || toIso;
-    const dishKey = cleanDishKey(raw.dishKey, dishName, iso2);
     if (!fromIso || !toIso || fromIso === toIso) return null;
-    return {
-      kind: 'translate',
-      fromIso,
-      toIso,
-      dishKey,
-      dishName,
-      country: cleanText(raw.country, 48),
-      kitchen: cleanText(raw.kitchen, 48),
-      iso2,
-      viewerIso: viewer,
-      ts,
-    };
+    const dish = catalogDish(raw.dishName, toIso, raw.dishKey);
+    return { kind, fromIso, toIso, ...dish, viewerIso: viewer, ts };
   }
 
   // kind === 'select' | 'save'
-  const dishName = cleanText(raw.dishName, 72);
-  if (dishName.length < 2 || URL_LIKE_RE.test(dishName)) return null;
-  const iso2 = cleanIso2(raw.iso2);
-  const dishKey = cleanDishKey(raw.dishKey, dishName, iso2);
-  if (!dishKey) return null;
-
-  const country = cleanText(raw.country, 48);
-  const kitchen = cleanText(raw.kitchen, 48);
-  const query = normalizeQuery(raw.query);
-
-  return {
-    kind,
-    dishKey,
-    dishName,
-    country,
-    kitchen,
-    iso2,
-    query,
-    viewerIso: viewer,
-    ts,
-  };
+  const dish = catalogDish(raw.dishName, raw.iso2, raw.dishKey);
+  if (!dish) return null;
+  return { kind, ...dish, query: kind === 'select' ? normalizeQuery(raw.query) : '', viewerIso: viewer, ts };
 }
 
 export function isOriginAllowed(request, env) {
@@ -268,7 +275,7 @@ export function parseFeedbackPayload(raw, viewerIso = '') {
 
   const contextDish = cleanText(raw.dish, 80);
   const contextCountry = cleanText(raw.country, 80);
-  const contextQuery = cleanText(raw.query, 48);
+  const contextQuery = normalizeQuery(raw.query);
 
   return {
     ok: true,
@@ -279,7 +286,7 @@ export function parseFeedbackPayload(raw, viewerIso = '') {
       contextDish: URL_LIKE_RE.test(contextDish) ? '' : contextDish,
       contextCountry: URL_LIKE_RE.test(contextCountry) ? '' : contextCountry,
       contextPlane,
-      contextQuery: URL_LIKE_RE.test(contextQuery) ? '' : contextQuery,
+      contextQuery,
       viewerIso: cleanIso2(viewerIso),
       normalizedForHash: message.toLowerCase().replace(/[^a-z0-9\p{L}]+/gu, ' ').trim(),
     },

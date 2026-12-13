@@ -137,6 +137,7 @@ export class OrthographicGlobe {
     // Active navigation filters (synced with single-row bottom bar)
     this.activeContinentId = null;
     this.activeCountryId = null;
+    this.discoveryCounts = null;
 
     // Projected hit-test arrays updated every frame
     this.projectedCountries = [];
@@ -609,6 +610,7 @@ export class OrthographicGlobe {
         type: 'country',
         id: c.id,
         country: c,
+        discoveryCount: this.discoveryCounts?.get(c.id) || 0,
         ...pr,
       });
     }
@@ -765,22 +767,26 @@ export class OrthographicGlobe {
   findNearestTarget(px, py, originKitchenId, { maxDist = Infinity, currentTarget = null } = {}) {
     const originK = originKitchenId ? this.kitchenMap.get(originKitchenId) : null;
     const originCountryId = originK?.countryId || originKitchenId || null;
-    const isCityTier = this.hasMultiRegionCountries && this.zoom >= this.#getCityTierThreshold();
+    // Discovery totals belong to countries, even when zoomed past the regional threshold.
+    const isCityTier = !this.discoveryCounts && this.hasMultiRegionCountries && this.zoom >= this.#getCityTierThreshold();
 
     let best = null;
     let bestScore = Infinity;
 
     if (!isCityTier) {
       // Tier 1: Country View (front hemisphere; strongly favor currently displayed LOD pins!)
-      const hasShown = this.shownCountryIds && this.shownCountryIds.size > 0;
+      const hasShown = this.discoveryCounts !== null || this.shownCountryIds.size > 0;
       for (const item of this.projectedCountries) {
         if (originCountryId && item.country.id === originCountryId) continue;
         if (!item.visible) continue;
         const isCurrent = currentTarget?.type === 'country' && currentTarget.id === item.country.id;
         if (hasShown && !isCurrent && !this.shownCountryIds.has(item.country.id)) continue;
-        const d = Math.hypot(item.sx - px, item.sy - py);
+        // The entire discovery label (including its count) is a target, not just its small pin.
+        const box = this.discoveryCounts && item.labelBox;
+        const onLabel = box && px >= box.l && px <= box.r && py >= box.t && py <= box.b;
+        const d = onLabel ? 0 : Math.hypot(item.sx - px, item.sy - py);
         if (d > maxDist) continue;
-        const contPenalty = this.activeContinentId && item.country.continent !== this.activeContinentId ? 24 : 0;
+        const contPenalty = !this.discoveryCounts && this.activeContinentId && item.country.continent !== this.activeContinentId ? 24 : 0;
         // Small hysteresis bonus for the locked target so a static/micro-jittering cursor never oscillates at boundaries
         const stickBonus = isCurrent ? -8 : 0;
         const score = d + contPenalty + stickBonus;
@@ -1627,8 +1633,9 @@ export class OrthographicGlobe {
     const cityTierZoom = this.#getCityTierThreshold(viewW);
     const globalRegionStart = isMobile ? 2.15 : 1.85;
     const focusedRegionStart = isMobile ? 1.85 : 1.68;
-    const regionFadeGlobal = clamp((this.zoom - globalRegionStart) / 0.55, 0, 1);
-    const regionFadeFocused = this.activeCountryId ? clamp((this.zoom - focusedRegionStart) / 0.35, 0, 1) : 0;
+    const discovery = this.discoveryCounts !== null;
+    const regionFadeGlobal = discovery ? 0 : clamp((this.zoom - globalRegionStart) / 0.55, 0, 1);
+    const regionFadeFocused = !discovery && this.activeCountryId ? clamp((this.zoom - focusedRegionStart) / 0.35, 0, 1) : 0;
     const regionFade = Math.max(regionFadeGlobal, regionFadeFocused);
     const parentDim = this.zoom >= cityTierZoom + 0.25 ? 0.34 : 1 - regionFade * 0.58;
     const padXBox = isMobile
@@ -1678,12 +1685,15 @@ export class OrthographicGlobe {
     // 5a. TIER 1: Google Maps-Style Progressive Country Markers (prominence fade + screen-space pin spacing!)
     // Sort strictly by deterministic non-hover priority so hovering never reorders or shifts neighboring labels!
     const orderedCountries = [...projCountries].sort((a, b) => {
+      // Reserve space for results before ordinary labels, including low-prominence countries.
+      if (discovery && (a.discoveryCount > 0) !== (b.discoveryCount > 0)) return a.discoveryCount > 0 ? -1 : 1;
       const aAct = this.activeCountryId && a.country.id === this.activeCountryId ? 1 : 0;
       const bAct = this.activeCountryId && b.country.id === this.activeCountryId ? 1 : 0;
       const aSel = this.activeContinentId && a.country.continent === this.activeContinentId ? 1 : 0;
       const bSel = this.activeContinentId && b.country.continent === this.activeContinentId ? 1 : 0;
       if (aAct !== bAct) return bAct - aAct;
       if (aSel !== bSel) return bSel - aSel;
+      if (discovery && a.discoveryCount !== b.discoveryCount) return b.discoveryCount - a.discoveryCount;
       if (a.country.prominence !== b.country.prominence) return b.country.prominence - a.country.prominence;
       return b.z - a.z;
     });
@@ -1772,10 +1782,11 @@ export class OrthographicGlobe {
 
         const inContinent = !this.activeContinentId || c.continent === this.activeContinentId;
         // Progressive zoom-out culling BEFORE drawing the dot (Google Maps style, invariant to hover!)
-        const lodFade = isFocusedParent ? 1.0 : promReveal(c.prominence || 3);
+        const isMatch = node.discoveryCount > 0;
+        const lodFade = isMatch || isFocusedParent ? 1.0 : promReveal(c.prominence || 3);
         if (lodFade <= 0.02) continue;
 
-        if (!isOrigParent && !isFocusedParent) {
+        if (discovery || (!isOrigParent && !isFocusedParent)) {
           let tooClose = false;
           for (let k = 0; k < placedPins.length; k++) {
             const dx = node.sx - placedPins[k].x;
@@ -1788,7 +1799,11 @@ export class OrthographicGlobe {
           if (tooClose) continue;
         }
 
-        const baseAlpha = hasChildren ? parentDim : (inContinent ? 1 : 0.55);
+        // Keep later pins off result text, and later labels off the signal squares.
+        const pinBox = discovery && { l: node.sx - 4, r: node.sx + 4, t: node.sy - 4, b: node.sy + 4, ownerId: `c:${c.id}` };
+        if (pinBox && overlaps(pinBox, pinBox.ownerId)) continue;
+
+        const baseAlpha = discovery ? (isMatch ? 1 : 0.28) : hasChildren ? parentDim : (inContinent ? 1 : 0.55);
         const tourDimMult = tourSpotlight && !isDragging && !isHovered ? 0.24 : 1.0;
         const alpha = baseAlpha * lodFade * tourDimMult;
         if (alpha < 0.05) continue;
@@ -1797,18 +1812,22 @@ export class OrthographicGlobe {
         const hideOrigLabel = isOrigParent && this.zoom < cityTierZoom;
 
         // Compute label placement with hover-invariant dimensions so hovering never shifts this or neighboring labels!
-        const baseLbl = (c.shortName || c.name).toUpperCase();
-        const countSuffix = hasChildren && this.zoom < cityTierZoom + 0.15 ? ` +${c.childIds.length}` : '';
+        const name = (c.shortName || c.name).toUpperCase();
+        const baseLbl = isMatch ? `${name} · ${node.discoveryCount}` : name;
+        const countSuffix = !discovery && hasChildren && this.zoom < cityTierZoom + 0.15 ? ` +${c.childIds.length}` : '';
+        const labelFont = isMatch
+          ? '600 10.5px "JetBrains Mono", ui-monospace, monospace'
+          : '600 9.5px "JetBrains Mono", ui-monospace, monospace';
 
         let chosen = null;
         let baseW = 0;
         if (!hideOrigLabel) {
-          ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
+          ctx.font = labelFont;
           baseW = ctx.measureText(baseLbl).width;
-          ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
+          if (countSuffix) ctx.font = '600 8px "JetBrains Mono", ui-monospace, monospace';
           const suffixW = countSuffix ? ctx.measureText(countSuffix).width : 0;
-          const bw = baseW + suffixW + 6;
-          const bh = 13;
+          const bw = baseW + suffixW + (isMatch ? 12 : 6);
+          const bh = isMatch ? 19 : 13;
 
           const preferRight = node.sx >= cx;
           const candidates = preferRight
@@ -1838,10 +1857,9 @@ export class OrthographicGlobe {
         }
 
         // On mobile (and at < 2.2x on desktop), skip drawing orphan unlabeled country dots so the map stays airy!
-        if (!chosen && !hideOrigLabel && !isFocusedParent) {
-          if (isMobile || this.zoom < 2.2) continue;
-        }
+        if (!chosen && !hideOrigLabel && (isMatch || (!isFocusedParent && (isMobile || this.zoom < 2.2)))) continue;
 
+        if (isMatch) labelBoxes.push(pinBox);
         placedPins.push({ x: node.sx, y: node.sy });
         this.shownCountryIds.add(c.id);
         if (!hasChildren) this.shownKitchenIds.add(c.id);
@@ -1850,11 +1868,11 @@ export class OrthographicGlobe {
         ctx.save();
         ctx.globalAlpha = isHovered ? 1 : alpha;
         const zoomDotScale = clamp(0.68 + this.zoom * 0.30, 0.72, 1.02);
-        const sz = (isHovered ? 6 : inContinent ? 4.6 : 3.4) * zoomDotScale;
-        ctx.fillStyle = isHovered ? pal.signal : inContinent ? pal.nodeVis : pal.nodeBack;
+        const sz = (isMatch || isHovered ? 6 : inContinent ? 4.6 : 3.4) * zoomDotScale;
+        ctx.fillStyle = isMatch || isHovered ? pal.signal : inContinent ? pal.nodeVis : pal.nodeBack;
         ctx.fillRect(node.sx - sz * 0.5, node.sy - sz * 0.5, sz, sz);
 
-        if (hasChildren && this.zoom >= 0.62 && this.zoom < cityTierZoom + 0.15) {
+        if (!discovery && hasChildren && this.zoom >= 0.62 && this.zoom < cityTierZoom + 0.15) {
           ctx.strokeStyle = isHovered ? pal.signal : pal.nodeVis;
           ctx.globalAlpha = isHovered ? 0.85 : 0.34 * alpha;
           ctx.lineWidth = 1;
@@ -1868,8 +1886,25 @@ export class OrthographicGlobe {
         if (isHovered) {
           hoveredLabelRect = { left: chosen.box.l, right: chosen.box.r, top: chosen.box.t, bottom: chosen.box.b };
         }
+        ctx.font = labelFont;
+        if (discovery) node.labelBox = chosen.box;
+        if (isMatch) {
+          const { l, r, t, b } = chosen.box;
+          ctx.save();
+          ctx.globalAlpha = isHovered ? 1 : alpha;
+          ctx.fillStyle = isHovered ? pal.signal : pal.surface;
+          ctx.fillRect(l, t, r - l, b - t);
+          ctx.strokeStyle = pal.signal;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(l + 0.5, t + 0.5, r - l - 1, b - t - 1);
+          ctx.fillStyle = isHovered ? '#FFFFFF' : pal.ink;
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(baseLbl, l + 6, chosen.cy + 0.5);
+          ctx.restore();
+          continue;
+        }
         const drawX = chosen.box.l + 2;
-        ctx.font = '600 9.5px "JetBrains Mono", ui-monospace, monospace';
         const lblColor = isHovered ? pal.ink : inContinent ? pal.labelVis : pal.labelBack;
         this.#drawHaloText(ctx, baseLbl, drawX, chosen.cy, lblColor, labelHalo, 'left', isHovered ? 1 : alpha);
         if (countSuffix) {

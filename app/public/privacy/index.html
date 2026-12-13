@@ -36,9 +36,11 @@
 
     <h2>3. Web App Aggregate Telemetry &amp; Optional Feedback</h2>
     <ul>
-      <li><strong>Aggregate Trending Counts:</strong> When exploring the web app, anonymous dish selection and country translation counts may be aggregated into daily totals to power the live feed and trending view. No cookies or user profiles are created for this feature.</li>
-      <li><strong>Optional Feedback Form:</strong> If you voluntarily submit feedback via the in-app feedback modal, we store your message, optional rating, dish/country context, and a non-reversible SHA-256 daily hash solely to prevent spam floods. Do not include personal information in feedback messages.</li>
-      <li><strong>Local Storage:</strong> Saved dishes, theme preference, and tour state are stored exclusively in your browser's <code>localStorage</code>.</li>
+      <li><strong>Searches:</strong> To improve results, we count completed search attempts, including misses, changes of wording and searches closed without a selection. Daily totals include the normalized search text (up to 48 characters), how the search started, the vegetarian filter, a result-count range, selected position if any, outcome and model version. Please don’t type personal information into search.</li>
+      <li><strong>Public display:</strong> Search text never appears in the live activity feed. Popular searches show only exact matches to catalog dish, ingredient or country names or a reviewed list of food terms, after at least five result selections in the recent reporting window. These are counts of actions, not distinct people. The live feed can show a recently selected, saved or translated catalog dish, the time and the viewer’s country.</li>
+      <li><strong>Recommendations and geography:</strong> We count comparisons, choices, ratings and ingredient or country views by catalog dish pair, view and model version. We also count search outcomes by country, using Cloudflare’s country estimate in a separate daily total without search text. Country reports omit groups under five. These analytics do not store IP addresses, user or session identifiers, or create profiles or tracking cookies.</li>
+      <li><strong>Optional feedback form:</strong> If you submit feedback, we store your message, optional rating, submission time and Cloudflare’s country estimate. If you include context, we also store the dish, country, view and filtered recent search. We use a daily salted hash of the IP address and a message hash for spam prevention. Do not include personal information in feedback messages.</li>
+      <li><strong>Browser storage:</strong> Saved dishes, theme preference and tour state are stored in your browser’s <code>localStorage</code>. We use <code>sessionStorage</code> to avoid counting repeated dish and translation actions in the same tab.</li>
     </ul>
 
     <h2>4. Third-Party Infrastructure</h2>

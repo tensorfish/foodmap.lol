@@ -11,7 +11,7 @@
     { "id": "G007", "group": "iconic_classic", "origin": "Pho Bo", "targetCountry": "th", "expectCategories": ["noodle_soup", "soup_broth"], "expectNameOrIngRe": "noodle|khao soi|tom yum|boat|soup" },
     { "id": "G008", "group": "iconic_classic", "origin": "Samosa", "targetCountry": "fi", "expectCategories": ["dumpling_filled", "flatbread_pizza_pancake"], "expectNameOrIngRe": "piirakka|lihapiirakka|pasty|pie|pastry" },
     { "id": "G009", "group": "iconic_classic", "origin": "Samosa", "targetCountry": "pl", "expectCategories": ["dumpling_filled"], "expectNameOrIngRe": "pierogi|dumpling|uszka|krokiety" },
-    { "id": "G010", "group": "iconic_classic", "origin": "Samosa", "targetCountry": "ar", "expectCategories": ["dumpling_filled"], "expectNameOrIngRe": "empanada|pastel" },
+    { "id": "G010", "group": "iconic_classic", "origin": "Samosa", "targetCountry": "ar", "expectCategories": ["dumpling_filled"], "expectVeg": true, "expectNameOrIngRe": "empanada|pastel" },
     { "id": "G011", "group": "iconic_classic", "origin": "Samosa", "targetCountry": "ge", "expectCategories": ["dumpling_filled", "flatbread_pizza_pancake"], "expectNameOrIngRe": "khinkali|khachapuri|pie|dumpling" },
     { "id": "G012", "group": "iconic_classic", "origin": "Samosa", "targetCountry": "et", "expectCategories": ["dumpling_filled"], "expectNameOrIngRe": "sambusa|samosa|lentil" },
     { "id": "G013", "group": "iconic_classic", "origin": "Polish Pierogi Ruskie", "targetCountry": "jp", "expectCategories": ["dumpling_filled"], "expectVeg": true },
@@ -86,9 +86,9 @@
 
     { "id": "G081", "group": "dietary_structural", "origin": "Aloo Chana Masala", "targetCountry": "vn", "expectCategories": ["curry_stew_braise"], "expectVeg": true },
     { "id": "G082", "group": "dietary_structural", "origin": "Aloo Chana Masala", "targetCountry": "et", "expectCategories": ["curry_stew_braise"], "expectVeg": true },
-    { "id": "G083", "group": "dietary_structural", "origin": "French Onion Soup", "targetCountry": "vn", "expectCategories": ["soup_broth"], "expectVeg": true },
-    { "id": "G084", "group": "dietary_structural", "origin": "French Onion Soup", "targetCountry": "id", "expectCategories": ["soup_broth"], "expectVeg": true },
-    { "id": "G085", "group": "dietary_structural", "origin": "French Onion Soup", "targetCountry": "my", "expectCategories": ["soup_broth"], "expectVeg": true },
+    { "id": "G083", "group": "dietary_structural", "origin": "Creamy Spicy Oaxacan Sweet Onion Soup", "targetCountry": "vn", "expectCategories": ["soup_broth"], "expectVeg": true },
+    { "id": "G084", "group": "dietary_structural", "origin": "Creamy Spicy Oaxacan Sweet Onion Soup", "targetCountry": "id", "expectCategories": ["soup_broth"], "expectVeg": true },
+    { "id": "G085", "group": "dietary_structural", "origin": "Creamy Spicy Oaxacan Sweet Onion Soup", "targetCountry": "my", "expectCategories": ["soup_broth"], "expectVeg": true },
     { "id": "G086", "group": "dietary_structural", "origin": "Boeuf Bourguignon", "targetCountry": "hu", "expectCategories": ["curry_stew_braise"], "expectNameOrIngRe": "goulash|beef|porkolt|stew" },
     { "id": "G087", "group": "dietary_structural", "origin": "Boeuf Bourguignon", "targetCountry": "id", "expectCategories": ["curry_stew_braise"], "expectNameOrIngRe": "rendang|beef|semur|rawon" },
     { "id": "G088", "group": "dietary_structural", "origin": "Chicken Satay", "targetCountry": "jp", "expectCategories": ["grilled_roasted_seared"], "expectNameOrIngRe": "yakitori|chicken|teriyaki|grilled" },
@@ -165,7 +165,7 @@
 
     { "id": "N027", "type": "veg_never_meat", "plane": "globe", "origin": "Aloo Chana Masala", "targetCountry": "in" },
     { "id": "N028", "type": "veg_never_meat", "plane": "globe", "origin": "Punjabi Dal Makhani", "targetCountry": "et" },
-    { "id": "N029", "type": "veg_never_meat", "plane": "globe", "origin": "French Onion Soup", "targetCountry": "it" },
+    { "id": "N029", "type": "veg_never_meat", "plane": "globe", "origin": "Creamy Spicy Oaxacan Sweet Onion Soup", "targetCountry": "it" },
     { "id": "N030", "type": "veg_never_meat", "plane": "globe", "origin": "Egyptian Falafel", "targetCountry": "in" }
   ]
 }

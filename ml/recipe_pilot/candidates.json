@@ -1,0 +1,615 @@
+[
+  {
+    "id": "azwikibooks-3583",
+    "country": "az",
+    "name": "Marinated Beef Tenderloin Kebabs",
+    "originalTitle": "Basdırma kabab",
+    "description": "Onion and grape vinegar season chunks of beef tenderloin before they go over glowing coals. Pomegranate can take the place of the vinegar.",
+    "servings": 2,
+    "ingredients": [
+      {"name": "beef tenderloin", "quantity": 500, "unit": "g", "evidence": "mal əti (can əti)"},
+      {"name": "onion", "quantity": 1, "unit": "piece", "evidence": "baş soğan", "note": "Half goes into the marinade."},
+      {"name": "grape vinegar", "quantity": 10, "unit": "g", "evidence": "üzüm sirkəsi", "note": "Alternatively, 15 g pomegranate."},
+      {"name": "butter", "quantity": 10, "unit": "g", "evidence": "kərə yağı", "note": "Optional coating before grilling."},
+      {"name": "parsley", "quantity": 10, "unit": "g", "evidence": "cəfəri"},
+      {"name": "pepper", "quantity": null, "unit": null, "evidence": "istiot"},
+      {"name": "salt", "quantity": null, "unit": null, "evidence": "duz"}
+    ],
+    "techniques": [
+      "marinate",
+      "skewer",
+      "grill"
+    ],
+    "source": {
+      "url": "https://az.wikibooks.org/wiki/Resept:Basd%C4%B1rma_kabab",
+      "title": "Resept:Basdırma kabab",
+      "language": "az",
+      "pageId": "3583",
+      "revision": "9548",
+      "permalink": "https://az.wikibooks.org/w/index.php?title=Resept:Basd%C4%B1rma_kabab&oldid=9548",
+      "author": "Azerbaijani Wikibooks contributors",
+      "attribution": "Azerbaijani Wikibooks contributors, “Resept:Basdırma kabab”, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "English summary, translated ingredient names, normalized measures and technique labels. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "Azərbaycan mətbəxi",
+      "methodEvidence": "közərmiş kömür üzərində bişirilir"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [
+        "Azerbaijani Ground Beef Kebabs"
+      ],
+      "flags": [
+        "missing_quantities",
+        "related_atlas_variant",
+        "source_conflict"
+      ],
+      "notes": "Unlike the ground beef kebabs, these use whole cuts. The one-hour header conflicts with a three-to-four-hour marinade. Parsley appears in the list only; separate garnish suggestions are omitted."
+    }
+  },
+  {
+    "id": "azwikibooks-4006",
+    "country": "az",
+    "name": "Layered Fish and Potato Braise",
+    "originalTitle": "Balıq buğlaması",
+    "description": "Browned fish and potatoes cook under a lid in alternating layers with cilantro and dried cherry plums. Narsharab, a tart pomegranate sauce, is served alongside.",
+    "servings": 5,
+    "ingredients": [
+      {"name": "fish", "quantity": 1.6, "unit": "kg", "evidence": "Balıq"},
+      {"name": "potato", "quantity": 1, "unit": "kg", "evidence": "Kartof"},
+      {"name": "dried cherry plum", "quantity": 200, "unit": "g", "evidence": "Alça qurusu"},
+      {"name": "cilantro", "quantity": 300, "unit": "g", "evidence": "Keşniş"},
+      {"name": "cooking fat", "quantity": 300, "unit": "g", "evidence": "Yağ", "note": "Type unspecified."},
+      {"name": "pomegranate sauce", "quantity": 100, "unit": "g", "evidence": "Narşərab", "note": "To serve."},
+      {"name": "salt", "quantity": null, "unit": null, "evidence": "Duz", "note": "To taste."},
+      {"name": "pepper", "quantity": null, "unit": null, "evidence": "İstiot", "note": "To taste."},
+      {"name": "water", "quantity": 1, "unit": "glass", "evidence": "qaynar su", "note": "Boiling; from the method."}
+    ],
+    "techniques": [
+      "fry",
+      "layer",
+      "braise"
+    ],
+    "source": {
+      "url": "https://az.wikibooks.org/wiki/Resept:Bal%C4%B1q_bu%C4%9Flamas%C4%B1",
+      "title": "Resept:Balıq buğlaması",
+      "language": "az",
+      "pageId": "4006",
+      "revision": "9547",
+      "permalink": "https://az.wikibooks.org/w/index.php?title=Resept:Bal%C4%B1q_bu%C4%9Flamas%C4%B1&oldid=9547",
+      "author": "Azerbaijani Wikibooks contributors",
+      "attribution": "Azerbaijani Wikibooks contributors, “Resept:Balıq buğlaması”, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "English summary, translated ingredient names, normalized measures and technique labels. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "Azərbaycan mətbəxi",
+      "methodEvidence": "bağlı qabda bişirilir"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [],
+      "flags": [
+        "missing_quantities",
+        "unstandardized_measure",
+        "unspecified_fat"
+      ],
+      "notes": "No glass volume or specific frying fat is supplied. Preserve the listed cilantro weight pending review."
+    }
+  },
+  {
+    "id": "azwikibooks-3636",
+    "country": "az",
+    "name": "Plum-Filled Mutton Meatball Soup",
+    "originalTitle": "Küftə-bozbaş",
+    "description": "The meatballs hide a cherry plum center inside a mixture of mutton, onion and rice. Chickpeas and potatoes share the saffron broth, with dried mint scattered on top.",
+    "servings": 2,
+    "ingredients": [
+      {"name": "mutton", "quantity": 163, "unit": "g", "evidence": "Qoyun əti"},
+      {"name": "sheep tail fat", "quantity": 20, "unit": "g", "evidence": "quyruq"},
+      {"name": "rice", "quantity": 15, "unit": "g", "evidence": "düyü"},
+      {"name": "cherry plum", "quantity": 30, "unit": "g", "evidence": "alça", "note": "The ingredient list says fresh; the method says dried."},
+      {"name": "chickpea", "quantity": 25, "unit": "g", "evidence": "noxud"},
+      {"name": "potato", "quantity": 150, "unit": "g", "evidence": "kartof"},
+      {"name": "onion", "quantity": 18, "unit": "g", "evidence": "baş soğan"},
+      {"name": "saffron", "quantity": 0.1, "unit": "g", "evidence": "zəfəran"},
+      {"name": "dried mint", "quantity": 0.1, "unit": "g", "evidence": "quru nanə", "note": "Cilantro is offered as an alternative garnish."},
+      {"name": "pepper", "quantity": null, "unit": null, "evidence": "istiot"},
+      {"name": "salt", "quantity": null, "unit": null, "evidence": "duz"},
+      {"name": "bone broth", "quantity": null, "unit": null, "evidence": "sümüklərdən bulyon", "note": "From the method."}
+    ],
+    "techniques": [
+      "grind",
+      "stuff",
+      "fry",
+      "simmer"
+    ],
+    "source": {
+      "url": "https://az.wikibooks.org/wiki/Resept:K%C3%BCft%C9%99-bozba%C5%9F",
+      "title": "Resept:Küftə-bozbaş",
+      "language": "az",
+      "pageId": "3636",
+      "revision": "13891",
+      "permalink": "https://az.wikibooks.org/w/index.php?title=Resept:K%C3%BCft%C9%99-bozba%C5%9F&oldid=13891",
+      "author": "Azerbaijani Wikibooks contributors",
+      "attribution": "Azerbaijani Wikibooks contributors, “Resept:Küftə-bozbaş”, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "English summary, translated ingredient names, normalized measures and technique labels. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "Azərbaycan mətbəxi",
+      "methodEvidence": "Hər küftənin içərisinə"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [
+        "Piti"
+      ],
+      "flags": [
+        "missing_quantities",
+        "source_conflict",
+        "method_gap",
+        "related_atlas_variant"
+      ],
+      "notes": "Verify fresh versus dried plum, the use of the listed tail fat and whether weights are per serving. The header says two portions. Unlike Piti, this dish uses stuffed meatballs."
+    }
+  },
+  {
+    "id": "azwikibooks-3677",
+    "country": "az",
+    "name": "Baku Saffron Baklava",
+    "originalTitle": "Bakı paxlavası",
+    "description": "Thin layers of yeasted dough alternate with a nut filling. The pastry is cut into diamonds, brushed with saffron and egg yolk, then finished with honey while it bakes.",
+    "servings": 10,
+    "ingredients": [
+      {"name": "wheat flour", "quantity": 240, "unit": "g", "evidence": "buğda unu"},
+      {"name": "melted fat", "quantity": 60, "unit": "g", "evidence": "ərinmiş yağ", "note": "Confirm the exact meaning of ərinmiş yağ before mapping to a dairy ingredient."},
+      {"name": "whole milk", "quantity": 80, "unit": "g", "evidence": "üzlü süd"},
+      {"name": "egg", "quantity": 1, "unit": "piece", "evidence": "yumurta"},
+      {"name": "yeast", "quantity": 8, "unit": "g", "evidence": "maya"},
+      {"name": "almond", "quantity": 200, "unit": "g", "evidence": "badam", "note": "Walnuts are an alternative."},
+      {"name": "sugar", "quantity": 200, "unit": "g", "evidence": "şəkər"},
+      {"name": "saffron", "quantity": 0.4, "unit": "g", "evidence": "zəfəran"},
+      {"name": "vanillin", "quantity": 0.2, "unit": "g", "evidence": "vanilin"},
+      {"name": "honey", "quantity": 20, "unit": "g", "evidence": "bal", "note": "Syrup is an alternative."}
+    ],
+    "techniques": [
+      "knead",
+      "roll",
+      "layer",
+      "glaze",
+      "bake"
+    ],
+    "source": {
+      "url": "https://az.wikibooks.org/wiki/Resept:Bak%C4%B1_paxlavas%C4%B1",
+      "title": "Resept:Bakı paxlavası",
+      "language": "az",
+      "pageId": "3677",
+      "revision": "32415",
+      "permalink": "https://az.wikibooks.org/w/index.php?title=Resept:Bak%C4%B1_paxlavas%C4%B1&oldid=32415",
+      "author": "Azerbaijani Wikibooks contributors",
+      "attribution": "Azerbaijani Wikibooks contributors, “Resept:Bakı paxlavası”, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "English summary, translated ingredient names, normalized measures and technique labels. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "Bakı mətbəxi",
+      "methodEvidence": "romb şəklində kəsilir"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [],
+      "flags": [
+        "method_gap",
+        "unspecified_fat"
+      ],
+      "notes": "Baku variant, not an assertion that baklava is unique to Azerbaijan. Filling and dough preparation refer to another pastry; egg allocation is unclear. Optional pistachio decoration not included."
+    }
+  },
+  {
+    "id": "frwikibooks-65031",
+    "country": "ci",
+    "name": "Pounded Plantain with Toasted Akpi",
+    "originalTitle": "Cococha",
+    "description": "Ripe plantains are pounded smooth with red palm oil and shaped into a ball. Finger grooves hold a coating of ground toasted akpi seeds, chile and more palm oil.",
+    "servings": null,
+    "ingredients": [
+      {"name": "ripe plantain", "quantity": null, "unit": null, "evidence": "bananes plantains mûres"},
+      {"name": "red palm oil", "quantity": null, "unit": null, "evidence": "huile de palme rouge"},
+      {"name": "salt", "quantity": 1, "unit": "pinch", "evidence": "sel"},
+      {"name": "chile", "quantity": null, "unit": null, "evidence": "piment"},
+      {"name": "akpi seed", "quantity": null, "unit": null, "evidence": "akpi"}
+    ],
+    "techniques": [
+      "pound",
+      "shape",
+      "toast",
+      "grind",
+      "coat"
+    ],
+    "source": {
+      "url": "https://fr.wikibooks.org/wiki/Livre_de_cuisine/Cococha",
+      "title": "Livre de cuisine/Cococha",
+      "language": "fr",
+      "pageId": "65031",
+      "revision": "504814",
+      "permalink": "https://fr.wikibooks.org/w/index.php?title=Livre_de_cuisine/Cococha&oldid=504814",
+      "author": "French Wikibooks contributors",
+      "attribution": "French Wikibooks contributors, “Livre de cuisine/Cococha”, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "English summary, translated ingredient names, normalized measures and technique labels. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "Cuisine ivoirienne",
+      "methodEvidence": "broyées dans un mortier"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [
+        "Foutou Banane avec Sauce Arachide"
+      ],
+      "flags": [
+        "missing_servings",
+        "missing_quantities",
+        "related_atlas_variant",
+        "method_gap"
+      ],
+      "notes": "The recipe gives no initial cooking method for the plantains. The akpi coating distinguishes this preparation from foutou served with peanut sauce. Optional accompanying sauces are not part of this record."
+    }
+  },
+  {
+    "id": "frwikibooks-63081",
+    "country": "ci",
+    "name": "Ivorian Mushroom Rice with Smoked Fish",
+    "originalTitle": "Riz noir",
+    "description": "In this version, the rice takes its dark color from the soaking liquid of dried djré blé mushrooms. Shrimp and smoked fish flavor the pot before the rice goes in.",
+    "servings": 4,
+    "ingredients": [
+      {"name": "dried black mushroom", "quantity": 2, "unit": "handful", "evidence": "champignons noirs", "note": "Djré blé. Only the soaking liquid is added to the rice."},
+      {"name": "rice", "quantity": 250, "unit": "g", "evidence": "riz"},
+      {"name": "shrimp", "quantity": 200, "unit": "g", "evidence": "crevette"},
+      {"name": "smoked fish", "quantity": null, "unit": null, "evidence": "poisson fumé", "note": "Tuna or mackerel."},
+      {"name": "onion", "quantity": 1, "unit": "piece", "evidence": "oignon"},
+      {"name": "garlic", "quantity": 1, "unit": "segment", "evidence": "ail"},
+      {"name": "bouillon cube", "quantity": 1, "unit": "piece", "evidence": "cube d'assaisonnement"},
+      {"name": "oil", "quantity": null, "unit": null, "evidence": "huile"},
+      {"name": "salt", "quantity": null, "unit": null, "evidence": "sel"},
+      {"name": "water", "quantity": null, "unit": null, "evidence": "eau", "note": "Two glasses plus enough mushroom soaking liquid to cook the rice."}
+    ],
+    "techniques": [
+      "soak",
+      "sauté",
+      "simmer"
+    ],
+    "source": {
+      "url": "https://fr.wikibooks.org/wiki/Livre_de_cuisine/Riz_noir",
+      "title": "Livre de cuisine/Riz noir",
+      "language": "fr",
+      "pageId": "63081",
+      "revision": "517184",
+      "permalink": "https://fr.wikibooks.org/w/index.php?title=Livre_de_cuisine/Riz_noir&oldid=517184",
+      "author": "French Wikibooks contributors",
+      "attribution": "French Wikibooks contributors, “Livre de cuisine/Riz noir”, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "English summary, translated ingredient names, normalized measures and technique labels. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "Cuisine ivoirienne",
+      "methodEvidence": "Ajoutez l’eau obtenue grâce aux champignons"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [],
+      "flags": [
+        "missing_quantities",
+        "unstandardized_measure",
+        "source_conflict",
+        "unverified_species"
+      ],
+      "notes": "The source places djré blé in Abidjan markets but does not identify the mushroom species. Do not substitute a species by inference. Its cooking-time heading disagrees with the method."
+    }
+  },
+  {
+    "id": "frwikibooks-59968",
+    "country": "ci",
+    "name": "Cassava Leaf and Peanut Stew with Beef",
+    "originalTitle": "Bawoin",
+    "description": "In this western Ivorian stew, beef browns with onions before peanut paste and pounded cassava leaves thicken the pot. Powdered shrimp adds a savory note. Plain rice goes alongside.",
+    "servings": 4,
+    "ingredients": [
+      {"name": "cassava leaves", "quantity": 1, "unit": "bunch", "evidence": "feuilles de manioc"},
+      {"name": "peanut paste", "quantity": 2, "unit": "tbsp", "evidence": "pâte d'arachide"},
+      {"name": "beef", "quantity": 1, "unit": "kg", "evidence": "viande de bœuf"},
+      {"name": "oil", "quantity": 0.5, "unit": "l", "evidence": "huile"},
+      {"name": "onion", "quantity": 2, "unit": "piece", "evidence": "oignon"},
+      {"name": "fresh chile", "quantity": 5, "unit": "piece", "evidence": "piment"},
+      {"name": "shrimp powder", "quantity": null, "unit": null, "evidence": "poudre de crevette"},
+      {"name": "bouillon", "quantity": 1, "unit": "portion", "evidence": "bouillon d'assaisonnement", "note": "Form and weight unspecified."},
+      {"name": "plain rice", "quantity": 1, "unit": "kg", "evidence": "riz non parfumé"},
+      {"name": "salt", "quantity": null, "unit": null, "evidence": "sel"},
+      {"name": "water", "quantity": null, "unit": null, "evidence": "eau"}
+    ],
+    "techniques": [
+      "pound",
+      "brown",
+      "boil",
+      "simmer",
+      "reduce"
+    ],
+    "source": {
+      "url": "https://fr.wikibooks.org/wiki/Livre_de_cuisine/Bawoin",
+      "title": "Livre de cuisine/Bawoin",
+      "language": "fr",
+      "pageId": "59968",
+      "revision": "517229",
+      "permalink": "https://fr.wikibooks.org/w/index.php?title=Livre_de_cuisine/Bawoin&oldid=517229",
+      "author": "French Wikibooks contributors",
+      "attribution": "French Wikibooks contributors, “Livre de cuisine/Bawoin”, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "English summary, translated ingredient names, normalized measures and technique labels. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "Cuisine ivoirienne",
+      "methodEvidence": "écraser les feuilles de manioc"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [],
+      "flags": [
+        "missing_quantities",
+        "unstandardized_measure",
+        "food_safety_review",
+        "check_yield"
+      ],
+      "notes": "Verify leaf preparation before any cooking use; the source does not establish safe cassava processing. Check the half-liter of oil and kilogram of rice for four servings. Includes shrimp even though beef is the main protein."
+    }
+  },
+  {
+    "id": "frwikibooks-59957",
+    "country": "ci",
+    "name": "Snails in Okra Sauce with Plantain Foutou",
+    "originalTitle": "Sauce gombo aux escargots",
+    "description": "This Attié preparation from southeastern Côte d’Ivoire pairs snails with a sauce of crushed okra, tomatoes and chiles. Pounded plantain and cassava form the foutou served with it.",
+    "servings": 5,
+    "ingredients": [
+      {"name": "snail", "quantity": 5, "unit": "piece", "evidence": "escargots"},
+      {"name": "African tomato", "quantity": 4, "unit": "piece", "evidence": "tomates africaines"},
+      {"name": "onion", "quantity": 1, "unit": "piece", "evidence": "oignon"},
+      {"name": "okra", "quantity": 20, "unit": "piece", "evidence": "gombos effilés", "note": "Baoulé okra."},
+      {"name": "chile", "quantity": 3, "unit": "piece", "evidence": "piments"},
+      {"name": "shrimp powder", "quantity": null, "unit": null, "evidence": "Poudre de crevettes"},
+      {"name": "fish powder", "quantity": null, "unit": null, "evidence": "Poudre de poissons"},
+      {"name": "salt", "quantity": null, "unit": null, "evidence": "sel"},
+      {"name": "bouillon cube", "quantity": null, "unit": null, "evidence": "cube d'assaisonnement"},
+      {"name": "plantain", "quantity": 5, "unit": "piece", "evidence": "bananes plantain"},
+      {"name": "cassava", "quantity": 2, "unit": "piece", "evidence": "manioc", "note": "The size of each cut piece is not given."},
+      {"name": "water", "quantity": null, "unit": null, "evidence": "eau"}
+    ],
+    "techniques": [
+      "boil",
+      "crush",
+      "simmer",
+      "pound"
+    ],
+    "source": {
+      "url": "https://fr.wikibooks.org/wiki/Livre_de_cuisine/Sauce_gombo_aux_escargots",
+      "title": "Livre de cuisine/Sauce gombo aux escargots",
+      "language": "fr",
+      "pageId": "59957",
+      "revision": "468077",
+      "permalink": "https://fr.wikibooks.org/w/index.php?title=Livre_de_cuisine/Sauce_gombo_aux_escargots&oldid=468077",
+      "author": "French Wikibooks contributors",
+      "attribution": "French Wikibooks contributors, “Livre de cuisine/Sauce gombo aux escargots”, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "English summary, translated ingredient names, normalized measures and technique labels. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "Cuisine ivoirienne",
+      "methodEvidence": "écraser dans un talier"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [],
+      "flags": [
+        "missing_quantities",
+        "food_safety_review",
+        "method_gap"
+      ],
+      "notes": "Review snail sourcing, the liquid used in the method and cassava processing for safety. The recipe specifies half of the listed onion in the method. Fish and shrimp powders are also present."
+    }
+  },
+  {
+    "id": "lvwikipedia-230812",
+    "country": "lv",
+    "name": "Latvian Midsummer Caraway Cheese",
+    "originalTitle": "Jāņu siers",
+    "description": "Caraway seeds dot this fresh cheese made for Jāņi. The drained curds are heated and stirred with beaten eggs and butter, then shaped in molds and cooled.",
+    "servings": null,
+    "ingredients": [
+      {"name": "cow milk", "quantity": null, "unit": null, "evidence": "govs"},
+      {"name": "curd cheese", "quantity": null, "unit": null, "evidence": "biezpienu", "note": "Alternatively, a lactic starter culture."},
+      {"name": "egg", "quantity": null, "unit": null, "evidence": "olas"},
+      {"name": "butter", "quantity": null, "unit": null, "evidence": "sviestu", "note": "Alternatively, cream."},
+      {"name": "caraway seed", "quantity": null, "unit": null, "evidence": "ķimenes"},
+      {"name": "salt", "quantity": null, "unit": null, "evidence": "sāli"}
+    ],
+    "techniques": [
+      "heat",
+      "curdle",
+      "drain",
+      "stir",
+      "mold",
+      "chill"
+    ],
+    "source": {
+      "url": "https://lv.wikipedia.org/wiki/J%C4%81%C5%86u_siers",
+      "title": "Jāņu siers",
+      "language": "lv",
+      "pageId": "230812",
+      "revision": "4545812",
+      "permalink": "https://lv.wikipedia.org/w/index.php?title=J%C4%81%C5%86u_siers&oldid=4545812",
+      "author": "Latvian Wikipedia contributors",
+      "attribution": "Latvian Wikipedia contributors, “Jāņu siers”, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "English summary, translated ingredient names, normalized measures and technique labels. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "Latviešu virtuve",
+      "methodEvidence": "sūkalas nokāš"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [],
+      "flags": [
+        "missing_servings",
+        "missing_quantities",
+        "method_only"
+      ],
+      "notes": "The Latvian article’s preparation section gives a method, not recipe weights. Do not infer measures from the composition limits or treat this as a certified product."
+    }
+  },
+  {
+    "id": "unitools-rupjmaizes-kartojums",
+    "country": "lv",
+    "name": "Layered Rye Bread and Cranberry Dessert",
+    "originalTitle": "Rupjmaizes kārtojums",
+    "description": "Cinnamon-scented crumbs of dark rye bread are dried in the oven and cooled. Layers of tart cranberry jam and vanilla whipped cream soften the crumbs as the dessert chills.",
+    "servings": 6,
+    "ingredients": [
+      {"name": "dark rye bread", "quantity": 400, "unit": "g", "evidence": "ryebread", "note": "stale, crumbed"},
+      {"name": "double cream", "quantity": 500, "unit": "ml", "evidence": "cream"},
+      {"name": "cranberry jam", "quantity": 300, "unit": "g", "evidence": "cranberryjam"},
+      {"name": "sugar", "quantity": 100, "unit": "g", "evidence": "sugar"},
+      {"name": "cinnamon", "quantity": 1, "unit": "tsp", "evidence": "cinnamon"},
+      {"name": "vanilla sugar", "quantity": 1, "unit": "tsp", "evidence": "vanilla"},
+      {"name": "cranberries", "quantity": 60, "unit": "g", "evidence": "cranberry", "note": "to serve"}
+    ],
+    "techniques": [
+      "crumble",
+      "bake",
+      "whip",
+      "layer",
+      "chill"
+    ],
+    "source": {
+      "url": "https://theunitools.com/en/data",
+      "title": "UniTools World Recipes 2.0.0 — Rye bread layer dessert",
+      "language": "en",
+      "record": "rupjmaizes-kartojums",
+      "revision": "2f554073f7e730b18d707fe1164d18308f6ec16c",
+      "permalink": "https://raw.githubusercontent.com/farcrak/unitools-recipes/2f554073f7e730b18d707fe1164d18308f6ec16c/unitools-recipes-v1.json",
+      "author": "UniTools — theunitools.com",
+      "attribution": "Recipe data: UniTools — theunitools.com, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "New English summary and technique labels; ingredients normalized from the English record. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "LV",
+      "methodEvidence": "Layer into glasses"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [],
+      "flags": [
+        "country_only"
+      ],
+      "notes": "The English record uses cranberries both as jam and as a garnish. No Latvian regional attribution beyond the dataset country code."
+    }
+  },
+  {
+    "id": "unitools-sklandrausis",
+    "country": "lv",
+    "name": "Latvian Rye Tarts with Potato and Carrot",
+    "originalTitle": "Sklandrausis",
+    "description": "Each open rye tart holds two fillings: mashed potatoes with caraway under a sweeter layer of carrot and cinnamon. Pinched rims keep the layers in place during baking.",
+    "servings": 10,
+    "ingredients": [
+      {"name": "rye flour", "quantity": 400, "unit": "g", "evidence": "ryeflour"},
+      {"name": "warm water", "quantity": 180, "unit": "ml", "evidence": "water"},
+      {"name": "butter", "quantity": 80, "unit": "g", "evidence": "butter"},
+      {"name": "potatoes", "quantity": 500, "unit": "g", "evidence": "potato"},
+      {"name": "carrots", "quantity": 600, "unit": "g", "evidence": "carrot"},
+      {"name": "soured cream", "quantity": 200, "unit": "ml", "evidence": "cream"},
+      {"name": "eggs", "quantity": 2, "unit": "piece", "evidence": "egg"},
+      {"name": "sugar", "quantity": 80, "unit": "g", "evidence": "sugar"},
+      {"name": "caraway seeds", "quantity": 1, "unit": "tsp", "evidence": "caraway"},
+      {"name": "cinnamon", "quantity": 1, "unit": "tsp", "evidence": "cinnamon"},
+      {"name": "salt", "quantity": 1, "unit": "tsp", "evidence": "salt"}
+    ],
+    "techniques": [
+      "knead",
+      "boil",
+      "mash",
+      "roll",
+      "shape",
+      "layer",
+      "bake"
+    ],
+    "source": {
+      "url": "https://theunitools.com/en/data",
+      "title": "UniTools World Recipes 2.0.0 — Sklandrausis",
+      "language": "en",
+      "record": "sklandrausis",
+      "revision": "2f554073f7e730b18d707fe1164d18308f6ec16c",
+      "permalink": "https://raw.githubusercontent.com/farcrak/unitools-recipes/2f554073f7e730b18d707fe1164d18308f6ec16c/unitools-recipes-v1.json",
+      "author": "UniTools — theunitools.com",
+      "attribution": "Recipe data: UniTools — theunitools.com, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "New English summary and technique labels; ingredients normalized from the English record. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "LV",
+      "methodEvidence": "Spread the potato purée"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [],
+      "flags": [
+        "country_only"
+      ],
+      "notes": "The recipe uses eggs and dairy. It does not divide all ingredient amounts between the dough and two fillings; do not infer a split."
+    }
+  },
+  {
+    "id": "unitools-skabu-putra",
+    "country": "lv",
+    "name": "Chilled Barley and Buttermilk Porridge",
+    "originalTitle": "Skābputra",
+    "description": "Soft pearl barley is cooled and mixed with soured milk or buttermilk. Dill, spring onion and sour cream top the cold porridge, with hot potatoes served alongside.",
+    "servings": 5,
+    "ingredients": [
+      {"name": "pearl barley", "quantity": 250, "unit": "g", "evidence": "barley"},
+      {"name": "water", "quantity": 1.5, "unit": "l", "evidence": "water"},
+      {"name": "curdled milk or buttermilk", "quantity": 1, "unit": "l", "evidence": "buttermilk"},
+      {"name": "soured cream", "quantity": 150, "unit": "ml", "evidence": "cream"},
+      {"name": "spring onion", "quantity": 40, "unit": "g", "evidence": "onion"},
+      {"name": "dill", "quantity": 30, "unit": "g", "evidence": "dill"},
+      {"name": "potatoes", "quantity": 600, "unit": "g", "evidence": "potato", "note": "to serve"},
+      {"name": "salt", "quantity": null, "unit": null, "evidence": "salt", "note": "To taste."}
+    ],
+    "techniques": [
+      "soak",
+      "boil",
+      "stir",
+      "chill"
+    ],
+    "source": {
+      "url": "https://theunitools.com/en/data",
+      "title": "UniTools World Recipes 2.0.0 — Skābputra",
+      "language": "en",
+      "record": "skabu-putra",
+      "revision": "2f554073f7e730b18d707fe1164d18308f6ec16c",
+      "permalink": "https://raw.githubusercontent.com/farcrak/unitools-recipes/2f554073f7e730b18d707fe1164d18308f6ec16c/unitools-recipes-v1.json",
+      "author": "UniTools — theunitools.com",
+      "attribution": "Recipe data: UniTools — theunitools.com, CC BY-SA 4.0.",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "changes": "New English summary and technique labels; ingredients normalized from the English record. Adaptation licensed CC BY-SA 4.0.",
+      "originEvidence": "LV",
+      "methodEvidence": "Work the curdled milk"
+    },
+    "review": {
+      "status": "pending_native_review",
+      "atlasMatches": [
+        "Latvian Barley And Smoked Pork Porridge"
+      ],
+      "flags": [
+        "missing_quantities",
+        "related_atlas_variant",
+        "country_only"
+      ],
+      "notes": "Unlike the smoked pork porridge, this version uses cultured dairy and herbs. The source does not specify a weight for salt."
+    }
+  }
+]

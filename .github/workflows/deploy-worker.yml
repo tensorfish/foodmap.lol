@@ -5,11 +5,19 @@ on:
     branches: [main]
     paths:
       - 'worker/**'
+      - 'app/public/js/telemetry.js'
+      - 'app/public/js/identity.js'
+      - 'app/public/model/*.js'
+      - 'app/public/model/atlas.json'
       - '.github/workflows/deploy-worker.yml'
   pull_request:
     branches: [main]
     paths:
       - 'worker/**'
+      - 'app/public/js/telemetry.js'
+      - 'app/public/js/identity.js'
+      - 'app/public/model/*.js'
+      - 'app/public/model/atlas.json'
       - '.github/workflows/deploy-worker.yml'
   workflow_dispatch:
 
@@ -34,7 +42,7 @@ jobs:
           node-version: '24'
 
       - name: Run Worker unit tests (SQLite DO + D1 + Router)
-        run: node --test worker/test/worker.test.mjs
+        run: npm --prefix worker test
 
       - name: JS syntax checks
         run: |

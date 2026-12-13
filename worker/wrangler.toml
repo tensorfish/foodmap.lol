@@ -3,8 +3,7 @@ main = "src/index.js"
 compatibility_date = "2026-01-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Companion Worker mounted on the same domain as your Cloudflare Pages site.
-# Pages continues to serve foodmap.lol/* (app/public/) completely unchanged.
+# Companion API Worker. The foodmap-lol Worker serves the static frontend.
 routes = [
   { pattern = "foodmap.lol/api/*", zone_name = "foodmap.lol" },
   { pattern = "www.foodmap.lol/api/*", zone_name = "foodmap.lol" },

@@ -318,7 +318,7 @@ function runCmd(args) {
 }
 
 async function checkBundleSizes() {
-  const names = ['atlas.json', 'dishes.bin', 'weights.bin', 'flavorEngine.js'];
+  const names = ['atlas.json', 'dishes.bin', 'weights.bin', 'flavorEngine.js', 'search.js'];
   const files = {};
   let totalRaw = 0;
   let totalGzip6 = 0;

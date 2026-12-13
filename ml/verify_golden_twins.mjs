@@ -60,9 +60,13 @@ async function main() {
   const { loadFlavorEngine } = await import(ENGINE_PATH);
   const engine = await loadFlavorEngine(MODEL_DIR);
 
-  const findDish = (q) => {
+  const findDish = (q, requireVegetarian = false) => {
     const hits = engine.searchDishes(q, { limit: 15 });
-    return hits.find((d) => d.name.toLowerCase() === q.toLowerCase()) || hits[0] || null;
+    const exact = hits.find((d) => d.name.toLowerCase() === q.toLowerCase());
+    // Retention tests require an actual vegetarian origin, not a nearby search
+    // result or a meat-stock recipe that happened to be mislabeled previously.
+    if (requireVegetarian) return exact?.isVegetarian ? exact : null;
+    return exact || hits[0] || null;
   };
 
   const results = {
@@ -74,9 +78,9 @@ async function main() {
 
   // 1. Globe Twins (90)
   for (const t of spec.globeTwins) {
-    const orig = findDish(t.origin);
+    const orig = findDish(t.origin, t.expectVeg);
     if (!orig) {
-      results.globe.failures.push({ id: t.id, reason: `Missing origin "${t.origin}"` });
+      results.globe.failures.push({ id: t.id, reason: `Missing ${t.expectVeg ? 'vegetarian ' : ''}origin "${t.origin}"` });
       continue;
     }
     const res = engine.transformFromOrigin(orig.id, { plane: 'globe', targetCountryId: t.targetCountry, limit: 3 });
@@ -169,9 +173,10 @@ async function main() {
 
   // 4. Hard Negatives (30 — MUST BE 100% / 30/30!)
   for (const n of spec.hardNegatives) {
-    const orig = findDish(n.origin);
+    const requiresVeg = n.type === 'veg_never_meat';
+    const orig = findDish(n.origin, requiresVeg);
     if (!orig) {
-      results.hardNegatives.failures.push({ id: n.id, reason: `Missing origin "${n.origin}"` });
+      results.hardNegatives.failures.push({ id: n.id, reason: `Missing ${requiresVeg ? 'vegetarian ' : ''}origin "${n.origin}"` });
       continue;
     }
     let res;

@@ -5,12 +5,15 @@
  *  - GET  /api/live/snapshot  (5s edge-cached bootstrap & viral overload fallback)
  *  - GET  /api/live           (WebSocket to hibernating LiveHub Durable Object)
  *  - GET  /api/trending       (5m edge-cached D1 rising dishes + popular queries)
- *  - POST /api/t              (session-deduped sendBeacon analytics)
+ *  - POST /api/t              (dish counters, settled searches and match responses)
  *
  * Gracefully stays hidden and zero-noise when running locally without the Worker.
  */
 
-const DEDUPE_STORAGE_KEY = 'foodmap-live-seen-v1';
+import { ANALYTICS_VERSION, matchResponse, searchOutcome } from './telemetry.js?v=17';
+import { variantId } from './identity.js';
+
+const DEDUPE_STORAGE_KEY = 'foodmap-live-seen-v2';
 const HIDDEN_DISCONNECT_MS = 15_000;
 const WS_PING_INTERVAL_MS = 30_000;
 const POLL_OPEN_MS = 5_000;
@@ -142,39 +145,11 @@ export function createLiveClient({
     seen: loadSessionSeen(),
   };
 
-  function markSeenOnce(dedupeKey) {
-    if (!dedupeKey) return false;
-    if (state.seen.has(dedupeKey)) return false;
-    state.seen.add(dedupeKey);
-    saveSessionSeen(state.seen);
-    return true;
-  }
-
-  function resolveDishFromCatalog(dishName, iso2 = '', dishKey = '') {
+  function resolveDishFromCatalog({ dishName, iso2 }) {
     const engine = getEngine?.();
-    if (!engine || !dishName) return null;
-    const candidates = engine.searchDishes(dishName, { limit: 12 }) || [];
-    if (!candidates.length) return null;
-
-    const targetIso = String(iso2 || '').trim().toUpperCase();
-    const targetName = dishName.trim().toLowerCase();
-
-    for (const d of candidates) {
-      const place = getDishPlace?.(d) || {};
-      const key = slugifyDishKey(d.name, place.iso2);
-      if (dishKey && key === dishKey) return d;
-    }
-    for (const d of candidates) {
-      const place = getDishPlace?.(d) || {};
-      if (d.name.trim().toLowerCase() === targetName && (!targetIso || place.iso2?.toUpperCase() === targetIso)) {
-        return d;
-      }
-    }
-    if (targetIso) {
-      const sameCountry = candidates.find((d) => (getDishPlace?.(d)?.iso2 || '').toUpperCase() === targetIso);
-      if (sameCountry) return sameCountry;
-    }
-    return candidates[0];
+    if (!engine || !dishName || !/^[A-Z]{2}$/.test(iso2)) return null;
+    const row = engine.variants.rowFor(variantId(iso2, dishName));
+    return row === undefined ? null : engine.getDish(row);
   }
 
   function updatePill() {
@@ -335,7 +310,7 @@ export function createLiveClient({
   }
 
   async function fetchSnapshot() {
-    const res = await fetch('/api/live/snapshot', { cache: 'no-store' });
+    const res = await fetch('/api/live/snapshot', { cache: 'no-store', credentials: 'omit', referrerPolicy: 'origin' });
     if (!res.ok) return null;
     const ct = res.headers.get('content-type') || '';
     if (!ct.includes('application/json')) return null;
@@ -346,7 +321,7 @@ export function createLiveClient({
 
   async function fetchTrending() {
     try {
-      const res = await fetch('/api/trending');
+      const res = await fetch('/api/trending?v=3', { credentials: 'omit', referrerPolicy: 'origin' });
       if (!res.ok) return;
       const ct = res.headers.get('content-type') || '';
       if (!ct.includes('application/json')) return;
@@ -499,56 +474,63 @@ export function createLiveClient({
     };
   }
 
-  function sendTelemetry(payload) {
+  async function sendTelemetry(payload, dedupeKey) {
     if (!state.available || !payload) return;
-    const json = JSON.stringify(payload);
+    if (dedupeKey) {
+      if (state.seen.has(dedupeKey)) return;
+      state.seen.add(dedupeKey);
+      saveSessionSeen(state.seen);
+    }
+    // sendBeacon cannot omit cookies or strip the page URL. Keep the Origin
+    // for Worker validation, but don't send the visitor's path or query string.
     try {
-      if (typeof navigator.sendBeacon === 'function') {
-        const blob = new Blob([json], { type: 'text/plain;charset=UTF-8' });
-        if (navigator.sendBeacon('/api/t', blob)) return;
-      }
-      fetch('/api/t', {
+      const response = await fetch('/api/t', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: json,
+        body: JSON.stringify(payload),
+        credentials: 'omit',
+        referrerPolicy: 'origin',
         keepalive: true,
-      }).catch(() => {});
+      });
+      if (response.ok) return;
     } catch {
-      // never interrupt UX
+      // Delivery is uncertain. Never replay a beacon automatically.
+    }
+    // A failed request shouldn't suppress the next genuine action in this tab.
+    if (dedupeKey) {
+      state.seen.delete(dedupeKey);
+      saveSessionSeen(state.seen);
     }
   }
 
-  function trackDishSelect(dish, query = '') {
+  function trackDishSelect(dish) {
     if (!state.available || !dish) return;
     const place = getDishPlace?.(dish) || {};
     const dishKey = slugifyDishKey(dish.name, place.iso2);
     if (!dishKey) return;
-    const cleanQ = String(query || '').trim().toLowerCase().slice(0, 48);
-    if (!markSeenOnce(`sel:${dishKey}:${cleanQ}`)) return;
-    sendTelemetry({
+    return sendTelemetry({
       kind: 'select',
       dishKey,
       dishName: dish.name,
       country: place.countryName || dish.countryName || '',
       kitchen: dish.kitchenName || place.regionName || '',
       iso2: place.iso2 || '',
-      query: cleanQ,
-    });
+    }, `sel:${dishKey}`);
   }
 
   function trackDishSave(dish) {
     if (!state.available || !dish) return;
     const place = getDishPlace?.(dish) || {};
     const dishKey = slugifyDishKey(dish.name, place.iso2);
-    if (!dishKey || !markSeenOnce(`save:${dishKey}`)) return;
-    sendTelemetry({
+    if (!dishKey) return;
+    return sendTelemetry({
       kind: 'save',
       dishKey,
       dishName: dish.name,
       country: place.countryName || dish.countryName || '',
       kitchen: dish.kitchenName || place.regionName || '',
       iso2: place.iso2 || '',
-    });
+    }, `save:${dishKey}`);
   }
 
   function trackTranslate(fromDish, toDish) {
@@ -559,8 +541,7 @@ export function createLiveClient({
     const toIso = String(toPlace.iso2 || '').trim().toUpperCase();
     if (!fromIso || !toIso || fromIso === toIso) return;
     const dishKey = slugifyDishKey(toDish.name, toIso);
-    if (!markSeenOnce(`tr:${fromIso}>${toIso}:${dishKey}`)) return;
-    sendTelemetry({
+    return sendTelemetry({
       kind: 'translate',
       fromIso,
       toIso,
@@ -569,15 +550,20 @@ export function createLiveClient({
       country: toPlace.countryName || toDish.countryName || '',
       kitchen: toDish.kitchenName || toPlace.regionName || '',
       iso2: toIso,
-    });
+    }, `tr:${fromIso}>${toIso}:${dishKey}`);
   }
 
-  function trackSearchMiss(query) {
+  // The search UI emits one outcome per attempt. Never persist query dedupe keys.
+  function trackSearchOutcome({ query, count, rank, source, vegOnly, outcome }) {
     if (!state.available) return;
-    const cleanQ = String(query || '').trim().toLowerCase().slice(0, 48);
-    if (cleanQ.length < 2) return;
-    if (!markSeenOnce(`miss:${cleanQ}`)) return;
-    sendTelemetry({ kind: 'miss', query: cleanQ });
+    sendTelemetry(searchOutcome({ version: ANALYTICS_VERSION, query, count, rank, source, vegOnly, outcome }));
+  }
+
+  function trackMatch({ origin, dish, action, plane }) {
+    if (!state.available) return;
+    sendTelemetry(matchResponse({
+      version: ANALYTICS_VERSION, originId: origin?.id, dishId: dish?.id, action, plane,
+    }));
   }
 
   function getPopularChips() {
@@ -628,7 +614,7 @@ export function createLiveClient({
         if (feedBtn) {
           const item = state.feed[Number(feedBtn.dataset.liveFeedIdx)];
           if (!item) return;
-          const dish = resolveDishFromCatalog(item.dishName, item.iso2, item.dishKey);
+          const dish = resolveDishFromCatalog(item);
           setOpen(false);
           if (dish) onSelectDish?.(dish, 'LIVE');
           return;
@@ -638,7 +624,7 @@ export function createLiveClient({
         if (trendBtn) {
           const item = state.trendingDishes[Number(trendBtn.dataset.liveTrendIdx)];
           if (!item) return;
-          const dish = resolveDishFromCatalog(item.dishName, item.iso2, item.dishKey);
+          const dish = resolveDishFromCatalog(item);
           setOpen(false);
           if (dish) onSelectDish?.(dish, 'TRENDING');
         }
@@ -710,7 +696,8 @@ export function createLiveClient({
     trackDishSelect,
     trackDishSave,
     trackTranslate,
-    trackSearchMiss,
+    trackSearchOutcome,
+    trackMatch,
     getPopularChips,
     isOpen: () => state.open,
     close: () => setOpen(false),

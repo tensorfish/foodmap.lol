@@ -84,23 +84,23 @@ function slugifyPath(s) {
   return foldStr(s).replace(/\s+/g, '-');
 }
 
-function dishDeepLink(dishName, { compareIso = null, plane = null } = {}) {
-  const params = new URLSearchParams();
-  params.set('dish', dishName);
+function dishDeepLink(dish, engine, diet, { compareIso, plane } = {}) {
+  const params = new URLSearchParams({ dish: dish.name, variant: engine.variants.idFor(dish.id) });
+  if (diet) params.set('veg', '1');
   if (compareIso) params.set('compare', compareIso.toLowerCase());
   else if (plane && plane !== 'globe') params.set('plane', plane);
   return `https://foodmap.lol/?${params.toString()}`;
 }
 
-function formatDishSummary(d, engine) {
-  const relCountry = engine.getCountries().find((c) => c.id === d.countryId);
+function formatDishSummary(d, engine, diet) {
   return {
     id: d.id,
+    variantId: engine.variants.idFor(d.id),
     name: d.name,
     country: d.countryName,
     iso2: (d.iso2 || d.countryId || '').toUpperCase(),
     flag: d.flag || '',
-    continent: d.continent || relCountry?.continent || '',
+    continent: d.continent || engine.getCountry(d.countryId)?.continent || '',
     course: d.course,
     format: d.format,
     cookingMethod: d.craftLabel || d.craftId || '',
@@ -109,7 +109,7 @@ function formatDishSummary(d, engine) {
     blurb: d.blurb || '',
     ingredients: Array.isArray(d.ingredients) ? d.ingredients.slice(0, 10) : [],
     contextTags: Array.isArray(d.contextTags) ? d.contextTags.slice(0, 3) : [],
-    url: dishDeepLink(d.name),
+    url: dishDeepLink(d, engine, diet),
     countryPageUrl: `https://foodmap.lol/cuisine/${slugifyPath(d.countryName)}/`,
   };
 }
@@ -119,6 +119,7 @@ function resolveCountry(engine, rawQuery) {
   if (!q) return null;
   const low = q.toLowerCase();
   const folded = foldStr(q);
+  if (!folded) return null;
   const countries = engine.getCountries();
 
   // Common country aliases
@@ -210,6 +211,17 @@ const READ_ONLY_ANNOTATIONS = {
   openWorldHint: false,
 };
 
+const DIET_FILTERS = {
+  vegetarianOnly: {
+    type: 'boolean',
+    description: 'Only recommend vegetarian dishes. This does not restrict the origin dish.',
+  },
+  veganOnly: {
+    type: 'boolean',
+    description: 'Only recommend reviewed plant-based suggestions from listed ingredients. Stricter than vegetarianOnly. Recipes vary; verify before ordering.',
+  },
+};
+
 const TOOLS = [
   {
     name: 'translate_dish_to_country',
@@ -233,10 +245,7 @@ const TOOLS = [
           type: 'string',
           description: 'Optional country name or ISO-2 code to disambiguate the origin dish if multiple countries share the name.',
         },
-        vegetarianOnly: {
-          type: 'boolean',
-          description: 'If true, restrict matches strictly to vegetarian dishes in the target country.',
-        },
+        ...DIET_FILTERS,
         limit: {
           type: 'integer',
           minimum: 1,
@@ -249,7 +258,7 @@ const TOOLS = [
     _meta: {
       'openai/outputTemplate': WIDGET_URI,
       'openai/toolInvocation/invoking': 'Finding culinary twins on Foodmap.lol…',
-      'openai/toolInvocation/invoked': 'Found authentic culinary twins on Foodmap.lol',
+      'openai/toolInvocation/invoked': 'Culinary twin search complete',
     },
   },
   {
@@ -270,10 +279,7 @@ const TOOLS = [
           type: 'string',
           description: 'Optional country name or ISO-2 code to filter search results (e.g., "Italy", "TH", "Brazil").',
         },
-        vegetarianOnly: {
-          type: 'boolean',
-          description: 'If true, only return vegetarian dishes.',
-        },
+        ...DIET_FILTERS,
         limit: {
           type: 'integer',
           minimum: 1,
@@ -285,7 +291,7 @@ const TOOLS = [
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: {
       'openai/toolInvocation/invoking': 'Searching 15,209 world dishes…',
-      'openai/toolInvocation/invoked': 'Found matching dishes on Foodmap.lol',
+      'openai/toolInvocation/invoked': 'Dish search complete',
     },
   },
   {
@@ -313,10 +319,7 @@ const TOOLS = [
           maximum: 1.0,
           description: 'How strongly to push along the flavor axis from 0.2 (subtle) to 1.0 (bold). Defaults to 0.75.',
         },
-        vegetarianOnly: {
-          type: 'boolean',
-          description: 'If true, restrict results to vegetarian dishes.',
-        },
+        ...DIET_FILTERS,
         limit: {
           type: 'integer',
           minimum: 1,
@@ -329,7 +332,7 @@ const TOOLS = [
     _meta: {
       'openai/outputTemplate': WIDGET_URI,
       'openai/toolInvocation/invoking': 'Shifting flavor profile on Foodmap.lol…',
-      'openai/toolInvocation/invoked': 'Found flavor-shifted dishes',
+      'openai/toolInvocation/invoked': 'Flavor search complete',
     },
   },
   {
@@ -357,10 +360,7 @@ const TOOLS = [
           maximum: 300,
           description: 'Optional target active cook time in minutes (e.g., 15 for a fast weeknight version, 120 for a slow braise).',
         },
-        vegetarianOnly: {
-          type: 'boolean',
-          description: 'If true, restrict results to vegetarian dishes.',
-        },
+        ...DIET_FILTERS,
         limit: {
           type: 'integer',
           minimum: 1,
@@ -373,7 +373,7 @@ const TOOLS = [
     _meta: {
       'openai/outputTemplate': WIDGET_URI,
       'openai/toolInvocation/invoking': 'Transforming cooking technique on Foodmap.lol…',
-      'openai/toolInvocation/invoked': 'Found technique-matched dishes',
+      'openai/toolInvocation/invoked': 'Cooking technique search complete',
     },
   },
   {
@@ -395,10 +395,7 @@ const TOOLS = [
           enum: ['all', 'main', 'bowl', 'fresh', 'dessert'],
           description: 'Optional course filter: "all", "main" (Savory Main), "bowl" (Bowl & Soup), "fresh" (Fresh & Small Plate), or "dessert" (Sweet & Bakery).',
         },
-        vegetarianOnly: {
-          type: 'boolean',
-          description: 'If true, return only vegetarian dishes.',
-        },
+        ...DIET_FILTERS,
         limit: {
           type: 'integer',
           minimum: 1,
@@ -410,7 +407,7 @@ const TOOLS = [
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: {
       'openai/toolInvocation/invoking': 'Exploring national cuisine on Foodmap.lol…',
-      'openai/toolInvocation/invoked': 'Loaded authentic national dishes',
+      'openai/toolInvocation/invoked': 'Country cuisine search complete',
     },
   },
 ];
@@ -476,8 +473,10 @@ const WIDGET_HTML = `<!doctype html>
       if (!data) return;
       const esc = (s) => String(s || '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
       if (data.headline) document.getElementById('title').textContent = data.headline;
-      if (data.summary) document.getElementById('sub').textContent = data.summary;
-      if (data.exploreUrl) document.getElementById('cta').href = data.exploreUrl;
+      if (data.summary) document.getElementById('sub').textContent = [data.summary, data.dietNote].filter(Boolean).join(' ');
+      const cta = document.getElementById('cta');
+      if (data.exploreUrl) cta.href = data.exploreUrl;
+      else cta.remove();
       const matches = Array.isArray(data.matches) ? data.matches.slice(0, 5) : [];
       document.getElementById('list').innerHTML = matches.map((m, i) =>
         '<a class="row" target="_blank" rel="noopener" href="' + esc(m.url || data.exploreUrl || 'https://foodmap.lol') + '">' +
@@ -489,7 +488,71 @@ const WIDGET_HTML = `<!doctype html>
 </body>
 </html>`;
 
-async function executeTool(engine, name, args = {}) {
+function toolResult(diet, text, structuredContent) {
+  if (diet) structuredContent.diet = diet;
+  if (diet === 'vegan' && (structuredContent.matches || structuredContent.dishes).length) {
+    structuredContent.dietNote = 'Vegan suggestions are based on listed ingredients. Recipes vary; check before ordering.';
+    text += `\n${structuredContent.dietNote}`;
+  }
+  return { content: [{ type: 'text', text }], structuredContent };
+}
+
+// Transformations rank vegetarian candidates. For vegan requests intersect the
+// full engine shortlist with the catalog's reviewed recipes before paging.
+const TRANSFORM_SHORTLIST = 64;
+const veganIdsByEngine = new WeakMap();
+
+function rankedMatches(engine, route, diet, limit, details) {
+  if (!route.primary) return [];
+  let veganIds;
+  if (diet === 'vegan') {
+    veganIds = veganIdsByEngine.get(engine);
+    if (!veganIds) {
+      veganIds = new Set(engine.searchCatalog('', { veganOnly: true }).hits.map(hit => hit.id));
+      veganIdsByEngine.set(engine, veganIds);
+    }
+  }
+  const matches = [];
+  function add(item) {
+    if (veganIds && !veganIds.has(item.dish.id)) return;
+    matches.push({ rank: matches.length + 1, ...formatDishSummary(item.dish, engine, diet), ...details(item) });
+  }
+  add(route.primary);
+  for (const item of route.alternates) {
+    if (matches.length >= limit) break;
+    add(item);
+  }
+  return matches;
+}
+
+function transformResult(engine, origin, diet, link, result) {
+  const { headline, summary, matches } = result;
+  // The globe can repeat a vegetarian route, but has no vegan toggle. Open
+  // the precise reviewed variant instead of linking to a broader comparison.
+  const exploreUrl = !matches.length ? null
+    : diet === 'vegan' ? matches[0].url : dishDeepLink(origin, engine, diet, link);
+  const lines = [
+    `# ${headline}`,
+    `Origin: ${origin.name} (${origin.countryName}, ${origin.course}, ${origin.cookMinutes}m)`,
+    exploreUrl ? `Explore on Foodmap: ${exploreUrl}` : summary,
+  ];
+  for (const m of matches) {
+    const swap = m.arriving?.length
+      ? m.leaving.length
+        ? ` | Swaps ${m.leaving.join(', ')} → ${m.arriving.join(', ')}`
+        : ` | Adds ${m.arriving.join(', ')}`
+      : '';
+    lines.push(`${m.rank}. **${m.name}** (${m.country}, ${m.kinshipLabel}, ${m.cookMinutes}m${m.vegetarian ? ', Vegetarian' : ''}) — ${m.blurb}${swap}`);
+  }
+  return toolResult(diet, lines.join('\n'), { ...result, exploreUrl, origin: formatDishSummary(origin, engine, diet) });
+}
+
+async function executeTool(engine, name, args) {
+  const terms = name === 'search_dishes' ? foldStr(args.query) : '';
+  const veganOnly = args.veganOnly || /\bvegan\b/.test(terms);
+  const vegetarianOnly = veganOnly || args.vegetarianOnly || /\bvegetarian\b/.test(terms);
+  const diet = veganOnly ? 'vegan' : vegetarianOnly ? 'vegetarian' : '';
+  const qualifier = diet ? `${diet} ` : '';
   if (name === 'translate_dish_to_country') {
     const dishName = String(args.dishName || '').trim();
     const targetCountryRaw = String(args.targetCountry || '').trim();
@@ -514,63 +577,28 @@ async function executeTool(engine, name, args = {}) {
       };
     }
     const limit = Math.max(1, Math.min(10, Number(args.limit) || 5));
-    const vegOnly = Boolean(args.vegetarianOnly);
     const res = engine.transformFromOrigin(origin.id, {
       plane: 'globe',
       targetCountryId: targetCountry.id,
-      vegetarianOnly: vegOnly,
-      limit,
+      vegetarianOnly,
+      limit: veganOnly ? TRANSFORM_SHORTLIST : limit,
     });
-    const rawList = [];
-    if (res?.primary?.dish) rawList.push(res.primary);
-    for (const alt of res?.alternates || []) {
-      if (alt?.dish && !rawList.some((x) => x.dish.id === alt.dish.id)) rawList.push(alt);
-    }
-    const matches = rawList.slice(0, limit).map((item, idx) => {
-      const d = item.dish;
-      const rel = item.relation || {};
-      return {
-        rank: idx + 1,
-        ...formatDishSummary(d, engine),
-        kinshipLabel: rel.kinshipLabel || 'Close Equivalent',
-        kinshipTier: rel.kinshipTier || 2,
-        whatStays: (rel.whatStays || []).slice(0, 4),
-        leaving: (rel.leaving || []).slice(0, 3),
-        arriving: (rel.arriving || []).slice(0, 3),
-        url: dishDeepLink(origin.name, { compareIso: targetCountry.id }),
-      };
-    });
-    const exploreUrl = dishDeepLink(origin.name, { compareIso: targetCountry.id });
+    const matches = rankedMatches(engine, res, diet, limit, ({ relation }) => ({
+      kinshipLabel: relation.kinshipLabel,
+      kinshipTier: relation.kinshipTier,
+      whatStays: relation.whatStays.slice(0, 4),
+      leaving: relation.leaving.slice(0, 3),
+      arriving: relation.arriving.slice(0, 3),
+    }));
     const top = matches[0];
     const headline = `${origin.name} → ${targetCountry.name}`;
     const summary = top
-      ? `Top culinary twin in ${targetCountry.name}: ${top.name} (${top.kinshipLabel}, ${top.cookMinutes}m). ${top.blurb}`
-      : `No matches found in ${targetCountry.name}.`;
-    const lines = [
-      `# ${headline}`,
-      `Origin: ${origin.name} (${origin.countryName}, ${origin.course}, ${origin.cookMinutes}m)`,
-      `Interactive Globe: ${exploreUrl}`,
-      '',
-      ...matches.map((m) => {
-        const swap = m.arriving.length
-          ? m.leaving.length
-            ? ` | Swaps ${m.leaving.join(', ')} → ${m.arriving.join(', ')}`
-            : ` | Adds ${m.arriving.join(', ')}`
-          : '';
-        return `${m.rank}. **${m.name}** (${m.kinshipLabel}, ${m.cookMinutes}m${m.vegetarian ? ', Vegetarian' : ''}) — ${m.blurb}${swap}`;
-      }),
-    ];
-    return {
-      content: [{ type: 'text', text: lines.join('\n') }],
-      structuredContent: {
-        headline,
-        summary,
-        exploreUrl,
-        origin: formatDishSummary(origin, engine),
-        targetCountry: { id: targetCountry.id, name: targetCountry.name, iso2: targetCountry.iso2, flag: targetCountry.flag },
-        matches,
-      },
-    };
+      ? `Top ${qualifier}culinary twin in ${targetCountry.name}: ${top.name} (${top.kinshipLabel}, ${top.cookMinutes}m). ${top.blurb}`
+      : `No ${qualifier}matches found in ${targetCountry.name}${veganOnly ? ' among the ranked alternatives' : ''}.`;
+    return transformResult(engine, origin, diet, { compareIso: targetCountry.id }, {
+      headline, summary, matches,
+      targetCountry: { id: targetCountry.id, name: targetCountry.name, iso2: targetCountry.iso2, flag: targetCountry.flag },
+    });
   }
 
   if (name === 'search_dishes') {
@@ -579,29 +607,18 @@ async function executeTool(engine, name, args = {}) {
       return { isError: true, content: [{ type: 'text', text: 'query is required.' }] };
     }
     const limit = Math.max(1, Math.min(20, Number(args.limit) || 8));
-    let countryId = null;
-    if (args.country) {
-      const c = resolveCountry(engine, args.country);
-      if (!c) {
-        return { isError: true, content: [{ type: 'text', text: `Unknown country "${args.country}".` }] };
-      }
-      countryId = c.id;
+    const country = args.country && resolveCountry(engine, args.country);
+    if (args.country && !country) {
+      return { isError: true, content: [{ type: 'text', text: `Unknown country "${args.country}".` }] };
     }
-    const hits = engine.searchDishes(query, {
-      limit,
-      ...(countryId ? { kitchenId: countryId } : {}),
-      ...(args.vegetarianOnly ? { vegetarianOnly: true } : {}),
-    });
-    const dishes = hits.map((d) => formatDishSummary(d, engine));
+    const { hits } = engine.searchCatalog(query, { countryId: country?.id, vegetarianOnly, veganOnly });
+    const dishes = hits.slice(0, limit).map(hit => formatDishSummary(engine.getDish(hit.id), engine, diet));
     const text = dishes.length
       ? dishes
           .map((d, i) => `${i + 1}. **${d.name}** (${d.country}, ${d.course}, ${d.cookMinutes}m${d.vegetarian ? ', Veg' : ''}) — ${d.blurb}\n   ${d.url}`)
           .join('\n')
-      : `No dishes matched "${query}".`;
-    return {
-      content: [{ type: 'text', text }],
-      structuredContent: { query, count: dishes.length, dishes },
-    };
+      : `No ${qualifier}dishes matched "${query}"${country ? ` in ${country.name}` : ''}.`;
+    return toolResult(diet, text, { query, count: dishes.length, dishes });
   }
 
   if (name === 'shift_dish_flavor') {
@@ -624,34 +641,19 @@ async function executeTool(engine, name, args = {}) {
       plane: 'palate',
       dx: dir.dx * intensity,
       dy: dir.dy * intensity,
-      vegetarianOnly: Boolean(args.vegetarianOnly),
-      limit,
+      vegetarianOnly,
+      limit: veganOnly ? TRANSFORM_SHORTLIST : limit,
     });
-    const rawList = [];
-    if (res?.primary?.dish) rawList.push(res.primary);
-    for (const alt of res?.alternates || []) {
-      if (alt?.dish && !rawList.some((x) => x.dish.id === alt.dish.id)) rawList.push(alt);
-    }
-    const matches = rawList.slice(0, limit).map((item, idx) => ({
-      rank: idx + 1,
-      ...formatDishSummary(item.dish, engine),
-      kinshipLabel: item.relation?.kinshipLabel || dir.label,
+    const matches = rankedMatches(engine, res, diet, limit, item => ({
+      kinshipLabel: item.relation.kinshipLabel || dir.label,
     }));
-    const exploreUrl = dishDeepLink(origin.name, { plane: 'palate' });
     const headline = `${origin.name} → ${dir.label}`;
     const summary = matches[0]
-      ? `Top ${dir.label.toLowerCase()} cousin: ${matches[0].name} (${matches[0].country}).`
-      : 'No flavor-shifted dishes found.';
-    const text = [
-      `# ${headline}`,
-      `Explore on Flavor Compass: ${exploreUrl}`,
-      '',
-      ...matches.map((m) => `${m.rank}. **${m.name}** (${m.country}, ${m.cookMinutes}m) — ${m.blurb}`),
-    ].join('\n');
-    return {
-      content: [{ type: 'text', text }],
-      structuredContent: { headline, summary, exploreUrl, origin: formatDishSummary(origin, engine), direction: dirKey, matches },
-    };
+      ? `Top ${qualifier}${dir.label.toLowerCase()} cousin: ${matches[0].name} (${matches[0].country}).`
+      : `No ${qualifier}flavor-shifted dishes found.`;
+    return transformResult(engine, origin, diet, { plane: 'palate' }, {
+      headline, summary, direction: dirKey, matches,
+    });
   }
 
   if (name === 'shift_dish_cooking_method') {
@@ -673,34 +675,17 @@ async function executeTool(engine, name, args = {}) {
     const res = engine.transformByCraftMatrix(origin.id, {
       craftId: mSpec.id,
       targetMinutes,
-      vegetarianOnly: Boolean(args.vegetarianOnly),
-      limit,
+      vegetarianOnly,
+      limit: veganOnly ? TRANSFORM_SHORTLIST : limit,
     });
-    const rawList = [];
-    if (res?.primary?.dish) rawList.push(res.primary);
-    for (const alt of res?.alternates || []) {
-      if (alt?.dish && !rawList.some((x) => x.dish.id === alt.dish.id)) rawList.push(alt);
-    }
-    const matches = rawList.slice(0, limit).map((item, idx) => ({
-      rank: idx + 1,
-      ...formatDishSummary(item.dish, engine),
-      kinshipLabel: `${mSpec.label} (${item.dish.cookMinutes}m)`,
-    }));
-    const exploreUrl = dishDeepLink(origin.name, { plane: 'method' });
+    const matches = rankedMatches(engine, res, diet, limit, () => ({ kinshipLabel: mSpec.label }));
     const headline = `${origin.name} → ${mSpec.label} (~${targetMinutes}m)`;
     const summary = matches[0]
-      ? `Closest ${mSpec.label.toLowerCase()} cousin: ${matches[0].name} (${matches[0].country}, ${matches[0].cookMinutes}m).`
-      : 'No method-shifted dishes found.';
-    const text = [
-      `# ${headline}`,
-      `Explore on Method Matrix: ${exploreUrl}`,
-      '',
-      ...matches.map((m) => `${m.rank}. **${m.name}** (${m.country}, ${m.cookMinutes}m) — ${m.blurb}`),
-    ].join('\n');
-    return {
-      content: [{ type: 'text', text }],
-      structuredContent: { headline, summary, exploreUrl, origin: formatDishSummary(origin, engine), method: mSpec.id, targetMinutes, matches },
-    };
+      ? `Closest ${qualifier}${mSpec.label.toLowerCase()} cousin: ${matches[0].name} (${matches[0].country}, ${matches[0].cookMinutes}m).`
+      : `No ${qualifier}method-shifted dishes found.`;
+    return transformResult(engine, origin, diet, { plane: 'method' }, {
+      headline, summary, method: mSpec.id, targetMinutes, matches,
+    });
   }
 
   if (name === 'explore_country_cuisine') {
@@ -716,32 +701,34 @@ async function executeTool(engine, name, args = {}) {
       fresh: 'Fresh & Small Plate',
       dessert: 'Sweet & Bakery',
     };
-    const wantCourse = COURSE_NAMES[courseFilter] || null;
-    const vegOnly = Boolean(args.vegetarianOnly);
+    const wantCourse = COURSE_NAMES[courseFilter];
+    if (courseFilter !== 'all' && !wantCourse) {
+      return { isError: true, content: [{ type: 'text', text: `Unknown course "${courseFilter}".` }] };
+    }
     const limit = Math.max(1, Math.min(20, Number(args.limit) || 10));
-
-    const allInCountry = engine.searchDishes('', { kitchenId: country.id, limit: 5000 }) || [];
-    const filtered = allInCountry.filter((d) => {
-      if (wantCourse && d.course !== wantCourse) return false;
-      if (vegOnly && !d.isVegetarian) return false;
-      return true;
-    });
-    const dishes = filtered.slice(0, limit).map((d) => formatDishSummary(d, engine));
+    const { hits } = engine.searchCatalog('', { countryId: country.id, vegetarianOnly, veganOnly });
+    const dishes = [];
+    let totalMatching = 0;
+    for (const hit of hits) {
+      const dish = engine.getDish(hit.id);
+      if (wantCourse && dish.course !== wantCourse) continue;
+      totalMatching++;
+      if (dishes.length < limit) dishes.push(formatDishSummary(dish, engine, diet));
+      if (!wantCourse && dishes.length === limit) {
+        totalMatching = hits.length;
+        break;
+      }
+    }
     const countryUrl = `https://foodmap.lol/cuisine/${slugifyPath(country.name)}/`;
-    const text = [
-      `# ${country.name} Cuisine (${country.dishCount} authentic dishes in Foodmap.lol)`,
-      `Country Guide: ${countryUrl}`,
-      '',
-      ...dishes.map((d, i) => `${i + 1}. **${d.name}** (${d.course}, ${d.cookMinutes}m${d.vegetarian ? ', Veg' : ''}) — ${d.blurb}`),
-    ].join('\n');
-    return {
-      content: [{ type: 'text', text }],
-      structuredContent: {
-        country: { id: country.id, name: country.name, iso2: country.iso2, flag: country.flag, continent: country.continent, dishCount: country.dishCount, url: countryUrl },
-        totalMatching: filtered.length,
-        dishes,
-      },
-    };
+    const text = dishes.length ? [
+      `# ${country.name} Cuisine (${totalMatching} matching ${totalMatching === 1 ? 'dish' : 'dishes'})`,
+      diet ? '' : `Country Guide: ${countryUrl}`,
+      ...dishes.map((d, i) => `${i + 1}. **${d.name}** (${d.course}, ${d.cookMinutes}m${d.vegetarian ? ', Veg' : ''}) — ${d.blurb}\n   ${d.url}`),
+    ].join('\n') : `No ${qualifier}dishes found in ${country.name}${wantCourse ? ` for ${wantCourse}` : ''}.`;
+    return toolResult(diet, text, {
+      country: { id: country.id, name: country.name, iso2: country.iso2, flag: country.flag, continent: country.continent, dishCount: country.dishCount, url: countryUrl },
+      totalMatching, dishes,
+    });
   }
 
   return null;
@@ -790,9 +777,18 @@ async function handleRpcMessage(msg, env) {
     if (typeof toolName !== 'string') {
       return rpcErr(id, -32602, 'Missing tool name');
     }
-    const exists = TOOLS.some((t) => t.name === toolName);
-    if (!exists) {
+    const tool = TOOLS.find((t) => t.name === toolName);
+    if (!tool) {
       return rpcErr(id, -32602, `Unknown tool: ${toolName}`);
+    }
+    // Do not silently widen a request with a misspelled or malformed filter.
+    for (const key of Object.keys(toolArgs)) {
+      if (!Object.hasOwn(tool.inputSchema.properties, key)) {
+        return rpcOk(id, { isError: true, content: [{ type: 'text', text: `Unknown argument "${key}" for ${toolName}.` }] });
+      }
+      if (Object.hasOwn(DIET_FILTERS, key) && typeof toolArgs[key] !== 'boolean') {
+        return rpcOk(id, { isError: true, content: [{ type: 'text', text: `${key} must be a boolean.` }] });
+      }
     }
     try {
       const engine = await getEngine(env);

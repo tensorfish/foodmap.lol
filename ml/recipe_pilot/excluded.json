@@ -1,0 +1,54 @@
+{
+  "source": {
+    "url": "https://theunitools.com/en/data",
+    "revision": "2f554073f7e730b18d707fe1164d18308f6ec16c",
+    "permalink": "https://raw.githubusercontent.com/farcrak/unitools-recipes/2f554073f7e730b18d707fe1164d18308f6ec16c/unitools-recipes-v1.json",
+    "attribution": "Recipe data: UniTools — theunitools.com, CC BY-SA 4.0.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "excluded": [
+    {
+      "country": "az",
+      "record": "shah-plov",
+      "originalTitle": "Şah plov",
+      "atlasTitle": "Azeri Shah Pilaf"
+    },
+    {
+      "country": "az",
+      "record": "kufta-bozbash",
+      "originalTitle": "Küftə bozbaş",
+      "candidateId": "azwikibooks-3636"
+    },
+    {
+      "country": "lv",
+      "record": "pelekie-zirni-ar-speki",
+      "originalTitle": "Pelēkie zirņi ar speķi",
+      "atlasTitle": "Latvian Pelēkie Zirņi ar Speķi (Grey Peas & Smoked Bacon)"
+    },
+    {
+      "country": "ci",
+      "record": "attieke-poisson",
+      "originalTitle": "Attiéké",
+      "atlasTitle": "Attiéké & Poisson Braisé"
+    },
+    {
+      "country": "ci",
+      "record": "kedjenou",
+      "originalTitle": "Kedjenou",
+      "atlasTitle": "Kedjenou de Poulet (Ivorian Slow-Steamed Claypot Chicken)"
+    },
+    {
+      "country": "az",
+      "record": "dolma-azerbaijani",
+      "originalTitle": "Yarpaq dolması",
+      "atlasTitle": "Azerbaijani Stuffed Grape Leaves- Yapaq Dolmasi"
+    },
+    {
+      "country": "az",
+      "record": "pakhlava-baku",
+      "originalTitle": "Bakı paxlavası",
+      "candidateId": "azwikibooks-3677"
+    }
+  ]
+}
