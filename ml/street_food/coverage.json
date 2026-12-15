@@ -1,0 +1,2322 @@
+{
+  "in": {
+    "country": "India",
+    "dishes": [
+      "Samosa",
+      "Pav Bhaji",
+      "Pani Puri",
+      "Vada Pav",
+      "Bhel Puri",
+      "Bread Pakora",
+      "Tahri",
+      "Sabudana Vada",
+      "Batata Vada",
+      "Dahi Puri",
+      "Khopra Patties",
+      "Indori Poha",
+      "Bhutte Ka Kees",
+      "Dal Paniya",
+      "Dal Bafla",
+      "Chakki Ki Shaak",
+      "Kadhi Fafda",
+      "Fried Khaman",
+      "Mawa Bati",
+      "Beguni"
+    ],
+    "review": []
+  },
+  "pk": {
+    "country": "Pakistan",
+    "dishes": [
+      "Bun Kabab",
+      "Gol Gappay",
+      "Dahi Bhallay",
+      "Chana Chaat",
+      "Papri Chaat",
+      "Aloo Chaat",
+      "Dal Kachori",
+      "Bhutta",
+      "Chicken Corn Soup",
+      "Halwa Puri",
+      "Anda Shami Burger",
+      "Sohan Halwa"
+    ],
+    "review": []
+  },
+  "bd": {
+    "country": "Bangladesh",
+    "dishes": [
+      "Fuchka",
+      "Chotpoti",
+      "Jhalmuri",
+      "Piyaju",
+      "Singara",
+      "Boro Baper Polay Khay"
+    ],
+    "review": []
+  },
+  "lk": {
+    "country": "Sri Lanka",
+    "dishes": [
+      "Isso Wade",
+      "Crab Wade",
+      "Kadala"
+    ],
+    "review": []
+  },
+  "np": {
+    "country": "Nepal",
+    "dishes": [
+      "Chatpate",
+      "Wai Wai Sadeko",
+      "Pani Puri",
+      "Aloo Chop",
+      "Bhuteko Makai",
+      "Samay Baji",
+      "Chatamari"
+    ],
+    "review": []
+  },
+  "bt": {
+    "country": "Bhutan",
+    "dishes": [
+      "Beef Momo",
+      "Thukpa"
+    ],
+    "review": []
+  },
+  "af": {
+    "country": "Afghanistan",
+    "dishes": [
+      "Shor Nakhod",
+      "Afghani Burger"
+    ],
+    "review": []
+  },
+  "cn": {
+    "country": "China",
+    "dishes": [
+      "Chongqing Noodles",
+      "Lo Mai Fan",
+      "Re Gan Mian",
+      "Sanxian Doupi",
+      "Hutang Fen",
+      "Wuhan Shaomai",
+      "Mianwo",
+      "Niurou Dousi",
+      "Guantang Baozi",
+      "Majiang Niangpi",
+      "Zenggao",
+      "Dan Hong Gao",
+      "Guokui"
+    ],
+    "review": []
+  },
+  "tw": {
+    "country": "Taiwan",
+    "dishes": [
+      "Danhuang Yubing",
+      "Baojiang Cuipi Youyu",
+      "Kao Mashu",
+      "Lu Wei",
+      "Mala Chou Doufu",
+      "Binghuo Tangyuan",
+      "Da Chang Bao Xiao Chang",
+      "Oyster Mee Sua"
+    ],
+    "review": []
+  },
+  "jp": {
+    "country": "Japan",
+    "dishes": [
+      "Takoyaki",
+      "Yakisoba",
+      "Yaki Tōmorokoshi",
+      "Ikayaki",
+      "Choco Banana",
+      "Ringo Ame",
+      "Taiyaki",
+      "Daigaku Imo",
+      "Korokke",
+      "Tori no Karaage"
+    ],
+    "review": []
+  },
+  "kr": {
+    "country": "South Korea",
+    "dishes": [
+      "Tteokbokki",
+      "Hotteok",
+      "Mayak Gimbap",
+      "Kimchi Mandu",
+      "Gamja Hotdog",
+      "Dak-kkochi",
+      "Sotteok Sotteok",
+      "Hoeori Gamja",
+      "Kkwabaegi",
+      "Dalgona",
+      "Bungeoppang",
+      "Sundae",
+      "Gyeran-ppang"
+    ],
+    "review": []
+  },
+  "mn": {
+    "country": "Mongolia",
+    "dishes": [
+      "Mongolian Khuushuur Fried Meat Pies"
+    ],
+    "review": []
+  },
+  "my": {
+    "country": "Malaysia",
+    "dishes": [
+      "Nasi Lemak",
+      "Char Kway Teow",
+      "Sarawak Laksa",
+      "Roti Canai",
+      "Chicken Satay",
+      "Mee Goreng Mamak",
+      "Cendol",
+      "Ayam Percik",
+      "Penang Hokkien Mee",
+      "Rojak",
+      "Kolo Mee",
+      "Penang Asam Laksa",
+      "Akok",
+      "Umai Raw Fish Salad",
+      "Onde-Onde",
+      "Mee Jawa",
+      "Mee Siam",
+      "Popiah",
+      "Oh Chien",
+      "Chee Cheong Fun",
+      "Ais Kacang",
+      "Putu Mayong",
+      "Char Koay Kak",
+      "Wantan Mee",
+      "Apom Manis",
+      "Koay Teow Th’ng",
+      "Loh Mee",
+      "Duck Kway Chap",
+      "Pan Mee",
+      "Tau Fu Fah",
+      "Nasi Campur",
+      "Ramly Burger Special",
+      "Lok Lok",
+      "Apam Balik",
+      "Chou Dou Fu",
+      "Tofu Bakar",
+      "Kuih Bakul Goreng",
+      "Dragon Beard Candy",
+      "Tauhu Bergedil",
+      "Putu Bambu",
+      "Muah Chee",
+      "Hokkien Char Mee",
+      "Chilli Pan Mee",
+      "Yong Tau Foo",
+      "Bak Kut Teh",
+      "Chu Yuk Fan",
+      "Shin Kee Beef Noodles",
+      "Murtabak",
+      "Roti John",
+      "Bubur Lambuk",
+      "Kambing Bakar",
+      "Nasi Briyani Lamb Shank",
+      "Satay Daging",
+      "Rojak Buah",
+      "Kuih Penjaram",
+      "Kuih Jala",
+      "Mee Sup Kota Belud",
+      "Kelupis",
+      "Tuaran Mee",
+      "Ngiu Chap",
+      "Sang Nyuk Mee",
+      "Tenom Mee",
+      "Lokan Bakar",
+      "Pisang Goreng",
+      "Gong Pia",
+      "Belacan Bee Hoon",
+      "Kueh Chap",
+      "Tomato Mee",
+      "Ding Bian Hu",
+      "Kampua Mee",
+      "Kuching Beef Noodles",
+      "Mixed Pork Soup",
+      "Tauge Ayam",
+      "Nasi Ganja",
+      "Chicken Rice Balls",
+      "Putu Piring",
+      "Satay Celup",
+      "Laksa Johor",
+      "Kacang Pool",
+      "Mee Rebus Stulang Laut",
+      "Lontong Kering",
+      "Otak-Otak Muar",
+      "Mee Racun Gearbox",
+      "Keropok Lekor",
+      "Sata",
+      "Pulut Lepa",
+      "Jala Mas",
+      "Bekang",
+      "Akok Berlauk",
+      "Ikan Celup Tepung",
+      "Pulut Nyior",
+      "Rojak Kateh",
+      "Fresh Raw Fish Porridge",
+      "Roti Kaya",
+      "Claypot Chicken Rice",
+      "Bakso",
+      "Kepak Ayam Bakar",
+      "Jagung Bakar"
+    ],
+    "review": [
+      {
+        "name": "Tepung Pelita",
+        "reason": "ingredient overlap"
+      },
+      {
+        "name": "Lompat Tikam",
+        "reason": "ingredient overlap"
+      }
+    ]
+  },
+  "sg": {
+    "country": "Singapore",
+    "dishes": [
+      "Hainanese Chicken Rice",
+      "Singapore Katong Laksa",
+      "Kaya Toast",
+      "Roti John",
+      "Chai Tow Kway",
+      "Chwee Kueh",
+      "Hainanese Curry Rice",
+      "Indian Rojak",
+      "Nasi Lemak",
+      "Popiah",
+      "Putu Piring",
+      "Sliced Fish Soup",
+      "Wantan Mee"
+    ],
+    "review": []
+  },
+  "bn": {
+    "country": "Brunei",
+    "dishes": [
+      "Bruneian Nasi Katok",
+      "Seri Muka Brunei (Pandan Coconut Custard Cake)",
+      "Ayam Percik Asam Pedas",
+      "Curry Mee Udang Galah",
+      "Pais Daging",
+      "Penyaram Pandan",
+      "Satay",
+      "Wajid"
+    ],
+    "review": []
+  },
+  "id": {
+    "country": "Indonesia",
+    "dishes": [
+      "Nasi Goreng",
+      "Gado Gado",
+      "Tahu Gejrot",
+      "Siomay Bandung",
+      "Martabak Telur",
+      "Bakmi Ayam",
+      "Bakmi Jawa",
+      "Batagor",
+      "Cenil",
+      "Cireng",
+      "Es Campur",
+      "Kerak Telor",
+      "Ketoprak",
+      "Lupis",
+      "Nasi Goreng Gila",
+      "Oseng Mercon",
+      "Roti Bakar",
+      "Sate Kere",
+      "Sop Kaki Kambing"
+    ],
+    "review": []
+  },
+  "th": {
+    "country": "Thailand",
+    "dishes": [
+      "Pad Thai",
+      "Mango Sticky Rice",
+      "Kanom Krok",
+      "Sai Krok Isan",
+      "Banana Roti",
+      "Khanom Bueang",
+      "Khanom Chan",
+      "Khanom Kai Nok Krata",
+      "Khanom Tokyo",
+      "Kluai Thot",
+      "Kluay Ping",
+      "Lod Chong",
+      "Luk Chin Ping",
+      "Moo Ping"
+    ],
+    "review": [
+      {
+        "name": "Bua Loy",
+        "reason": "ingredient overlap"
+      },
+      {
+        "name": "Khanom Tuay",
+        "reason": "ingredient overlap"
+      }
+    ]
+  },
+  "vn": {
+    "country": "Vietnam",
+    "dishes": [
+      "Banh Mi",
+      "Bun Cha",
+      "Banh Xeo",
+      "Goi Cuon",
+      "Bánh đa xúc hến",
+      "Bánh canh cua",
+      "Bánh gối",
+      "Bánh rán ngọt",
+      "Bánh tráng nướng",
+      "Bánh tráng trộn",
+      "Bột chiên",
+      "Bún đậu mắm tôm",
+      "Bún mọc",
+      "Cá cuốn thịt",
+      "Nem chua rán",
+      "Phá lấu"
+    ],
+    "review": []
+  },
+  "ph": {
+    "country": "Philippines",
+    "dishes": [
+      "Halo Halo",
+      "Balut",
+      "Banana Cue",
+      "Fish Balls",
+      "Goto",
+      "Isaw",
+      "Kamote Cue",
+      "Kwek-Kwek",
+      "Mami",
+      "Taho",
+      "Tokneneng",
+      "Turon",
+      "Vigan Empanada",
+      "Vigan Ukoy"
+    ],
+    "review": []
+  },
+  "kh": {
+    "country": "Cambodia",
+    "dishes": [
+      "Kuy Teav",
+      "Bai Sach Chrouk",
+      "Banh Chao",
+      "Kralan",
+      "Lort Cha",
+      "Nom Banh Chok",
+      "Num Kachay",
+      "Num Krok",
+      "Num Pang Pâté",
+      "Pong Tea Khon"
+    ],
+    "review": []
+  },
+  "la": {
+    "country": "Laos",
+    "dishes": [
+      "Luang Prabang Papaya Salad",
+      "Lao Sausage",
+      "Jaew Ma-Keua",
+      "Khanom Khuu",
+      "Khao Jee",
+      "Khao Jee Pâté",
+      "Khao Nom Kok",
+      "Naem",
+      "Nam Khao",
+      "Pla Pao",
+      "Sakoo Yat Sai"
+    ],
+    "review": []
+  },
+  "mm": {
+    "country": "Myanmar",
+    "dishes": [
+      "Mohinga",
+      "Bein Mont",
+      "Lahpet Thoke",
+      "Lan Thaye Moat",
+      "Mhee Shay",
+      "Moat Leik Pyar",
+      "Mont Lin Ma Yar",
+      "Samosa Thoke"
+    ],
+    "review": []
+  },
+  "kz": {
+    "country": "Kazakhstan",
+    "dishes": [
+      "Samsa",
+      "Pigodi"
+    ],
+    "review": []
+  },
+  "uz": {
+    "country": "Uzbekistan",
+    "dishes": [
+      "Khanum",
+      "Nokhat Shurak"
+    ],
+    "review": []
+  },
+  "kg": {
+    "country": "Kyrgyzstan",
+    "dishes": [
+      "Kyrgyz Ashlyam-Fu (Chilled Spicy Starch Noodles)",
+      "Piroshky"
+    ],
+    "review": []
+  },
+  "tr": {
+    "country": "Turkey",
+    "dishes": [
+      "Döner Kebab",
+      "Simit",
+      "Midye Dolma",
+      "Balık Ekmek",
+      "Islak Burger",
+      "Halka tatlısı",
+      "Kumpir",
+      "Kumru",
+      "Köfte ekmek",
+      "Midye tava",
+      "Tantuni"
+    ],
+    "review": []
+  },
+  "ir": {
+    "country": "Iran",
+    "dishes": [
+      "Baghali pokhte",
+      "Falafel-e Khuzestan",
+      "Sambuseh"
+    ],
+    "review": []
+  },
+  "iq": {
+    "country": "Iraq",
+    "dishes": [
+      "Falafel bil amba",
+      "Gass",
+      "Kahi w geymar"
+    ],
+    "review": []
+  },
+  "lb": {
+    "country": "Lebanon",
+    "dishes": [
+      "Manakish Zaatar",
+      "Lebanese Chicken Shawarma",
+      "Lebanese Falafel",
+      "Arayes",
+      "Kaak",
+      "Knefeh bi kaak",
+      "Sambousek bi lahme",
+      "Shawarma lahme"
+    ],
+    "review": []
+  },
+  "sy": {
+    "country": "Syria",
+    "dishes": [
+      "Booza",
+      "Falafel",
+      "Shawarma djej"
+    ],
+    "review": []
+  },
+  "jo": {
+    "country": "Jordan",
+    "dishes": [
+      "Kaek bil beid",
+      "Sandwich falafel"
+    ],
+    "review": []
+  },
+  "ps": {
+    "country": "Palestine",
+    "dishes": [
+      "Palestinian Qatayef",
+      "Falafel",
+      "Shawarma"
+    ],
+    "review": []
+  },
+  "il": {
+    "country": "Israel",
+    "dishes": [
+      "Sabich",
+      "Kubaneh",
+      "Meorav Yerushalmi"
+    ],
+    "review": []
+  },
+  "sa": {
+    "country": "Saudi Arabia",
+    "dishes": [
+      "Baleela",
+      "Masoub",
+      "Mutabbaq"
+    ],
+    "review": []
+  },
+  "ae": {
+    "country": "United Arab Emirates",
+    "dishes": [
+      "Chips Oman paratha",
+      "Luqaimat",
+      "Regag with Chips Oman"
+    ],
+    "review": []
+  },
+  "ye": {
+    "country": "Yemen",
+    "dishes": [
+      "Yemeni Bint al Sahn Pie",
+      "Bajiya",
+      "Shafoot"
+    ],
+    "review": []
+  },
+  "om": {
+    "country": "Oman",
+    "dishes": [
+      "Khubus rakhal",
+      "Mishkak"
+    ],
+    "review": []
+  },
+  "it": {
+    "country": "Italy",
+    "dishes": [
+      "Arancini",
+      "Panzerotti",
+      "Farinata",
+      "Babbaluci",
+      "Pane e panelle",
+      "Sfincione"
+    ],
+    "review": []
+  },
+  "fr": {
+    "country": "France",
+    "dishes": [
+      "Socca Niçoise"
+    ],
+    "review": []
+  },
+  "es": {
+    "country": "Spain",
+    "dishes": [
+      "Bocadillo de calamares"
+    ],
+    "review": []
+  },
+  "pt": {
+    "country": "Portugal",
+    "dishes": [
+      "Sandes de courato",
+      "Sardinha assada no pão"
+    ],
+    "review": []
+  },
+  "gb": {
+    "country": "United Kingdom",
+    "dishes": [
+      "Fish and Chips",
+      "Kappacasein cheese toastie"
+    ],
+    "review": []
+  },
+  "ie": {
+    "country": "Ireland",
+    "dishes": [
+      "Spice bag"
+    ],
+    "review": []
+  },
+  "de": {
+    "country": "Germany",
+    "dishes": [
+      "Currywurst",
+      "Fischbrötchen",
+      "Reibekuchen",
+      "Kaiserschmarrn mit Apfelmus"
+    ],
+    "review": []
+  },
+  "at": {
+    "country": "Austria",
+    "dishes": [
+      "Käsekrainer"
+    ],
+    "review": []
+  },
+  "ch": {
+    "country": "Switzerland",
+    "dishes": [
+      "Swiss Raclette",
+      "Malakoff"
+    ],
+    "review": []
+  },
+  "nl": {
+    "country": "Netherlands",
+    "dishes": [
+      "Stroopwafels",
+      "Poffertjes",
+      "Broodje haring",
+      "Kibbeling",
+      "Patatje oorlog"
+    ],
+    "review": []
+  },
+  "be": {
+    "country": "Belgium",
+    "dishes": [
+      "Liège Waffles"
+    ],
+    "review": []
+  },
+  "se": {
+    "country": "Sweden",
+    "dishes": [
+      "Tunnbrödsrulle med räksallad"
+    ],
+    "review": []
+  },
+  "dk": {
+    "country": "Denmark",
+    "dishes": [
+      "Pølse i svøb"
+    ],
+    "review": []
+  },
+  "no": {
+    "country": "Norway",
+    "dishes": [
+      "Norwegian Hot Dogs"
+    ],
+    "review": []
+  },
+  "fi": {
+    "country": "Finland",
+    "dishes": [
+      "Lihapiirakka",
+      "Paistetut muikut"
+    ],
+    "review": []
+  },
+  "is": {
+    "country": "Iceland",
+    "dishes": [
+      "Pylsa með öllu"
+    ],
+    "review": []
+  },
+  "gr": {
+    "country": "Greece",
+    "dishes": [
+      "Gyros",
+      "Greek Chicken Souvlaki",
+      "Bougatsa",
+      "Koulouri Thessalonikis"
+    ],
+    "review": []
+  },
+  "cy": {
+    "country": "Cyprus",
+    "dishes": [
+      "Koupes"
+    ],
+    "review": []
+  },
+  "mt": {
+    "country": "Malta",
+    "dishes": [
+      "Imqaret",
+      "Qubbajt"
+    ],
+    "review": []
+  },
+  "ru": {
+    "country": "Russia",
+    "dishes": [
+      "Pirozhki",
+      "Belyashi",
+      "Chebureki"
+    ],
+    "review": []
+  },
+  "ua": {
+    "country": "Ukraine",
+    "dishes": [
+      "Kyivska perepichka"
+    ],
+    "review": []
+  },
+  "by": {
+    "country": "Belarus",
+    "dishes": [
+      "Draniki Potato Pancakes"
+    ],
+    "review": []
+  },
+  "pl": {
+    "country": "Poland",
+    "dishes": [
+      "Zapiekanka",
+      "Obwarzanek Krakowski",
+      "Kiełbasa z Nyski"
+    ],
+    "review": []
+  },
+  "lt": {
+    "country": "Lithuania",
+    "dishes": [
+      "Kibinai"
+    ],
+    "review": []
+  },
+  "lv": {
+    "country": "Latvia",
+    "dishes": [
+      "Piragi Latvian Bacon Rolls"
+    ],
+    "review": []
+  },
+  "ee": {
+    "country": "Estonia",
+    "dishes": [
+      "Verivorst hapukapsaga"
+    ],
+    "review": []
+  },
+  "cz": {
+    "country": "Czechia",
+    "dishes": [
+      "Smažený Sýr",
+      "Czech Trdelník"
+    ],
+    "review": []
+  },
+  "sk": {
+    "country": "Slovakia",
+    "dishes": [
+      "Lokše"
+    ],
+    "review": []
+  },
+  "hu": {
+    "country": "Hungary",
+    "dishes": [
+      "Lángos"
+    ],
+    "review": []
+  },
+  "ro": {
+    "country": "Romania",
+    "dishes": [
+      "Mici (Mititei)"
+    ],
+    "review": []
+  },
+  "bg": {
+    "country": "Bulgaria",
+    "dishes": [
+      "Kebapche",
+      "Kyufte v pitka"
+    ],
+    "review": []
+  },
+  "rs": {
+    "country": "Serbia",
+    "dishes": [
+      "Gurmanska pljeskavica",
+      "Indeks sendvič"
+    ],
+    "review": []
+  },
+  "hr": {
+    "country": "Croatia",
+    "dishes": [
+      "Češnjovka",
+      "Palačinke",
+      "Uštipci sa sirom",
+      "Viška pogača"
+    ],
+    "review": []
+  },
+  "ba": {
+    "country": "Bosnia & Herzegovina",
+    "dishes": [
+      "Bosnian Ćevapi",
+      "Burek",
+      "Zeljanica"
+    ],
+    "review": []
+  },
+  "al": {
+    "country": "Albania",
+    "dishes": [
+      "Byrek me gjizë"
+    ],
+    "review": []
+  },
+  "ge": {
+    "country": "Georgia",
+    "dishes": [
+      "Lobiani",
+      "Rachuli lobiani",
+      "Penovani khachapuri"
+    ],
+    "review": []
+  },
+  "am": {
+    "country": "Armenia",
+    "dishes": [
+      "Zhingyalov hats"
+    ],
+    "review": []
+  },
+  "az": {
+    "country": "Azerbaijan",
+    "dishes": [
+      "Qutab"
+    ],
+    "review": []
+  },
+  "ng": {
+    "country": "Nigeria",
+    "dishes": [
+      "Beef Suya",
+      "Moin Moin",
+      "Boli",
+      "Ewa Agoyin",
+      "Gurasa"
+    ],
+    "review": [
+      {
+        "name": "Nigerian Egg Roll",
+        "reason": "ingredient overlap"
+      }
+    ]
+  },
+  "gh": {
+    "country": "Ghana",
+    "dishes": [
+      "Waakye",
+      "Kelewele",
+      "Aburo ne Nkateɛ",
+      "Agbeli Kaaklo",
+      "Bofrot",
+      "Chinchinga",
+      "Ga Kenkey and Fish",
+      "Hausa Koko",
+      "Kaklo",
+      "Kofi Brokeman",
+      "Koose",
+      "Kosua ne Mako",
+      "Poloo"
+    ],
+    "review": []
+  },
+  "sn": {
+    "country": "Senegal",
+    "dishes": [
+      "Dibi",
+      "Accras de niébé",
+      "Dougoup",
+      "Fataya à la viande",
+      "Pain ndambé",
+      "Pain thon"
+    ],
+    "review": []
+  },
+  "ci": {
+    "country": "Ivory Coast",
+    "dishes": [
+      "Pain brochette"
+    ],
+    "review": []
+  },
+  "ml": {
+    "country": "Mali",
+    "dishes": [
+      "Brochettes de bœuf"
+    ],
+    "review": []
+  },
+  "cm": {
+    "country": "Cameroon",
+    "dishes": [
+      "Beignets haricots",
+      "Poisson braisé",
+      "Soya"
+    ],
+    "review": []
+  },
+  "cd": {
+    "country": "DR Congo",
+    "dishes": [
+      "Brochettes de chèvre",
+      "Liboke de poisson",
+      "Poulet mayo"
+    ],
+    "review": []
+  },
+  "et": {
+    "country": "Ethiopia",
+    "dishes": [
+      "Bonbolino",
+      "Falafel Sandwich",
+      "Koker",
+      "Kolo"
+    ],
+    "review": []
+  },
+  "er": {
+    "country": "Eritrea",
+    "dishes": [
+      "Shiro"
+    ],
+    "review": []
+  },
+  "ke": {
+    "country": "Kenya",
+    "dishes": [
+      "Bhajia za Viazi",
+      "Chipo Mwitu",
+      "Kaimati",
+      "Mahindi Choma",
+      "Mayai Pasua",
+      "Mombasa Mix",
+      "Mshikaki",
+      "Muhogo Choma",
+      "Muhogo Crisps",
+      "Mutura",
+      "Smocha",
+      "Smokie Pasua",
+      "Swahili Kebab",
+      "Viazi Karai"
+    ],
+    "review": []
+  },
+  "tz": {
+    "country": "Tanzania",
+    "dishes": [
+      "Chipsi Mayai",
+      "Forodhani Fish Skewers",
+      "Kachori",
+      "Zanzibar Pizza"
+    ],
+    "review": []
+  },
+  "ug": {
+    "country": "Uganda",
+    "dishes": [
+      "Gonja",
+      "Kikomando",
+      "Simsim Balls"
+    ],
+    "review": []
+  },
+  "so": {
+    "country": "Somalia",
+    "dishes": [
+      "Bajiye",
+      "Nafaqo"
+    ],
+    "review": []
+  },
+  "sd": {
+    "country": "Sudan",
+    "dishes": [
+      "Sudanese Ta'amiya",
+      "Agashe (Khartoum Peanut-Spiced Grilled Beef)",
+      "Zalabia",
+      "Bakomba"
+    ],
+    "review": []
+  },
+  "za": {
+    "country": "South Africa",
+    "dishes": [
+      "Bunny Chow",
+      "Akhni",
+      "Boerewors Roll",
+      "Diana",
+      "Kota",
+      "Maotwana",
+      "Masala Steak Gatsby",
+      "Mogodu",
+      "Pap and Sheba",
+      "Roosterkoek"
+    ],
+    "review": []
+  },
+  "zw": {
+    "country": "Zimbabwe",
+    "dishes": [
+      "Chips and Russian",
+      "Mhandire"
+    ],
+    "review": []
+  },
+  "mz": {
+    "country": "Mozambique",
+    "dishes": [
+      "Caril de Caranguejo",
+      "Pão com Badjia",
+      "Rissóis de Camarão"
+    ],
+    "review": []
+  },
+  "ao": {
+    "country": "Angola",
+    "dishes": [
+      "Kitaba com Mandioca",
+      "Paracuca"
+    ],
+    "review": []
+  },
+  "mg": {
+    "country": "Madagascar",
+    "dishes": [
+      "Malagasy Mofo Gasy (Sweet Rice Coconut Cakes)",
+      "Masikita",
+      "Mofo Anana",
+      "Nem",
+      "Sambosa"
+    ],
+    "review": []
+  },
+  "mu": {
+    "country": "Mauritius",
+    "dishes": [
+      "Boulettes Poisson",
+      "Briani",
+      "Farata Rougaille",
+      "Gâteau Banane",
+      "Gâteau Coco",
+      "Gâteau Patate",
+      "Gâteau Zinzeli",
+      "Merveille",
+      "Mine Bouille",
+      "Poudine Maïs",
+      "Poudine Manioc",
+      "Poudine Vermicelle",
+      "Poutou"
+    ],
+    "review": []
+  },
+  "ma": {
+    "country": "Morocco",
+    "dishes": [
+      "Msemen",
+      "Babbouche",
+      "Bocadillo",
+      "Harcha",
+      "Kaab el ghazal",
+      "Kalinti",
+      "Merguez",
+      "Sellou",
+      "Sfenj"
+    ],
+    "review": []
+  },
+  "dz": {
+    "country": "Algeria",
+    "dishes": [
+      "Garantita (Algerian Chickpea Flan)",
+      "Rghaïf",
+      "Sandwich frites-omelette",
+      "Zlabia"
+    ],
+    "review": []
+  },
+  "tn": {
+    "country": "Tunisia",
+    "dishes": [
+      "Lablabi",
+      "Tunisian Brik",
+      "Kafteji",
+      "Baguette farcie",
+      "Bambalouni",
+      "Kaak warqa",
+      "Kaskrout tounsi",
+      "Makloub",
+      "Mlawi",
+      "Fricassé au Thon",
+      "Zalebia"
+    ],
+    "review": []
+  },
+  "ly": {
+    "country": "Libya",
+    "dishes": [
+      "Sfinz with Egg",
+      "Shakshuka Libyah"
+    ],
+    "review": []
+  },
+  "eg": {
+    "country": "Egypt",
+    "dishes": [
+      "Koshary",
+      "Ful Medames",
+      "Egyptian Falafel",
+      "Hawawshi",
+      "Kebda Eskandarani (Alexandrian Liver Sandwich)",
+      "Batata",
+      "Shawarma",
+      "Zalabya"
+    ],
+    "review": []
+  },
+  "us": {
+    "country": "United States",
+    "dishes": [
+      "Knish",
+      "Hawaiian Garlic Shrimp",
+      "Combo over rice",
+      "New York pushcart hot dog",
+      "Maxwell Street Polish",
+      "Pork chop sandwich"
+    ],
+    "review": [
+      {
+        "name": "Lamb over rice",
+        "reason": "ingredient overlap"
+      }
+    ]
+  },
+  "ca": {
+    "country": "Canada",
+    "dishes": [
+      "Peameal Bacon Sandwich",
+      "Terimayo",
+      "Waffle bannock"
+    ],
+    "review": []
+  },
+  "mx": {
+    "country": "Mexico",
+    "dishes": [
+      "Tacos al Pastor",
+      "Pambazo",
+      "Esquites",
+      "Tlacoyos",
+      "Torta de chilaquiles",
+      "Doriesquites",
+      "Torta de lechón",
+      "Cecina enchilada",
+      "Kibis",
+      "Polcanes",
+      "Torta de cochinita"
+    ],
+    "review": []
+  },
+  "gt": {
+    "country": "Guatemala",
+    "dishes": [
+      "Rellenitos de Plátano",
+      "Shucos",
+      "Mixtas",
+      "Tostadas de guacamol",
+      "Elotes locos",
+      "Chuchitos"
+    ],
+    "review": []
+  },
+  "sv": {
+    "country": "El Salvador",
+    "dishes": [
+      "Panes mataniños"
+    ],
+    "review": []
+  },
+  "hn": {
+    "country": "Honduras",
+    "dishes": [
+      "Baleadas Hondureñas",
+      "Catrachas de frijol"
+    ],
+    "review": []
+  },
+  "cr": {
+    "country": "Costa Rica",
+    "dishes": [
+      "Taco tico",
+      "Vigorón de Puntarenas",
+      "Chop suey tico",
+      "Copo",
+      "Chorreadas"
+    ],
+    "review": []
+  },
+  "pa": {
+    "country": "Panama",
+    "dishes": [
+      "Ceviche de Corvina",
+      "Raspao"
+    ],
+    "review": []
+  },
+  "cu": {
+    "country": "Cuba",
+    "dishes": [
+      "Pizza cubana",
+      "Medianoche",
+      "Chiviricos"
+    ],
+    "review": []
+  },
+  "jm": {
+    "country": "Jamaica",
+    "dishes": [
+      "Jerk Chicken",
+      "Jamaican Pepper Shrimp",
+      "Saturday soup"
+    ],
+    "review": []
+  },
+  "pr": {
+    "country": "Puerto Rico",
+    "dishes": [
+      "Pinchos de pollo"
+    ],
+    "review": []
+  },
+  "do": {
+    "country": "Dominican Republic",
+    "dishes": [
+      "Yaniqueques",
+      "Pan de coco"
+    ],
+    "review": []
+  },
+  "tt": {
+    "country": "Trinidad & Tobago",
+    "dishes": [
+      "Trini Doubles",
+      "Pholourie",
+      "Aloo Pie",
+      "Accra",
+      "Pig foot souse",
+      "Pineapple chow"
+    ],
+    "review": []
+  },
+  "ht": {
+    "country": "Haiti",
+    "dishes": [
+      "Fritay",
+      "Pate kòde",
+      "Espageti"
+    ],
+    "review": []
+  },
+  "br": {
+    "country": "Brazil",
+    "dishes": [
+      "Pão de Queijo",
+      "Acarajé",
+      "Coxinha",
+      "Pastel de Feira",
+      "Vatapá",
+      "Tacacá",
+      "Tapioca Recheada",
+      "Cocada",
+      "Caruru",
+      "Mungunzá Doce",
+      "Bolinho de Bacalhau",
+      "Sobá de Campo Grande",
+      "X-Caboquinho",
+      "Pipoca com chocolate",
+      "X-Tudo",
+      "Churros com doce de leite",
+      "Queijo coalho grelhado",
+      "Espetinho de carne",
+      "Pé de moleque",
+      "Paçoca de amendoim",
+      "Abará",
+      "Arrumadinho",
+      "Banana real",
+      "Bala de coco",
+      "Beiju seco de coco",
+      "Bolinho de estudante",
+      "Pé de moleque de carimã",
+      "Frigideira de maturi",
+      "Cuscuz de tapioca",
+      "Nego bom",
+      "Quebra-queixo",
+      "Passarinha",
+      "Pierogi de batata e ricota",
+      "Pastel de bacalhau"
+    ],
+    "review": [
+      {
+        "name": "Mingau de tapioca",
+        "reason": "ingredient overlap"
+      }
+    ]
+  },
+  "ar": {
+    "country": "Argentina",
+    "dishes": [
+      "Empanadas Argentinas",
+      "Choripán",
+      "Provoleta",
+      "Alfajores de Maicena",
+      "Humita en Chala",
+      "Empanadas Tucumanas",
+      "Sándwich de bondiola",
+      "Vaciopán",
+      "Sándwich de miga",
+      "Sándwich de milanesa",
+      "Pancho",
+      "Garrapiñada",
+      "Churros con dulce de leche",
+      "Tamales salteños",
+      "Chipá",
+      "Sopa paraguaya",
+      "Quesillo con miel de caña",
+      "Empanada mendocina",
+      "Fugazza",
+      "Pizza de muzzarella al corte",
+      "Fainá",
+      "Locro Salteño",
+      "Panchuque",
+      "Strudel de manzana con dulce de leche",
+      "Chipá guasú"
+    ],
+    "review": [
+      {
+        "name": "Tortas fritas",
+        "reason": "title or course conflict"
+      }
+    ]
+  },
+  "uy": {
+    "country": "Uruguay",
+    "dishes": [
+      "Chivito",
+      "Asado Uruguayo",
+      "Fainá",
+      "Pancho con papas",
+      "Húngara al pan",
+      "Choripán",
+      "Milanesa al pan",
+      "Olímpico",
+      "Empanadas de carne",
+      "Pizza a caballo",
+      "Garrapiñada",
+      "Churros rellenos",
+      "Provoleta",
+      "Torta Frita con Azúcar"
+    ],
+    "review": []
+  },
+  "cl": {
+    "country": "Chile",
+    "dishes": [
+      "Pastel de Choclo",
+      "Empanadas de Pino",
+      "Completo Italiano",
+      "Humitas Chilenas",
+      "Sopaipillas",
+      "Anticuchos",
+      "Choripán con pebre",
+      "Completo clásico",
+      "Churros con manjar",
+      "Ceviche de reineta",
+      "Chochoca",
+      "Cuchuflí con manjar",
+      "Calzones rotos",
+      "Marraqueta con palta",
+      "Empanada de espinaca y queso",
+      "Empanada de macha y queso",
+      "Sándwich de pescado"
+    ],
+    "review": [
+      {
+        "name": "Milcao",
+        "reason": "ingredient overlap"
+      },
+      {
+        "name": "Empanada frita de queso",
+        "reason": "ingredient overlap"
+      }
+    ]
+  },
+  "pe": {
+    "country": "Peru",
+    "dishes": [
+      "Anticuchos de Corazón",
+      "Picarones",
+      "Mazamorra Morada",
+      "Anticuchos",
+      "Arroz con leche",
+      "Arroz zambito",
+      "Butifarra limeña",
+      "Churro con manjar blanco",
+      "Empanada de carne",
+      "Pan con chicharrón",
+      "Papa rellena",
+      "Salchiamazónica",
+      "Salchimarina",
+      "Salchipapa",
+      "Tamal peruano"
+    ],
+    "review": []
+  },
+  "bo": {
+    "country": "Bolivia",
+    "dishes": [
+      "Salteñas",
+      "Buñuelos bolivianos",
+      "Charquekán",
+      "Choripán paceño",
+      "Humintas a la olla",
+      "Pastel de queso",
+      "Ranga ranga",
+      "Salchipapa con llajua",
+      "Sonso en pacumutu",
+      "Sándwich de chola",
+      "Tawa tawas",
+      "Trucha frita",
+      "Tucumana"
+    ],
+    "review": []
+  },
+  "ec": {
+    "country": "Ecuador",
+    "dishes": [
+      "Encebollado",
+      "Llapingachos",
+      "Bolón de Verde",
+      "Hornado Ecuatoriano",
+      "Bocadillos de maní",
+      "Carne en palito",
+      "Ceviche de chochos",
+      "Ceviche de concha",
+      "Chifles",
+      "Choclo asado con salsa de queso",
+      "Corvina frita",
+      "Empanadas de viento",
+      "Espumilla",
+      "Habas con choclo y queso",
+      "Higos con queso",
+      "Maduro con queso",
+      "Mote con chicharrón",
+      "Pan de yuca",
+      "Salchipapas",
+      "Tripa mishqui"
+    ],
+    "review": []
+  },
+  "co": {
+    "country": "Colombia",
+    "dishes": [
+      "Empanadas Colombianas",
+      "Arepa de Huevo",
+      "Pandebono",
+      "Achiras",
+      "Bollo de mazorca",
+      "Carimañolas",
+      "Chicharrón antioqueño",
+      "Cholado",
+      "Chuzo de pollo",
+      "Cocadas blancas",
+      "Empanadas de pipián",
+      "Fritanga bogotana",
+      "Mazamorra paisa",
+      "Obleas",
+      "Perro caliente colombiano",
+      "Raspao",
+      "Salchipapa colombiana"
+    ],
+    "review": [
+      {
+        "name": "Mazorca asada",
+        "reason": "ingredient overlap"
+      }
+    ]
+  },
+  "ve": {
+    "country": "Venezuela",
+    "dishes": [
+      "Choriperro",
+      "Conservas de coco",
+      "Hamburguesa con todo",
+      "Pepito de carne"
+    ],
+    "review": []
+  },
+  "py": {
+    "country": "Paraguay",
+    "dishes": [
+      "Chipa",
+      "Payaguá Mascada",
+      "Chipa asador",
+      "Pastel mandi’o",
+      "Sándwich de milanesa",
+      "Asadito",
+      "Sándwich de lomito",
+      "Lomito árabe",
+      "Chicharõ trenzado",
+      "Butifarra",
+      "Mbejú with Pork Fat",
+      "Chipa so’o",
+      "Chicharõ hu’íti"
+    ],
+    "review": []
+  },
+  "gy": {
+    "country": "Guyana",
+    "dishes": [
+      "Guyanese Pholourie",
+      "Black pudding with sour",
+      "Cassava balls",
+      "Guyanese Curry Dough Strips",
+      "Chicken foot souse",
+      "Egg ball",
+      "Pine tart",
+      "Plantain chips with mango sour"
+    ],
+    "review": []
+  },
+  "au": {
+    "country": "Australia",
+    "dishes": [
+      "Chiko Roll",
+      "Democracy sausage",
+      "Dim sim"
+    ],
+    "review": []
+  },
+  "nz": {
+    "country": "New Zealand",
+    "dishes": [
+      "Mussel fritters",
+      "Pāua fritters"
+    ],
+    "review": []
+  },
+  "fj": {
+    "country": "Fiji",
+    "dishes": [
+      "Aloo roti pocket",
+      "Onion bhaji",
+      "Potato samosa"
+    ],
+    "review": [
+      {
+        "name": "Dhal and roti",
+        "reason": "ingredient overlap"
+      }
+    ]
+  },
+  "ws": {
+    "country": "Samoa",
+    "dishes": [
+      "Palusami with Corned Beef",
+      "Taro chips"
+    ],
+    "review": []
+  },
+  "pg": {
+    "country": "Papua New Guinea",
+    "dishes": [
+      "Plaua balls"
+    ],
+    "review": []
+  },
+  "na": {
+    "country": "Namibia",
+    "dishes": [
+      "Kapana Salsa"
+    ],
+    "review": []
+  },
+  "bw": {
+    "country": "Botswana",
+    "dishes": [
+      "Sphatlho"
+    ],
+    "review": []
+  },
+  "zm": {
+    "country": "Zambia",
+    "dishes": [
+      "Michopo",
+      "Tute ne Mbalala"
+    ],
+    "review": []
+  },
+  "mw": {
+    "country": "Malawi",
+    "dishes": [
+      "Kanyenya",
+      "Zigege"
+    ],
+    "review": []
+  },
+  "rw": {
+    "country": "Rwanda",
+    "dishes": [
+      "Chips Omelette",
+      "Rolex"
+    ],
+    "review": []
+  },
+  "bi": {
+    "country": "Burundi",
+    "dishes": [
+      "Brochettes de bœuf",
+      "Sambusa"
+    ],
+    "review": []
+  },
+  "td": {
+    "country": "Chad",
+    "dishes": [
+      "Sandwich tomate-arachide"
+    ],
+    "review": []
+  },
+  "ne": {
+    "country": "Niger",
+    "dishes": [
+      "Dambou (Nigerien Moringa & Peanut Couscous)",
+      "Kilishi Nigerien (Spiced Sun-Dried Beef)",
+      "Masa (Nigerien Golden Fermented Rice Cakes)",
+      "Fari Masa",
+      "Koudagou",
+      "Sandwich omelette aux pommes de terre"
+    ],
+    "review": []
+  },
+  "mr": {
+    "country": "Mauritania",
+    "dishes": [
+      "Sandwich merguez"
+    ],
+    "review": []
+  },
+  "bf": {
+    "country": "Burkina Faso",
+    "dishes": [
+      "Pain bro"
+    ],
+    "review": []
+  },
+  "bj": {
+    "country": "Benin",
+    "dishes": [
+      "Adowé au pain",
+      "Pain avocat aux sardines",
+      "Spaghettis sautés",
+      "Tchachenga"
+    ],
+    "review": []
+  },
+  "tg": {
+    "country": "Togo",
+    "dishes": [
+      "Ayimolou",
+      "Akassan",
+      "Bouillie de tapioca au lait"
+    ],
+    "review": []
+  },
+  "gn": {
+    "country": "Guinea",
+    "dishes": [
+      "Attiéké au poisson frit",
+      "Lafidi",
+      "Omelette pain"
+    ],
+    "review": []
+  },
+  "sl": {
+    "country": "Sierra Leone",
+    "dishes": [
+      "Attieke",
+      "Cassava Bread and Fish",
+      "Coconut Cookies"
+    ],
+    "review": []
+  },
+  "lr": {
+    "country": "Liberia",
+    "dishes": [
+      "Fried Plantain Chips",
+      "Pepper Kala"
+    ],
+    "review": []
+  },
+  "ga": {
+    "country": "Gabon",
+    "dishes": [
+      "Coupé-coupé"
+    ],
+    "review": []
+  },
+  "cg": {
+    "country": "Republic of the Congo",
+    "dishes": [
+      "Cuisse de poulet braisée",
+      "Peau de porc braisée"
+    ],
+    "review": []
+  },
+  "cf": {
+    "country": "Central African Republic",
+    "dishes": [
+      "Makara (Bangui Fried Dough Beignets)",
+      "Chèvre braisée",
+      "Poisson braisé"
+    ],
+    "review": []
+  },
+  "ss": {
+    "country": "South Sudan",
+    "dishes": [
+      "Rolex"
+    ],
+    "review": []
+  },
+  "dj": {
+    "country": "Djibouti",
+    "dishes": [
+      "Brochettes de viande"
+    ],
+    "review": []
+  },
+  "sc": {
+    "country": "Seychelles",
+    "dishes": [
+      "Breadfruit Chips",
+      "Pork and Pineapple Chapati"
+    ],
+    "review": []
+  },
+  "cv": {
+    "country": "Cabo Verde",
+    "dishes": [
+      "Cachupa Rica",
+      "Pastel com Diabo Dentro (Cape Verdean Tuna Pastries)",
+      "Canja de Galinha Cabo-Verdiana"
+    ],
+    "review": []
+  },
+  "km": {
+    "country": "Comoros",
+    "dishes": [
+      "Mabawa"
+    ],
+    "review": []
+  },
+  "sz": {
+    "country": "Eswatini",
+    "dishes": [
+      "Emagwinya",
+      "Chicken Dust"
+    ],
+    "review": []
+  },
+  "ls": {
+    "country": "Lesotho",
+    "dishes": [
+      "Boerewors Roll"
+    ],
+    "review": []
+  },
+  "gm": {
+    "country": "Gambia",
+    "dishes": [
+      "Akara in Tapalapa",
+      "Ebbeh"
+    ],
+    "review": []
+  },
+  "gw": {
+    "country": "Guinea-Bissau",
+    "dishes": [
+      "Boiled Egg Sandwich",
+      "Arroz Jollof"
+    ],
+    "review": []
+  },
+  "gq": {
+    "country": "Equatorial Guinea",
+    "dishes": [
+      "Plátano asado"
+    ],
+    "review": []
+  },
+  "st": {
+    "country": "São Tomé & Príncipe",
+    "dishes": [
+      "Peixe Grelhado com Banana Pão",
+      "Rissóis de camarão"
+    ],
+    "review": []
+  },
+  "gl": {
+    "country": "Greenland",
+    "dishes": [
+      "Shawarma med sydgrønlandsk lam",
+      "Friterede kammuslinger"
+    ],
+    "review": []
+  },
+  "tm": {
+    "country": "Turkmenistan",
+    "dishes": [
+      "Fitçi"
+    ],
+    "review": [
+      {
+        "name": "Etli Nan",
+        "reason": "ingredient overlap"
+      }
+    ]
+  },
+  "tj": {
+    "country": "Tajikistan",
+    "dishes": [
+      "Sambusa"
+    ],
+    "review": []
+  },
+  "tl": {
+    "country": "Timor-Leste",
+    "dishes": [
+      "Ikan Sabuko (Timorese Tamarind Grilled Mackerel)",
+      "Batar Da'an (Timorese Corn, Pumpkin & Mung Bean Stew)",
+      "Ikan Tunu",
+      "Katupa"
+    ],
+    "review": []
+  },
+  "mv": {
+    "country": "Maldives",
+    "dishes": [
+      "Bajiyaa"
+    ],
+    "review": []
+  },
+  "kp": {
+    "country": "North Korea",
+    "dishes": [
+      "Injogogi Bap"
+    ],
+    "review": []
+  },
+  "kw": {
+    "country": "Kuwait",
+    "dishes": [
+      "Sandwich falafel",
+      "Shawarma dajaj"
+    ],
+    "review": []
+  },
+  "qa": {
+    "country": "Qatar",
+    "dishes": [
+      "Falafel",
+      "Ragag"
+    ],
+    "review": []
+  },
+  "bh": {
+    "country": "Bahrain",
+    "dishes": [
+      "Aloo Basheer",
+      "Khubz bil beid"
+    ],
+    "review": []
+  },
+  "si": {
+    "country": "Slovenia",
+    "dishes": [
+      "Kranjska Klobasa (Slovenian Carniolan Sausage & Mustard)"
+    ],
+    "review": []
+  },
+  "me": {
+    "country": "Montenegro",
+    "dishes": [
+      "Priganice (Montenegrin Golden Honey Doughnuts)"
+    ],
+    "review": []
+  },
+  "mk": {
+    "country": "North Macedonia",
+    "dishes": [
+      "Kebapi",
+      "Simit",
+      "Trileće"
+    ],
+    "review": []
+  },
+  "md": {
+    "country": "Moldova",
+    "dishes": [
+      "Plăcintă cu brânză și mărar"
+    ],
+    "review": []
+  },
+  "lu": {
+    "country": "Luxembourg",
+    "dishes": [
+      "Gromperekichelcher"
+    ],
+    "review": []
+  },
+  "xk": {
+    "country": "Kosovo",
+    "dishes": [
+      "Qebapa in Samun"
+    ],
+    "review": []
+  },
+  "fo": {
+    "country": "Faroe Islands",
+    "dishes": [
+      "French dog"
+    ],
+    "review": []
+  },
+  "bz": {
+    "country": "Belize",
+    "dishes": [
+      "Belizean Garnaches",
+      "Chicken Bollos",
+      "Salbutes",
+      "Panades",
+      "Fry jacks",
+      "Orange Walk tacos"
+    ],
+    "review": [
+      {
+        "name": "Panuchos",
+        "reason": "ingredient overlap"
+      }
+    ]
+  },
+  "ni": {
+    "country": "Nicaragua",
+    "dishes": [
+      "Tacos Fritos",
+      "Enchiladas Nicaragüenses",
+      "Vigorón",
+      "Quesillo"
+    ],
+    "review": []
+  },
+  "bb": {
+    "country": "Barbados",
+    "dishes": [
+      "Bread and two"
+    ],
+    "review": []
+  },
+  "bs": {
+    "country": "Bahamas",
+    "dishes": [
+      "Tropical conch salad"
+    ],
+    "review": []
+  },
+  "lc": {
+    "country": "Saint Lucia",
+    "dishes": [
+      "Green Fig and Saltfish",
+      "Saltfish Accra Fritters",
+      "Bakes and smoked herring"
+    ],
+    "review": []
+  },
+  "ag": {
+    "country": "Antigua & Barbuda",
+    "dishes": [
+      "Goat water"
+    ],
+    "review": []
+  },
+  "gd": {
+    "country": "Grenada",
+    "dishes": [
+      "Grenadian Cod Cakes",
+      "Dal Puri with Goat Curry",
+      "Corn soup",
+      "Chicken roti",
+      "Roadside barbecue chicken"
+    ],
+    "review": []
+  },
+  "dm": {
+    "country": "Dominica",
+    "dishes": [
+      "Kalinago cassava bread"
+    ],
+    "review": []
+  },
+  "mq": {
+    "country": "Martinique",
+    "dishes": [
+      "Accras de légumes",
+      "Accras de morue"
+    ],
+    "review": []
+  },
+  "cw": {
+    "country": "Curaçao",
+    "dishes": [
+      "Chicken ku batata"
+    ],
+    "review": []
+  },
+  "sr": {
+    "country": "Suriname",
+    "dishes": [
+      "Surinamese Saoto Soup",
+      "Surinamese Bara (Crisp Spiced Lentil Flatbread)",
+      "Bakabana",
+      "Broodje bakkeljauw",
+      "Broodje pom",
+      "Petjil",
+      "Phulauri",
+      "Telo met bakkeljauw"
+    ],
+    "review": []
+  },
+  "gf": {
+    "country": "French Guiana",
+    "dishes": [
+      "Beignets de banane",
+      "Bouillon hmong",
+      "Nems au porc et aux crevettes",
+      "Pains aux champignons"
+    ],
+    "review": []
+  },
+  "pf": {
+    "country": "French Polynesia",
+    "dishes": [
+      "Chao mein",
+      "Riz cantonnais mixte"
+    ],
+    "review": []
+  },
+  "to": {
+    "country": "Tonga",
+    "dishes": [
+      "Keke fa’i"
+    ],
+    "review": []
+  },
+  "vu": {
+    "country": "Vanuatu",
+    "dishes": [
+      "Tuluk Pork-Stuffed Cassava"
+    ],
+    "review": []
+  },
+  "nc": {
+    "country": "New Caledonia",
+    "dishes": [
+      "Nem au bœuf",
+      "Sandwich américain",
+      "Sandwich omelette jambon"
+    ],
+    "review": []
+  },
+  "sb": {
+    "country": "Solomon Islands",
+    "dishes": [
+      "Leaf-roasted reef fish"
+    ],
+    "review": []
+  },
+  "gu": {
+    "country": "Guam",
+    "dishes": [
+      "Banana lumpia",
+      "Barbecue chicken with red rice"
+    ],
+    "review": []
+  },
+  "ck": {
+    "country": "Cook Islands",
+    "dishes": [
+      "Fresh Off the Boat sandwich"
+    ],
+    "review": []
+  },
+  "pw": {
+    "country": "Palau",
+    "dishes": [
+      "Eluit el kim"
+    ],
+    "review": []
+  },
+  "hk": {
+    "country": "Hong Kong",
+    "dishes": [
+      "Jin Yeung Saam Bou",
+      "Che Jai Min",
+      "Put Chai Ko",
+      "Yu Yuk Siu Mai"
+    ],
+    "review": []
+  },
+  "mo": {
+    "country": "Macau",
+    "dishes": [
+      "Wantan Min",
+      "Ha Zi Lo Min",
+      "Haai Juk"
+    ],
+    "review": []
+  },
+  "ad": {
+    "country": "Andorra",
+    "dishes": [
+      "Andorran Escudella"
+    ],
+    "review": []
+  },
+  "mc": {
+    "country": "Monaco",
+    "dishes": [
+      "Barbajuan",
+      "Cannestreli"
+    ],
+    "review": []
+  },
+  "sm": {
+    "country": "San Marino",
+    "dishes": [
+      "Piadina"
+    ],
+    "review": []
+  },
+  "li": {
+    "country": "Liechtenstein",
+    "dishes": [
+      "Liechtenstein Käsknöpfle with Applesauce",
+      "Sweet Ribel"
+    ],
+    "review": []
+  },
+  "gi": {
+    "country": "Gibraltar",
+    "dishes": [
+      "Gibraltar Calentita Chickpea Bake"
+    ],
+    "review": []
+  },
+  "je": {
+    "country": "Channel Islands",
+    "dishes": [
+      "Jersey Wonders"
+    ],
+    "review": []
+  },
+  "re": {
+    "country": "Réunion",
+    "dishes": [
+      "Bonbons Cravate",
+      "Pain Bouchon Gratiné"
+    ],
+    "review": []
+  },
+  "bm": {
+    "country": "Bermuda",
+    "dishes": [
+      "Bermuda fish sandwich"
+    ],
+    "review": []
+  },
+  "gp": {
+    "country": "Guadeloupe",
+    "dishes": [
+      "Agoulou",
+      "Kassav au coco"
+    ],
+    "review": []
+  },
+  "aw": {
+    "country": "Aruba",
+    "dishes": [
+      "Patacón"
+    ],
+    "review": []
+  },
+  "ky": {
+    "country": "Cayman Islands",
+    "dishes": [
+      "East End fried snapper"
+    ],
+    "review": []
+  },
+  "vc": {
+    "country": "Saint Vincent & the Grenadines",
+    "dishes": [
+      "Vincentian Roasted Breadfruit & Fried Jackfish",
+      "Tobago Cays lobster barbecue"
+    ],
+    "review": []
+  },
+  "kn": {
+    "country": "Saint Kitts & Nevis",
+    "dishes": [
+      "Tamarind Balls",
+      "Sugar cake"
+    ],
+    "review": []
+  },
+  "vi": {
+    "country": "U.S. Virgin Islands",
+    "dishes": [
+      "Pâté",
+      "Fried Johnny Cake"
+    ],
+    "review": []
+  },
+  "tc": {
+    "country": "Turks & Caicos",
+    "dishes": [
+      "Turks and Caicos Conch Salad",
+      "Crab and rice"
+    ],
+    "review": []
+  },
+  "fm": {
+    "country": "Micronesia",
+    "dishes": [
+      "Yap banana bread",
+      "Yapese pounded breadfruit"
+    ],
+    "review": []
+  }
+}

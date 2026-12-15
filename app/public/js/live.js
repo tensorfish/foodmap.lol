@@ -10,7 +10,7 @@
  * Gracefully stays hidden and zero-noise when running locally without the Worker.
  */
 
-import { ANALYTICS_VERSION, matchResponse, searchOutcome } from './telemetry.js?v=17';
+import { ANALYTICS_VERSION, matchResponse, searchOutcome } from './telemetry.js?v=19';
 import { variantId } from './identity.js';
 
 const DEDUPE_STORAGE_KEY = 'foodmap-live-seen-v2';

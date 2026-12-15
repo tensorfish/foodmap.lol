@@ -1,9 +1,9 @@
-import { loadFlavorEngine } from '/model/flavorEngine.js?v=16.1';
+import { loadFlavorEngine } from '/model/flavorEngine.js?v=16.2';
 import { VectorInstrumentCanvas } from '/canvasInstrument.js?v=11.40';
 import { audio } from '/js/audio.js?v=11.33';
 import { renderFlagHtml } from '/js/flags.js?v=11.33';
-import { createLiveClient } from '/js/live.js?v=16.1';
-import { cleanSearchText } from '/js/telemetry.js?v=17';
+import { createLiveClient } from '/js/live.js?v=16.2';
+import { cleanSearchText } from '/js/telemetry.js?v=19';
 
 const STORAGE_SAVED = 'foodmap-saved-v2';
 const LEGACY_SAVED = 'foodmap-saved-v1';
@@ -17,7 +17,7 @@ const CANCEL_THRESHOLD = 0.15;
 const GLOBE_CANCEL_PX = 18;
 const CRAFT_CANCEL_PX = 24;
 const QUICK_SEARCH_CHIPS = ['Ramen', 'Pizza', 'Biryani', 'Tacos', 'Pasta', 'Rendang'];
-const DISCOVERY_CHIPS = ['Chocolate', 'Spicy noodles', 'Comfort food', 'Like biryani'];
+const DISCOVERY_CHIPS = ['Street food', 'Chocolate', 'Spicy noodles', 'Comfort food', 'Like biryani'];
 const SEARCH_PAGE = 18;
 const PLACE_PAGE = 60;
 
@@ -2404,6 +2404,7 @@ function openSpecSheet(dish, relation = null) {
     <h2 class="spec-title">${esc(dish.name)}</h2>
     ${renderContextChipsHtml(dish, { max: 3, extraClass: 'is-spec' })}
     <p class="spec-blurb">${esc(cleanCulinaryNote(dish))}</p>
+    ${dish.streetFood ? `<p class="spec-blurb">Street food · ${esc(dish.streetFood.place)} · <a href="${esc(dish.streetFood.source)}" target="_blank" rel="noopener noreferrer">Source</a></p>` : ''}
 
     ${hasBridge ? `
       <div class="spec-bridge">
@@ -2694,7 +2695,7 @@ function renderSearchBody() {
   const visible = hits.slice(0, state.searchLimit);
   state.searchResults = visible.map(h => state.engine.getDish(h.id));
   const constrained = vegan || /\b(vegan|vegetarian)\b/i.test(q.normalize('NFD').replace(/\p{M}/gu, '')) || Boolean(state.searchCourse);
-  const country = !constrained && countryId && getCountryById(countryId);
+  const country = !constrained && !catalog.streetFood && countryId && getCountryById(countryId);
   const canCompare = country && getCurrentDish() && getCurrentDish().countryId !== countryId;
   const countryIds = new Set();
   for (const hit of hits) countryIds.add(hit.countryId);

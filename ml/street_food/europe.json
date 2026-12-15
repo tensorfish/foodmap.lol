@@ -1,0 +1,1732 @@
+[
+  {
+    "country": "ad",
+    "name": "Escudella de Sant Antoni",
+    "place": "Andorra la Vella",
+    "description": "On the saint’s feast day, cooks share out bowls of meat, vegetables, noodles and beans in Plaça Guillemó.",
+    "ingredients": [
+      "sausage",
+      "carrot",
+      "cabbage",
+      "potato",
+      "pasta",
+      "rice",
+      "chickpea",
+      "bean"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.altaveu.com/reportatges/escudella-plogui-no-plogui_72829_102.html",
+    "aliases": [
+      "Andorran Escudella"
+    ]
+  },
+  {
+    "country": "al",
+    "name": "Byrek me gjizë",
+    "place": "Tirana",
+    "description": "Stalls at Pazari i Ri cut slices from shallow trays of flaky pastry layered with white curd cheese.",
+    "ingredients": [
+      "phyllo",
+      "curd cheese",
+      "vegetable oil"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://tiranaalbaniatravel.com/guides/byrek/"
+  },
+  {
+    "country": "am",
+    "name": "Ժենգյալով հաց",
+    "place": "Mergelyan Shuka, Yerevan",
+    "description": "At the open-air market, cooks fill very thin flatbread with chopped herbs and onions.",
+    "ingredients": [
+      "flour",
+      "onion",
+      "mixed herb"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://armenia.travel/articles/farmers-markets-in-armenia/",
+    "aliases": [
+      "Zhingyalov hats"
+    ]
+  },
+  {
+    "country": "at",
+    "name": "Käsekrainer",
+    "place": "Vienna",
+    "description": "Würstelstand customers choose sweet or hot mustard to go with this cheese-filled sausage.",
+    "ingredients": [
+      "sausage",
+      "cheese",
+      "mustard"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.wien.info/en/dine-drink/viennese-cuisine/hot-dog-stands-348128"
+  },
+  {
+    "country": "au",
+    "name": "Democracy sausage",
+    "place": "Australia",
+    "description": "Election-day volunteers grill sausages and fold each into a slice of bread with onions and sauce.",
+    "ingredients": [
+      "sausage",
+      "bread",
+      "onion",
+      "tomato sauce"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://pantryhand.com/street-food/sydney/",
+    "aliases": [
+      "Sausage sizzle"
+    ]
+  },
+  {
+    "country": "au",
+    "name": "Dim sim",
+    "place": "Melbourne",
+    "description": "A large local dumpling of pork and cabbage sold steamed or deep-fried at markets and chip shops.",
+    "ingredients": [
+      "pork",
+      "cabbage",
+      "dumpling wrapper"
+    ],
+    "method": "steam",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://pantryhand.com/street-food/sydney/"
+  },
+  {
+    "country": "az",
+    "name": "Qutab",
+    "place": "Baku",
+    "description": "Thin folded flatbreads are cooked on a griddle with a filling of chopped fresh greens.",
+    "ingredients": [
+      "flour",
+      "mixed herb"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://azerbaijantraveller.com/street-food-tour-baku/",
+    "aliases": [
+      "Gutab"
+    ]
+  },
+  {
+    "country": "ba",
+    "name": "Bosnian Ćevapi",
+    "place": "Sarajevo",
+    "description": "Grill shops in Baščaršija steam somun over the meat before filling it with grilled mince rolls.",
+    "ingredients": [
+      "ground beef",
+      "ground lamb",
+      "bread",
+      "onion"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://balkanwanders.com/balkan-street-food-guide/",
+    "aliases": [
+      "Ćevapi"
+    ]
+  },
+  {
+    "country": "ba",
+    "name": "Burek",
+    "place": "Sarajevo",
+    "description": "Buregdžinicas bake coils of thin pastry around minced meat and sell portions with yogurt.",
+    "ingredients": [
+      "phyllo",
+      "ground beef",
+      "yogurt"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://balkanwanders.com/balkan-street-food-guide/"
+  },
+  {
+    "country": "ba",
+    "name": "Zeljanica",
+    "place": "Sarajevo",
+    "description": "In Sarajevo pie shops, the name distinguishes the spinach filling from meat burek and cheese sirnica.",
+    "ingredients": [
+      "phyllo",
+      "spinach"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://balkanwanders.com/balkan-street-food-guide/"
+  },
+  {
+    "country": "be",
+    "name": "Liège Waffles",
+    "place": "Liège",
+    "description": "Pearl sugar caramelises in the hot iron, giving this October fair snack a crunchy crust.",
+    "ingredients": [
+      "flour",
+      "pearl sugar",
+      "butter",
+      "yeast"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.visitezliege.be/en/page/authentique-gaufre-de-liege",
+    "aliases": [
+      "Gaufre de Liège"
+    ]
+  },
+  {
+    "country": "bg",
+    "name": "Кебапче",
+    "place": "Sofia",
+    "description": "Grill counters near tram stops serve a long, ridged roll of minced meat in bread.",
+    "ingredients": [
+      "ground pork",
+      "ground beef",
+      "cumin",
+      "bread",
+      "roasted red pepper",
+      "tomato"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visit-sofia.org/street-food-sofia/",
+    "aliases": [
+      "Kebapche"
+    ]
+  },
+  {
+    "country": "bg",
+    "name": "Кюфте в питка",
+    "place": "Sofia",
+    "description": "Kiosks serve round onion-studded meat patties in a soft bun spread with pepper and tomato relish.",
+    "ingredients": [
+      "ground beef",
+      "ground pork",
+      "onion",
+      "bread",
+      "roasted red pepper",
+      "tomato"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visit-sofia.org/street-food-sofia/",
+    "aliases": [
+      "Kyufte v pitka"
+    ]
+  },
+  {
+    "country": "by",
+    "name": "Draniki Potato Pancakes",
+    "place": "Minsk",
+    "description": "Cooks at the Zelenaya Gavan food festival fry grated potatoes in small, flat rounds.",
+    "ingredients": [
+      "potato",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://stiribelarus.com/festival-gastronomic-cu-piata-fermiera-la-zelenaya-gavan/",
+    "aliases": [
+      "Дранікі"
+    ]
+  },
+  {
+    "country": "ch",
+    "name": "Swiss Raclette",
+    "place": "Montreux",
+    "description": "Market huts serve melted cheese over potatoes with pickled pearl onions and small gherkins.",
+    "ingredients": [
+      "raclette cheese",
+      "potato",
+      "onion",
+      "pickled cucumber"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://diaryofamadhausfrau.com/2015/12/a-visit-to-christmas-market-in-montreux.html",
+    "aliases": [
+      "Raclette"
+    ]
+  },
+  {
+    "country": "ck",
+    "name": "Fresh Off the Boat sandwich",
+    "place": "Rarotonga",
+    "description": "The Mooring serves crumbed, fried mahi-mahi in Turkish bread with lime mayonnaise.",
+    "ingredients": [
+      "white fish",
+      "breadcrumbs",
+      "bread",
+      "lime",
+      "mayonnaise",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://foodandtravel.com/travel/inspiration/missed-the-blue-skies",
+    "aliases": [
+      "FOB sandwich"
+    ]
+  },
+  {
+    "country": "cy",
+    "name": "Κούπες",
+    "place": "Cyprus",
+    "description": "Vendors fry pointed bulgur shells stuffed with minced meat, plenty of onion and parsley.",
+    "ingredients": [
+      "bulgur",
+      "flour",
+      "onion",
+      "parsley",
+      "ground pork",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.kopiaste.org/2007/12/koupes/",
+    "aliases": [
+      "Koupes"
+    ]
+  },
+  {
+    "country": "cz",
+    "name": "Czech Trdelník",
+    "place": "Prague",
+    "description": "Stalls turn spirals of dough over a fire until the sugar caramelises, then add cinnamon and almonds.",
+    "ingredients": [
+      "flour",
+      "butter",
+      "vanilla sugar",
+      "almond",
+      "cinnamon"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://english.radio.cz/old-bohemian-trdelnik-8286412",
+    "aliases": [
+      "Trdelník"
+    ]
+  },
+  {
+    "country": "de",
+    "name": "Kaiserschmarrn mit Apfelmus",
+    "place": "Osnabrück",
+    "description": "Christmas market stalls dust torn pieces of fluffy pancake with icing sugar and serve applesauce.",
+    "ingredients": [
+      "flour",
+      "egg",
+      "milk",
+      "powdered sugar",
+      "applesauce"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://weihnachtszauber-osnabrueck.de/food_drinks"
+  },
+  {
+    "country": "de",
+    "name": "Reibekuchen",
+    "place": "Osnabrück",
+    "description": "At the Christmas market, cooks pair potato pancakes straight from the pan with applesauce.",
+    "ingredients": [
+      "potato",
+      "vegetable oil",
+      "applesauce"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://weihnachtszauber-osnabrueck.de/food_drinks"
+  },
+  {
+    "country": "dk",
+    "name": "Pølse i svøb",
+    "place": "Copenhagen",
+    "description": "A bacon-wrapped sausage from the hot dog cart, topped with fried onion and cucumber pickles.",
+    "ingredients": [
+      "sausage",
+      "bacon",
+      "dog bun",
+      "onion",
+      "pickled cucumber",
+      "mustard"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.visitcopenhagen.com/copenhagen/eat-drink/street-food-and-take-away/legendary-tale-hotdogs-denmark"
+  },
+  {
+    "country": "ee",
+    "name": "Verivorst hapukapsaga",
+    "place": "Tallinn",
+    "description": "Christmas market stalls serve hot blood sausages with a heap of sauerkraut and potatoes.",
+    "ingredients": [
+      "blood sausage",
+      "sauerkraut",
+      "potato"
+    ],
+    "method": "roast",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://christmasmarket.ee/en/"
+  },
+  {
+    "country": "es",
+    "name": "Bocadillo de calamares",
+    "place": "Madrid",
+    "description": "Around Plaza Mayor, bread rolls come packed with rings of squid fried in a flour coating.",
+    "ingredients": [
+      "bread",
+      "calamari",
+      "flour",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://madridauthority.com/en/articles/bocadillo-de-calamares"
+  },
+  {
+    "country": "fi",
+    "name": "Paistetut muikut",
+    "place": "Helsinki",
+    "description": "Summer stalls fry small lake fish whole and serve them in paper cones or alongside rye bread.",
+    "ingredients": [
+      "freshwater fish",
+      "flour",
+      "rye bread"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://helsinkifoodtour.com/vendace/",
+    "aliases": [
+      "Fried vendace"
+    ]
+  },
+  {
+    "country": "fj",
+    "name": "Aloo roti pocket",
+    "place": "Nadi",
+    "description": "Bakeries near the municipal market fold griddle bread around a spiced potato curry for takeaway.",
+    "ingredients": [
+      "flour",
+      "potato",
+      "onion",
+      "garlic",
+      "ginger",
+      "turmeric",
+      "cumin"
+    ],
+    "method": "stew",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.fijitravel.org/posts/fijian-street-food"
+  },
+  {
+    "country": "fj",
+    "name": "Dhal and roti",
+    "place": "Fiji",
+    "description": "Soft rounds of griddle bread accompany a bowl of spiced split lentils at Indo-Fijian counters.",
+    "ingredients": [
+      "lentil",
+      "flour",
+      "onion",
+      "garlic",
+      "ginger",
+      "turmeric",
+      "cumin"
+    ],
+    "method": "stew",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.fijitravel.org/posts/fijian-street-food"
+  },
+  {
+    "country": "fj",
+    "name": "Onion bhaji",
+    "place": "Nadi",
+    "description": "Stallholders dip sliced onions in a spiced chickpea batter and fry them in small clusters.",
+    "ingredients": [
+      "onion",
+      "chickpea flour",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.fijitravel.org/posts/fijian-street-food"
+  },
+  {
+    "country": "fj",
+    "name": "Potato samosa",
+    "place": "Lautoka",
+    "description": "A triangle of wheat pastry encloses spiced mash, fried until the crust blisters at market stalls.",
+    "ingredients": [
+      "flour",
+      "potato",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.fijitravel.org/posts/fijian-street-food"
+  },
+  {
+    "country": "fm",
+    "name": "Yap banana bread",
+    "place": "Colonia, Yap",
+    "description": "At Yap Day stalls, local bananas sweeten a baked loaf sold alongside steamed breadfruit.",
+    "ingredients": [
+      "banana",
+      "flour"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://guam.stripes.com/travel/yap-day-one-of-the-most-authentic-cultural-celebrations-in-the-world.html"
+  },
+  {
+    "country": "fm",
+    "name": "Yapese pounded breadfruit",
+    "place": "Colonia, Yap",
+    "description": "Yap Day food booths serve pounded breadfruit steamed in banana leaf parcels.",
+    "ingredients": [
+      "breadfruit"
+    ],
+    "method": "steam",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://guam.stripes.com/travel/yap-day-one-of-the-most-authentic-cultural-celebrations-in-the-world.html"
+  },
+  {
+    "country": "fo",
+    "name": "French dog",
+    "place": "Faroe Islands",
+    "description": "A grilled sausage slips into a hollow warm bun with a mayonnaise, curry and mustard dressing.",
+    "ingredients": [
+      "sausage",
+      "dog bun",
+      "mayonnaise",
+      "curry powder",
+      "mustard"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.salon.com/2024/11/18/on-the-remote-faroe-islands-its-gas-station-hot-dogs-are-a-major-culinary-delight/"
+  },
+  {
+    "country": "fr",
+    "name": "Socca Niçoise",
+    "place": "Nice",
+    "description": "Vendors cut portions from a wide, thin chickpea pancake with crisp edges and a soft centre.",
+    "ingredients": [
+      "chickpea flour",
+      "olive oil",
+      "black pepper"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.foodtour.info/best-street-food-in-europe",
+    "aliases": [
+      "Socca"
+    ]
+  },
+  {
+    "country": "gb",
+    "name": "Kappacasein cheese toastie",
+    "place": "Borough Market, London",
+    "description": "A market stall grills sourdough sandwiches with cheddar, raclette cheese, onions and leeks.",
+    "ingredients": [
+      "bread",
+      "cheddar",
+      "raclette cheese",
+      "onion",
+      "leek"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://boroughmarket.org.uk/traders/kappacasein/"
+  },
+  {
+    "country": "ge",
+    "name": "ლობიანი",
+    "place": "Tbilisi",
+    "description": "At Dezerter Bazaar, vendors bake rounds of bread stuffed with mashed beans, onion and garlic.",
+    "ingredients": [
+      "flour",
+      "kidney bean",
+      "onion",
+      "garlic",
+      "coriander spice"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://visit-tbilisi.com/street-food-tbilisi/",
+    "aliases": [
+      "Lobiani"
+    ]
+  },
+  {
+    "country": "ge",
+    "name": "რაჭული ლობიანი",
+    "place": "Racha",
+    "description": "In this mountain version of bean bread, smoked pork enriches the mashed filling.",
+    "ingredients": [
+      "flour",
+      "kidney bean",
+      "smoked pork",
+      "onion",
+      "garlic"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visit-tbilisi.com/street-food-tbilisi/",
+    "aliases": [
+      "Rachuli lobiani"
+    ]
+  },
+  {
+    "country": "ge",
+    "name": "ფენოვანი ხაჭაპური",
+    "place": "Tbilisi",
+    "description": "Bakery windows sell flaky parcels of puff pastry folded around a cheese filling.",
+    "ingredients": [
+      "puff pastry",
+      "cheese"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://visit-tbilisi.com/street-food-tbilisi/",
+    "aliases": [
+      "Penovani khachapuri"
+    ]
+  },
+  {
+    "country": "gi",
+    "name": "Calentita",
+    "place": "Gibraltar",
+    "description": "Street sellers traditionally portioned out this thick chickpea bake made with olive oil.",
+    "ingredients": [
+      "chickpea flour",
+      "olive oil",
+      "black pepper"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://gibraltar-intro.blogspot.com/2018/10/2018-gibraltars-hawkers-vendors-and_15.html",
+    "aliases": [
+      "Gibraltar Calentita Chickpea Bake"
+    ]
+  },
+  {
+    "country": "gr",
+    "name": "Bougatsa",
+    "place": "Thessaloniki",
+    "description": "In the sweet breakfast version, pastry encloses a soft filling of milk and semolina custard.",
+    "ingredients": [
+      "phyllo",
+      "milk",
+      "semolina",
+      "sugar"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://balkanwanders.com/balkan-street-food-guide/"
+  },
+  {
+    "country": "gr",
+    "name": "Koulouri Thessalonikis",
+    "place": "Thessaloniki",
+    "description": "Bread carts sell slender, crunchy sesame rings to people on their way to work.",
+    "ingredients": [
+      "flour",
+      "sesame seed",
+      "yeast"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://balkanwanders.com/balkan-street-food-guide/"
+  },
+  {
+    "country": "gu",
+    "name": "Banana lumpia",
+    "place": "Hagåtña",
+    "description": "Wednesday night market vendors sell crisp fried rolls filled with banana.",
+    "ingredients": [
+      "banana",
+      "flour",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.stripes.com/living/2013-03-12/after-hours%3A-find-food%2C-culture-at-guam%27s-chamorro-village-2329427.html"
+  },
+  {
+    "country": "gu",
+    "name": "Barbecue chicken with red rice",
+    "place": "Hagåtña",
+    "description": "A night market plate pairs skewered chicken from the grill with annatto-tinted rice.",
+    "ingredients": [
+      "chicken",
+      "rice",
+      "annatto"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.stripes.com/living/2013-03-12/after-hours%3A-find-food%2C-culture-at-guam%27s-chamorro-village-2329427.html"
+  },
+  {
+    "country": "hr",
+    "name": "Češnjovka",
+    "place": "Samobor",
+    "description": "A garlicky pork sausage served in a bun with mustard from the same town.",
+    "ingredients": [
+      "pork",
+      "garlic",
+      "bread",
+      "mustard"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://thefoodhog.com/street-food-in-croatia"
+  },
+  {
+    "country": "hr",
+    "name": "Palačinke",
+    "place": "Croatia",
+    "description": "Vendors roll thin pancakes around sweet fillings such as chocolate and hazelnut spread.",
+    "ingredients": [
+      "flour",
+      "egg",
+      "milk",
+      "chocolate",
+      "hazelnut"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://thefoodhog.com/street-food-in-croatia"
+  },
+  {
+    "country": "hr",
+    "name": "Uštipci sa sirom",
+    "place": "Croatia",
+    "description": "Small pieces of dough puff up in hot oil for a breakfast snack served with cheese.",
+    "ingredients": [
+      "flour",
+      "vegetable oil",
+      "cheese"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://thefoodhog.com/street-food-in-croatia"
+  },
+  {
+    "country": "hr",
+    "name": "Viška pogača",
+    "place": "Vis",
+    "description": "Olive oil enriches this bakery pie, cut into squares to show the onion and sardine filling.",
+    "ingredients": [
+      "flour",
+      "sardine",
+      "onion",
+      "olive oil"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://thefoodhog.com/street-food-in-croatia"
+  },
+  {
+    "country": "hu",
+    "name": "Lángos",
+    "place": "Budapest",
+    "description": "At the Central Market Hall, fried rounds of bread are spread with garlic, sour cream and grated cheese.",
+    "ingredients": [
+      "flour",
+      "vegetable oil",
+      "garlic",
+      "sour cream",
+      "cheese"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://theflaskhalffull.com/2025/12/03/%F0%9F%87%AD%F0%9F%87%BA-a-food-tour-of-budapest-you-only-think-youre-full/comment-page-1/"
+  },
+  {
+    "country": "ie",
+    "name": "Spice bag",
+    "place": "Dublin",
+    "description": "Chinese takeaways toss crispy chicken and chips with peppers, chilli and seasoning in a paper bag.",
+    "ingredients": [
+      "chicken",
+      "potato",
+      "bell pepper",
+      "chili",
+      "onion",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.irishtimes.com/life-and-style/food-and-drink/spice-bag-how-to-make-ireland-s-favourite-takeaway-dish-at-home-1.2952098",
+    "aliases": [
+      "Spicebag"
+    ]
+  },
+  {
+    "country": "is",
+    "name": "Pylsa með öllu",
+    "place": "Reykjavík",
+    "description": "The all-in order at a hot dog stand includes raw and fried onions, ketchup, mustard and remoulade.",
+    "ingredients": [
+      "lamb",
+      "beef",
+      "pork",
+      "dog bun",
+      "onion",
+      "ketchup",
+      "mustard"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://guidetoiceland.is/history-culture/food-in-iceland",
+    "aliases": [
+      "Pulsa með öllu",
+      "Pylsa"
+    ]
+  },
+  {
+    "country": "it",
+    "name": "Babbaluci",
+    "place": "Palermo",
+    "description": "Small land snails are boiled and seasoned for a street snack in the Sicilian capital.",
+    "ingredients": [
+      "snail",
+      "garlic",
+      "olive oil"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.visitsicily.info/en/sapore/palermo-street-food-3/"
+  },
+  {
+    "country": "it",
+    "name": "Pane e panelle",
+    "place": "Palermo",
+    "description": "Chickpea fritters go straight from the oil into a sesame roll with a squeeze of lemon.",
+    "ingredients": [
+      "chickpea flour",
+      "vegetable oil",
+      "bread",
+      "sesame seed",
+      "lemon"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.epicsicily.it/en/get-inspired/palermo-street-food-guide"
+  },
+  {
+    "country": "it",
+    "name": "Sfincione",
+    "place": "Palermo",
+    "description": "Vans sell slices of thick bread topped with tomato, onion, caciocavallo and crisp crumbs.",
+    "ingredients": [
+      "flour",
+      "tomato sauce",
+      "onion",
+      "oregano",
+      "cheese",
+      "breadcrumbs"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.epicsicily.it/en/get-inspired/palermo-street-food-guide",
+    "aliases": [
+      "Sfinciuni"
+    ]
+  },
+  {
+    "country": "je",
+    "name": "Jersey Wonders",
+    "place": "St Lawrence",
+    "description": "At parish markets, shoppers buy twisted pieces of sweet dough fried to a golden brown.",
+    "ingredients": [
+      "flour",
+      "egg",
+      "sugar",
+      "butter",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://stlawrence.je/market-day-reminder-friday-1-april/",
+    "aliases": [
+      "Mèrvelles"
+    ]
+  },
+  {
+    "country": "li",
+    "name": "Käsknöpfle mit Apfelmus",
+    "place": "Vaduz",
+    "description": "At the Christmas market a side of applesauce accompanies small boiled dumplings tossed with cheese.",
+    "ingredients": [
+      "flour",
+      "egg",
+      "cheese",
+      "applesauce"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://atlasadventured.com/vaduz-christmas-market-experience/",
+    "aliases": [
+      "Liechtenstein Käsknöpfle with Applesauce"
+    ]
+  },
+  {
+    "country": "li",
+    "name": "Sweet Ribel",
+    "place": "Vaduz",
+    "description": "A sweet market version of cornmeal cooked with milk and cream is served warm in winter.",
+    "ingredients": [
+      "cornmeal",
+      "milk",
+      "heavy cream",
+      "sugar"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://atlasadventured.com/vaduz-christmas-market-experience/",
+    "aliases": [
+      "Ribel"
+    ]
+  },
+  {
+    "country": "lt",
+    "name": "Kibinai",
+    "place": "Trakai",
+    "description": "Visitors take these crescent-shaped Karaim meat pastries to the lakeside to eat with a castle view.",
+    "ingredients": [
+      "flour",
+      "lamb",
+      "onion"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.govilnius.lt/visit-vilnius/day-trips-near-vilnius/enjoy-slow-living-in-trakai-on-a-day-trip-near-vilnius"
+  },
+  {
+    "country": "lu",
+    "name": "Gromperekichelcher",
+    "place": "Luxembourg",
+    "description": "At fairs, grated potato pancakes flecked with parsley are fried and served warm with applesauce.",
+    "ingredients": [
+      "potato",
+      "onion",
+      "parsley",
+      "egg",
+      "vegetable oil",
+      "applesauce"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://luxembourg.public.lu/en/society-and-culture/culinary-delights/gromperekichelcher.html"
+  },
+  {
+    "country": "lv",
+    "name": "Pīrāgi",
+    "place": "Riga Central Market",
+    "description": "Pastry counters sell small baked rolls concealing a savoury bacon filling.",
+    "ingredients": [
+      "flour",
+      "bacon",
+      "onion",
+      "yeast"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.foodtour.info/riga-central-market-cheap-eats-guide-2026/",
+    "aliases": [
+      "Piragi Latvian Bacon Rolls"
+    ]
+  },
+  {
+    "country": "mc",
+    "name": "Barbajuan",
+    "place": "La Condamine",
+    "description": "Small fried parcels of pastry with a chard and cheese filling are sold at the market.",
+    "ingredients": [
+      "flour",
+      "swiss chard",
+      "ricotta",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.monte-carlo.mc/en/visits/condamine-monaco/",
+    "aliases": [
+      "Barbagiuan"
+    ]
+  },
+  {
+    "country": "md",
+    "name": "Plăcintă cu brânză și mărar",
+    "place": "Moldova",
+    "description": "A salty white cheese and dill filling sits inside a fried pastry sold in corner markets.",
+    "ingredients": [
+      "flour",
+      "cheese",
+      "dill",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://eatyourworld.com/blog/dish-spotlight-placinta-the-republic-of-moldova/"
+  },
+  {
+    "country": "me",
+    "name": "Priganice",
+    "place": "Virpazar",
+    "description": "Visitors queue at festival stalls for small, puffy bites of fried dough, often eaten with honey.",
+    "ingredients": [
+      "flour",
+      "yeast",
+      "vegetable oil",
+      "honey"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://en.vijesti.me/news-b/society/747765/The-27th-Wine-and-Char-Festival-has-begun-in-Virpazar--a-weekend-dedicated-to-local-products",
+    "aliases": [
+      "Priganice (Montenegrin Golden Honey Doughnuts)"
+    ]
+  },
+  {
+    "country": "mk",
+    "name": "Kebapi",
+    "place": "Skopje",
+    "description": "Old Bazaar grill kiosks serve small charcoal-grilled meat rolls with bread, onion and pepper relish.",
+    "ingredients": [
+      "ground beef",
+      "bread",
+      "onion",
+      "bell pepper"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://macedonia-car-rental.com/blog/skopje-street-food-guide",
+    "aliases": [
+      "Ќебапи"
+    ]
+  },
+  {
+    "country": "mk",
+    "name": "Simit",
+    "place": "Skopje",
+    "description": "Pushcart vendors in the Old Bazaar sell crisp bread rings covered with sesame seeds.",
+    "ingredients": [
+      "flour",
+      "sesame seed",
+      "yeast"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://macedonia-car-rental.com/blog/skopje-street-food-guide"
+  },
+  {
+    "country": "mk",
+    "name": "Trileće",
+    "place": "Skopje",
+    "description": "Confectioners soak sponge cake in three kinds of milk and finish the top with caramel.",
+    "ingredients": [
+      "flour",
+      "egg",
+      "milk",
+      "condensed milk",
+      "caramel"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://balkanwanders.com/balkan-street-food-guide/",
+    "aliases": [
+      "Trilece"
+    ]
+  },
+  {
+    "country": "mt",
+    "name": "Imqaret",
+    "place": "St Julian’s",
+    "description": "Festa stalls hand out hot paper parcels of fried pastry folded around a date filling.",
+    "ingredients": [
+      "date",
+      "flour",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.stjuliansguide.com/city/st-julian-s/articles/three-days-when-st-julian-s-eats-in-the-street"
+  },
+  {
+    "country": "mt",
+    "name": "Qubbajt",
+    "place": "St Julian’s",
+    "description": "At the parish feast, vendors slice slabs of almond nougat in both soft and brittle styles.",
+    "ingredients": [
+      "almond",
+      "honey",
+      "sugar",
+      "egg"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.stjuliansguide.com/city/st-julian-s/articles/three-days-when-st-julian-s-eats-in-the-street"
+  },
+  {
+    "country": "nc",
+    "name": "Nem au bœuf",
+    "place": "Nouméa",
+    "description": "A savoury beef filling sits inside the crisp fried wrapper of this local take on a spring roll.",
+    "ingredients": [
+      "beef",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.b-kyu.com/2012/08/noumea-new-caledonia-snacks-food.html"
+  },
+  {
+    "country": "nc",
+    "name": "Sandwich américain",
+    "place": "Nouméa",
+    "description": "Chopped hamburger patty and hot chips share a single baguette at local sandwich counters.",
+    "ingredients": [
+      "french bread",
+      "ground beef",
+      "potato",
+      "vegetable oil"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.b-kyu.com/2012/08/noumea-new-caledonia-snacks-food.html"
+  },
+  {
+    "country": "nc",
+    "name": "Sandwich omelette jambon",
+    "place": "Nouméa",
+    "description": "Street counters fill crisp French baguettes with warm omelette, ham, cheese and tomato.",
+    "ingredients": [
+      "french bread",
+      "egg",
+      "ham",
+      "cheese",
+      "tomato"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.b-kyu.com/2012/08/noumea-new-caledonia-snacks-food.html"
+  },
+  {
+    "country": "nl",
+    "name": "Broodje haring",
+    "place": "Amsterdam",
+    "description": "At the herring cart, ask for a roll to get the cured fish as a sandwich with onions and pickles.",
+    "ingredients": [
+      "bread",
+      "herring",
+      "onion",
+      "pickled cucumber"
+    ],
+    "method": "raw",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.iamsterdam.com/en/see-and-do/restaurant-and-bars/dutch-foods-to-try"
+  },
+  {
+    "country": "nl",
+    "name": "Kibbeling",
+    "place": "Amsterdam",
+    "description": "Fish stalls serve pieces of battered white fish hot with lemon and a herbed mayonnaise.",
+    "ingredients": [
+      "white fish",
+      "flour",
+      "vegetable oil",
+      "lemon",
+      "mayonnaise"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.iamsterdam.com/en/see-and-do/restaurant-and-bars/dutch-foods-to-try"
+  },
+  {
+    "country": "nl",
+    "name": "Patatje oorlog",
+    "place": "Amsterdam",
+    "description": "A cone of thick fries comes covered with peanut sauce, mayonnaise and chopped onions.",
+    "ingredients": [
+      "potato",
+      "vegetable oil",
+      "peanut sauce",
+      "mayonnaise",
+      "onion"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.iamsterdam.com/en/see-and-do/restaurant-and-bars/dutch-foods-to-try",
+    "aliases": [
+      "Patat oorlog"
+    ]
+  },
+  {
+    "country": "nl",
+    "name": "Poffertjes",
+    "place": "Amsterdam",
+    "description": "Cooks turn tiny pancakes on a dimpled griddle and serve them warm with butter and icing sugar.",
+    "ingredients": [
+      "flour",
+      "milk",
+      "egg",
+      "butter",
+      "powdered sugar"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.iamsterdam.com/en/see-and-do/restaurant-and-bars/dutch-foods-to-try"
+  },
+  {
+    "country": "no",
+    "name": "Pølse i lompe",
+    "place": "Norway",
+    "description": "A soft round of potato flatbread takes the place of a bun for a sausage with ketchup and mustard.",
+    "ingredients": [
+      "sausage",
+      "potato",
+      "flour",
+      "ketchup",
+      "mustard"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.visitoslo.com/articles/norwegian-restaurants",
+    "aliases": [
+      "Norwegian Hot Dogs"
+    ]
+  },
+  {
+    "country": "nz",
+    "name": "Mussel fritters",
+    "place": "Ōtara Market, Auckland",
+    "description": "Stalls at the Saturday market sell mussels in fried batter alongside other seafood fritters.",
+    "ingredients": [
+      "mussel",
+      "flour",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.otaramarkets.co.nz/stall-listing/"
+  },
+  {
+    "country": "nz",
+    "name": "Pāua fritters",
+    "place": "Ōtara Market, Auckland",
+    "description": "Market cooks fry pieces of New Zealand abalone in batter to make a savoury seafood snack.",
+    "ingredients": [
+      "abalone",
+      "flour",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.otaramarkets.co.nz/stall-listing/",
+    "aliases": [
+      "Paua fritters"
+    ]
+  },
+  {
+    "country": "pf",
+    "name": "Chao mein",
+    "place": "Papeete",
+    "description": "Evening food trucks stir-fry noodles over gas flames and serve baguette and butter on the side.",
+    "ingredients": [
+      "noodle",
+      "french bread",
+      "butter"
+    ],
+    "method": "stir-fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.vice.com/en/article/tahiti-roulottes/",
+    "aliases": [
+      "Chow mein"
+    ]
+  },
+  {
+    "country": "pf",
+    "name": "Riz cantonnais mixte",
+    "place": "Papeete",
+    "description": "Roulotte cooks toss rice with Chinese sausage, prawns, cabbage and onion over high heat.",
+    "ingredients": [
+      "rice",
+      "chinese sausage",
+      "shrimp",
+      "cabbage",
+      "onion",
+      "soy sauce",
+      "vegetable oil"
+    ],
+    "method": "stir-fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.vice.com/en/article/tahiti-roulottes/"
+  },
+  {
+    "country": "pg",
+    "name": "Plaua balls",
+    "place": "East Sepik",
+    "description": "Vendors portion flour dough into small balls and fry them to sell as snacks.",
+    "ingredients": [
+      "flour",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://asiapacific.anu.edu.au/pambu/catalogue/index.php/sabet-marks-smoking-pipe-making-plaua-balls-fried-flour-balls-for-sale-at-munji-village-roadside-market-east-sepik-province"
+  },
+  {
+    "country": "pl",
+    "name": "Kiełbasa z Nyski",
+    "place": "Kraków",
+    "description": "A blue van by the market hall serves charcoal-grilled sausage with a bread roll and mustard at night.",
+    "ingredients": [
+      "sausage",
+      "bread",
+      "mustard"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.krakow.com/guides/krakow-street-food-guide"
+  },
+  {
+    "country": "pl",
+    "name": "Obwarzanek Krakowski",
+    "place": "Kraków",
+    "description": "Street carts sell braided rings of bread with a chewy centre, firm crust and sesame topping.",
+    "ingredients": [
+      "flour",
+      "yeast",
+      "sesame seed"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.krakow.com/guides/krakow-street-food-guide"
+  },
+  {
+    "country": "pl",
+    "name": "Zapiekanka",
+    "place": "Kraków",
+    "description": "Late-night kiosks grill baguette halves covered with sautéed mushrooms and cheese, then add ketchup.",
+    "ingredients": [
+      "french bread",
+      "mushroom",
+      "cheese",
+      "ketchup"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.krakow.com/guides/krakow-street-food-guide"
+  },
+  {
+    "country": "pt",
+    "name": "Sandes de courato",
+    "place": "Lisbon",
+    "description": "At June street parties, grilled pork rind goes inside a bread roll with a squeeze of mustard.",
+    "ingredients": [
+      "pork rind",
+      "bread",
+      "mustard"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.tasteoflisboa.com/blog/santo-antonio-how-to-celebrate-lisbons-sardine-festival/"
+  },
+  {
+    "country": "pt",
+    "name": "Sardinha assada no pão",
+    "place": "Lisbon",
+    "description": "A thick slice of bread catches the juices of a grilled sardine at Santo António street festivities.",
+    "ingredients": [
+      "sardine",
+      "bread"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.tasteoflisboa.com/blog/santo-antonio-how-to-celebrate-lisbons-sardine-festival/"
+  },
+  {
+    "country": "pw",
+    "name": "Eluit el kim",
+    "place": "Koror",
+    "description": "At the night market, Ngarchelong cooks simmer giant clams in coconut milk.",
+    "ingredients": [
+      "clam",
+      "coconut milk"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://islandtimes.org/september-2nd-pnm-ngarchelong-style/"
+  },
+  {
+    "country": "ro",
+    "name": "Mici (Mititei)",
+    "place": "Bucharest",
+    "description": "Grill stands cook short rolls of garlicky minced meats without sausage casings.",
+    "ingredients": [
+      "ground beef",
+      "ground pork",
+      "ground lamb",
+      "garlic",
+      "black pepper",
+      "thyme"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.vice.com/en/article/i-went-on-a-greasy-sausage-crawl-through-bucharest/",
+    "aliases": [
+      "Mici",
+      "Mititei"
+    ]
+  },
+  {
+    "country": "rs",
+    "name": "Gurmanska pljeskavica",
+    "place": "Belgrade",
+    "description": "Street grills tuck a cheese-studded beef patty into toasted lepinja with a spread of ajvar.",
+    "ingredients": [
+      "ground beef",
+      "cheese",
+      "bread",
+      "bell pepper",
+      "eggplant"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://balkanwanders.com/balkan-street-food-guide/"
+  },
+  {
+    "country": "rs",
+    "name": "Indeks sendvič",
+    "place": "Novi Sad",
+    "description": "Vendors near the university tuck ham and fried mushrooms under melting cheese in a crescent roll.",
+    "ingredients": [
+      "bread",
+      "ham",
+      "mushroom",
+      "cheese"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.serbia.travel/en/street-food",
+    "aliases": [
+      "Index sandwich"
+    ]
+  },
+  {
+    "country": "ru",
+    "name": "Беляши",
+    "place": "Moscow",
+    "description": "Moscow cooks fry yeasted dough around a juicy filling of minced beef, pork and onion.",
+    "ingredients": [
+      "flour",
+      "milk",
+      "yeast",
+      "ground beef",
+      "ground pork",
+      "onion",
+      "black pepper",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.themoscowtimes.com/2023/09/16/how-tatar-pastries-became-a-favorite-russian-street-food-a82482",
+    "aliases": [
+      "Belyashi"
+    ]
+  },
+  {
+    "country": "ru",
+    "name": "Чебуреки",
+    "place": "Russia",
+    "description": "A thin crescent of dough bubbles in hot oil around a savoury filling of chopped meat and onions.",
+    "ingredients": [
+      "flour",
+      "ground beef",
+      "onion",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.themoscowtimes.com/2023/09/16/how-tatar-pastries-became-a-favorite-russian-street-food-a82482",
+    "aliases": [
+      "Chebureki"
+    ]
+  },
+  {
+    "country": "sb",
+    "name": "Leaf-roasted reef fish",
+    "place": "Honiara",
+    "description": "At a roadside stall east of the city, leaf wraps hold the juices as reef fish roast slowly.",
+    "ingredients": [
+      "fish"
+    ],
+    "method": "roast",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.solomontimes.com/news/local-food-vendor-encourages-people-to-eat-local-food/10270"
+  },
+  {
+    "country": "se",
+    "name": "Tunnbrödsrulle med räksallad",
+    "place": "Sweden",
+    "description": "Street kiosks wrap sausage and mashed potato in thin bread with prawn salad and crisp onions.",
+    "ingredients": [
+      "sausage",
+      "potato",
+      "bread",
+      "shrimp",
+      "mayonnaise",
+      "onion"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://swedenherald.com/article/gatukoek-street-kitchen-explained",
+    "aliases": [
+      "Tunnbrödsrulle"
+    ]
+  },
+  {
+    "country": "si",
+    "name": "Kranjska klobasa",
+    "place": "Ljubljana",
+    "description": "A sausage counter pairs Carniolan pork sausage with a Kaiser roll, mustard and fresh horseradish.",
+    "ingredients": [
+      "pork",
+      "garlic",
+      "bread",
+      "mustard",
+      "horseradish"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.visitljubljana.com/en/poi/klobasarna",
+    "aliases": [
+      "Kranjska Klobasa (Slovenian Carniolan Sausage & Mustard)"
+    ]
+  },
+  {
+    "country": "sk",
+    "name": "Lokše",
+    "place": "Bratislava",
+    "description": "Christmas market stalls on the main square sell thin potato pancakes cooked on a griddle.",
+    "ingredients": [
+      "potato",
+      "flour"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.visitbratislava.com/events/christmas-markets-bratislava/"
+  },
+  {
+    "country": "sm",
+    "name": "Piadina",
+    "place": "San Marino",
+    "description": "Festival cooks make thin flatbreads on a hot griddle for folding around savoury fillings.",
+    "ingredients": [
+      "flour",
+      "lard"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visitsanmarino.com/pub1/VisitSM/evento/20240811_MI_Gusto.html"
+  },
+  {
+    "country": "to",
+    "name": "Keke fa’i",
+    "place": "Tonga",
+    "description": "Morning markets sell hot banana doughnuts fried in coconut oil and dusted with sugar.",
+    "ingredients": [
+      "banana",
+      "flour",
+      "coconut oil",
+      "sugar"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://spinyourdestination.com/guides/tonga/food-culture/"
+  },
+  {
+    "country": "ua",
+    "name": "Київська перепічка",
+    "place": "Kyiv",
+    "description": "A sausage encased in risen bread dough is deep-fried until the outside forms a golden crust.",
+    "ingredients": [
+      "sausage",
+      "flour",
+      "yeast",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://guide.kyivcity.gov.ua/en/places/fast-fud-kyyivska-perepichka",
+    "aliases": [
+      "Kyivska perepichka"
+    ]
+  },
+  {
+    "country": "vu",
+    "name": "Tuluk",
+    "place": "Port Vila",
+    "description": "Market cooks enclose spiced pork in grated cassava before steaming the parcel.",
+    "ingredients": [
+      "cassava",
+      "pork"
+    ],
+    "method": "steam",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.vanuatu.travel/en/about-vanuatu/local-eats",
+    "aliases": [
+      "Tuluk Pork-Stuffed Cassava"
+    ]
+  },
+  {
+    "country": "ws",
+    "name": "Palusami with Corned Beef",
+    "place": "Apia",
+    "description": "Market vendors sell taro leaf parcels filled with coconut milk, onions and meat.",
+    "ingredients": [
+      "taro",
+      "coconut milk",
+      "onion",
+      "corned beef"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.kulturekween.com/fugalei-market-apia-samoa/",
+    "aliases": [
+      "Palusami"
+    ]
+  },
+  {
+    "country": "ws",
+    "name": "Taro chips",
+    "place": "Fugalei Market, Apia",
+    "description": "Stalls at the produce market turn slices of the local taro crop into crisp snacks.",
+    "ingredients": [
+      "taro",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.kulturekween.com/fugalei-market-apia-samoa/"
+  },
+  {
+    "country": "xk",
+    "name": "Qebapa in Samun",
+    "place": "Pristina",
+    "description": "Small street grills serve fingers of minced meat with a round of samun bread to tear apart.",
+    "ingredients": [
+      "ground beef",
+      "bread",
+      "onion"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://experiencekosovo.wordpress.com/2009/11/12/pristina%E2%80%99s-best-qebaptores/"
+  }
+]

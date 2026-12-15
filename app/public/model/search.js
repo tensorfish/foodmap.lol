@@ -33,6 +33,21 @@ const context = new Map([['comfort', 6], ['breakfast', 4], ['street', 2], ['fest
 export function createSearch({ atlas, variants, clean, words, popularity, kitchenText, leafDishes, dishKit, dishVeg, dishIsSweet, dishFmt, dishArch, dishCraft, features, normalize, distance, similarity, translate }) {
   const { dishes, ingredients, kitchens, countries } = atlas;
   const plantRows = new Set(plantRecipes.map(variants.rowFor));
+  const street = atlas.streetFood || {};
+  const streetAliases = new Map();
+  for (const [id, info] of Object.entries(street)) {
+    for (const alias of info.aliases || []) {
+      const text = normalize(alias);
+      if (text) add(streetAliases, text, Number(id));
+    }
+  }
+  const areas = new Map([
+    ['africa', 'africa'], ['african', 'africa'], ['asia', 'asia'], ['asian', 'asia'],
+    ['south america', 'south_america'], ['south american', 'south_america'],
+    ['north america', 'north_america'], ['caribbean and central america', 'caribbean_central'],
+    ['europe', 'europe'], ['european', 'europe'], ['oceania', 'oceania'],
+    ['middle east', 'middle_east'], ['middle eastern', 'middle_east'],
+  ]);
   const { flavors, dishContext, ctxDim, dishLineage } = features;
   const n = dishes.length;
   const titles = new Map(), names = new Set(clean), aliases = new Map(), countryNames = new Map();
@@ -68,6 +83,7 @@ export function createSearch({ atlas, variants, clean, words, popularity, kitche
     if (c.code) countryNames.set(c.code.toLowerCase(), c.id);
     if (c.iso2) countryNames.set(c.iso2.toLowerCase(), c.id);
   }
+  const streetRegions = new Map(Object.entries(atlas.streetRegions || {}).map(([name, id]) => [normalize(name), id]));
   const countryId = kitchens.map(k => k.countryId || k.id);
   const countryWords = kitchenText.map(s => s.split(' '));
   const scores = new Float32Array(n), best = new Float32Array(n), counts = new Uint16Array(n);
@@ -212,11 +228,19 @@ export function createSearch({ atlas, variants, clean, words, popularity, kitche
     const vegan = opts.veganOnly || /\bvegan\b/.test(folded);
     const vegetarian = /\bvegetarian\b/.test(folded);
     const veg = opts.vegetarianOnly || vegan || vegetarian;
-    const query = veg && !names.has(folded)
+    const streetPattern = /\b(?:street ?foods?|hawkers?(?: food)?|night market(?: food)?|street snacks?)\b/;
+    const vendor = streetPattern.test(folded);
+    let query = veg && !names.has(folded)
       ? folded.replace(/\b(?:vegan|vegetarian|dishes|recipes?)\b/g, '').replace(/ +/g, ' ').trim() : folded;
+    let area;
+    if (vendor) {
+      query = query.replace(streetPattern, '').replace(/ +/g, ' ').trim().replace(/^in /, '');
+      area = areas.get(query);
+      if (area) query = '';
+    }
     const like = /^(?:something )?(?:like|similar to) (.+)$/.exec(query);
     let text = like ? like[1] : query;
-    let scope = names.has(text) ? undefined : countryNames.get(text);
+    let scope = vendor ? countryNames.get(text) || streetRegions.get(text) : names.has(text) ? undefined : countryNames.get(text);
     if (scope) text = '';
     else if (text.includes(' ') && !names.has(text)) {
       for (const [name, id] of countryNames) {
@@ -227,15 +251,18 @@ export function createSearch({ atlas, variants, clean, words, popularity, kitche
     }
     const parts = text.split(' ');
     const titlePhrase = () => titles.get(parts[0])?.some(i => clean[i].startsWith(text) || clean[i].includes(' ' + text));
-    if (!scope && Object.hasOwn(adjectives, parts[0]) && (parts.length === 1 || !titlePhrase())) {
-      scope = adjectives[parts.shift()];
+    const adjective = Object.hasOwn(adjectives, parts[0]) ? adjectives[parts[0]] : vendor && streetRegions.get(parts[0]);
+    if (!scope && adjective && (parts.length === 1 || !titlePhrase())) {
+      scope = adjective;
+      parts.shift();
       text = parts.join(' ');
     }
     const allowed = i => (!opts.kitchenId || kitchens[dishKit[i]].id === opts.kitchenId) && (!scope || countryId[dishKit[i]] === scope)
       && (!opts.countryId || countryId[dishKit[i]] === opts.countryId)
+      && (!vendor || (street[i] && (!area || kitchens[dishKit[i]].continent === area)))
       && (!veg || dishVeg[i]) && (!vegan || plantRows.has(i))
       && (!opts.course || (opts.course === 'sweet') === Boolean(dishIsSweet[i]));
-    const result = { hits: [], countryId: scope, vegan };
+    const result = { hits: [], countryId: scope, vegan, streetFood: vendor };
     if (q && !folded && !ingredientIds.has(q)) return result;
     function parallels() {
       const seed = search(text, { vegetarianOnly: veg, veganOnly: vegan, literal: true }).hits[0];
@@ -318,12 +345,20 @@ export function createSearch({ atlas, variants, clean, words, popularity, kitche
       }
     };
     run(false);
-    if (!result.hits.length && scope && text && !opts.literal && !vegan && !names.has(folded)) {
+    if (text && streetAliases.has(text) && !opts.literal) {
+      for (const id of streetAliases.get(text)) {
+        if (!allowed(id)) continue;
+        const match = result.hits.find(h => h.id === id);
+        if (match) match.score = Math.max(150, match.score);
+        else result.hits.push({ id, countryId: countryId[dishKit[id]], score: 150, group: clean[id], reason: `Also called ${text}` });
+      }
+    }
+    if (!vendor && !result.hits.length && scope && text && !opts.literal && !vegan && !names.has(folded)) {
       result.suggestions = parallels();
       if (result.suggestions.length) return result;
     }
     if (!opts.literal && !result.hits.length && terms.some(t => t.length >= 4) && !terms.every(knownIngredient)) run(true);
-    if (!opts.literal && !result.hits.length && terms.length > 1 && !scope && text.length <= 28 && !vegan && !vegetarian && !terms.some(knownIngredient)) {
+    if (!vendor && !opts.literal && !result.hits.length && terms.length > 1 && !scope && text.length <= 28 && !vegan && !vegetarian && !terms.some(knownIngredient)) {
       // Joining and correcting a phrase must not discard a whole word (e.g. “pizza ne”).
       const joined = terms.join('');
       if (titles.has(joined) || compact.has(joined) || (terms.every(t => t.length >= 3) && !titles.has(terms[0]))) {
@@ -345,7 +380,8 @@ export function createSearch({ atlas, variants, clean, words, popularity, kitche
       }
     }
     result.hits.sort((a, b) => b.score - a.score);
-    if (!opts.kitchenId && !scope && terms.length) diversify(result.hits);
+    if (vendor) for (const h of result.hits) h.reason = `Street food · ${street[h.id].place}`;
+    if (!opts.kitchenId && !scope && (terms.length || vendor)) diversify(result.hits);
     return result;
   }
   return search;

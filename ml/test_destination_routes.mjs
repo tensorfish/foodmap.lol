@@ -120,6 +120,24 @@ test('Brazilian chocolate mousse retains both the chocolate and the whipped text
   assert.ok(confection.kinshipTier > 2, 'Chocolate alone is not equivalent preparation');
 });
 
+test('Singapore laksa keeps a seafood broth in Switzerland, not just a shared simmer', () => {
+  for (const title of ['Singaporean Laksa', 'Singapore Katong Laksa']) {
+    const origin = dish('sg', title);
+    assert.ok(origin.ingredients.includes('rice noodle') && origin.ingredients.includes('coconut milk'));
+    assert.ok(!origin.techniques.includes('Bake'));
+    const { dish: match, relation } = route('sg', title, 'ch');
+    assert.equal(match.format, 'Soup & Broth');
+    assert.equal(match.base, 'Seafood');
+    assert.ok(match.ingredients.includes('freshwater fish'));
+    assert.match(relation.whatStays.join(' '), /seafood broth/i);
+    assert.ok(relation.arriving.slice(0, 2).includes('freshwater fish'), 'Show the fish in the comparison card');
+    assert.equal(relation.kinshipTier, 3, 'Different soup bases are a parallel, not an equivalent');
+    const { alternates } = engine.flyDishToCountry(origin.id, 'ch', { limit: 3 });
+    assert.ok(alternates.some(({ dish: d }) => d.format === 'Soup & Broth' &&
+      d.ingredients.includes('pasta') && d.ingredients.includes('heavy cream')));
+  }
+});
+
 test('scarce destinations retain a fresh course or a broth before unrelated cooked mains', () => {
   const salad = route('pe', 'Peruvian Ceviche', 'cv').dish;
   assert.equal(salad.craftId, 'fresh');

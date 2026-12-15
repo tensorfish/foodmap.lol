@@ -1,6 +1,6 @@
 // Shared by the browser and Worker. Only these explicit fields cross the wire.
 export const ANALYTICS_VERSION = 'v16-atlas15';
-const DISH_COUNT = 15_209; // atlas v15: dish IDs are zero-based row offsets.
+const DISH_COUNT = 15_977; // Append-only atlas; worker tests check both sides of this bound.
 const SOURCES = new Set(['typed', 'chip', 'place']);
 const OUTCOMES = new Set(['selected', 'miss', 'abandoned', 'reformulated', 'browse', 'compare']);
 const ACTIONS = new Set(['compare', 'accepted', 'good', 'bad', 'ingredients', 'country']);

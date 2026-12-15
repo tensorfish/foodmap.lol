@@ -1,0 +1,1913 @@
+{
+  "source": "https://en.wikipedia.org/w/index.php?title=List_of_street_foods&oldid=1390395536",
+  "attribution": "Wikipedia contributors, List of street foods",
+  "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "changes": "Extracted names and associated regions; mapped explicit locations to atlas IDs, excluding unspecific regional guesses. Associations do not assert origin.",
+  "entries": [
+    {
+      "name": "10 won bread",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Acara",
+      "region": "Yorubaland, Brazil",
+      "countries": [
+        "br"
+      ]
+    },
+    {
+      "name": "Aloo chaat",
+      "region": "India (Northern)",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Aloo tikki",
+      "region": "India (Northern)",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Anticucho",
+      "region": "South America",
+      "countries": []
+    },
+    {
+      "name": "Arancini",
+      "region": "Italy (Sicily)",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Arepa",
+      "region": "Venezuela, Colombia",
+      "countries": [
+        "co",
+        "ve"
+      ]
+    },
+    {
+      "name": "Asinan",
+      "region": "Indonesia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Bagel",
+      "region": "Poland (Jewish communities originally), then New York City and other locations",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Bakso",
+      "region": "Indonesia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Banana cue",
+      "region": "Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Bánh canh",
+      "region": "Vietnam",
+      "countries": [
+        "vn"
+      ]
+    },
+    {
+      "name": "Bánh hỏi",
+      "region": "Vietnam",
+      "countries": [
+        "vn"
+      ]
+    },
+    {
+      "name": "Bánh mì",
+      "region": "Vietnam",
+      "countries": [
+        "vn"
+      ]
+    },
+    {
+      "name": "Bánh xèo",
+      "region": "Vietnam",
+      "countries": [
+        "vn"
+      ]
+    },
+    {
+      "name": "Bắp xào",
+      "region": "Vietnam",
+      "countries": [
+        "vn"
+      ]
+    },
+    {
+      "name": "Baozi",
+      "region": "China and Southeast/East Asia",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Batagor",
+      "region": "Indonesia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Batata vada",
+      "region": "India (Maharashtra)",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Belgian waffle",
+      "region": "Belgium, United States",
+      "countries": [
+        "be",
+        "us"
+      ]
+    },
+    {
+      "name": "Beondegi",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Bhelpuri",
+      "region": "India",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Bibingka",
+      "region": "Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Boureka",
+      "region": "Middle East and Balkans",
+      "countries": []
+    },
+    {
+      "name": "Bramborák",
+      "region": "Czech Republic",
+      "countries": [
+        "cz"
+      ]
+    },
+    {
+      "name": "Bratwurst",
+      "region": "Germany",
+      "countries": [
+        "de"
+      ]
+    },
+    {
+      "name": "Bread pakora",
+      "region": "India",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Breakfast burrito",
+      "region": "United States (Southwestern)",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Brochette",
+      "region": "France and elsewhere",
+      "countries": [
+        "fr"
+      ]
+    },
+    {
+      "name": "Bublik or baranka",
+      "region": "Ukraine, Russia, Belarus",
+      "countries": [
+        "ru",
+        "ua",
+        "by"
+      ]
+    },
+    {
+      "name": "Bubur ayam",
+      "region": "Indonesia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Bun cha",
+      "region": "Vietnam",
+      "countries": [
+        "vn"
+      ]
+    },
+    {
+      "name": "Bungeo-ppang",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Bun kebab",
+      "region": "Pakistan (Karachi and elsewhere)",
+      "countries": [
+        "pk"
+      ]
+    },
+    {
+      "name": "Bunny chow",
+      "region": "South Africa",
+      "countries": [
+        "za"
+      ]
+    },
+    {
+      "name": "Burrito",
+      "region": "Mexico, United States",
+      "countries": [
+        "us",
+        "mx"
+      ]
+    },
+    {
+      "name": "Calzone",
+      "region": "Italy, United States",
+      "countries": [
+        "it",
+        "us"
+      ]
+    },
+    {
+      "name": "Camote cue",
+      "region": "Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Carrozza",
+      "region": "Italy (Campania)",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Cendol",
+      "region": "Malaysia and South/Southeast Asia",
+      "countries": [
+        "my"
+      ]
+    },
+    {
+      "name": "Ceviche",
+      "region": "Latin America",
+      "countries": []
+    },
+    {
+      "name": "Chaat",
+      "region": "India (Northern), Pakistan, and elsewhere in South Asia",
+      "countries": [
+        "in",
+        "pk"
+      ]
+    },
+    {
+      "name": "Chai tow kway",
+      "region": "Singapore",
+      "countries": [
+        "sg"
+      ]
+    },
+    {
+      "name": "Char kway teow",
+      "region": "Singapore and Malaysia",
+      "countries": [
+        "my",
+        "sg"
+      ]
+    },
+    {
+      "name": "Chee cheong fun",
+      "region": "China, Hong Kong and Southeast Asia",
+      "countries": [
+        "cn",
+        "hk"
+      ]
+    },
+    {
+      "name": "Chiburekki",
+      "region": "Caucasus, Central Asia, Russia, Ukraine, Turkey",
+      "countries": [
+        "tr",
+        "ru",
+        "ua"
+      ]
+    },
+    {
+      "name": "Chicharrón",
+      "region": "Latin America, Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Chiko Roll",
+      "region": "Australia",
+      "countries": [
+        "au"
+      ]
+    },
+    {
+      "name": "Chimi de pierna",
+      "region": "Dominican Republic",
+      "countries": [
+        "do"
+      ]
+    },
+    {
+      "name": "Chimichanga",
+      "region": "United States (Southwestern)",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Chinese bhel",
+      "region": "India (Mumbai)",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Chivito",
+      "region": "Uruguay",
+      "countries": [
+        "uy"
+      ]
+    },
+    {
+      "name": "Chongqing noodles",
+      "region": "China (Chongqing)",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Choripán",
+      "region": "Argentina",
+      "countries": [
+        "ar"
+      ]
+    },
+    {
+      "name": "Chuan",
+      "region": "China",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Grilled corn",
+      "region": "Southeast Asia",
+      "countries": []
+    },
+    {
+      "name": "Corn dog",
+      "region": "United States",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Covrigi",
+      "region": "Romania",
+      "countries": [
+        "ro"
+      ]
+    },
+    {
+      "name": "Coxinha",
+      "region": "Brazil",
+      "countries": [
+        "br"
+      ]
+    },
+    {
+      "name": "Crêpe",
+      "region": "France",
+      "countries": [
+        "fr"
+      ]
+    },
+    {
+      "name": "Cup-bap",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Curry puff",
+      "region": "Southeast Asia",
+      "countries": []
+    },
+    {
+      "name": "Currywurst",
+      "region": "Germany",
+      "countries": [
+        "de"
+      ]
+    },
+    {
+      "name": "Dahi puri",
+      "region": "India (Maharashtra)",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Dak-kkochi",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Dalgona",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Danger dog",
+      "region": "Mexico",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Dim sum",
+      "region": "China",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Doner kebab",
+      "region": "Turkey, Germany, and elsewhere",
+      "countries": [
+        "tr",
+        "de"
+      ]
+    },
+    {
+      "name": "Donkey burger",
+      "region": "China (Hebei Province)",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Doubles",
+      "region": "Trinidad and Tobago/Caribbean with Indian influence",
+      "countries": [
+        "tt"
+      ]
+    },
+    {
+      "name": "Doughnut",
+      "region": "United States and elsewhere",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Douhua",
+      "region": "China, Hong Kong, Taiwan and Southeast Asia",
+      "countries": [
+        "cn",
+        "tw",
+        "hk"
+      ]
+    },
+    {
+      "name": "Dürüm",
+      "region": "Turkey, Europe",
+      "countries": [
+        "tr"
+      ]
+    },
+    {
+      "name": "Egg waffle",
+      "region": "Hong Kong",
+      "countries": [
+        "hk"
+      ]
+    },
+    {
+      "name": "Elote",
+      "region": "Mexico",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Empanada",
+      "region": "Philippines, South America, Spain",
+      "countries": [
+        "ph",
+        "es"
+      ]
+    },
+    {
+      "name": "Enchilada",
+      "region": "Mexico",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Espetinhos",
+      "region": "Brazil",
+      "countries": [
+        "br"
+      ]
+    },
+    {
+      "name": "Esquites",
+      "region": "Mexico",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Es goyang",
+      "region": "Indonesia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Ewa aganyin",
+      "region": "Yorubaland (Benin, Nigeria, Togo)",
+      "countries": [
+        "ng",
+        "bj",
+        "tg"
+      ]
+    },
+    {
+      "name": "Falafel",
+      "region": "Middle East",
+      "countries": []
+    },
+    {
+      "name": "Farinata",
+      "region": "Italy, France",
+      "countries": [
+        "it",
+        "fr"
+      ]
+    },
+    {
+      "name": "Fish and chips",
+      "region": "United Kingdom and Ireland",
+      "countries": [
+        "gb",
+        "ie"
+      ]
+    },
+    {
+      "name": "Fish balls",
+      "region": "China (Southern) and Southeast Asia",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Fish ball noodles",
+      "region": "China, Hong Kong, Taiwan, Singapore and Malaysia",
+      "countries": [
+        "cn",
+        "tw",
+        "my",
+        "sg",
+        "hk"
+      ]
+    },
+    {
+      "name": "Fish taco",
+      "region": "Mexico (Baja California and elsewhere)",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Focaccia",
+      "region": "Italy",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "French fries",
+      "region": "Belgium, rest of Europe and the United States",
+      "countries": [
+        "be",
+        "us"
+      ]
+    },
+    {
+      "name": "French tacos",
+      "region": "France",
+      "countries": [
+        "fr"
+      ]
+    },
+    {
+      "name": "Fried chicken",
+      "region": "Thailand",
+      "countries": [
+        "th"
+      ]
+    },
+    {
+      "name": "Frybread",
+      "region": "United States (Southwestern)",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Funnel cake",
+      "region": "United States",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Galette-saucisse",
+      "region": "France (Brittany)",
+      "countries": [
+        "fr"
+      ]
+    },
+    {
+      "name": "Gelato",
+      "region": "Italy",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Gimbap",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Ginanggang",
+      "region": "Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Gỏi cuốn",
+      "region": "Vietnam",
+      "countries": [
+        "vn"
+      ]
+    },
+    {
+      "name": "Gorengan",
+      "region": "Indonesia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Grilled cheese sandwich",
+      "region": "United States & Canada",
+      "countries": [
+        "us",
+        "ca"
+      ]
+    },
+    {
+      "name": "Gukhwappang",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Gyeranppang",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Gyro",
+      "region": "Greece",
+      "countries": [
+        "gr"
+      ]
+    },
+    {
+      "name": "Haleem",
+      "region": "Middle East, Central Asia, Pakistan, India, Iran",
+      "countries": [
+        "in",
+        "pk",
+        "ir"
+      ]
+    },
+    {
+      "name": "Halo-halo",
+      "region": "Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Hamburger",
+      "region": "United States and elsewhere",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Hokkien mee",
+      "region": "Singapore, Malaysia (Penang)",
+      "countries": [
+        "my",
+        "sg"
+      ]
+    },
+    {
+      "name": "Hoppang",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Hot dog",
+      "region": "United States",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Ice cream",
+      "region": "Europe, North America, and elsewhere",
+      "countries": []
+    },
+    {
+      "name": "Hotteok",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Ice cream cone",
+      "region": "United States and elsewhere",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Imqaret",
+      "region": "Malta",
+      "countries": [
+        "mt"
+      ]
+    },
+    {
+      "name": "Isaw",
+      "region": "Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Jerk chicken",
+      "region": "Jamaica",
+      "countries": [
+        "jm"
+      ]
+    },
+    {
+      "name": "Jambon",
+      "region": "Ireland",
+      "countries": [
+        "ie"
+      ]
+    },
+    {
+      "name": "Jambon-beurre",
+      "region": "France",
+      "countries": [
+        "fr"
+      ]
+    },
+    {
+      "name": "Jeon",
+      "region": "Korea",
+      "countries": []
+    },
+    {
+      "name": "Jerusalem mixed grill",
+      "region": "Jerusalem",
+      "countries": []
+    },
+    {
+      "name": "Jiaozi",
+      "region": "China and Southeast/East Asia",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Jianbing guozi",
+      "region": "China (Tianjin)",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Jjinppang",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Jwipo",
+      "region": "Korea",
+      "countries": []
+    },
+    {
+      "name": "Kai yang",
+      "region": "Laos and Thailand",
+      "countries": [
+        "th",
+        "la"
+      ]
+    },
+    {
+      "name": "Kaya toast",
+      "region": "Singapore and Malaysia",
+      "countries": [
+        "my",
+        "sg"
+      ]
+    },
+    {
+      "name": "Kati roll",
+      "region": "India (Kolkata)",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Kebab",
+      "region": "Middle East and elsewhere",
+      "countries": []
+    },
+    {
+      "name": "Kerak telor",
+      "region": "Indonesia (Betawi)",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Ketoprak",
+      "region": "Indonesia (Betawi)",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Khachapuri",
+      "region": "Georgia",
+      "countries": []
+    },
+    {
+      "name": "Khanom Tokyo",
+      "region": "Thailand",
+      "countries": [
+        "th"
+      ]
+    },
+    {
+      "name": "Knish",
+      "region": "Belarus, Ukraine, Lithuania, Poland, United States (New York City), and Jewish communities.",
+      "countries": [
+        "ua",
+        "by",
+        "pl",
+        "lt",
+        "us"
+      ]
+    },
+    {
+      "name": "Kofta",
+      "region": "Middle East, North Africa, and elsewhere",
+      "countries": []
+    },
+    {
+      "name": "Korean taco",
+      "region": "Canada, United States",
+      "countries": [
+        "us",
+        "ca"
+      ]
+    },
+    {
+      "name": "Korokke",
+      "region": "Japan",
+      "countries": [
+        "jp"
+      ]
+    },
+    {
+      "name": "Kottu",
+      "region": "Sri Lanka",
+      "countries": [
+        "lk"
+      ]
+    },
+    {
+      "name": "Kueh Pie Tee",
+      "region": "Singapore",
+      "countries": [
+        "sg"
+      ]
+    },
+    {
+      "name": "Kyinkyinga",
+      "region": "Ghana and elsewhere in West Africa",
+      "countries": [
+        "gh"
+      ]
+    },
+    {
+      "name": "Laksa",
+      "region": "Southeast Asia, Peranakan cuisine",
+      "countries": []
+    },
+    {
+      "name": "Lángos",
+      "region": "Hungary",
+      "countries": [
+        "hu"
+      ]
+    },
+    {
+      "name": "Lo mai fan",
+      "region": "China, Hong Kong and Southeast Asia",
+      "countries": [
+        "cn",
+        "hk"
+      ]
+    },
+    {
+      "name": "Lok-lok",
+      "region": "Malaysia",
+      "countries": [
+        "my"
+      ]
+    },
+    {
+      "name": "Lontong sayeur",
+      "region": "Indonesia, Malaysia and Singapore",
+      "countries": [
+        "my",
+        "sg",
+        "id"
+      ]
+    },
+    {
+      "name": "Lor mee",
+      "region": "China and Southeast Asia",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Malakoff",
+      "region": "Switzerland",
+      "countries": [
+        "ch"
+      ]
+    },
+    {
+      "name": "Malatang",
+      "region": "China",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Mango Sticky Rice",
+      "region": "Thailand",
+      "countries": [
+        "th"
+      ]
+    },
+    {
+      "name": "Maruya",
+      "region": "Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Masala puri",
+      "region": "India",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Meat patty",
+      "region": "Jamaica",
+      "countries": [
+        "jm"
+      ]
+    },
+    {
+      "name": "Meat pie",
+      "region": "Australia and New Zealand",
+      "countries": [
+        "au",
+        "nz"
+      ]
+    },
+    {
+      "name": "Medu vada",
+      "region": "India (Southern) and Sri Lanka",
+      "countries": [
+        "in",
+        "lk"
+      ]
+    },
+    {
+      "name": "Mee rebus",
+      "region": "Malaysia and Southeast Asia",
+      "countries": [
+        "my"
+      ]
+    },
+    {
+      "name": "Mee siam",
+      "region": "Malaysia and Singapore",
+      "countries": [
+        "my",
+        "sg"
+      ]
+    },
+    {
+      "name": "Mie ayam",
+      "region": "Indonesia (Chinese Indonesian)",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Mohinga",
+      "region": "Myanmar",
+      "countries": [
+        "mm"
+      ]
+    },
+    {
+      "name": "Momo",
+      "region": "Nepal, Bhutan, Northeast and Northern India",
+      "countries": [
+        "in",
+        "np",
+        "bt"
+      ]
+    },
+    {
+      "name": "Murtabak",
+      "region": "Middle East, South/Southeast Asia",
+      "countries": []
+    },
+    {
+      "name": "Mustamakkara",
+      "region": "Tampere region, Finland",
+      "countries": [
+        "fi"
+      ]
+    },
+    {
+      "name": "Nasi goreng",
+      "region": "Indonesia, Malaysia and Singapore",
+      "countries": [
+        "my",
+        "sg",
+        "id"
+      ]
+    },
+    {
+      "name": "Nasi lemak",
+      "region": "Malaysia, Singapore and Indonesia",
+      "countries": [
+        "my",
+        "sg",
+        "id"
+      ]
+    },
+    {
+      "name": "Obwarzanek krakowski",
+      "region": "Poland",
+      "countries": [
+        "pl"
+      ]
+    },
+    {
+      "name": "Oden",
+      "region": "Japan",
+      "countries": [
+        "jp"
+      ]
+    },
+    {
+      "name": "Pad Thai",
+      "region": "Thailand",
+      "countries": [
+        "th"
+      ]
+    },
+    {
+      "name": "Pandan cake",
+      "region": "Singapore and Malaysia",
+      "countries": [
+        "my",
+        "sg"
+      ]
+    },
+    {
+      "name": "Panelle",
+      "region": "Italy (Sicily)",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Pani ca meusa",
+      "region": "Italy (Sicily)",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Panini",
+      "region": "Italy and France",
+      "countries": [
+        "it",
+        "fr"
+      ]
+    },
+    {
+      "name": "Panipuri",
+      "region": "India",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Panucho",
+      "region": "Mexico (Yucatán)",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Panzerotti",
+      "region": "Italy",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Papri chaat",
+      "region": "India (North), Bangladesh and Pakistan",
+      "countries": [
+        "in",
+        "pk",
+        "bd"
+      ]
+    },
+    {
+      "name": "Pasty",
+      "region": "United Kingdom",
+      "countries": [
+        "gb"
+      ]
+    },
+    {
+      "name": "Pav Bhaji",
+      "region": "India (Maharashtra)",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Pecel Lele",
+      "region": "Indonesia (Javanese)",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Pempek",
+      "region": "Indonesia (Palembang)",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Pepito",
+      "region": "Venezuela",
+      "countries": [
+        "ve"
+      ]
+    },
+    {
+      "name": "Peremech",
+      "region": "Russia (Tatarstan, Bashkortostan)",
+      "countries": [
+        "ru"
+      ]
+    },
+    {
+      "name": "Pho",
+      "region": "Vietnam",
+      "countries": [
+        "vn"
+      ]
+    },
+    {
+      "name": "Piadina",
+      "region": "Italy",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Picarones",
+      "region": "Peru",
+      "countries": [
+        "pe"
+      ]
+    },
+    {
+      "name": "Pilaf",
+      "region": "Central Asia, Middle East, South Asia",
+      "countries": []
+    },
+    {
+      "name": "Pirozhki",
+      "region": "Russia, Ukraine",
+      "countries": [
+        "ru",
+        "ua"
+      ]
+    },
+    {
+      "name": "Pizza",
+      "region": "Italy, and elsewhere in Europe and North America",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Pizza al taglio",
+      "region": "Italy",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Pizzetta",
+      "region": "Italy",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Plăcintă",
+      "region": "Romania and Moldova",
+      "countries": [
+        "ro",
+        "md"
+      ]
+    },
+    {
+      "name": "Pljeskavica",
+      "region": "Serbia",
+      "countries": [
+        "rs"
+      ]
+    },
+    {
+      "name": "Poisson cru",
+      "region": "French Polynesia",
+      "countries": [
+        "pf"
+      ]
+    },
+    {
+      "name": "Popiah",
+      "region": "China and Southeast Asia",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Porilainen",
+      "region": "Finland",
+      "countries": [
+        "fi"
+      ]
+    },
+    {
+      "name": "Poutine",
+      "region": "Canada (Quebec)",
+      "countries": [
+        "ca"
+      ]
+    },
+    {
+      "name": "Pretzel",
+      "region": "Europe, United States",
+      "countries": [
+        "us"
+      ]
+    },
+    {
+      "name": "Proben",
+      "region": "Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Punugulu",
+      "region": "India (Coastal Andhra)",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Pupusa",
+      "region": "El Salvador",
+      "countries": [
+        "sv"
+      ]
+    },
+    {
+      "name": "Quail eggs",
+      "region": "Asia, Europe, North America",
+      "countries": []
+    },
+    {
+      "name": "Quesadilla",
+      "region": "Mexico",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Ramen",
+      "region": "Japan",
+      "countries": [
+        "jp"
+      ]
+    },
+    {
+      "name": "Ražnjići",
+      "region": "Serbia",
+      "countries": [
+        "rs"
+      ]
+    },
+    {
+      "name": "Rellenitos de Plátano",
+      "region": "Guatemala",
+      "countries": [
+        "gt"
+      ]
+    },
+    {
+      "name": "Roasted cockles",
+      "region": "Cambodia",
+      "countries": [
+        "kh"
+      ]
+    },
+    {
+      "name": "Rojak",
+      "region": "Indonesia (Javanese), Malaysia and Singapore",
+      "countries": [
+        "my",
+        "sg",
+        "id"
+      ]
+    },
+    {
+      "name": "Rojak Indian",
+      "region": "Singapore and Malaysia",
+      "countries": [
+        "my",
+        "sg"
+      ]
+    },
+    {
+      "name": "Roti",
+      "region": "South Asia and elsewhere",
+      "countries": []
+    },
+    {
+      "name": "Roti Canai",
+      "region": "Malaysia, Indonesia, Singapore, Brunei and Thailand",
+      "countries": [
+        "my",
+        "sg",
+        "bn",
+        "id",
+        "th"
+      ]
+    },
+    {
+      "name": "Roti John",
+      "region": "Singapore and Malaysia",
+      "countries": [
+        "my",
+        "sg"
+      ]
+    },
+    {
+      "name": "Roujiamo",
+      "region": "China",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Rustico",
+      "region": "Italy",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Sabudana vada",
+      "region": "India (Maharashtra)",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Samosa",
+      "region": "India, Pakistan",
+      "countries": [
+        "in",
+        "pk"
+      ]
+    },
+    {
+      "name": "Sardenara",
+      "region": "Italy (Liguria)",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Sashimi",
+      "region": "Japan",
+      "countries": [
+        "jp"
+      ]
+    },
+    {
+      "name": "Satay",
+      "region": "Indonesia and South/Southeast Asia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Sausage roll",
+      "region": "United Kingdom",
+      "countries": [
+        "gb"
+      ]
+    },
+    {
+      "name": "Scaccia",
+      "region": "Italy (Sicily)",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Scallion pancake",
+      "region": "China",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Seblak",
+      "region": "Indonesia (Sundanese)",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Sev puri",
+      "region": "India",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Sfenj",
+      "region": "Morocco and elsewhere in the Maghreb",
+      "countries": [
+        "ma"
+      ]
+    },
+    {
+      "name": "Sfincione",
+      "region": "Italy (Sicily)",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Shaokao",
+      "region": "China",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Shashlik",
+      "region": "Eastern and Central Europe, Central and Western Asia",
+      "countries": []
+    },
+    {
+      "name": "Shawarma",
+      "region": "Middle East",
+      "countries": []
+    },
+    {
+      "name": "Siomay",
+      "region": "Indonesia (Chinese Indonesian)",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Smažený sýr",
+      "region": "Czechia and Slovakia",
+      "countries": [
+        "sk",
+        "cz"
+      ]
+    },
+    {
+      "name": "Soon kueh",
+      "region": "China, Taiwan and Southeast Asia",
+      "countries": [
+        "cn",
+        "tw"
+      ]
+    },
+    {
+      "name": "Soto",
+      "region": "Indonesia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "So-tteok-so-tteok",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Souvlaki",
+      "region": "Greece",
+      "countries": [
+        "gr"
+      ]
+    },
+    {
+      "name": "Stigghiola",
+      "region": "Italy (Sicily)",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Sundae",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Supplì",
+      "region": "Italy",
+      "countries": [
+        "it"
+      ]
+    },
+    {
+      "name": "Sushi",
+      "region": "Japan",
+      "countries": [
+        "jp"
+      ]
+    },
+    {
+      "name": "Taco",
+      "region": "Mexico",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Tacos al pastor",
+      "region": "Mexico (Mexico City)",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Tahri",
+      "region": "India (Awadhi cuisine)",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Tahu gejrot",
+      "region": "Indonesia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Tahu goreng",
+      "region": "Indonesia, Malaysia and Singapore",
+      "countries": [
+        "my",
+        "sg",
+        "id"
+      ]
+    },
+    {
+      "name": "Tahu sumedang",
+      "region": "Indonesia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Taiyaki",
+      "region": "Japan",
+      "countries": [
+        "jp"
+      ]
+    },
+    {
+      "name": "Tajada",
+      "region": "Central America",
+      "countries": []
+    },
+    {
+      "name": "Tajine",
+      "region": "North Africa",
+      "countries": []
+    },
+    {
+      "name": "Takoyaki",
+      "region": "Japan",
+      "countries": [
+        "jp"
+      ]
+    },
+    {
+      "name": "Tamale",
+      "region": "Mesoamerica",
+      "countries": []
+    },
+    {
+      "name": "Tangbao",
+      "region": "China",
+      "countries": [
+        "cn"
+      ]
+    },
+    {
+      "name": "Tapioca chips",
+      "region": "Southern India, Sri Lanka, Indonesia",
+      "countries": [
+        "in",
+        "lk",
+        "id"
+      ]
+    },
+    {
+      "name": "Taquito",
+      "region": "Mexico",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Tataki",
+      "region": "Japan",
+      "countries": [
+        "jp"
+      ]
+    },
+    {
+      "name": "Tauge goreng",
+      "region": "Indonesia",
+      "countries": [
+        "id"
+      ]
+    },
+    {
+      "name": "Tlayuda",
+      "region": "Mexico (Oaxaca)",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Tokneneng",
+      "region": "Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Tornado potato",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Torta",
+      "region": "Mexico",
+      "countries": [
+        "mx"
+      ]
+    },
+    {
+      "name": "Trdelník",
+      "region": "Czech Republic and Slovakia",
+      "countries": [
+        "cz",
+        "sk"
+      ]
+    },
+    {
+      "name": "Tteokbokki",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Tteok-kkochi",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Ttongppang",
+      "region": "South Korea",
+      "countries": [
+        "kr"
+      ]
+    },
+    {
+      "name": "Turnip cake",
+      "region": "China, Hong Kong, Taiwan and Southeast Asia",
+      "countries": [
+        "cn",
+        "tw",
+        "hk"
+      ]
+    },
+    {
+      "name": "Turon",
+      "region": "Philippines",
+      "countries": [
+        "ph"
+      ]
+    },
+    {
+      "name": "Vada pav",
+      "region": "India",
+      "countries": [
+        "in"
+      ]
+    },
+    {
+      "name": "Yaki-imo",
+      "region": "Japan",
+      "countries": [
+        "jp"
+      ]
+    },
+    {
+      "name": "Yakisoba",
+      "region": "Japan",
+      "countries": [
+        "jp"
+      ]
+    },
+    {
+      "name": "Vegetarian bee hoon",
+      "region": "Singapore",
+      "countries": [
+        "sg"
+      ]
+    },
+    {
+      "name": "Youtiao",
+      "region": "China, Hong Kong, Taiwan and Southeast Asia",
+      "countries": [
+        "cn",
+        "tw",
+        "hk"
+      ]
+    },
+    {
+      "name": "Zapiekanka",
+      "region": "Poland",
+      "countries": [
+        "pl"
+      ]
+    },
+    {
+      "name": "Zongzi",
+      "region": "China, Hong Kong, Taiwan and Southeast Asia",
+      "countries": [
+        "cn",
+        "tw",
+        "hk"
+      ]
+    }
+  ]
+}

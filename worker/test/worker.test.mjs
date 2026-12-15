@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 import { createLiveClient } from '../../app/public/js/live.js';
 import { ANALYTICS_VERSION } from '../../app/public/js/telemetry.js';
+import atlas from '../../app/public/model/atlas.json' with { type: 'json' };
 import worker, { LiveHub, queryTrendingFromD1 } from '../src/index.js';
 import { isOriginAllowed, normalizeQuery, parseEventPayload, parseFeedbackPayload, slugifyDishKey, utcDay } from '../src/sanitize.js';
 
@@ -255,8 +256,9 @@ describe('sanitize.js', () => {
     };
     for (const change of [
       { version: '' }, { originId: '0' }, { originId: -1 }, { dishId: 0 }, { dishId: 1.5 },
-      { dishId: 15209 }, { action: 'save' }, { plane: 'other' },
+      { dishId: atlas.dishes.length }, { action: 'save' }, { plane: 'other' },
     ]) assert.equal(parseEventPayload({ ...pair, ...change }), null, JSON.stringify(change));
+    assert.ok(parseEventPayload({ ...pair, dishId: atlas.dishes.length - 1 }));
     const event = parseEventPayload({ ...pair, query: 'private', name: 'private' }, 'FR');
     assert.ok(!('query' in event) && !('name' in event) && !('viewerIso' in event));
   });

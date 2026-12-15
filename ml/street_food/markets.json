@@ -1,0 +1,154 @@
+[
+  {
+    "country": "ne",
+    "name": "Fari Masa",
+    "place": "Niger",
+    "description": "Fried wheat dough balls paired here with a savory tomato and squash sauce.",
+    "ingredients": [
+      "flour",
+      "vegetable oil",
+      "tomato",
+      "squash"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://en.wikivoyage.org/wiki/Special:PermanentLink/5446560"
+  },
+  {
+    "country": "ne",
+    "name": "Koudagou",
+    "place": "Zarma vendors, Niger",
+    "description": "Fried sweet potato pieces served with a dipping sauce.",
+    "ingredients": [
+      "sweet potato",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://en.wikivoyage.org/wiki/Special:PermanentLink/5446560"
+  },
+  {
+    "country": "sz",
+    "name": "Chicken Dust",
+    "place": "Eswatini",
+    "description": "Chicken grilled outdoors and served with maize meal and a side salad.",
+    "ingredients": [
+      "chicken",
+      "cornmeal",
+      "lettuce"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://en.wikivoyage.org/wiki/Special:PermanentLink/5400941"
+  },
+  {
+    "country": "lr",
+    "name": "Fried Plantain Chips",
+    "place": "Monrovia",
+    "description": "Thin plantain slices fried crisp for a portable roadside snack.",
+    "ingredients": [
+      "plantain",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://en.wikivoyage.org/wiki/Special:PermanentLink/5441141"
+  },
+  {
+    "country": "gw",
+    "name": "Boiled Egg Sandwich",
+    "place": "Guinea-Bissau",
+    "description": "A street sandwich of bread filled with hard-boiled egg.",
+    "ingredients": [
+      "bread",
+      "egg"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://en.wikivoyage.org/wiki/Special:PermanentLink/5425433"
+  },
+  {
+    "country": "bz",
+    "name": "Chicken Bollos",
+    "place": "Belize",
+    "description": "Coarse maize dough wrapped around chicken, sometimes with the bone left in, then steamed.",
+    "ingredients": [
+      "cornmeal",
+      "chicken"
+    ],
+    "method": "steam",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://en.wikivoyage.org/wiki/Special:PermanentLink/5447230"
+  },
+  {
+    "country": "ni",
+    "name": "Tacos Fritos",
+    "place": "Nicaraguan fritangas",
+    "description": "Chicken rolled in corn tortillas and fried, with cabbage, tomato sauce and cream.",
+    "ingredients": [
+      "corn tortilla",
+      "chicken",
+      "cabbage",
+      "tomato sauce",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://en.wikivoyage.org/wiki/Special:PermanentLink/5446537"
+  },
+  {
+    "country": "ni",
+    "name": "Enchiladas Nicaragüenses",
+    "place": "Nicaraguan fritangas",
+    "description": "Battered tortillas folded over beef and rice and deep-fried, often served with slaw.",
+    "ingredients": [
+      "corn tortilla",
+      "ground beef",
+      "rice",
+      "vegetable oil",
+      "cabbage"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://en.wikivoyage.org/wiki/Special:PermanentLink/5446537"
+  },
+  {
+    "country": "gd",
+    "name": "Dal Puri with Goat Curry",
+    "place": "Grenada",
+    "description": "A split-pea flatbread wrapped around fragrant curried goat.",
+    "ingredients": [
+      "goat",
+      "flour",
+      "split peas",
+      "curry powder"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://en.wikipedia.org/wiki/Special:PermanentLink/1365920735"
+  },
+  {
+    "country": "mc",
+    "name": "Cannestreli",
+    "place": "Monaco, Easter stalls",
+    "description": "Baked Easter basket pastries with a lattice holding a red-dyed hard-boiled egg.",
+    "ingredients": [
+      "flour",
+      "egg",
+      "sugar"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://en.wikipedia.org/wiki/Special:PermanentLink/1379048265"
+  }
+]

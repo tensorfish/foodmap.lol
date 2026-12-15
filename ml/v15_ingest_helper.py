@@ -261,6 +261,23 @@ DESSERT_FORM_MASK = 0x41FF
 RE_DESSERT_FALLBACK_CONF = re.compile(r"\b(caramel|toffee|praline|meringues?)\b")
 
 
+# The four remaining high-word bits distinguish staples from incidental
+# seasoning. Rice vinegar, bread crumbs and soy sauce aren't staple evidence.
+STAPLES = (
+    (1 << 28, re.compile(r'\b(?:rice|arroz|nasi|pilaf|pulao|biryani)\b(?! (?:vinegar|wine|flour|noodle|paper|bran))')),
+    (1 << 29, re.compile(r'\b(?:noodles?|vermicelli|udon|soba|ramen|spaghetti|pasta)\b')),
+    (1 << 30, re.compile(r'\b(?:bread|baguette|pita|naan|flatbread|brioche|sourdough|chapati|roti)\b(?! (?:crumbs?|flour))')),
+    (1 << 31, re.compile(r'\b(?:tofu|bean curd|tempeh)\b')),
+)
+
+
+def staple_masks(name, ing_names):
+    primary = 0
+    for ingredient in ing_names[:3]:
+        primary |= compute_mask(ingredient, STAPLES)
+    return compute_mask(fold_ascii(name), STAPLES) & primary, primary
+
+
 def compute_dish_hero_masks(name: str, ing_names: list[str], is_sweet: bool) -> tuple[int, int, int, int]:
     """Compute exact 64-bit (hero_t_lo, hero_t_hi, hero_a_lo, hero_a_hi) matching build_v11_features.py."""
     n_fold = fold_ascii(name)
@@ -286,6 +303,10 @@ def compute_dish_hero_masks(name: str, ing_names: list[str], is_sweet: bool) -> 
             th_lo, th_hi = all_t_lo, all_t_hi
     ah_lo = all_t_lo | compute_mask(ing_text, HERO_LO_PATTERNS)
     ah_hi = all_t_hi | compute_mask(ing_text, HERO_HI_PATTERNS)
+    if not is_sweet:
+        named, primary = staple_masks(name, ing_names)
+        th_hi |= named
+        ah_hi |= primary
     return th_lo, th_hi, ah_lo, ah_hi
 
 
@@ -706,6 +727,9 @@ def infer_dish_taxonomy(
     country_continent: str,
     cid: str,
     hint_category: str = "",
+    *,
+    preparation: tuple[int, int] | None = None,
+    sweet: bool | None = None,
 ) -> dict[str, Any]:
     """Full V15-clean taxonomy, bitmask, time & flavor inference for a new dish."""
     nf = fold_ascii(name)
@@ -738,6 +762,9 @@ def infer_dish_taxonomy(
         and (is_explicit_sweet_bake or not SAVORY_VETO_RE.search(nf))
     ):
         is_sweet = True
+
+    if sweet is not None:
+        is_sweet = sweet and not has_animal_meat
 
     # 2. Meat & protein bitmasks (fixed V15 patterns)
     meat_t = 0 if is_sweet else compute_mask(nf, V15_MEAT_HERO_PATTERNS)
@@ -794,7 +821,8 @@ def infer_dish_taxonomy(
             mins = det_int(name, 35, 58)
     elif re.search(r"\b(ramen|pho\b|laksa|noodle soup|udon soup|soba soup|lagman|mohinga|thukpa|khao soi|batchoy|guksu)\b", title_desc):
         cat, fmt, course, lane, mins = CAT_IDX["noodle_soup"], 1, 1, 4, det_int(name, 35, 65)
-    elif re.search(r"\b(pasta|spaghetti|noodle|noodles|macaroni|lasagna|vermicelli|chow mein|pad thai|fideua|halushky|spatzle|naengmyeon)\b", title_desc):
+    # Pasta in a regional broth (e.g. soupe de chalet) is not a dry pasta dish.
+    elif hc != "soup" and re.search(r"\b(pasta|spaghetti|noodle|noodles|macaroni|lasagna|vermicelli|chow mein|pad thai|fideua|halushky|spatzle|naengmyeon)\b", title_desc):
         cat, fmt, course = CAT_IDX["dry_noodle_pasta"], 2, 1
         if "naengmyeon" in title_desc or re.search(r"\b(chilled|cold)\s+.*noodle", title_desc):
             lane, mins = 0, det_int(name, 12, 20)
@@ -850,13 +878,25 @@ def infer_dish_taxonomy(
         else:
             cat, fmt, course, lane, mins = CAT_IDX["grilled_roasted_seared"], 14, 0, 5, det_int(name, 30, 50)
 
+    if not is_sweet and re.search(r'\b(samsa|sambusa)\b', nf):
+        cat, fmt, course = CAT_IDX['dumpling_filled'], 6, 0
+
     # 5. Archetype & Lineage (using fixed V15 classifiers + 8-bucket shifted-fmt guard!)
     techs = [5] if lane == 5 else ([7] if lane == 3 else ([6] if lane == 2 else ([17] if lane == 0 else ([3] if lane == 1 else [0]))))
+    if preparation is not None:
+        lane, technique = preparation
+        techs = [technique]
+        if lane == 0:
+            mins = min(25, mins)
+        elif lane == 6:
+            mins = max(25, mins)
     arch = classify_archetype_v15(name, ing_names, techs, fmt, base, course, lane, cat)
     shifted_guard = {
         (4, ARCH_IDX["grilled_skewer_bbq"]): ARCH_IDX["taco_wrap_roll"],
         (5, ARCH_IDX["fried_crispy_cutlet"]): ARCH_IDX["flatbread_pizza"],
         (6, ARCH_IDX["rich_curry_stew"]): ARCH_IDX["dumpling"],
+        (6, ARCH_IDX["braised_legume_dal"]): ARCH_IDX["dumpling"],
+        (7, ARCH_IDX["seafood_stew_roast"]): ARCH_IDX["grilled_skewer_bbq"],
         (7, ARCH_IDX["roasted_meat_poultry"]): ARCH_IDX["grilled_skewer_bbq"],
         (8, ARCH_IDX["flatbread_pizza"]): ARCH_IDX["fried_crispy_cutlet"],
         (9, ARCH_IDX["dumpling"]): ARCH_IDX["stir_fry_noodle"],
@@ -866,6 +906,10 @@ def infer_dish_taxonomy(
     if (fmt, arch) in shifted_guard:
         arch = shifted_guard[(fmt, arch)]
     lineage = infer_lineage_from_arch(name, blurb, ing_names, arch, fmt, base, lane, course, veg)
+    if not is_sweet and re.search(r'\b(samsa|sambusa)\b', nf):
+        lineage = 20  # silk_road_dumpling
+    elif cat == CAT_IDX['soup_broth'] and lineage == 25:
+        lineage = 14  # broth with a pastry garnish, not a baked pie
 
     # 6. Calibrated 6-axis flavor [rich, fiery, bright, savory, aromatic, sweet]
     has_chili = bool(re.search(r"\b(chili|chile|habanero|jalapeno|cayenne|berbere|harissa|bird eye|red chili|green chili|paprika|pepper flake|curry powder)\b", full_text))
@@ -921,6 +965,9 @@ def synthesize_v15_dish(
     ing_ids: list[int],
     used_blurbs: set[str],
     hint_category: str = "",
+    *,
+    preparation: tuple[int, int] | None = None,
+    sweet: bool | None = None,
 ) -> tuple[list[Any], dict[str, Any]]:
     """Build an atlas dish record + DSH9 binary row with donor-blended z_soul/z_core/ctx."""
     ings: list[str] = atlas["ingredients"]
@@ -930,7 +977,8 @@ def synthesize_v15_dish(
     ing_set = set(ing_ids)
 
     clean_nm = sanitize_title(name) or name.strip()
-    tax = infer_dish_taxonomy(clean_nm, raw_blurb, ing_names, c_obj["continent"], c_obj["id"], hint_category)
+    tax = infer_dish_taxonomy(clean_nm, raw_blurb, ing_names, c_obj["continent"], c_obj["id"], hint_category,
+                              preparation=preparation, sweet=sweet)
     blurb = sanitize_clean_blurb(
         raw_blurb, clean_nm, c_obj["name"], fmts[tax["fmt"]], tax["lane"], ing_names, tax["is_sweet"], used_blurbs
     )
@@ -942,6 +990,8 @@ def synthesize_v15_dish(
     scored: list[tuple[float, int]] = []
     for i, d in enumerate(dishes):
         if (dbin.dish_flags[i] & 1) != target_sweet:
+            continue
+        if preparation is not None and dbin.cat[i] != tax['cat']:
             continue
         sc = 0.0
         if dbin.arch[i] == tax["arch"]:

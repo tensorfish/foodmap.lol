@@ -1,0 +1,1842 @@
+[
+  {
+    "country": "br",
+    "name": "Sobá de Campo Grande",
+    "place": "Feira Central, Campo Grande",
+    "description": "At the evening market, vendors top wheat noodles in beef broth with omelet ribbons and scallions.",
+    "ingredients": [
+      "noodle",
+      "beef stock",
+      "beef",
+      "egg",
+      "scallion",
+      "soy sauce",
+      "ginger"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://cidadeturismo.com.br/sabores/soba",
+    "aliases": [
+      "Sobá"
+    ]
+  },
+  {
+    "country": "br",
+    "name": "X-Caboquinho",
+    "place": "Manaus",
+    "description": "Breakfast vendors layer orange tucumã palm fruit, fried banana and queijo coalho in a warm roll.",
+    "ingredients": [
+      "bread",
+      "banana",
+      "cheese",
+      "butter"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://cidadeturismo.com.br/sabores/x-caboquinho",
+    "aliases": [
+      "Xis-caboquinho"
+    ]
+  },
+  {
+    "country": "br",
+    "name": "Pipoca com chocolate",
+    "place": "Parque Anauá, Boa Vista",
+    "description": "At the São João night festivities, stalls dress popcorn with chocolate and powdered milk.",
+    "ingredients": [
+      "corn",
+      "chocolate",
+      "milk powder"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://portal.rr.gov.br/comidas-tipicas-seguem-como-as-favoritas-do-publico-no-sao-joao-no-parque-anaua-2026/"
+  },
+  {
+    "country": "br",
+    "name": "X-Tudo",
+    "place": "Rio de Janeiro",
+    "description": "After the clubs close, snack vans pile ham, egg, cheese, corn and salad onto burgers.",
+    "ingredients": [
+      "hamburger bun",
+      "meat",
+      "cheese",
+      "ham",
+      "tomato",
+      "lettuce",
+      "egg",
+      "corn",
+      "mayonnaise"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://gomadnomad.com/2022/10/27/best-street-food-in-brazil/",
+    "aliases": [
+      "Podrão"
+    ]
+  },
+  {
+    "country": "br",
+    "name": "Churros com doce de leite",
+    "place": "Brazil",
+    "description": "Stallholders pipe thick milk caramel into fried dough sticks for a sweet street snack.",
+    "ingredients": [
+      "flour",
+      "vegetable oil",
+      "sugar",
+      "dulce de leche"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://gomadnomad.com/2022/10/27/best-street-food-in-brazil/"
+  },
+  {
+    "country": "br",
+    "name": "Queijo coalho grelhado",
+    "place": "Rio de Janeiro",
+    "description": "Beach vendors carry small grills for browning skewers of firm cheese sprinkled with oregano.",
+    "ingredients": [
+      "cheese",
+      "oregano"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.sabornarua.com/blog/comida-de-rua-que-vale-a-pena",
+    "aliases": [
+      "Queijo coalho na brasa"
+    ]
+  },
+  {
+    "country": "br",
+    "name": "Espetinho de carne",
+    "place": "Recife",
+    "description": "Evening grills serve small beef skewers with a helping of toasted cassava flour.",
+    "ingredients": [
+      "beef",
+      "cassava"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.aventuradobrasil.com/blog/street-food-in-brazil-the-best-snacks-and-markets",
+    "aliases": [
+      "Churrasquinho"
+    ]
+  },
+  {
+    "country": "br",
+    "name": "Pé de moleque",
+    "place": "Brazil",
+    "description": "Country markets sell brittle made by setting roasted peanuts in dark cane sugar.",
+    "ingredients": [
+      "peanut",
+      "brown sugar"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://brazilgreentravel.com/the-most-popular-brazilian-snacks/"
+  },
+  {
+    "country": "br",
+    "name": "Paçoca de amendoim",
+    "place": "Brazil",
+    "description": "June festivalgoers snack on a crumbly sweet of ground roasted peanuts and sugar.",
+    "ingredients": [
+      "peanut",
+      "sugar"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://brazilgreentravel.com/the-most-popular-brazilian-snacks/",
+    "aliases": [
+      "Paçoca"
+    ]
+  },
+  {
+    "country": "br",
+    "name": "Abará",
+    "place": "Salvador",
+    "description": "Baianas sell steamed black-eyed pea cakes seasoned with palm oil and wrapped in banana leaves.",
+    "ingredients": [
+      "black-eyed peas",
+      "palm oil",
+      "onion",
+      "dried shrimp",
+      "chili"
+    ],
+    "method": "steam",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Arrumadinho",
+    "place": "Salvador",
+    "description": "Vendors arrange cured beef, black-eyed peas, farofa and a chopped tomato relish in layers.",
+    "ingredients": [
+      "dried beef",
+      "black-eyed peas",
+      "cassava",
+      "tomato",
+      "onion",
+      "cilantro"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Banana real",
+    "place": "Salvador",
+    "description": "Bicycle vendors sell long fried pastries filled with plantain and dusted with cinnamon sugar.",
+    "ingredients": [
+      "plantain",
+      "flour",
+      "sugar",
+      "cinnamon"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Bala de coco",
+    "place": "Dois de Julho, Salvador",
+    "description": "A thin caramel shell surrounds the soft coconut center of these sweets sold by roaming vendors.",
+    "ingredients": [
+      "coconut",
+      "caramel"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Beiju seco de coco",
+    "place": "Salvador",
+    "description": "Cassava stalls display crisp, oven-baked tapioca wafers stuffed with coconut.",
+    "ingredients": [
+      "tapioca starch",
+      "coconut"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Bolinho de estudante",
+    "place": "Salvador",
+    "description": "Baianas shape tapioca and coconut by hand, then fry the fritters and roll them in cinnamon sugar.",
+    "ingredients": [
+      "tapioca",
+      "coconut",
+      "sugar",
+      "cinnamon"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Pé de moleque de carimã",
+    "place": "Salvador",
+    "description": "Stalls sell flat cakes of fermented cassava and coconut roasted in banana leaves over coals.",
+    "ingredients": [
+      "cassava",
+      "coconut"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Frigideira de maturi",
+    "place": "Largo de Nazaré, Salvador",
+    "description": "Festival stalls sell a baked egg dish filled with green cashews, shrimp and coconut milk.",
+    "ingredients": [
+      "egg",
+      "cashew",
+      "shrimp",
+      "coconut milk",
+      "onion",
+      "tomato"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Cuscuz de tapioca",
+    "place": "Salvador",
+    "description": "At breakfast stalls, tapioca soaks up coconut milk without cooking, then gets sugar and cinnamon.",
+    "ingredients": [
+      "tapioca",
+      "coconut milk",
+      "sugar",
+      "cinnamon"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Mingau de tapioca",
+    "place": "Salvador",
+    "description": "Early morning carts ladle out warm, lightly sweetened tapioca porridge made with coconut milk.",
+    "ingredients": [
+      "tapioca",
+      "coconut milk",
+      "sugar"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Nego bom",
+    "place": "Salvador",
+    "description": "Stallholders sell individually wrapped pieces of chewy, sugar-coated banana candy.",
+    "ingredients": [
+      "banana",
+      "sugar"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Quebra-queixo",
+    "place": "Salvador",
+    "description": "Downtown vendors cut chewy slabs of coconut and caramelized sugar to order.",
+    "ingredients": [
+      "coconut",
+      "sugar"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Passarinha",
+    "place": "Salvador",
+    "description": "Acarajé vendors serve fried beef spleen in small pieces with farofa and hot pepper.",
+    "ingredients": [
+      "beef",
+      "cassava",
+      "chili"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Pão de Queijo",
+    "place": "Mercado Central, Belo Horizonte",
+    "description": "At the city market, cassava starch gives baked cheese rolls a chewy center beneath a crisp crust.",
+    "ingredients": [
+      "tapioca starch",
+      "cheese",
+      "egg",
+      "milk",
+      "vegetable oil"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://brazilgreentravel.com/the-most-popular-brazilian-snacks/"
+  },
+  {
+    "country": "br",
+    "name": "Acarajé",
+    "place": "Salvador",
+    "description": "Baianas split palm-oil fritters of black-eyed peas and tuck in dried shrimp and tomato salad.",
+    "ingredients": [
+      "black-eyed peas",
+      "palm oil",
+      "onion",
+      "dried shrimp",
+      "tomato",
+      "cilantro",
+      "chili"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Coxinha",
+    "place": "Rio de Janeiro",
+    "description": "Rio snack counters sell teardrop-shaped fritters filled with shredded chicken and soft cheese.",
+    "ingredients": [
+      "chicken",
+      "flour",
+      "chicken stock",
+      "cream cheese",
+      "breadcrumbs"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.aventuradobrasil.com/blog/street-food-in-brazil-the-best-snacks-and-markets"
+  },
+  {
+    "country": "br",
+    "name": "Pastel de Feira",
+    "place": "São Paulo",
+    "description": "Open-air market cooks fry thin, rectangular pockets of dough filled with seasoned ground beef.",
+    "ingredients": [
+      "flour",
+      "ground beef",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://brazilgreentravel.com/the-most-popular-brazilian-snacks/"
+  },
+  {
+    "country": "br",
+    "name": "Tacacá",
+    "place": "Praça da República, Belém",
+    "description": "Market vendors ladle sour cassava broth with dried shrimp and tingling jambu leaves into gourds.",
+    "ingredients": [
+      "cassava",
+      "tapioca starch",
+      "dried shrimp"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.aventuradobrasil.com/blog/street-food-in-brazil-the-best-snacks-and-markets"
+  },
+  {
+    "country": "br",
+    "name": "Tapioca Recheada",
+    "place": "Alto da Sé, Olinda",
+    "description": "Street stalls fold griddled cassava starch crepes around cheese and butter for a quick breakfast.",
+    "ingredients": [
+      "tapioca starch",
+      "cheese",
+      "butter"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://brazilgreentravel.com/the-most-popular-brazilian-snacks/"
+  },
+  {
+    "country": "br",
+    "name": "Cocada",
+    "place": "Salvador",
+    "description": "Acarajé stalls also sell firm rounds of grated coconut cooked in sugar syrup.",
+    "ingredients": [
+      "coconut",
+      "sugar"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Mungunzá Doce",
+    "place": "Salvador",
+    "description": "Porridge carts dish up white corn simmered in coconut milk with sugar and cinnamon.",
+    "ingredients": [
+      "white corn",
+      "coconut milk",
+      "sugar",
+      "cinnamon"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf",
+    "aliases": [
+      "Canjica doce"
+    ]
+  },
+  {
+    "country": "br",
+    "name": "Caruru",
+    "place": "Salvador",
+    "description": "Friday food stalls pair this shrimp and okra stew with rice or spoon it into acarajé.",
+    "ingredients": [
+      "okra",
+      "onion",
+      "garlic",
+      "cashew",
+      "peanut",
+      "shrimp",
+      "palm oil"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Vatapá",
+    "place": "Salvador",
+    "description": "At street stands this thick shrimp, bread and coconut cream fills acarajé or accompanies rice.",
+    "ingredients": [
+      "bread",
+      "shrimp",
+      "onion",
+      "garlic",
+      "ginger",
+      "peanut",
+      "cashew",
+      "palm oil",
+      "coconut milk"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://poro.redezero.org/downloads/guia-comida-de-rua-salvador-bahia-poro.pdf"
+  },
+  {
+    "country": "br",
+    "name": "Pierogi de batata e ricota",
+    "place": "Praça da Ucrânia, Curitiba",
+    "description": "At the night fair, boiled potato and ricotta dumplings come with a creamy mushroom sauce.",
+    "ingredients": [
+      "flour",
+      "potato",
+      "ricotta",
+      "mushroom",
+      "heavy cream"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://feiraslivres.curitiba.pr.gov.br/tadeu-rei-do-pierogi/756",
+    "aliases": [
+      "Pierogi"
+    ]
+  },
+  {
+    "country": "br",
+    "name": "Bolinho de Bacalhau",
+    "place": "Feira do Água Verde, Curitiba",
+    "description": "A Portuguese stall sells crisp fritters made with shredded salt cod, mashed potato and parsley.",
+    "ingredients": [
+      "white fish",
+      "potato",
+      "onion",
+      "parsley",
+      "egg"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://feiraslivres.curitiba.pr.gov.br/josimara-cordeiro-do-prado-valerio/733"
+  },
+  {
+    "country": "br",
+    "name": "Pastel de bacalhau",
+    "place": "Mercado Municipal, São Paulo",
+    "description": "Market cooks fry thin pastry around a savory filling of salt cod.",
+    "ingredients": [
+      "flour",
+      "white fish",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://brazilgreentravel.com/the-most-popular-brazilian-snacks/"
+  },
+  {
+    "country": "ar",
+    "name": "Sándwich de bondiola",
+    "place": "Costanera, Buenos Aires",
+    "description": "Riverside carts tuck grilled pork shoulder into crusty bread with garlicky chimichurri.",
+    "ingredients": [
+      "pork",
+      "bread",
+      "parsley",
+      "garlic",
+      "oregano",
+      "vinegar"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.sherpafoodtours.com/travel-guide/buenos-aires-food-tours/buenos-aires-street-food/",
+    "aliases": [
+      "Bondiola al pan",
+      "Bondiolita"
+    ]
+  },
+  {
+    "country": "ar",
+    "name": "Vaciopán",
+    "place": "Costanera, Buenos Aires",
+    "description": "Cart cooks let beef flank cook slowly over the coals before slicing it into a crusty roll.",
+    "ingredients": [
+      "beef",
+      "bread"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.sherpafoodtours.com/travel-guide/buenos-aires-food-tours/buenos-aires-street-food/",
+    "aliases": [
+      "Sándwich de vacío"
+    ]
+  },
+  {
+    "country": "ar",
+    "name": "Sándwich de miga",
+    "place": "Buenos Aires",
+    "description": "Thin layers of crustless bread brushed with mayonnaise enclose ham and cheese in this kiosk snack.",
+    "ingredients": [
+      "bread",
+      "ham",
+      "cheese",
+      "mayonnaise"
+    ],
+    "method": "raw",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.sherpafoodtours.com/travel-guide/buenos-aires-food-tours/buenos-aires-street-food/"
+  },
+  {
+    "country": "ar",
+    "name": "Sándwich de milanesa",
+    "place": "Mendoza",
+    "description": "Roadside vendors pile a fried, crumbed beef cutlet into bread with lettuce, tomato and mayonnaise.",
+    "ingredients": [
+      "bread",
+      "beef",
+      "flour",
+      "egg",
+      "breadcrumbs",
+      "lettuce",
+      "tomato",
+      "mayonnaise"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visiearth.com/ar/street-food/",
+    "aliases": [
+      "Milanesa al pan"
+    ]
+  },
+  {
+    "country": "ar",
+    "name": "Pancho",
+    "place": "Rosario",
+    "description": "Plaza stands serve frankfurters on soft rolls with mayonnaise, mustard and a crunch of potato chips.",
+    "ingredients": [
+      "sausage",
+      "bread",
+      "mayonnaise",
+      "mustard",
+      "potato"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visiearth.com/ar/street-food/"
+  },
+  {
+    "country": "ar",
+    "name": "Garrapiñada",
+    "place": "San Telmo, Buenos Aires",
+    "description": "Vendors stir peanuts in copper pans until sugar coats each nut, then portion them into paper cones.",
+    "ingredients": [
+      "peanut",
+      "sugar"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://visiearth.com/ar/street-food/",
+    "aliases": [
+      "Garrapiñada de maní"
+    ]
+  },
+  {
+    "country": "ar",
+    "name": "Tortas fritas",
+    "place": "Feria de Mataderos, Buenos Aires",
+    "description": "Sunday vendors fry rounds of lard dough until puffed and dust them with sugar.",
+    "ingredients": [
+      "flour",
+      "lard",
+      "beef dripping",
+      "sugar"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": true,
+    "source": "https://turismo.buenosaires.gob.ar/es/otros-establecimientos/feria-de-mataderos"
+  },
+  {
+    "country": "ar",
+    "name": "Churros con dulce de leche",
+    "place": "Córdoba",
+    "description": "Night stands sell thick, ridged fritters in paper sleeves with milk caramel for dipping.",
+    "ingredients": [
+      "flour",
+      "vegetable oil",
+      "sugar",
+      "dulce de leche"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://visiearth.com/ar/street-food/"
+  },
+  {
+    "country": "ar",
+    "name": "Tamales salteños",
+    "place": "Salta",
+    "description": "Market vendors sell corn husk parcels of steamed maize dough filled with beef, potato, peas and egg.",
+    "ingredients": [
+      "corn",
+      "lard",
+      "beef",
+      "potato",
+      "pea",
+      "egg"
+    ],
+    "method": "steam",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visiearth.com/ar/street-food/"
+  },
+  {
+    "country": "ar",
+    "name": "Chipá",
+    "place": "Corrientes",
+    "description": "Roadside sellers keep small, chewy cassava cheese rolls warm in insulated boxes.",
+    "ingredients": [
+      "tapioca starch",
+      "cheese",
+      "egg",
+      "anise seed"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://visiearth.com/ar/street-food/",
+    "aliases": [
+      "Chipa"
+    ]
+  },
+  {
+    "country": "ar",
+    "name": "Sopa paraguaya",
+    "place": "Misiones",
+    "description": "Roadside stalls cut this savory cornmeal, onion and cheese bake into thick squares.",
+    "ingredients": [
+      "cornmeal",
+      "onion",
+      "cheese",
+      "egg"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.worldofstreetfood.com/street-food/argentina"
+  },
+  {
+    "country": "ar",
+    "name": "Quesillo con miel de caña",
+    "place": "Tucumán",
+    "description": "Market sellers drape thin sheets of fresh cheese with dark sugarcane syrup.",
+    "ingredients": [
+      "cheese",
+      "syrup"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.worldofstreetfood.com/street-food/argentina"
+  },
+  {
+    "country": "ar",
+    "name": "Empanada mendocina",
+    "place": "Mendoza",
+    "description": "Bakers tuck a whole olive and boiled egg into a pastry filled with chopped beef and plenty of onion.",
+    "ingredients": [
+      "flour",
+      "beef",
+      "onion",
+      "olive",
+      "egg"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.worldofstreetfood.com/street-food/argentina"
+  },
+  {
+    "country": "ar",
+    "name": "Fugazza",
+    "place": "Buenos Aires",
+    "description": "Street-facing pizza counters sell slices of flatbread baked with onion, oregano and olive oil.",
+    "ingredients": [
+      "flour",
+      "onion",
+      "oregano",
+      "olive oil"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://visiearth.com/ar/street-food/"
+  },
+  {
+    "country": "ar",
+    "name": "Pizza de muzzarella al corte",
+    "place": "Buenos Aires",
+    "description": "A street-counter slice has a thick base, a little tomato sauce and a generous layer of mozzarella.",
+    "ingredients": [
+      "flour",
+      "mozzarella",
+      "tomato sauce",
+      "olive oil",
+      "oregano"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://visiearth.com/ar/street-food/"
+  },
+  {
+    "country": "ar",
+    "name": "Fainá",
+    "place": "Buenos Aires",
+    "description": "Pizza counters sell wedges of dense chickpea flatbread, often stacked on top of a pizza slice.",
+    "ingredients": [
+      "chickpea flour",
+      "olive oil"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.worldofstreetfood.com/street-food/argentina"
+  },
+  {
+    "country": "ar",
+    "name": "Choripán",
+    "place": "Costanera, Buenos Aires",
+    "description": "Riverside grills split chorizo and serve it in a crusty roll with garlicky chimichurri.",
+    "ingredients": [
+      "chorizo",
+      "bread",
+      "parsley",
+      "garlic",
+      "olive oil",
+      "oregano",
+      "vinegar"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.sherpafoodtours.com/travel-guide/buenos-aires-food-tours/buenos-aires-street-food/",
+    "aliases": [
+      "Chori"
+    ]
+  },
+  {
+    "country": "ar",
+    "name": "Empanadas Argentinas",
+    "place": "Argentina",
+    "description": "Vendors sell crimped pastries of beef, onion, boiled egg and olives seasoned with cumin.",
+    "ingredients": [
+      "flour",
+      "lard",
+      "beef",
+      "onion",
+      "egg",
+      "olive",
+      "cumin"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visiearth.com/ar/street-food/"
+  },
+  {
+    "country": "ar",
+    "name": "Humita en Chala",
+    "place": "Salta",
+    "description": "Street vendors steam bundles of freshly ground corn, onion and cheese in their own husks.",
+    "ingredients": [
+      "corn",
+      "onion",
+      "cheese"
+    ],
+    "method": "steam",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.worldofstreetfood.com/street-food/argentina"
+  },
+  {
+    "country": "ar",
+    "name": "Empanadas Tucumanas",
+    "place": "Tucumán",
+    "description": "Roadside stalls use wood-fired clay ovens to bake pastries filled with hand-cut beef, onion and cumin.",
+    "ingredients": [
+      "flour",
+      "beef",
+      "onion",
+      "cumin"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.worldofstreetfood.com/street-food/argentina"
+  },
+  {
+    "country": "ar",
+    "name": "Locro Salteño",
+    "place": "Salta",
+    "description": "On festival days, market stalls ladle thick corn, squash, meat and bean stew from large pots.",
+    "ingredients": [
+      "hominy",
+      "white bean",
+      "pumpkin",
+      "meat"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.worldofstreetfood.com/street-food/argentina",
+    "aliases": [
+      "Locro norteño"
+    ]
+  },
+  {
+    "country": "ar",
+    "name": "Provoleta",
+    "place": "Argentina",
+    "description": "Grill stalls brown a thick round of provolone and sprinkle it with oregano and chili flakes.",
+    "ingredients": [
+      "provolone",
+      "oregano",
+      "red pepper flakes"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.worldofstreetfood.com/street-food/argentina"
+  },
+  {
+    "country": "ar",
+    "name": "Panchuque",
+    "place": "San Miguel de Tucumán",
+    "description": "Downtown kiosks cook a sausage in waffle batter in a special press and finish it with mustard.",
+    "ingredients": [
+      "sausage",
+      "self-raising flour",
+      "milk",
+      "egg",
+      "black pepper",
+      "mustard"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.tucumanturismo.gob.ar/articulos/articulo/372/una-experiencia-gastronomica-con-adn-tucumano-el-panchuque?lang=EN",
+    "aliases": [
+      "Panchuque tucumano"
+    ]
+  },
+  {
+    "country": "ar",
+    "name": "Strudel de manzana con dulce de leche",
+    "place": "Feria de Mataderos, Buenos Aires",
+    "description": "A Sunday fair stall pairs apple strudel with dulce de leche.",
+    "ingredients": [
+      "flour",
+      "apple",
+      "dulce de leche"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://buenosaires.gob.ar/cultura/promocion-del-libro-las-bibliotecas-y-la-cultura/gastronomia-tipica"
+  },
+  {
+    "country": "ar",
+    "name": "Alfajores de Maicena",
+    "place": "Feria de Mataderos, Buenos Aires",
+    "description": "Fair vendors sandwich dulce de leche between crumbly cornstarch cookies.",
+    "ingredients": [
+      "cornstarch",
+      "flour",
+      "egg",
+      "butter",
+      "dulce de leche"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://buenosaires.gob.ar/cultura/promocion-del-libro-las-bibliotecas-y-la-cultura/gastronomia-tipica"
+  },
+  {
+    "country": "ar",
+    "name": "Chipá guasú",
+    "place": "Feria de Mataderos, Buenos Aires",
+    "description": "A Paraguayan stall sells savory cake baked with fresh corn, eggs, onions and cheese.",
+    "ingredients": [
+      "corn",
+      "egg",
+      "onion",
+      "cheese"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://buenosaires.gob.ar/cultura/promocion-del-libro-las-bibliotecas-y-la-cultura/gastronomia-tipica",
+    "aliases": [
+      "Chipa guasu",
+      "Chipaguasu"
+    ]
+  },
+  {
+    "country": "cl",
+    "name": "Anticuchos",
+    "place": "Parque O’Higgins, Santiago",
+    "description": "Festival cooks thread beef, longaniza, onion and bell pepper onto long skewers for the charcoal grill.",
+    "ingredients": [
+      "beef",
+      "sausage",
+      "onion",
+      "bell pepper",
+      "vinegar",
+      "garlic",
+      "cumin"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/",
+    "aliases": [
+      "Anticucho chileno"
+    ]
+  },
+  {
+    "country": "cl",
+    "name": "Choripán con pebre",
+    "place": "Persa Bío Bío, Santiago",
+    "description": "Grilled pork longaniza goes into a split marraqueta with pebre, mayonnaise and tomato.",
+    "ingredients": [
+      "sausage",
+      "bread",
+      "tomato",
+      "onion",
+      "mayonnaise"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/",
+    "aliases": [
+      "Choripán"
+    ]
+  },
+  {
+    "country": "cl",
+    "name": "Completo clásico",
+    "place": "Santiago",
+    "description": "Kiosks add tangy sauerkraut to a frankfurter topped with tomato, avocado and mayonnaise.",
+    "ingredients": [
+      "bread",
+      "sausage",
+      "tomato",
+      "avocado",
+      "mayonnaise",
+      "sauerkraut"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Churros con manjar",
+    "place": "Viña del Mar",
+    "description": "Beachfront carts fill freshly fried ridged dough with milk caramel after rolling it in sugar.",
+    "ingredients": [
+      "flour",
+      "vegetable oil",
+      "sugar",
+      "dulce de leche"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Ceviche de reineta",
+    "place": "Caleta Portales, Valparaíso",
+    "description": "Stalls at the fishing cove sell cups of diced reineta cured in lime with red onion, cilantro and chili.",
+    "ingredients": [
+      "fish",
+      "lime",
+      "red onion",
+      "cilantro",
+      "chili",
+      "tomato",
+      "bell pepper"
+    ],
+    "method": "raw",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Chochoca",
+    "place": "Chiloé",
+    "description": "Festival cooks turn potato dough on a long wooden spit and serve slices with crisp pork.",
+    "ingredients": [
+      "potato",
+      "pork"
+    ],
+    "method": "roast",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Milcao",
+    "place": "Dalcahue, Chiloé",
+    "description": "Market stalls fry patties of grated raw and mashed cooked potato around a pork filling.",
+    "ingredients": [
+      "potato",
+      "pork"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Cuchuflí con manjar",
+    "place": "Parque Forestal, Santiago",
+    "description": "Park vendors sell crisp tubes of thin griddled batter filled with manjar, the local milk caramel.",
+    "ingredients": [
+      "flour",
+      "egg white",
+      "butter",
+      "powdered sugar",
+      "dulce de leche"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/chilean-street-food/",
+    "aliases": [
+      "Cuchuflí"
+    ]
+  },
+  {
+    "country": "cl",
+    "name": "Calzones rotos",
+    "place": "Central Chile",
+    "description": "Winter carts sell twists of fried dough scented with orange peel and dusted with powdered sugar.",
+    "ingredients": [
+      "flour",
+      "orange peel",
+      "brandy",
+      "powdered sugar",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Marraqueta con palta",
+    "place": "Santiago",
+    "description": "Metro kiosks spread a split, crusty bread roll with avocado mashed with a squeeze of lemon.",
+    "ingredients": [
+      "bread",
+      "avocado",
+      "lemon"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Empanada de espinaca y queso",
+    "place": "Cal y Canto, Santiago",
+    "description": "A stall near the bridge to Mercado Central fries pastry pockets filled with spinach and cheese.",
+    "ingredients": [
+      "flour",
+      "spinach",
+      "cheese",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://southamericawineguide.com/blogs/articles/a-guide-to-santiago-street-food"
+  },
+  {
+    "country": "cl",
+    "name": "Empanada frita de queso",
+    "place": "Cal y Canto, Santiago",
+    "description": "Vendors outside the Metro fry small pastry turnovers until the cheese melts inside.",
+    "ingredients": [
+      "flour",
+      "cheese",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Completo Italiano",
+    "place": "Santiago",
+    "description": "A soft roll holds a frankfurter topped with diced tomato, mashed avocado and plenty of mayonnaise.",
+    "ingredients": [
+      "bread",
+      "sausage",
+      "tomato",
+      "avocado",
+      "mayonnaise"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Empanadas de Pino",
+    "place": "Mercado Central, Santiago",
+    "description": "Market bakers enclose beef and onion with an olive, a wedge of boiled egg and raisins in pastry.",
+    "ingredients": [
+      "flour",
+      "beef",
+      "onion",
+      "cumin",
+      "olive",
+      "egg",
+      "raisin"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Sopaipillas",
+    "place": "Bellavista, Santiago",
+    "description": "On rainy days carts fry discs of squash dough and hand them over with a squeeze of mustard.",
+    "ingredients": [
+      "flour",
+      "pumpkin",
+      "vegetable oil",
+      "mustard"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Humitas Chilenas",
+    "place": "La Vega Central, Santiago",
+    "description": "Summer market cooks steam fresh corn, onion and basil in corn husks and serve them with sliced tomato.",
+    "ingredients": [
+      "corn",
+      "onion",
+      "basil",
+      "tomato"
+    ],
+    "method": "steam",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Pastel de Choclo",
+    "place": "Santiago",
+    "description": "Market kitchens bake a cap of sweet corn over beef, onion, olives, egg and raisins in clay dishes.",
+    "ingredients": [
+      "corn",
+      "beef",
+      "onion",
+      "olive",
+      "egg",
+      "raisin",
+      "sugar"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/chilean-street-food/"
+  },
+  {
+    "country": "cl",
+    "name": "Empanada de macha y queso",
+    "place": "Caleta Peñuelas, Coquimbo",
+    "description": "Food trucks by the fishing cove fry turnovers of surf clams and melting cheese.",
+    "ingredients": [
+      "flour",
+      "clam",
+      "cheese",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://quatrodatos.wixsite.com/quatrodatos/post/food-truck-los-pescadores-de-pe%C3%B1uelas"
+  },
+  {
+    "country": "cl",
+    "name": "Sándwich de pescado",
+    "place": "Caleta Peñuelas, Coquimbo",
+    "description": "Fishing cove food trucks serve fried hake or reineta in a sandwich with tomato and sliced onion.",
+    "ingredients": [
+      "hake",
+      "bread",
+      "tomato",
+      "onion"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://quatrodatos.wixsite.com/quatrodatos/post/food-truck-los-pescadores-de-pe%C3%B1uelas"
+  },
+  {
+    "country": "py",
+    "name": "Chipa asador",
+    "place": "Feria de la Agricultura Familiar, Asunción",
+    "description": "For San Juan, vendors wind anise-scented cheese dough around a wooden stick and roast it over embers.",
+    "ingredients": [
+      "tapioca starch",
+      "corn flour",
+      "cheese",
+      "butter",
+      "egg",
+      "anise"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.abc.com.py/nacionales/2023/06/23/se-inicia-la-venta-de-comidas-tipicas-por-el-dia-de-san-juan/",
+    "aliases": [
+      "Chipá asador",
+      "Caburé",
+      "Kavure"
+    ]
+  },
+  {
+    "country": "py",
+    "name": "Pastel mandi’o",
+    "place": "Asunción",
+    "description": "At San Juan street fairs, cooks fry cassava dough turnovers filled with seasoned beef and egg.",
+    "ingredients": [
+      "cassava",
+      "corn flour",
+      "beef",
+      "egg",
+      "parsley"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://asunciontimes.com/culture/cultural-events/san-juan-celebrations-music-food-and-tradition-in-asuncions-streets/",
+    "aliases": [
+      "Pastel mandi'o",
+      "Pastel de mandioca"
+    ]
+  },
+  {
+    "country": "py",
+    "name": "Sándwich de milanesa",
+    "place": "Paraguay",
+    "description": "A thin fried beef cutlet fills a soft roll with lettuce, tomato and mayonnaise.",
+    "ingredients": [
+      "bread",
+      "beef",
+      "breadcrumbs",
+      "lettuce",
+      "tomato",
+      "mayonnaise"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://asunciontimes.com/lifestyle/food-and-restaurants/from-empanada-to-late-night-lomito-paraguays-street-food-icons/"
+  },
+  {
+    "country": "py",
+    "name": "Asadito",
+    "place": "Asunción",
+    "description": "Night vendors grill small beef skewers over charcoal and brush them with lime juice.",
+    "ingredients": [
+      "beef",
+      "lime"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://asunciontimes.com/lifestyle/food-and-restaurants/from-empanada-to-late-night-lomito-paraguays-street-food-icons/"
+  },
+  {
+    "country": "py",
+    "name": "Sándwich de lomito",
+    "place": "Asunción",
+    "description": "Late-night stands layer griddled beef, egg and cheese with fresh lettuce and tomato in bread.",
+    "ingredients": [
+      "bread",
+      "beef",
+      "cheese",
+      "egg",
+      "lettuce",
+      "tomato"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://asunciontimes.com/lifestyle/food-and-restaurants/from-empanada-to-late-night-lomito-paraguays-street-food-icons/",
+    "aliases": [
+      "Lomito"
+    ]
+  },
+  {
+    "country": "py",
+    "name": "Lomito árabe",
+    "place": "Asunción",
+    "description": "A soft pita wraps grilled beef, shredded cabbage, tomato and onion with garlic sauce.",
+    "ingredients": [
+      "pita",
+      "beef",
+      "cabbage",
+      "tomato",
+      "onion",
+      "garlic"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://asunciontimes.com/lifestyle/food-and-restaurants/from-empanada-to-late-night-lomito-paraguays-street-food-icons/"
+  },
+  {
+    "country": "py",
+    "name": "Chicharõ trenzado",
+    "place": "Asunción",
+    "description": "San Juan vendors serve braided strips of beef browned with garlic and paired with cassava.",
+    "ingredients": [
+      "beef",
+      "garlic",
+      "lemon",
+      "black pepper",
+      "cassava"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.abc.com.py/nacionales/2023/06/23/se-inicia-la-venta-de-comidas-tipicas-por-el-dia-de-san-juan/",
+    "aliases": [
+      "Chicharô trenzado",
+      "Chicharó trenzado"
+    ]
+  },
+  {
+    "country": "py",
+    "name": "Butifarra",
+    "place": "Mercado 4, Asunción",
+    "description": "San Juan stalls sell garlicky pork sausages simmered first and then finished on the grill.",
+    "ingredients": [
+      "pork",
+      "pork fat",
+      "garlic",
+      "lemon",
+      "black pepper"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.abc.com.py/nacionales/2025/06/24/comidas-tipicas-contra-el-frio-en-el-san-juan-del-mercado-4-de-asuncion/"
+  },
+  {
+    "country": "py",
+    "name": "Chipa",
+    "place": "Paraguay",
+    "description": "Basket sellers offer warm rings of cheese bread made with cassava starch, egg and anise.",
+    "ingredients": [
+      "tapioca starch",
+      "cheese",
+      "egg",
+      "anise"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://asunciontimes.com/lifestyle/food-and-restaurants/from-empanada-to-late-night-lomito-paraguays-street-food-icons/",
+    "aliases": [
+      "Chipá"
+    ]
+  },
+  {
+    "country": "py",
+    "name": "Payaguá Mascada",
+    "place": "Asunción",
+    "description": "At San Juan fairs, cooks fry patties of mashed cassava, beef, onions and peppers.",
+    "ingredients": [
+      "cassava",
+      "beef",
+      "onion",
+      "bell pepper"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://asunciontimes.com/culture/cultural-events/san-juan-celebrations-music-food-and-tradition-in-asuncions-streets/",
+    "aliases": [
+      "Pajagua mascada"
+    ]
+  },
+  {
+    "country": "py",
+    "name": "Mbejú with Pork Fat",
+    "place": "Mercado 4, Asunción",
+    "description": "For San Juan, stallholders crisp up cassava and cheese pancakes made with pork fat.",
+    "ingredients": [
+      "tapioca starch",
+      "cheese",
+      "milk",
+      "pork fat"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.abc.com.py/nacionales/2025/06/24/comidas-tipicas-contra-el-frio-en-el-san-juan-del-mercado-4-de-asuncion/",
+    "aliases": [
+      "Mbeju con Grasa de Cerdo"
+    ]
+  },
+  {
+    "country": "py",
+    "name": "Chipa so’o",
+    "place": "Mariscal Estigarribia, Asunción",
+    "description": "Chiperas in the city center sell baked corn cakes with a minced meat filling.",
+    "ingredients": [
+      "corn",
+      "meat"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.asuncion.gov.py/policia-municipal/gobierno-de-la-ciudad-restituye-el-orden-en-tradicional-punto-de-venta-de-chipas-del-microcentro-y-avanza-con-plan-cero-cuidacoches",
+    "aliases": [
+      "Chipa so'o",
+      "Chipá so’o"
+    ]
+  },
+  {
+    "country": "py",
+    "name": "Chicharõ hu’íti",
+    "place": "Calle Palma, Asunción",
+    "description": "Evening fair vendors sell crisp pieces of pork fat tossed with toasted corn flour, lemon and cumin.",
+    "ingredients": [
+      "pork fat",
+      "corn flour",
+      "lemon",
+      "cumin"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.ip.gov.py/ip/2023/05/13/feria-gastronomica-este-sabado-y-domingo-sobre-la-calle-palma-para-celebrar-la-indepedencia/",
+    "aliases": [
+      "Chicharo hu’iti"
+    ]
+  },
+  {
+    "country": "uy",
+    "name": "Pancho con papas",
+    "place": "Montevideo",
+    "description": "Late-night carts cover a frankfurter in a soft roll with thin, crisp potato sticks and mustard.",
+    "ingredients": [
+      "sausage",
+      "bread",
+      "potato",
+      "mustard",
+      "ketchup"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/",
+    "aliases": [
+      "Pancho con papas pay"
+    ]
+  },
+  {
+    "country": "uy",
+    "name": "Húngara al pan",
+    "place": "Uruguay",
+    "description": "Cart cooks brown a plump, mildly spicy sausage on a griddle and serve it in bread with mustard or onion.",
+    "ingredients": [
+      "sausage",
+      "bread",
+      "mustard",
+      "onion"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://recetamia.com/receta/hungaras-al-pan",
+    "aliases": [
+      "Húngaro al pan"
+    ]
+  },
+  {
+    "country": "uy",
+    "name": "Choripán",
+    "place": "Feria de Tristán Narvaja, Montevideo",
+    "description": "Sunday market grills serve split chorizo in bread with chopped tomato, onion and pepper salsa.",
+    "ingredients": [
+      "chorizo",
+      "bread",
+      "tomato",
+      "onion",
+      "bell pepper"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/",
+    "aliases": [
+      "Chorizo al pan"
+    ]
+  },
+  {
+    "country": "uy",
+    "name": "Milanesa al pan",
+    "place": "Uruguay",
+    "description": "Takeaway counters sandwich a thin, breaded and fried beef cutlet in a roll.",
+    "ingredients": [
+      "beef",
+      "bread",
+      "breadcrumbs"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/"
+  },
+  {
+    "country": "uy",
+    "name": "Olímpico",
+    "place": "Uruguay",
+    "description": "Takeaway counters sell tall sandwiches layered with meat, cheese, egg, lettuce and tomato.",
+    "ingredients": [
+      "bread",
+      "meat",
+      "cheese",
+      "egg",
+      "lettuce",
+      "tomato"
+    ],
+    "method": "raw",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/",
+    "aliases": [
+      "Sándwich olímpico"
+    ]
+  },
+  {
+    "country": "uy",
+    "name": "Empanadas de carne",
+    "place": "Montevideo",
+    "description": "At weekend ferias, fried pastry pockets hold beef, onion, boiled egg and sometimes olives.",
+    "ingredients": [
+      "flour",
+      "beef",
+      "onion",
+      "egg",
+      "olive"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/"
+  },
+  {
+    "country": "uy",
+    "name": "Pizza a caballo",
+    "place": "Montevideo",
+    "description": "At stand-up counters, a thin slab of chickpea fainá rides on a thick slice of cheese pizza.",
+    "ingredients": [
+      "chickpea flour",
+      "olive oil",
+      "black pepper",
+      "flour",
+      "cheese"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/"
+  },
+  {
+    "country": "uy",
+    "name": "Garrapiñada",
+    "place": "Rambla de Montevideo",
+    "description": "Vendors sell warm peanuts coated in caramelized sugar in paper cones along the waterfront.",
+    "ingredients": [
+      "peanut",
+      "sugar"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/"
+  },
+  {
+    "country": "uy",
+    "name": "Churros rellenos",
+    "place": "Uruguayan coast",
+    "description": "Beach carts sell long fried dough sticks piped full of dulce de leche.",
+    "ingredients": [
+      "flour",
+      "vegetable oil",
+      "dulce de leche"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/",
+    "aliases": [
+      "Churros con dulce de leche"
+    ]
+  },
+  {
+    "country": "uy",
+    "name": "Provoleta",
+    "place": "Mercado del Puerto, Montevideo",
+    "description": "Market grill cooks sear thick slices of provolone seasoned with oregano over wood embers.",
+    "ingredients": [
+      "provolone",
+      "oregano"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://montevideouruguay.tours/guides/montevideo-markets-and-shopping"
+  },
+  {
+    "country": "uy",
+    "name": "Chivito",
+    "place": "Montevideo",
+    "description": "A takeaway steak sandwich stacks ham, bacon, egg and melted cheese with salad and mayonnaise.",
+    "ingredients": [
+      "bread",
+      "beef",
+      "ham",
+      "bacon",
+      "egg",
+      "cheese",
+      "lettuce",
+      "tomato",
+      "mayonnaise"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/",
+    "aliases": [
+      "Chivito al pan"
+    ]
+  },
+  {
+    "country": "uy",
+    "name": "Torta Frita con Azúcar",
+    "place": "Rambla de Montevideo",
+    "description": "Waterfront carts fry discs of dough slit in the center and sprinkle them with sugar on rainy days.",
+    "ingredients": [
+      "flour",
+      "lard",
+      "sugar"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": true,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/"
+  },
+  {
+    "country": "uy",
+    "name": "Fainá",
+    "place": "Montevideo",
+    "description": "At pizza counters, cooks slice up thin, peppery chickpea flatbread with crisp edges.",
+    "ingredients": [
+      "chickpea flour",
+      "olive oil",
+      "black pepper"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.uruguaytourism.org/uruguayan-street-food/"
+  }
+]

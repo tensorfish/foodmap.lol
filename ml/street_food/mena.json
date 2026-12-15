@@ -1,0 +1,1616 @@
+[
+  {
+    "country": "sd",
+    "name": "Agashe (Khartoum Peanut-Spiced Grilled Beef)",
+    "place": "Souq al-Arabi, Khartoum",
+    "description": "Paper-thin beef takes a peanut and ginger crust over coals. Vendors finish it with onion and lemon.",
+    "ingredients": [
+      "beef",
+      "peanut",
+      "ginger",
+      "garlic",
+      "cinnamon",
+      "chili",
+      "peanut oil",
+      "onion",
+      "lemon"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visitsudan.org/en/dish-agashe",
+    "aliases": [
+      "Agashe"
+    ]
+  },
+  {
+    "country": "sd",
+    "name": "Bakomba",
+    "place": "Khartoum",
+    "description": "Khartoum pavement vendors spoon sesame tahini and ghee over boiled, sweetened wheat.",
+    "ingredients": [
+      "wheat",
+      "sugar",
+      "tahini",
+      "ghee"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://al-ain.com/article/food-traditional-sudan",
+    "aliases": [
+      "Bakumba"
+    ]
+  },
+  {
+    "country": "sd",
+    "name": "Sudanese Ta'amiya",
+    "place": "Sudan",
+    "description": "Breakfast vendors fry flat chickpea discs flecked green with dill and coriander for sandwiches.",
+    "ingredients": [
+      "chickpea",
+      "dill",
+      "cilantro",
+      "onion",
+      "garlic",
+      "green pepper"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://visitsudan.org/en/dish-tamia",
+    "aliases": [
+      "Tamia"
+    ]
+  },
+  {
+    "country": "eg",
+    "name": "Batata",
+    "place": "Egypt",
+    "description": "Street carts roast sweet potatoes until soft and offer a drizzle of melted chocolate.",
+    "ingredients": [
+      "sweet potato",
+      "chocolate"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://egyptianstreets.com/2022/02/02/food-for-the-soul-local-comfort-food-guide/"
+  },
+  {
+    "country": "eg",
+    "name": "Egyptian Falafel",
+    "place": "Egypt",
+    "description": "Green-centred fava fritters come hot from the fryer in pita with tahini and pickled turnips.",
+    "ingredients": [
+      "fava bean",
+      "garlic",
+      "herb",
+      "pita",
+      "tahini",
+      "pickled turnip",
+      "eggplant",
+      "tomato"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://amazingfoodanddrink.com/egyptian-street-food-guide-what-locals-eat-and-where-to-find-it/"
+  },
+  {
+    "country": "eg",
+    "name": "Ful Medames",
+    "place": "Cairo",
+    "description": "Breakfast sellers simmer favas overnight in copper pots, then mash them with oil, cumin and garlic.",
+    "ingredients": [
+      "fava bean",
+      "olive oil",
+      "cumin",
+      "garlic",
+      "tomato",
+      "onion",
+      "lemon"
+    ],
+    "method": "stew",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://amazingfoodanddrink.com/egyptian-street-food-guide-what-locals-eat-and-where-to-find-it/"
+  },
+  {
+    "country": "eg",
+    "name": "Hawawshi",
+    "place": "Al-Azhar, Cairo",
+    "description": "A filling of spiced mince and onions cooks inside baladi bread as its crust turns crisp.",
+    "ingredients": [
+      "meat",
+      "bread",
+      "onion",
+      "bell pepper",
+      "spice mix"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://amazingfoodanddrink.com/egyptian-street-food-guide-what-locals-eat-and-where-to-find-it/"
+  },
+  {
+    "country": "eg",
+    "name": "Kebda Eskandarani (Alexandrian Liver Sandwich)",
+    "place": "Alexandria",
+    "description": "Cart cooks flash-fry thin slices of liver with tomato and green pepper and add tahini to the bread.",
+    "ingredients": [
+      "beef liver",
+      "green pepper",
+      "tomato",
+      "tahini",
+      "bread"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://amazingfoodanddrink.com/egyptian-street-food-guide-what-locals-eat-and-where-to-find-it/",
+    "aliases": [
+      "Kebda Eskandarani"
+    ]
+  },
+  {
+    "country": "eg",
+    "name": "Koshary",
+    "place": "Cairo",
+    "description": "Counters assemble rice, lentils, pasta and chickpeas to order, finishing with tomato sauce and crisp onions.",
+    "ingredients": [
+      "rice",
+      "lentil",
+      "pasta",
+      "chickpea",
+      "tomato sauce",
+      "fried onion"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://amazingfoodanddrink.com/egyptian-street-food-guide-what-locals-eat-and-where-to-find-it/",
+    "aliases": [
+      "Koshari"
+    ]
+  },
+  {
+    "country": "eg",
+    "name": "Shawarma",
+    "place": "Cairo",
+    "description": "Sellers wrap vinegar-marinated spit chicken in bread with tahini and pickled vegetables.",
+    "ingredients": [
+      "chicken",
+      "vinegar",
+      "spice mix",
+      "bread",
+      "tahini",
+      "pickle"
+    ],
+    "method": "roast",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://amazingfoodanddrink.com/egyptian-street-food-guide-what-locals-eat-and-where-to-find-it/"
+  },
+  {
+    "country": "eg",
+    "name": "Zalabya",
+    "place": "Cairo",
+    "description": "Little balls of yeast dough puff in the frying pan, then take a coat of syrup and a dusting of cinnamon.",
+    "ingredients": [
+      "flour",
+      "yeast",
+      "syrup",
+      "cinnamon"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://cairo-calling.com/en/blog/egyptian-desserts-sweets",
+    "aliases": [
+      "Lokmet el-Qadi"
+    ]
+  },
+  {
+    "country": "ma",
+    "name": "Babbouche",
+    "place": "Jemaa el-Fnaa, Marrakech",
+    "description": "At dusk, carts ladle out snails in thyme and anise broth. Diners pick the meat out with toothpicks.",
+    "ingredients": [
+      "snail",
+      "thyme",
+      "anise",
+      "broth"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.serenitymoroccotours.com/street-food"
+  },
+  {
+    "country": "ma",
+    "name": "Bocadillo",
+    "place": "Tangier",
+    "description": "Tangier stalls pack this sandwich with tuna, hard-boiled egg, olives and harissa.",
+    "ingredients": [
+      "bread",
+      "tuna",
+      "olive",
+      "egg",
+      "harissa"
+    ],
+    "method": "raw",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://notjustatourist.com/tangiers-food-scene-revealed-must-try-markets-and-street-food"
+  },
+  {
+    "country": "ma",
+    "name": "Harcha",
+    "place": "Morocco",
+    "description": "A split semolina griddle cake holds soft cheese, butter and honey at breakfast stalls.",
+    "ingredients": [
+      "semolina",
+      "cheese",
+      "butter",
+      "honey"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.serenitymoroccotours.com/street-food"
+  },
+  {
+    "country": "ma",
+    "name": "Kaab el ghazal",
+    "place": "Petit Socco, Tangier",
+    "description": "Pastry stalls sell small crescents wrapped around almond paste and dusted with sugar.",
+    "ingredients": [
+      "almond",
+      "flour",
+      "powdered sugar"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://notjustatourist.com/tangiers-food-scene-revealed-must-try-markets-and-street-food",
+    "aliases": [
+      "Kaab al ghazal"
+    ]
+  },
+  {
+    "country": "ma",
+    "name": "Kalinti",
+    "place": "Tangier",
+    "description": "Chickpea flour and eggs bake into a savoury custard with a golden top, often eaten with warm bread.",
+    "ingredients": [
+      "chickpea flour",
+      "egg",
+      "spice mix",
+      "bread"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://notjustatourist.com/tangiers-food-scene-revealed-must-try-markets-and-street-food",
+    "aliases": [
+      "Kalinte"
+    ]
+  },
+  {
+    "country": "ma",
+    "name": "Merguez",
+    "place": "Mellah, Marrakech",
+    "description": "Charcoal blisters the skins of these paprika-red lamb sausages served in bread with pickles.",
+    "ingredients": [
+      "lamb",
+      "harissa",
+      "paprika",
+      "cumin",
+      "coriander spice",
+      "fennel seed",
+      "bread",
+      "pickle"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.serenitymoroccotours.com/street-food"
+  },
+  {
+    "country": "ma",
+    "name": "Msemen",
+    "place": "Morocco",
+    "description": "Griddle sellers fold the stretched dough into squares, sometimes enclosing a spiced onion filling.",
+    "ingredients": [
+      "semolina",
+      "flour",
+      "vegetable oil",
+      "onion",
+      "spice mix"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.serenitymoroccotours.com/street-food"
+  },
+  {
+    "country": "ma",
+    "name": "Sellou",
+    "place": "Morocco",
+    "description": "Stalls weigh out a crumbly sweet of toasted flour, almonds, sesame and honey into paper cones.",
+    "ingredients": [
+      "flour",
+      "almond",
+      "sesame seed",
+      "butter",
+      "honey",
+      "cinnamon",
+      "anise"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.serenitymoroccotours.com/street-food",
+    "aliases": [
+      "Sfouf"
+    ]
+  },
+  {
+    "country": "ma",
+    "name": "Sfenj",
+    "place": "Morocco",
+    "description": "Sellers stretch loose dough into rings, fry them and sometimes thread them onto a palm leaf to carry.",
+    "ingredients": [
+      "flour",
+      "yeast",
+      "sugar",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.serenitymoroccotours.com/street-food"
+  },
+  {
+    "country": "dz",
+    "name": "Garantita (Algerian Chickpea Flan)",
+    "place": "Algeria",
+    "description": "Vendors serve hot chickpea flan in a roll with cumin, olive oil and harissa.",
+    "ingredients": [
+      "chickpea flour",
+      "harissa",
+      "cumin",
+      "olive oil",
+      "bread"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://endlesstravel-dz.com/street-food-algerienne-les-specialites-a-gouter/",
+    "aliases": [
+      "Karantika"
+    ]
+  },
+  {
+    "country": "dz",
+    "name": "Rghaïf",
+    "place": "Algeria",
+    "description": "Breakfast sellers griddle folded squares of layered semolina dough and serve them with butter and honey.",
+    "ingredients": [
+      "semolina",
+      "butter",
+      "honey"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://endlesstravel-dz.com/street-food-algerienne-les-specialites-a-gouter/"
+  },
+  {
+    "country": "dz",
+    "name": "Sandwich frites-omelette",
+    "place": "Algeria",
+    "description": "Neighbourhood kiosks tuck a soft omelette and a handful of hot fries into bread with harissa.",
+    "ingredients": [
+      "bread",
+      "potato",
+      "egg",
+      "harissa"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://endlesstravel-dz.com/street-food-algerienne-les-specialites-a-gouter/"
+  },
+  {
+    "country": "dz",
+    "name": "Zlabia",
+    "place": "Algeria",
+    "description": "Thin strands of dough fry in a spiral, then soak in syrup for a Ramadan street sweet.",
+    "ingredients": [
+      "flour",
+      "syrup"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://endlesstravel-dz.com/street-food-algerienne-les-specialites-a-gouter/"
+  },
+  {
+    "country": "tn",
+    "name": "Baguette farcie",
+    "place": "Carthage",
+    "description": "The baker seals chicken, cheese and harissa inside raw baguette dough before it goes into the oven.",
+    "ingredients": [
+      "french bread",
+      "chicken",
+      "cheese",
+      "onion",
+      "harissa",
+      "oregano"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://nickipoststravelstuff.com/tunisian-street-food"
+  },
+  {
+    "country": "tn",
+    "name": "Bambalouni",
+    "place": "Sidi Bou Said",
+    "description": "Vendors coat these oversized rings of fried yeast dough with sugar while they are still hot.",
+    "ingredients": [
+      "flour",
+      "yeast",
+      "sugar"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.tourismtunisia.com/tunis-street-food",
+    "aliases": [
+      "Bambaloni"
+    ]
+  },
+  {
+    "country": "tn",
+    "name": "Kaak warqa",
+    "place": "Tunisia",
+    "description": "Medina shops sell delicate almond cookies perfumed with rose water during Ramadan.",
+    "ingredients": [
+      "almond",
+      "sugar",
+      "rose water"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://nickipoststravelstuff.com/tunisian-street-food"
+  },
+  {
+    "country": "tn",
+    "name": "Kafteji",
+    "place": "La Marsa",
+    "description": "A mix of fried vegetables and chilli goes into a baguette with an egg on top.",
+    "ingredients": [
+      "zucchini",
+      "tomato",
+      "potato",
+      "chili",
+      "egg",
+      "harissa",
+      "french bread"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://nickipoststravelstuff.com/tunisian-street-food"
+  },
+  {
+    "country": "tn",
+    "name": "Kaskrout tounsi",
+    "place": "Tunis",
+    "description": "A harissa-smeared baguette holds tuna, olives and a chopped salad of tomato, cucumber and pepper.",
+    "ingredients": [
+      "french bread",
+      "harissa",
+      "tuna",
+      "olive",
+      "olive oil",
+      "tomato",
+      "cucumber",
+      "bell pepper",
+      "onion"
+    ],
+    "method": "raw",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.lefigaro.fr/voyages/inspiration/street-food-a-tunis-decouvrez-nos-bonnes-adresses-cachees-20210623",
+    "aliases": [
+      "Casse-croûte tounsi"
+    ]
+  },
+  {
+    "country": "tn",
+    "name": "Lablabi",
+    "place": "La Marsa",
+    "description": "Customers tear bread into bowls for the cook to fill with hot chickpeas, broth, egg and harissa.",
+    "ingredients": [
+      "chickpea",
+      "bread",
+      "broth",
+      "egg",
+      "harissa",
+      "tuna",
+      "cumin"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://nickipoststravelstuff.com/tunisian-street-food",
+    "aliases": [
+      "Lablebi"
+    ]
+  },
+  {
+    "country": "tn",
+    "name": "Makloub",
+    "place": "Tunis Medina",
+    "description": "A folded pizza crust wraps chicken, crunchy salad, ricotta, harissa and mayonnaise.",
+    "ingredients": [
+      "pizza dough",
+      "chicken",
+      "harissa",
+      "mayonnaise",
+      "lettuce",
+      "onion",
+      "cucumber",
+      "ricotta"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://nickipoststravelstuff.com/tunisian-street-food"
+  },
+  {
+    "country": "tn",
+    "name": "Mlawi",
+    "place": "La Marsa",
+    "description": "Flatbread wraps around meat, egg, cheese, fresh vegetables and a smear of harissa.",
+    "ingredients": [
+      "bread",
+      "egg",
+      "cheese",
+      "meat",
+      "tomato",
+      "onion",
+      "harissa"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://nickipoststravelstuff.com/tunisian-street-food",
+    "aliases": [
+      "Mlewi"
+    ]
+  },
+  {
+    "country": "tn",
+    "name": "Tunisian Brik",
+    "place": "La Marsa",
+    "description": "The paper-thin pastry turns crisp in hot oil while the yolk inside stays runny.",
+    "ingredients": [
+      "phyllo",
+      "egg",
+      "potato",
+      "parsley",
+      "caper",
+      "tuna"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://nickipoststravelstuff.com/tunisian-street-food",
+    "aliases": [
+      "Brik"
+    ]
+  },
+  {
+    "country": "tn",
+    "name": "Fricassé au Thon",
+    "place": "La Marsa",
+    "description": "A small fried roll splits open to hold tuna, potato, olives, egg and as much harissa as you like.",
+    "ingredients": [
+      "bread",
+      "tuna",
+      "potato",
+      "egg",
+      "olive",
+      "harissa",
+      "parsley"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://nickipoststravelstuff.com/tunisian-street-food",
+    "aliases": [
+      "Fricassé"
+    ]
+  },
+  {
+    "country": "tn",
+    "name": "Zalebia",
+    "place": "Kairouan",
+    "description": "Ramadan stalls sell spirals of fried dough with a chewy centre and a sticky syrup glaze.",
+    "ingredients": [
+      "flour",
+      "sugar",
+      "cinnamon",
+      "rose water",
+      "anise seed"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://nickipoststravelstuff.com/tunisian-street-food",
+    "aliases": [
+      "Zlabia"
+    ]
+  },
+  {
+    "country": "ly",
+    "name": "Sfinz with Egg",
+    "place": "Libya",
+    "description": "A cook stretches wet dough into a disc and fries an egg in the middle as the edges puff.",
+    "ingredients": [
+      "flour",
+      "yeast",
+      "sugar",
+      "egg",
+      "vegetable oil",
+      "harissa"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://dishnomad.com/recipe/sfinz",
+    "aliases": [
+      "Sfenz"
+    ]
+  },
+  {
+    "country": "ly",
+    "name": "Shakshuka Libyah",
+    "place": "Martyrs’ Square, Tripoli",
+    "description": "Breakfast carts serve eggs poached in a cumin, paprika and tomato sauce with warm bread.",
+    "ingredients": [
+      "egg",
+      "tomato",
+      "cumin",
+      "paprika",
+      "chili",
+      "bread"
+    ],
+    "method": "stew",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://thingstodoinlibya.com/food-culture/"
+  },
+  {
+    "country": "lb",
+    "name": "Arayes",
+    "place": "Tripoli",
+    "description": "Minced meat, onion, tomato and parsley cook inside pita as the bread crisps on the grill.",
+    "ingredients": [
+      "pita",
+      "meat",
+      "onion",
+      "tomato",
+      "parsley"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://platdujourliban.com/lebanese-street-food/"
+  },
+  {
+    "country": "lb",
+    "name": "Kaak",
+    "place": "Corniche, Beirut",
+    "description": "Vendors on carts and bicycles split the handled sesame bread and slip zaatar inside.",
+    "ingredients": [
+      "bread",
+      "sesame seed",
+      "zaatar"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://yallasafra.ai/en/blog/beirut-street-food-12-dishes/",
+    "aliases": [
+      "Ka'ak"
+    ]
+  },
+  {
+    "country": "lb",
+    "name": "Knefeh bi kaak",
+    "place": "Beirut",
+    "description": "A sesame bun holds warm cheese and semolina pastry soaked in orange blossom syrup.",
+    "ingredients": [
+      "semolina",
+      "cheese",
+      "syrup",
+      "orange blossom",
+      "sesame seed",
+      "bread"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://yallasafra.ai/en/blog/beirut-street-food-12-dishes/",
+    "aliases": [
+      "Knafeh bi kaak"
+    ]
+  },
+  {
+    "country": "lb",
+    "name": "Lebanese Chicken Shawarma",
+    "place": "Hamra, Beirut",
+    "description": "Hamra counters press thin wraps of roast chicken, whipped garlic sauce and pickles.",
+    "ingredients": [
+      "chicken",
+      "garlic",
+      "bread",
+      "pickle"
+    ],
+    "method": "roast",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://yallasafra.ai/en/blog/beirut-street-food-12-dishes/"
+  },
+  {
+    "country": "lb",
+    "name": "Lebanese Falafel",
+    "place": "Beirut",
+    "description": "Stalls tuck crunchy chickpea balls into pita alongside tahini, chopped parsley, lettuce and pickles.",
+    "ingredients": [
+      "chickpea",
+      "pita",
+      "tahini",
+      "parsley",
+      "tomato",
+      "pickle",
+      "lettuce"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://platdujourliban.com/lebanese-street-food/"
+  },
+  {
+    "country": "lb",
+    "name": "Manakish Zaatar",
+    "place": "Beirut",
+    "description": "At breakfast, bakers dimple a round of dough and spread it with olive oil and zaatar before baking.",
+    "ingredients": [
+      "flour",
+      "zaatar",
+      "olive oil",
+      "sumac",
+      "sesame seed",
+      "thyme"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://yallasafra.ai/en/blog/beirut-street-food-12-dishes/",
+    "aliases": [
+      "Man'oushe zaatar"
+    ]
+  },
+  {
+    "country": "lb",
+    "name": "Sambousek bi lahme",
+    "place": "Lebanon",
+    "description": "Street stalls sell fried pastry half-moons filled with spiced lamb, onion and pine nuts by the dozen.",
+    "ingredients": [
+      "flour",
+      "ground lamb",
+      "onion",
+      "pine nut",
+      "spice mix"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://platdujourliban.com/lebanese-street-food/"
+  },
+  {
+    "country": "lb",
+    "name": "Shawarma lahme",
+    "place": "Beirut",
+    "description": "Beef shaved from a turning spit goes into flatbread with tahini, onion, parsley and tart sumac.",
+    "ingredients": [
+      "beef",
+      "bread",
+      "tahini",
+      "onion",
+      "parsley",
+      "sumac"
+    ],
+    "method": "roast",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://platdujourliban.com/lebanese-street-food/"
+  },
+  {
+    "country": "sy",
+    "name": "Booza",
+    "place": "Souq al-Hamidiyeh, Damascus",
+    "description": "At Bakdash, wooden pestles stretch mastic ice cream before it gets a coat of Aleppo pistachios.",
+    "ingredients": [
+      "milk",
+      "mastic",
+      "pistachio"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://bytnaa.com/en/blog/damascus-street-food",
+    "aliases": [
+      "Bouza"
+    ]
+  },
+  {
+    "country": "sy",
+    "name": "Falafel",
+    "place": "Damascus",
+    "description": "Neighbourhood counters tuck hot chickpea patties into bread with tahini, tomato, parsley and pickles.",
+    "ingredients": [
+      "chickpea",
+      "bread",
+      "tahini",
+      "tomato",
+      "parsley",
+      "pickle"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://bytnaa.com/en/blog/damascus-street-food"
+  },
+  {
+    "country": "sy",
+    "name": "Shawarma djej",
+    "place": "Damascus",
+    "description": "Cooks roll chicken, garlic sauce, pickles and fries in thin bread and toast the wrap on a griddle.",
+    "ingredients": [
+      "chicken",
+      "bread",
+      "garlic paste",
+      "pickle",
+      "potato"
+    ],
+    "method": "roast",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://bytnaa.com/en/blog/damascus-street-food"
+  },
+  {
+    "country": "jo",
+    "name": "Kaek bil beid",
+    "place": "Amman",
+    "description": "At Salaheddin Bakery, customers fill warm sesame loaves with baked eggs, cheese, zaatar and chilli sauce.",
+    "ingredients": [
+      "bread",
+      "sesame seed",
+      "egg",
+      "cheese",
+      "zaatar",
+      "chili sauce"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://migrationology.com/jordanian-food/",
+    "aliases": [
+      "Ka'ek sandwich"
+    ]
+  },
+  {
+    "country": "jo",
+    "name": "Sandwich falafel",
+    "place": "Rainbow Street, Amman",
+    "description": "Falafel Al-Quds fills sesame buns with crisp chickpea fritters, sliced tomato and tahini.",
+    "ingredients": [
+      "chickpea",
+      "bread",
+      "sesame seed",
+      "tomato",
+      "tahini"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://migrationology.com/travel-guides/amman-jordan/"
+  },
+  {
+    "country": "ps",
+    "name": "Falafel",
+    "place": "Hebron",
+    "description": "Takeaway shops sell fried chickpea and fava bean patties by the piece or tucked into a sandwich.",
+    "ingredients": [
+      "chickpea",
+      "fava bean",
+      "bread"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://engageinpalestine.org/local-food-in-palestine/"
+  },
+  {
+    "country": "ps",
+    "name": "Shawarma",
+    "place": "Palestine",
+    "description": "Souq vendors shave spiced meat off the grill and wrap it in warm bread with tahini.",
+    "ingredients": [
+      "meat",
+      "bread",
+      "spice mix",
+      "tahini"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visitpalestine.ps/experiences/food-and-culinary/street-food-market-tours-in-palestine/"
+  },
+  {
+    "country": "il",
+    "name": "Kubaneh",
+    "place": "Mahane Yehuda, Jerusalem",
+    "description": "Market bakers serve this slow-baked Yemeni pull-apart bread with grated tomato, fenugreek and a boiled egg.",
+    "ingredients": [
+      "bread",
+      "butter",
+      "tomato",
+      "fenugreek",
+      "egg"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.jerusalemtourism.org/mahane-yehuda-market-food/"
+  },
+  {
+    "country": "il",
+    "name": "Meorav Yerushalmi",
+    "place": "Mahane Yehuda, Jerusalem",
+    "description": "Market cooks sear chicken hearts and livers with onions and serve them in pita with tahini.",
+    "ingredients": [
+      "chicken",
+      "chicken liver",
+      "onion",
+      "pita",
+      "tahini",
+      "spice mix"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://prod.177milkstreet.com/stories/jerusalem-style-mixed-grill-chicken",
+    "aliases": [
+      "Jerusalem mixed grill"
+    ]
+  },
+  {
+    "country": "il",
+    "name": "Sabich",
+    "place": "Mahane Yehuda, Jerusalem",
+    "description": "Market stalls pack pita with fried eggplant, hard-boiled egg, hummus, pickles and mango amba.",
+    "ingredients": [
+      "eggplant",
+      "egg",
+      "pita",
+      "tahini",
+      "pickle",
+      "green mango",
+      "chickpea"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.jerusalemtourism.org/mahane-yehuda-market-food/"
+  },
+  {
+    "country": "tr",
+    "name": "Balık Ekmek",
+    "place": "Eminönü, Istanbul",
+    "description": "Waterfront stalls lay grilled mackerel on a loaf with lettuce and onion, with lemon to squeeze over it.",
+    "ingredients": [
+      "mackerel",
+      "bread",
+      "lettuce",
+      "onion",
+      "lemon"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://yummyistanbul.com/street-food-istanbul"
+  },
+  {
+    "country": "tr",
+    "name": "Halka tatlısı",
+    "place": "Istanbul",
+    "description": "Cart vendors sell fried dough rings dipped in syrup, sometimes topped with pistachio and coconut.",
+    "ingredients": [
+      "flour",
+      "syrup",
+      "pistachio",
+      "coconut"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://yummyistanbul.com/street-food-istanbul"
+  },
+  {
+    "country": "tr",
+    "name": "Islak Burger",
+    "place": "Taksim Square, Istanbul",
+    "description": "The beef patty and bun soak up garlicky tomato sauce in a glass steam cabinet.",
+    "ingredients": [
+      "beef",
+      "hamburger bun",
+      "garlic",
+      "tomato sauce"
+    ],
+    "method": "steam",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://yummyistanbul.com/street-food-istanbul"
+  },
+  {
+    "country": "tr",
+    "name": "Kumpir",
+    "place": "Ortaköy, Istanbul",
+    "description": "Counters mash butter and cheese into a split baked potato before piling on corn, pickles and olives.",
+    "ingredients": [
+      "potato",
+      "cheese",
+      "butter",
+      "corn",
+      "olive",
+      "pickle",
+      "carrot"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://yummyistanbul.com/street-food-istanbul"
+  },
+  {
+    "country": "tr",
+    "name": "Kumru",
+    "place": "İzmir",
+    "description": "A distinctive İzmir bun encloses layers of salami, cheese and tomato in this street sandwich.",
+    "ingredients": [
+      "bread",
+      "salami",
+      "cheese",
+      "tomato"
+    ],
+    "method": "raw",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://goturkiye.com/izmir/taste"
+  },
+  {
+    "country": "tr",
+    "name": "Köfte ekmek",
+    "place": "Istanbul",
+    "description": "Grilled meatballs share a loaf with tomato, onion, parsley and charred green peppers.",
+    "ingredients": [
+      "meat",
+      "bread",
+      "tomato",
+      "onion",
+      "parsley",
+      "green pepper",
+      "black pepper",
+      "cumin"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://yummyistanbul.com/street-food-istanbul"
+  },
+  {
+    "country": "tr",
+    "name": "Midye Dolma",
+    "place": "Istanbul",
+    "description": "Sellers open steamed mussels filled with fragrant spiced rice and squeeze lemon onto each one.",
+    "ingredients": [
+      "mussel",
+      "rice",
+      "cinnamon",
+      "onion",
+      "black pepper",
+      "allspice",
+      "pine nut",
+      "lemon"
+    ],
+    "method": "steam",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://yummyistanbul.com/street-food-istanbul"
+  },
+  {
+    "country": "tr",
+    "name": "Midye tava",
+    "place": "Kadıköy, Istanbul",
+    "description": "Battered mussels fry on skewers and come with tarator, a walnut, garlic and yogurt dip.",
+    "ingredients": [
+      "mussel",
+      "bread crumbs",
+      "walnut",
+      "olive oil",
+      "yogurt",
+      "lemon",
+      "garlic"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://yummyistanbul.com/street-food-istanbul"
+  },
+  {
+    "country": "tr",
+    "name": "Tantuni",
+    "place": "Istanbul",
+    "description": "Thin strips of beef sizzle on a metal pan and go into lavash with onion, peeled tomato and parsley.",
+    "ingredients": [
+      "beef",
+      "bread",
+      "onion",
+      "tomato",
+      "parsley",
+      "lemon"
+    ],
+    "method": "stir-fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://yummyistanbul.com/street-food-istanbul"
+  },
+  {
+    "country": "ir",
+    "name": "Baghali pokhte",
+    "place": "Iran",
+    "description": "Iranian street sellers season boiled fava beans with lemon and golpar, a fragrant hogweed spice.",
+    "ingredients": [
+      "fava bean",
+      "lemon"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://labsalliebe.com/en/baghali-pokhte-healthy-street-food-from-iran/"
+  },
+  {
+    "country": "ir",
+    "name": "Falafel-e Khuzestan",
+    "place": "Lashkarabad, Ahvaz",
+    "description": "On Falafel Street, stalls tuck crisp chickpea patties into bread with pickles, tomato and hot sauce.",
+    "ingredients": [
+      "chickpea",
+      "herb",
+      "bread",
+      "pickle",
+      "tomato",
+      "hot sauce"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.worldofstreetfood.com/dish/iran-khuzestan-falafel"
+  },
+  {
+    "country": "ir",
+    "name": "Sambuseh",
+    "place": "Bandar Abbas",
+    "description": "Fried triangular parcels hold a spiced potato and herb filling along Iran’s Persian Gulf coast.",
+    "ingredients": [
+      "flour",
+      "potato",
+      "herb",
+      "spice mix"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://heritagepersia.com/blog/iran-street-food/",
+    "aliases": [
+      "Sambooseh"
+    ]
+  },
+  {
+    "country": "iq",
+    "name": "Falafel bil amba",
+    "place": "Baghdad",
+    "description": "Diamond-shaped samoon bread holds chickpea fritters, fried eggplant and a spoonful of tangy mango pickle.",
+    "ingredients": [
+      "bread",
+      "chickpea",
+      "cucumber",
+      "tomato",
+      "eggplant",
+      "green mango",
+      "vinegar",
+      "turmeric",
+      "fenugreek"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://visit-iraq.com/en/food/amba-in-iraqi-sandwiches"
+  },
+  {
+    "country": "iq",
+    "name": "Gass",
+    "place": "Baghdad",
+    "description": "Vendors baste the beef spit with sheep tail fat and serve the shavings with tart yellow mango amba.",
+    "ingredients": [
+      "beef",
+      "lamb fat",
+      "bread",
+      "green mango",
+      "fenugreek",
+      "turmeric",
+      "chili"
+    ],
+    "method": "roast",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://visit-iraq.com/en/food/amba-in-iraqi-sandwiches"
+  },
+  {
+    "country": "iq",
+    "name": "Kahi w geymar",
+    "place": "Baghdad",
+    "description": "Breakfast counters top flaky sheets of butter pastry with thick buffalo milk cream and honey.",
+    "ingredients": [
+      "flour",
+      "butter",
+      "milk",
+      "honey"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.iraqtourism.org/baghdad-food/",
+    "aliases": [
+      "Kahi wa qaymar"
+    ]
+  },
+  {
+    "country": "sa",
+    "name": "Baleela",
+    "place": "Jeddah Corniche",
+    "description": "Evening pushcarts dish up warm chickpeas with broth, lemon and cumin in a paper cone.",
+    "ingredients": [
+      "chickpea",
+      "broth",
+      "lemon",
+      "cumin"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://houseofsaud.com/travel/jeddah-street-food",
+    "aliases": [
+      "Balila"
+    ]
+  },
+  {
+    "country": "sa",
+    "name": "Masoub",
+    "place": "Jeddah",
+    "description": "Warm mashed banana and bread take a topping of honey, cream and sometimes dates in Jeddah.",
+    "ingredients": [
+      "banana",
+      "bread",
+      "honey",
+      "heavy cream",
+      "date"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://houseofsaud.com/travel/jeddah-street-food"
+  },
+  {
+    "country": "sa",
+    "name": "Mutabbaq",
+    "place": "Al Balad, Jeddah",
+    "description": "A griddle cook folds dough around beef, beaten egg and scallions, then crisps the square in ghee.",
+    "ingredients": [
+      "flour",
+      "ground beef",
+      "egg",
+      "scallion",
+      "cumin",
+      "black pepper",
+      "ghee"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://houseofsaud.com/travel/jeddah-street-food",
+    "aliases": [
+      "Mutabak"
+    ]
+  },
+  {
+    "country": "ae",
+    "name": "Chips Oman paratha",
+    "place": "Dubai",
+    "description": "Cafeterias wrap sausage, cheese and crumbled potato crisps in a hot Kerala-style parotta.",
+    "ingredients": [
+      "bread",
+      "sausage",
+      "cheese",
+      "potato"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.thenationalnews.com/lifestyle/food/10-chips-oman-dishes-to-try-in-the-uae-and-where-to-find-them-1.1156837"
+  },
+  {
+    "country": "ae",
+    "name": "Luqaimat",
+    "place": "Global Village, Dubai",
+    "description": "Saffron and cardamom perfume these airy fried dumplings finished with date syrup and sesame.",
+    "ingredients": [
+      "flour",
+      "yeast",
+      "sugar",
+      "cardamom",
+      "saffron",
+      "date",
+      "syrup",
+      "sesame seed"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://invest-emirates.ae/about-the-uae/food/luqaimat",
+    "aliases": [
+      "Luqaymat"
+    ]
+  },
+  {
+    "country": "ae",
+    "name": "Regag with Chips Oman",
+    "place": "Jumeirah, Dubai",
+    "description": "A grocery counter turns out crisp Emirati crepes filled with egg, cheese and crushed Chips Oman.",
+    "ingredients": [
+      "bread",
+      "cheese",
+      "egg",
+      "potato"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.thenationalnews.com/lifestyle/food/10-chips-oman-dishes-to-try-in-the-uae-and-where-to-find-them-1.1156837",
+    "aliases": [
+      "Rigag with Chips Oman"
+    ]
+  },
+  {
+    "country": "ye",
+    "name": "Bajiya",
+    "place": "Aden",
+    "description": "Soaked black-eyed peas are ground with green chilli and onion, then fried into soft-centred fritters.",
+    "ingredients": [
+      "black-eyed pea",
+      "onion",
+      "garlic",
+      "green chili",
+      "cumin",
+      "cilantro"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://dishvoya.com/en/recipe/yemeni-bajiya/",
+    "aliases": [
+      "Bajia"
+    ]
+  },
+  {
+    "country": "ye",
+    "name": "Shafoot",
+    "place": "Yemen",
+    "description": "Summer carts offer torn bread dressed with tangy yogurt, fresh mint and cucumber.",
+    "ingredients": [
+      "bread",
+      "yogurt",
+      "mint",
+      "cucumber"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.newsfolo.com/food/yemen-street-food-warm-smoky-trail/170652/",
+    "aliases": [
+      "Shafout"
+    ]
+  },
+  {
+    "country": "ye",
+    "name": "Yemeni Bint al Sahn Pie",
+    "place": "Yemen",
+    "description": "Street sellers cut this layered honey and ghee pastry into squares and wrap them in paper.",
+    "ingredients": [
+      "flour",
+      "ghee",
+      "honey"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.newsfolo.com/food/yemen-street-food-warm-smoky-trail/170652/",
+    "aliases": [
+      "Bint al-sahn"
+    ]
+  },
+  {
+    "country": "om",
+    "name": "Khubus rakhal",
+    "place": "Oman",
+    "description": "Thin Omani bread crisps on the griddle and folds around egg, cheese and a drizzle of honey.",
+    "ingredients": [
+      "bread",
+      "cheese",
+      "egg",
+      "honey"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.omanobserver.om/article/40790/Features/5-street-foods-to-try-when-in-oman",
+    "aliases": [
+      "Khubz rakhal"
+    ]
+  },
+  {
+    "country": "om",
+    "name": "Mishkak",
+    "place": "Oman",
+    "description": "Street grills turn out skewers of tamarind-marinated beef, often with extra tamarind chutney.",
+    "ingredients": [
+      "beef",
+      "tamarind",
+      "black pepper",
+      "ginger",
+      "cumin",
+      "cloves",
+      "coriander spice",
+      "cardamom",
+      "cayenne pepper"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://mls.om/blogs/recipes-and-tips/mishkak-oman-s-favourite-street-food",
+    "aliases": [
+      "Mishkak kebab"
+    ]
+  },
+  {
+    "country": "kw",
+    "name": "Sandwich falafel",
+    "place": "Kuwait",
+    "description": "Stands near shops and mosques fill bread with crisp chickpea fritters, lettuce, tomato and tahini.",
+    "ingredients": [
+      "chickpea",
+      "bread",
+      "tahini",
+      "lettuce",
+      "tomato"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.kuwaitimmigration.org/news/street-food-in-kuwait"
+  },
+  {
+    "country": "kw",
+    "name": "Shawarma dajaj",
+    "place": "Kuwait",
+    "description": "Shavings of spit-roasted chicken share a pita with garlic sauce, pickles and fries.",
+    "ingredients": [
+      "chicken",
+      "pita",
+      "garlic",
+      "pickle",
+      "potato"
+    ],
+    "method": "roast",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.kuwaitimmigration.org/news/street-food-in-kuwait"
+  },
+  {
+    "country": "qa",
+    "name": "Falafel",
+    "place": "Doha",
+    "description": "Fried patties of ground pulses, garlic and herbs go into pita pockets with salad and pickles.",
+    "ingredients": [
+      "chickpea",
+      "fava bean",
+      "garlic",
+      "parsley",
+      "cilantro",
+      "tahini",
+      "pita",
+      "pickle"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://visitqatar.com/intl-en/things-to-do/get-inspired/street-food"
+  },
+  {
+    "country": "qa",
+    "name": "Ragag",
+    "place": "Souq Waqif, Doha",
+    "description": "In the souq square, vendors spread egg and cheese on wafer-thin crepes and fold them while hot.",
+    "ingredients": [
+      "bread",
+      "egg",
+      "cheese"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://visitqatar.com/intl-en/things-to-do/get-inspired/street-food",
+    "aliases": [
+      "Rigag"
+    ]
+  },
+  {
+    "country": "bh",
+    "name": "Aloo Basheer",
+    "place": "Manama Souq",
+    "description": "At a Manama Souq window, potato patties come drenched in hot sauce and scattered with chickpeas.",
+    "ingredients": [
+      "potato",
+      "chickpea",
+      "hot sauce"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://bahrainihistory.wordpress.com/2016/12/23/60-years-of-samboosa-an-aloo-basheer-story/"
+  },
+  {
+    "country": "bh",
+    "name": "Khubz bil beid",
+    "place": "Manama Souq",
+    "description": "Danet Altawawish serves freshly baked khubz with eggs and tomatoes in Manama’s market.",
+    "ingredients": [
+      "bread",
+      "egg",
+      "tomato"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.bahrain.com/en/bahrain-street-food-guide"
+  }
+]

@@ -1,6 +1,6 @@
 # foodmap.lol
 
-Explore **15,209 dishes** across **213 countries and territories** using an in-browser culinary matching model.
+Explore **15,977 dishes** across **213 countries and territories** using an in-browser culinary matching model.
 
 ## Search and discovery
 
@@ -9,6 +9,14 @@ Search by dish, country or ingredient. Try `chocolate Mexico`, `spicy noodles`, 
 **Veg** filters for vegetarian entries. A `vegan` search uses a smaller list reviewed against the catalog, not every vegetarian dish. Ingredients and preparations vary by kitchen; confirm dietary requirements directly. Use the comparison card to flag a poor match or incorrect ingredients, or request a missing dish from an empty search.
 
 Saved dishes and shared links distinguish regional variants, including dishes with identical titles. Existing numeric browser saves migrate when the model loads. Shared comparison links preserve the **Veg** filter.
+
+## Street food
+
+Select **Street food** or try `Malaysian hawker food`, `street food in Ghana`, `South American street food` or `vegetarian street food India`. Use **View on globe** to browse by country. Dish details and country guides link to the reported stall, market, festival or street-food reference. A location indicates where a food is sold, not exclusive national origin. Ingredients describe one preparation, not a verified recipe or allergen guarantee.
+
+`ml/street_food/coverage.json` lists included foods and held candidates by country. The regional source records contain original descriptions, ingredients, methods and links. `guides.json` records country screening; `global_index.json` is adapted from [Wikipedia contributors, List of street foods](https://en.wikipedia.org/w/index.php?title=List_of_street_foods&oldid=1390395536) under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Broad regional associations are not automatically assigned to individual countries.
+
+To review additional records, run `python3 ml/v15_round35_street_food.py` before applying with `--apply`. Keep existing row IDs stable, update the telemetry bound after appending, regenerate country pages with `node ml/build_seo_and_study.mjs`, and run `node --test ml/verify_street_food.mjs`.
 
 ## International recipe review
 

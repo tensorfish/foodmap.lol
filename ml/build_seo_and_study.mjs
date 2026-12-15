@@ -137,7 +137,7 @@ function pageShell({ title, desc, canonical, jsonLd, body }) {
     </nav>
     ${body}
     <footer>
-      <span>Foodmap.lol · 15,209 dishes across 213 countries · Made by <a href="https://tensor.fish" target="_blank" rel="noopener">tensorfish</a></span>
+      <span>Foodmap.lol · 213 countries and territories · Made by <a href="https://tensor.fish" target="_blank" rel="noopener">tensorfish</a></span>
       <span><a href="/connect/">MCP API</a> · <a href="/study/">Data Study</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></span>
     </footer>
   </div>
@@ -425,7 +425,7 @@ async function main() {
 
     <h2>Methodology &amp; Open Data</h2>
     <p>Each country's culinary vector is built from TF-IDF weighted ingredient frequencies across all verified V15 catalog dishes (minimum 16 dishes per country, spanning savory mains, bowls/soups, fresh plates, vegetarian savory options, and desserts), normalized to unit L2 length and compared via cosine similarity across all ${pairs.length.toLocaleString()} country pairs. Dish-level translations use Foodmap.lol's FlavorNet V15 engine combining structure, cooking method, course polarity, flavor balance, and ingredient overlap. Open-licensed backbone data incorporates Wikidata (CC0), Wikipedia &amp; WorldCuisines (CC BY-SA 4.0), and Open Food Facts (ODbL 1.0).</p>
-    <p><strong>For journalists &amp; researchers:</strong> Feel free to quote or link any findings above with attribution to <a href="https://foodmap.lol/study/">Foodmap.lol</a>, or query all 15,209 dishes live via our free public MCP endpoint at <a href="/connect/"><code>https://foodmap.lol/mcp</code></a>.</p>
+    <p><strong>For journalists &amp; researchers:</strong> Feel free to quote or link any findings above with attribution to <a href="https://foodmap.lol/study/">Foodmap.lol</a>, or query all ${nDishes.toLocaleString()} dishes live via our free public MCP endpoint at <a href="/connect/"><code>https://foodmap.lol/mcp</code></a>.</p>
 
     <script>
       const DATA = ${JSON.stringify(explorerData)};
@@ -567,6 +567,7 @@ async function main() {
     await fs.mkdir(dir, { recursive: true });
     const dishes = countryDishesMap.get(c.id) || [];
     const topDishes = dishes.slice(0, 24);
+    const street = dishes.filter(d => d.streetFood);
     const twins = (countryNeighbors.get(c.id) || []).slice(0, 6);
     const pantry = countryTopIngs.get(c.id) || [];
     const topName = topDishes[0]?.name || c.name;
@@ -581,6 +582,12 @@ async function main() {
         <a class="btn" href="/cuisine/">All 213 Countries</a>
       </div>
 
+      ${street.length ? `<h2>Street food in ${esc(c.name)}</h2>
+        <div class="grid">${street.map(d => `<article class="card">
+          <div class="card-title"><a href="${esc(deepLink(d.name))}&amp;variant=${engine.variants.idFor(d.id)}">${esc(d.name)}</a></div>
+          <p class="blurb">${esc(d.blurb)}</p>
+          <a class="chip" href="${esc(d.streetFood.source)}" rel="noreferrer">${esc(d.streetFood.place)} · Source ↗</a>
+        </article>`).join('')}</div>` : ''}
       <h2>Closest Culinary Twin Countries to ${esc(c.name)}</h2>
       <div class="chips" style="gap:7px;margin-bottom:24px;">
         ${twins

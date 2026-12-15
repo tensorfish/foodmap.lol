@@ -23,7 +23,7 @@ jobs:
       - name: Check search, catalog integrity and country recommendations
         run: |
           node ml/verify_catalog_repairs.mjs
-          node --test ml/verify_search.mjs ml/verify_identity.mjs ml/verify_saved_dishes.mjs
+          node --test ml/verify_search.mjs ml/verify_identity.mjs ml/verify_saved_dishes.mjs ml/verify_street_food.mjs
           python3 ml/v15_round34_catalog_test.py
           python3 ml/recipe_pilot/verify.py
           node ml/review_pilot.mjs

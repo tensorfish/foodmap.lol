@@ -1,25 +1,8 @@
 {
-  "generatedAt": "2026-12-07",
-  "nDishes": 15209,
+  "generatedAt": "2026-12-14",
+  "nDishes": 15977,
   "nCountries": 213,
   "topPairs": [
-    {
-      "a": "ga",
-      "aName": "Gabon",
-      "aFlag": "🇬🇦",
-      "aCont": "africa",
-      "b": "gq",
-      "bName": "Equatorial Guinea",
-      "bFlag": "🇬🇶",
-      "bCont": "africa",
-      "sim": 0.8410006914349876,
-      "distKm": 311,
-      "shared": [
-        "palm oil",
-        "chili",
-        "smoked fish"
-      ]
-    },
     {
       "a": "vu",
       "aName": "Vanuatu",
@@ -29,12 +12,29 @@
       "bName": "Solomon Islands",
       "bFlag": "🇸🇧",
       "bCont": "oceania",
-      "sim": 0.8273903828294434,
+      "sim": 0.8365794826435622,
       "distKm": 1007,
       "shared": [
         "coconut milk",
         "taro",
         "banana"
+      ]
+    },
+    {
+      "a": "ga",
+      "aName": "Gabon",
+      "aFlag": "🇬🇦",
+      "aCont": "africa",
+      "b": "gq",
+      "bName": "Equatorial Guinea",
+      "bFlag": "🇬🇶",
+      "bCont": "africa",
+      "sim": 0.833899447551866,
+      "distKm": 311,
+      "shared": [
+        "palm oil",
+        "chili",
+        "smoked fish"
       ]
     },
     {
@@ -46,7 +46,7 @@
       "bName": "Pakistan",
       "bFlag": "🇵🇰",
       "bCont": "asia",
-      "sim": 0.8037646455304952,
+      "sim": 0.8083108392683326,
       "distKm": 1345,
       "shared": [
         "green chili",
@@ -63,29 +63,12 @@
       "bName": "Indonesia",
       "bFlag": "🇮🇩",
       "bCont": "asia",
-      "sim": 0.7887614344878968,
+      "sim": 0.7921395294991532,
       "distKm": 1341,
       "shared": [
         "shallot",
         "lemongrass",
         "galangal"
-      ]
-    },
-    {
-      "a": "to",
-      "aName": "Tonga",
-      "aFlag": "🇹🇴",
-      "aCont": "oceania",
-      "b": "sb",
-      "bName": "Solomon Islands",
-      "bFlag": "🇸🇧",
-      "bCont": "oceania",
-      "sim": 0.7823603821125333,
-      "distKm": 2960,
-      "shared": [
-        "taro",
-        "coconut milk",
-        "banana"
       ]
     },
     {
@@ -97,7 +80,7 @@
       "bName": "Taiwan",
       "bFlag": "🇹🇼",
       "bCont": "asia",
-      "sim": 0.7745303802711445,
+      "sim": 0.7764544935607952,
       "distKm": 1704,
       "shared": [
         "soy sauce",
@@ -114,7 +97,7 @@
       "bName": "Laos",
       "bFlag": "🇱🇦",
       "bCont": "asia",
-      "sim": 0.7704695072462189,
+      "sim": 0.7742397570128614,
       "distKm": 472,
       "shared": [
         "fish sauce",
@@ -123,16 +106,16 @@
       ]
     },
     {
-      "a": "pg",
-      "aName": "Papua New Guinea",
-      "aFlag": "🇵🇬",
+      "a": "to",
+      "aName": "Tonga",
+      "aFlag": "🇹🇴",
       "aCont": "oceania",
       "b": "sb",
       "bName": "Solomon Islands",
       "bFlag": "🇸🇧",
       "bCont": "oceania",
-      "sim": 0.7661286991768651,
-      "distKm": 1798,
+      "sim": 0.7700339795621303,
+      "distKm": 2960,
       "shared": [
         "coconut milk",
         "taro",
@@ -148,7 +131,7 @@
       "bName": "Colombia",
       "bFlag": "🇨🇴",
       "bCont": "south_america",
-      "sim": 0.7619034493856899,
+      "sim": 0.7625111759672141,
       "distKm": 833,
       "shared": [
         "plantain",
@@ -157,20 +140,37 @@
       ]
     },
     {
-      "a": "vu",
-      "aName": "Vanuatu",
-      "aFlag": "🇻🇺",
+      "a": "pg",
+      "aName": "Papua New Guinea",
+      "aFlag": "🇵🇬",
       "aCont": "oceania",
-      "b": "ck",
-      "bName": "Cook Islands",
-      "bFlag": "🇨🇰",
+      "b": "sb",
+      "bName": "Solomon Islands",
+      "bFlag": "🇸🇧",
       "bCont": "oceania",
-      "sim": 0.7578227974689864,
-      "distKm": 3564,
+      "sim": 0.7600400139069019,
+      "distKm": 1798,
       "shared": [
         "coconut milk",
         "taro",
-        "lime"
+        "banana"
+      ]
+    },
+    {
+      "a": "pk",
+      "aName": "Pakistan",
+      "aFlag": "🇵🇰",
+      "aCont": "asia",
+      "b": "bd",
+      "bName": "Bangladesh",
+      "bFlag": "🇧🇩",
+      "bCont": "asia",
+      "sim": 0.7578033989009344,
+      "distKm": 2206,
+      "shared": [
+        "garlic paste",
+        "ginger paste",
+        "green chili"
       ]
     }
   ],
@@ -184,12 +184,12 @@
       "bName": "Chile",
       "bFlag": "🇨🇱",
       "bCont": "south_america",
-      "sim": 0.6484803897626931,
+      "sim": 0.6407962636530172,
       "distKm": 10702,
       "shared": [
         "white wine",
-        "smoked paprika",
-        "bell pepper"
+        "bell pepper",
+        "smoked paprika"
       ]
     },
     {
@@ -201,80 +201,12 @@
       "bName": "Argentina",
       "bFlag": "🇦🇷",
       "bCont": "south_america",
-      "sim": 0.636187253823287,
+      "sim": 0.6385854240311085,
       "distKm": 10375,
       "shared": [
         "olive oil",
         "wine vinegar",
         "bell pepper"
-      ]
-    },
-    {
-      "a": "us",
-      "aName": "United States",
-      "aFlag": "🇺🇸",
-      "aCont": "north_america",
-      "b": "cl",
-      "bName": "Chile",
-      "bFlag": "🇨🇱",
-      "bCont": "south_america",
-      "sim": 0.6219815523367929,
-      "distKm": 8598,
-      "shared": [
-        "corn",
-        "oregano",
-        "mayonnaise"
-      ]
-    },
-    {
-      "a": "es",
-      "aName": "Spain",
-      "aFlag": "🇪🇸",
-      "aCont": "europe",
-      "b": "mx",
-      "bName": "Mexico",
-      "bFlag": "🇲🇽",
-      "bCont": "north_america",
-      "sim": 0.6207983767676749,
-      "distKm": 9032,
-      "shared": [
-        "chorizo",
-        "olive oil",
-        "tomato"
-      ]
-    },
-    {
-      "a": "es",
-      "aName": "Spain",
-      "aFlag": "🇪🇸",
-      "aCont": "europe",
-      "b": "cu",
-      "bName": "Cuba",
-      "bFlag": "🇨🇺",
-      "bCont": "caribbean_central",
-      "sim": 0.6176982498152657,
-      "distKm": 7161,
-      "shared": [
-        "olive oil",
-        "bell pepper",
-        "wine vinegar"
-      ]
-    },
-    {
-      "a": "km",
-      "aName": "Comoros",
-      "aFlag": "🇰🇲",
-      "aCont": "africa",
-      "b": "vu",
-      "bName": "Vanuatu",
-      "bFlag": "🇻🇺",
-      "bCont": "oceania",
-      "sim": 0.6156166371745855,
-      "distKm": 13121,
-      "shared": [
-        "coconut milk",
-        "banana",
-        "lime"
       ]
     },
     {
@@ -286,12 +218,63 @@
       "bName": "Cook Islands",
       "bFlag": "🇨🇰",
       "bCont": "oceania",
-      "sim": 0.6147722408059094,
+      "sim": 0.6342070498965362,
       "distKm": 15572,
       "shared": [
         "coconut milk",
         "lime",
-        "papaya"
+        "breadfruit"
+      ]
+    },
+    {
+      "a": "es",
+      "aName": "Spain",
+      "aFlag": "🇪🇸",
+      "aCont": "europe",
+      "b": "mx",
+      "bName": "Mexico",
+      "bFlag": "🇲🇽",
+      "bCont": "north_america",
+      "sim": 0.6212195224670464,
+      "distKm": 9032,
+      "shared": [
+        "chorizo",
+        "olive oil",
+        "tomato"
+      ]
+    },
+    {
+      "a": "us",
+      "aName": "United States",
+      "aFlag": "🇺🇸",
+      "aCont": "north_america",
+      "b": "cl",
+      "bName": "Chile",
+      "bFlag": "🇨🇱",
+      "bCont": "south_america",
+      "sim": 0.6203451172851422,
+      "distKm": 8598,
+      "shared": [
+        "corn",
+        "mayonnaise",
+        "oregano"
+      ]
+    },
+    {
+      "a": "km",
+      "aName": "Comoros",
+      "aFlag": "🇰🇲",
+      "aCont": "africa",
+      "b": "vu",
+      "bName": "Vanuatu",
+      "bFlag": "🇻🇺",
+      "bCont": "oceania",
+      "sim": 0.6170005924421772,
+      "distKm": 13121,
+      "shared": [
+        "coconut milk",
+        "banana",
+        "lime"
       ]
     },
     {
@@ -303,29 +286,12 @@
       "bName": "Canada",
       "bFlag": "🇨🇦",
       "bCont": "north_america",
-      "sim": 0.6114392381254774,
+      "sim": 0.615586213961724,
       "distKm": 7791,
       "shared": [
         "heavy cream",
         "dill",
         "vanilla"
-      ]
-    },
-    {
-      "a": "ga",
-      "aName": "Gabon",
-      "aFlag": "🇬🇦",
-      "aCont": "africa",
-      "b": "gf",
-      "bName": "French Guiana",
-      "bFlag": "🇬🇫",
-      "bCont": "south_america",
-      "sim": 0.6094562220589288,
-      "distKm": 7213,
-      "shared": [
-        "chili",
-        "smoked fish",
-        "lime"
       ]
     },
     {
@@ -337,65 +303,99 @@
       "bName": "Canada",
       "bFlag": "🇨🇦",
       "bCont": "north_america",
-      "sim": 0.6092465846346117,
+      "sim": 0.6145730679102127,
       "distKm": 7508,
       "shared": [
         "heavy cream",
         "bacon",
         "potato"
       ]
+    },
+    {
+      "a": "es",
+      "aName": "Spain",
+      "aFlag": "🇪🇸",
+      "aCont": "europe",
+      "b": "cu",
+      "bName": "Cuba",
+      "bFlag": "🇨🇺",
+      "bCont": "caribbean_central",
+      "sim": 0.6105541411582398,
+      "distKm": 7161,
+      "shared": [
+        "olive oil",
+        "bell pepper",
+        "wine vinegar"
+      ]
+    },
+    {
+      "a": "ro",
+      "aName": "Romania",
+      "aFlag": "🇷🇴",
+      "aCont": "europe",
+      "b": "us",
+      "bName": "United States",
+      "bFlag": "🇺🇸",
+      "bCont": "north_america",
+      "sim": 0.609694908577255,
+      "distKm": 8968,
+      "shared": [
+        "heavy cream",
+        "parsley",
+        "lemon"
+      ]
     }
   ],
   "mostUnique": [
     {
       "name": "North Korea",
-      "avgSim": 19.6,
+      "avgSim": 20.1,
       "closest": "South Korea"
     },
     {
       "name": "South Korea",
-      "avgSim": 23.4,
+      "avgSim": 24.4,
       "closest": "North Korea"
     },
     {
       "name": "Liechtenstein",
-      "avgSim": 24.3,
+      "avgSim": 24.8,
       "closest": "Switzerland"
     },
     {
       "name": "Bhutan",
-      "avgSim": 24.5,
-      "closest": "Azerbaijan"
+      "avgSim": 25,
+      "closest": "Nepal"
     },
     {
       "name": "San Marino",
-      "avgSim": 25,
+      "avgSim": 25.4,
       "closest": "Italy"
     },
     {
-      "name": "Faroe Islands",
-      "avgSim": 25.1,
-      "closest": "Russia"
-    },
-    {
       "name": "Estonia",
-      "avgSim": 25.5,
-      "closest": "Denmark"
+      "avgSim": 25.7,
+      "closest": "Poland"
     },
     {
       "name": "Brunei",
-      "avgSim": 25.5,
-      "closest": "Indonesia"
+      "avgSim": 25.9,
+      "closest": "Malaysia"
+    },
+    {
+      "name": "Faroe Islands",
+      "avgSim": 26.1,
+      "closest": "Denmark"
     },
     {
       "name": "Japan",
-      "avgSim": 25.7,
+      "avgSim": 26.3,
       "closest": "Taiwan"
     },
     {
-      "name": "Maldives",
-      "avgSim": 26.2,
-      "closest": "Sri Lanka"
+      "name": "Cyprus",
+      "avgSim": 26.4,
+      "closest": "Greece"
     }
   ],
   "iconShowcase": [
@@ -415,7 +415,7 @@
           "countryId": "th",
           "countryName": "Thailand",
           "flag": "🇹🇭",
-          "dishName": "Thai Green Curry Chicken",
+          "dishName": "Chicken Curry with Potatoes",
           "kinship": "Direct Equivalent",
           "url": "/?dish=Butter+Chicken&compare=th"
         },
@@ -423,7 +423,7 @@
           "countryId": "mx",
           "countryName": "Mexico",
           "flag": "🇲🇽",
-          "dishName": "Pumpkin Seed Chicken Mole",
+          "dishName": "Oaxacan Chicken Mole",
           "kinship": "Direct Equivalent",
           "url": "/?dish=Butter+Chicken&compare=mx"
         },
@@ -432,7 +432,7 @@
           "countryName": "France",
           "flag": "🇫🇷",
           "dishName": "Poulet Dijon",
-          "kinship": "Direct Equivalent",
+          "kinship": "Close Equivalent",
           "url": "/?dish=Butter+Chicken&compare=fr"
         },
         {
@@ -440,7 +440,7 @@
           "countryName": "Ethiopia",
           "flag": "🇪🇹",
           "dishName": "Doro Wat (Ethiopian Berbere Chicken Stew)",
-          "kinship": "Close Equivalent",
+          "kinship": "Local Parallel",
           "url": "/?dish=Butter+Chicken&compare=et"
         },
         {
@@ -448,14 +448,14 @@
           "countryName": "Gabon",
           "flag": "🇬🇦",
           "dishName": "Poulet Nyembwé",
-          "kinship": "Direct Equivalent",
+          "kinship": "Local Parallel",
           "url": "/?dish=Butter+Chicken&compare=ga"
         },
         {
           "countryId": "pe",
           "countryName": "Peru",
           "flag": "🇵🇪",
-          "dishName": "Olluquito con Pollo",
+          "dishName": "Ají de Gallina",
           "kinship": "Close Equivalent",
           "url": "/?dish=Butter+Chicken&compare=pe"
         },
@@ -478,7 +478,7 @@
           "countryName": "Vietnam",
           "flag": "🇻🇳",
           "dishName": "Pho Bo",
-          "kinship": "Close Equivalent",
+          "kinship": "Local Parallel",
           "url": "/?dish=Tonkotsu+Ramen&compare=vn"
         },
         {
@@ -486,7 +486,7 @@
           "countryName": "South Korea",
           "flag": "🇰🇷",
           "dishName": "Jeju Gogi-guksu",
-          "kinship": "Close Equivalent",
+          "kinship": "Local Parallel",
           "url": "/?dish=Tonkotsu+Ramen&compare=kr"
         },
         {
@@ -494,22 +494,22 @@
           "countryName": "Malaysia",
           "flag": "🇲🇾",
           "dishName": "Sarawak Laksa",
-          "kinship": "Close Equivalent",
+          "kinship": "Local Parallel",
           "url": "/?dish=Tonkotsu+Ramen&compare=my"
         },
         {
           "countryId": "cn",
           "countryName": "China",
           "flag": "🇨🇳",
-          "dishName": "Hokkien Pork Noodle Soup",
-          "kinship": "Direct Equivalent",
+          "dishName": "Ban Mian Minced Pork Noodle Soup",
+          "kinship": "Local Parallel",
           "url": "/?dish=Tonkotsu+Ramen&compare=cn"
         },
         {
           "countryId": "pl",
           "countryName": "Poland",
           "flag": "🇵🇱",
-          "dishName": "Żurek",
+          "dishName": "Warsaw Soup",
           "kinship": "Local Parallel",
           "url": "/?dish=Tonkotsu+Ramen&compare=pl"
         },
@@ -517,7 +517,7 @@
           "countryId": "pe",
           "countryName": "Peru",
           "flag": "🇵🇪",
-          "dishName": "Olluco Soup",
+          "dishName": "Bean Chupe Chowder",
           "kinship": "Local Parallel",
           "url": "/?dish=Tonkotsu+Ramen&compare=pe"
         },
@@ -525,15 +525,15 @@
           "countryId": "mx",
           "countryName": "Mexico",
           "flag": "🇲🇽",
-          "dishName": "Ground Pork Menudo",
-          "kinship": "Close Equivalent",
+          "dishName": "Sunday Menudo",
+          "kinship": "Local Parallel",
           "url": "/?dish=Tonkotsu+Ramen&compare=mx"
         },
         {
           "countryId": "ng",
           "countryName": "Nigeria",
           "flag": "🇳🇬",
-          "dishName": "Beniseed Soup",
+          "dishName": "Oha Soup",
           "kinship": "Local Parallel",
           "url": "/?dish=Tonkotsu+Ramen&compare=ng"
         }
@@ -555,7 +555,7 @@
           "countryId": "ar",
           "countryName": "Argentina",
           "flag": "🇦🇷",
-          "dishName": "Empanadas Argentinas",
+          "dishName": "Pastelitos Criollos",
           "kinship": "Local Parallel",
           "url": "/?dish=Samosa&compare=ar"
         },
@@ -587,7 +587,7 @@
           "countryId": "br",
           "countryName": "Brazil",
           "flag": "🇧🇷",
-          "dishName": "Pastel de Queijo",
+          "dishName": "Pierogi de batata e ricota",
           "kinship": "Local Parallel",
           "url": "/?dish=Samosa&compare=br"
         },
@@ -603,7 +603,7 @@
           "countryId": "jm",
           "countryName": "Jamaica",
           "flag": "🇯🇲",
-          "dishName": "Jamaican Beef Patties",
+          "dishName": "Jamaican Stamp And Go",
           "kinship": "Local Parallel",
           "url": "/?dish=Samosa&compare=jm"
         }
@@ -617,16 +617,16 @@
           "countryId": "jp",
           "countryName": "Japan",
           "flag": "🇯🇵",
-          "dishName": "Matcha Bavarois",
-          "kinship": "Direct Equivalent",
+          "dishName": "Matcha White Chocolate Mousse",
+          "kinship": "Local Parallel",
           "url": "/?dish=Tiramisu&compare=jp"
         },
         {
           "countryId": "in",
           "countryName": "India",
           "flag": "🇮🇳",
-          "dishName": "Sticky Rice Pudding with Mango",
-          "kinship": "Close Equivalent",
+          "dishName": "Shrikhand and Pooris",
+          "kinship": "Local Parallel",
           "url": "/?dish=Tiramisu&compare=in"
         },
         {
@@ -634,7 +634,7 @@
           "countryName": "Mexico",
           "flag": "🇲🇽",
           "dishName": "Oaxacan Chocolate Mocha Cake",
-          "kinship": "Close Equivalent",
+          "kinship": "Distant Cousin",
           "url": "/?dish=Tiramisu&compare=mx"
         },
         {
@@ -642,7 +642,7 @@
           "countryName": "France",
           "flag": "🇫🇷",
           "dishName": "Chocolate Mousse",
-          "kinship": "Direct Equivalent",
+          "kinship": "Local Parallel",
           "url": "/?dish=Tiramisu&compare=fr"
         },
         {
@@ -650,23 +650,23 @@
           "countryName": "Turkey",
           "flag": "🇹🇷",
           "dishName": "Kazandibi",
-          "kinship": "Close Equivalent",
+          "kinship": "Distant Cousin",
           "url": "/?dish=Tiramisu&compare=tr"
         },
         {
           "countryId": "sz",
           "countryName": "Eswatini",
           "flag": "🇸🇿",
-          "dishName": "Swazi Pumpkin Fritters (Emakhekhe)",
-          "kinship": "Close Equivalent",
+          "dishName": "Swazi Banana & Cornmeal Cake",
+          "kinship": "Distant Cousin",
           "url": "/?dish=Tiramisu&compare=sz"
         },
         {
           "countryId": "br",
           "countryName": "Brazil",
           "flag": "🇧🇷",
-          "dishName": "Pudim de Leite Condensado",
-          "kinship": "Close Equivalent",
+          "dishName": "Cupuaçu Mousse with Chocolate",
+          "kinship": "Local Parallel",
           "url": "/?dish=Tiramisu&compare=br"
         },
         {
@@ -674,7 +674,7 @@
           "countryName": "Bhutan",
           "flag": "🇧🇹",
           "dishName": "Khapsey (Bhutanese Festive Sweet Fried Biscuits)",
-          "kinship": "Close Equivalent",
+          "kinship": "Distant Cousin",
           "url": "/?dish=Tiramisu&compare=bt"
         }
       ]
@@ -688,23 +688,23 @@
           "countryName": "Japan",
           "flag": "🇯🇵",
           "dishName": "Salmon Sashimi Bowl with Ikura",
-          "kinship": "Direct Equivalent",
+          "kinship": "Local Parallel",
           "url": "/?dish=Peruvian+Ceviche&compare=jp"
         },
         {
           "countryId": "th",
           "countryName": "Thailand",
           "flag": "🇹🇭",
-          "dishName": "Som Tum",
-          "kinship": "Direct Equivalent",
+          "dishName": "Pla Goong Salad",
+          "kinship": "Local Parallel",
           "url": "/?dish=Peruvian+Ceviche&compare=th"
         },
         {
           "countryId": "mx",
           "countryName": "Mexico",
           "flag": "🇲🇽",
-          "dishName": "Salsa Verde Shrimp Ceviche",
-          "kinship": "Direct Equivalent",
+          "dishName": "Green Mexican Ceviche",
+          "kinship": "Local Parallel",
           "url": "/?dish=Peruvian+Ceviche&compare=mx"
         },
         {
@@ -712,14 +712,14 @@
           "countryName": "Nigeria",
           "flag": "🇳🇬",
           "dishName": "Abacha (Nigerian African Cassava Salad)",
-          "kinship": "Close Equivalent",
+          "kinship": "Local Parallel",
           "url": "/?dish=Peruvian+Ceviche&compare=ng"
         },
         {
           "countryId": "it",
           "countryName": "Italy",
           "flag": "🇮🇹",
-          "dishName": "Vitello Tonnato (Chilled Poached Veal with Tuna-Caper Sauce)",
+          "dishName": "Tigelle Crudo e Crescenza",
           "kinship": "Local Parallel",
           "url": "/?dish=Peruvian+Ceviche&compare=it"
         },
@@ -728,7 +728,7 @@
           "countryName": "Philippines",
           "flag": "🇵🇭",
           "dishName": "Kinilaw",
-          "kinship": "Direct Equivalent",
+          "kinship": "Local Parallel",
           "url": "/?dish=Peruvian+Ceviche&compare=ph"
         },
         {
@@ -744,7 +744,7 @@
           "countryName": "Seychelles",
           "flag": "🇸🇨",
           "dishName": "Salade de Palmiste (Seychellois Millionaire Salad)",
-          "kinship": "Local Parallel",
+          "kinship": "Distant Cousin",
           "url": "/?dish=Peruvian+Ceviche&compare=sc"
         }
       ]
@@ -758,15 +758,15 @@
           "countryName": "Japan",
           "flag": "🇯🇵",
           "dishName": "Yasai Gyoza",
-          "kinship": "Close Equivalent",
+          "kinship": "Local Parallel",
           "url": "/?dish=Polish+Pierogi+Ruskie&compare=jp"
         },
         {
           "countryId": "cn",
           "countryName": "China",
           "flag": "🇨🇳",
-          "dishName": "Chinese Dim Sum Chive Buns",
-          "kinship": "Close Equivalent",
+          "dishName": "Stuffed Tofu Dumplings",
+          "kinship": "Local Parallel",
           "url": "/?dish=Polish+Pierogi+Ruskie&compare=cn"
         },
         {
@@ -789,23 +789,23 @@
           "countryId": "bt",
           "countryName": "Bhutan",
           "flag": "🇧🇹",
-          "dishName": "Hoentay (Haa Valley Buckwheat Dumplings)",
-          "kinship": "Close Equivalent",
+          "dishName": "Khule (Bhutanese Buckwheat Griddle Pancakes)",
+          "kinship": "Local Parallel",
           "url": "/?dish=Polish+Pierogi+Ruskie&compare=bt"
         },
         {
           "countryId": "kr",
           "countryName": "South Korea",
           "flag": "🇰🇷",
-          "dishName": "Gamja Ongsimi",
-          "kinship": "Close Equivalent",
+          "dishName": "Hoeori Gamja",
+          "kinship": "Local Parallel",
           "url": "/?dish=Polish+Pierogi+Ruskie&compare=kr"
         },
         {
           "countryId": "in",
           "countryName": "India",
           "flag": "🇮🇳",
-          "dishName": "Bihari Litti Chokha",
+          "dishName": "Paneer Bread Balls",
           "kinship": "Close Equivalent",
           "url": "/?dish=Polish+Pierogi+Ruskie&compare=in"
         },
@@ -813,8 +813,8 @@
           "countryId": "tr",
           "countryName": "Turkey",
           "flag": "🇹🇷",
-          "dishName": "Su Böreği",
-          "kinship": "Close Equivalent",
+          "dishName": "Kuru Dolma",
+          "kinship": "Local Parallel",
           "url": "/?dish=Polish+Pierogi+Ruskie&compare=tr"
         }
       ]

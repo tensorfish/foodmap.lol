@@ -1,0 +1,1076 @@
+[
+  {
+    "country": "bf",
+    "name": "Pain bro",
+    "place": "Ouagadougou",
+    "description": "Bread stuffed with grilled meat and powdered chili, sometimes dressed with mayonnaise and ketchup.",
+    "ingredients": [
+      "bread",
+      "meat",
+      "chili powder",
+      "mayonnaise",
+      "ketchup"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://leconomistedufaso.com/2022/11/02/adams-pain-bro-au-nom-du-pain-des-brochettes/"
+  },
+  {
+    "country": "bj",
+    "name": "Adowé au pain",
+    "place": "Cotonou",
+    "description": "Market and school vendors serve white bean purée with bread, chili and sometimes smoked sardines.",
+    "ingredients": [
+      "white bean",
+      "bread",
+      "chili",
+      "sardine"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://waafrica.travel/street-food-benin-cotonou"
+  },
+  {
+    "country": "bj",
+    "name": "Pain avocat aux sardines",
+    "place": "Gbegamey, Cotonou",
+    "description": "A breakfast sandwich of avocado and sardines on lightly salted bread.",
+    "ingredients": [
+      "bread",
+      "avocado",
+      "sardine"
+    ],
+    "method": "raw",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://waafrica.travel/street-food-benin-cotonou"
+  },
+  {
+    "country": "bj",
+    "name": "Spaghettis sautés",
+    "place": "Cotonou",
+    "description": "Neighborhood breakfast counters toss spaghetti with meat, onion and chili as the day begins.",
+    "ingredients": [
+      "pasta",
+      "meat",
+      "onion",
+      "chili"
+    ],
+    "method": "stir-fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://waafrica.travel/street-food-benin-cotonou"
+  },
+  {
+    "country": "bj",
+    "name": "Tchachenga",
+    "place": "Missebo, Cotonou",
+    "description": "Evening vendors grill seasoned beef skewers and offer red chili and bread on the side.",
+    "ingredients": [
+      "beef",
+      "red chili",
+      "bread"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://waafrica.travel/street-food-benin-cotonou"
+  },
+  {
+    "country": "cd",
+    "name": "Brochettes de chèvre",
+    "place": "Matonge, Kinshasa",
+    "description": "Goat skewers pick up a light char after a marinade of garlic, mustard, tomato, chili and onion.",
+    "ingredients": [
+      "goat",
+      "garlic",
+      "mustard",
+      "tomato",
+      "chili",
+      "onion"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.xtrafrica.com/news/8-best-street-foods-worth-tasting-in-kinshasa"
+  },
+  {
+    "country": "cd",
+    "name": "Liboke de poisson",
+    "place": "Kinshasa",
+    "description": "Riverside stalls steam fish, tomato, chili and palm oil together in folded banana leaves.",
+    "ingredients": [
+      "fish",
+      "onion",
+      "tomato",
+      "chili",
+      "palm oil"
+    ],
+    "method": "steam",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.xtrafrica.com/news/8-best-street-foods-worth-tasting-in-kinshasa"
+  },
+  {
+    "country": "cd",
+    "name": "Poulet mayo",
+    "place": "Kinshasa",
+    "description": "Night grills coat charcoal-roasted chicken with a mustard mayonnaise spiked with lemon and pili-pili.",
+    "ingredients": [
+      "chicken",
+      "mayonnaise",
+      "mustard",
+      "garlic",
+      "lemon",
+      "chili"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.xtrafrica.com/news/8-best-street-foods-worth-tasting-in-kinshasa"
+  },
+  {
+    "country": "cf",
+    "name": "Chèvre braisée",
+    "place": "Bangui",
+    "description": "Street grills serve chunks of goat meat with a sharp mustard and vinegar sauce.",
+    "ingredients": [
+      "goat",
+      "mustard",
+      "vinegar"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://thingstodoinbangui.com/food-culture/"
+  },
+  {
+    "country": "cf",
+    "name": "Poisson braisé",
+    "place": "Bangui",
+    "description": "At the night market, charcoal-grilled river catfish comes with raw onion and tomato.",
+    "ingredients": [
+      "fish",
+      "garlic",
+      "onion",
+      "tomato"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://thingstodoinbangui.com/food-culture/"
+  },
+  {
+    "country": "cg",
+    "name": "Cuisse de poulet braisée",
+    "place": "Brazzaville",
+    "description": "Chicken legs cooked over coals on makeshift grills, with a choice of cassava or plantain.",
+    "ingredients": [
+      "chicken",
+      "cassava",
+      "plantain"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.opinionpublique.cg/index.php/2026/09/16/brazzaville-le-poulet-et-le-porc-stars-des-grillades-de-rue/"
+  },
+  {
+    "country": "cg",
+    "name": "Peau de porc braisée",
+    "place": "Brazzaville",
+    "description": "Roadside cooks grill seasoned pork skin over embers and serve it with cassava or plantain.",
+    "ingredients": [
+      "pork rind",
+      "cassava",
+      "plantain"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.opinionpublique.cg/index.php/2026/09/16/brazzaville-le-poulet-et-le-porc-stars-des-grillades-de-rue/"
+  },
+  {
+    "country": "ci",
+    "name": "Pain brochette",
+    "place": "Abidjan",
+    "description": "Grilled beef tucked into bread with tomato, onion, mayonnaise and a dusting of kankankan.",
+    "ingredients": [
+      "beef",
+      "bread",
+      "tomato",
+      "onion",
+      "mayonnaise",
+      "chili powder"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://lavraieadresse.com/2019/06/17/special-pain-brochette/"
+  },
+  {
+    "country": "cm",
+    "name": "Beignets haricots",
+    "place": "Cameroon",
+    "description": "Street cooks pair fluffy fried dough balls with spicy fried beans and a bowl of corn porridge.",
+    "ingredients": [
+      "flour",
+      "bean",
+      "corn",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.chefspencil.com/most-popular-foods-in-cameroon",
+    "aliases": [
+      "Puff Puff and Beans"
+    ]
+  },
+  {
+    "country": "cm",
+    "name": "Poisson braisé",
+    "place": "Littoral Region",
+    "description": "Onion, garlic and white pepper season charcoal-grilled fish served with fried ripe plantain.",
+    "ingredients": [
+      "fish",
+      "onion",
+      "garlic",
+      "white pepper",
+      "plantain"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.chefspencil.com/most-popular-foods-in-cameroon"
+  },
+  {
+    "country": "cm",
+    "name": "Soya",
+    "place": "Cameroon",
+    "description": "Hausa grillers season skewered beef with powdered pepper and spices, often adding plantain.",
+    "ingredients": [
+      "beef",
+      "pepper powder",
+      "plantain"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.chefspencil.com/most-popular-foods-in-cameroon"
+  },
+  {
+    "country": "cv",
+    "name": "Cachupa Rica",
+    "place": "Praia",
+    "description": "Saturday street cooks simmer corn, beans and meat for hours in big pots over wood fires.",
+    "ingredients": [
+      "corn",
+      "bean",
+      "meat"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://raizdicaboverde.com/pt/comida/"
+  },
+  {
+    "country": "cv",
+    "name": "Canja de Galinha Cabo-Verdiana",
+    "place": "Mindelo",
+    "description": "Evening vendors ladle chicken and rice soup from large pots, often serving lemon and bread with it.",
+    "ingredients": [
+      "chicken",
+      "rice",
+      "lemon",
+      "bread"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.imptcapeverde.com/blog/street-food-in-cape-verde-what-to-try-savoury/"
+  },
+  {
+    "country": "cv",
+    "name": "Pastel com Diabo Dentro (Cape Verdean Tuna Pastries)",
+    "place": "Praia",
+    "description": "Stalls near Sucupira market fry pastries filled with tuna, onion, tomato and hot piri-piri.",
+    "ingredients": [
+      "tuna",
+      "onion",
+      "tomato",
+      "chili",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.imptcapeverde.com/blog/street-food-in-cape-verde-what-to-try-savoury/",
+    "aliases": [
+      "Pastel com Diabo Dentro"
+    ]
+  },
+  {
+    "country": "ga",
+    "name": "Coupé-coupé",
+    "place": "Gabon",
+    "description": "Grillers chop marinated slabs of beef into portions for baguettes with onion and tomato.",
+    "ingredients": [
+      "beef",
+      "bread",
+      "onion",
+      "tomato",
+      "garlic",
+      "ginger",
+      "lemon",
+      "paprika",
+      "black pepper"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://bakukitchen.com/coupe-coupe/"
+  },
+  {
+    "country": "gh",
+    "name": "Aburo ne Nkateɛ",
+    "place": "Ghana",
+    "description": "Dry-roasted corn kernels and groundnuts mixed in small bags for a crunchy travel snack.",
+    "ingredients": [
+      "corn",
+      "peanut"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.memanghana.com/food/ghana-street-snacks-seventeen-tastes-from-the-roadside"
+  },
+  {
+    "country": "gh",
+    "name": "Agbeli Kaaklo",
+    "place": "Volta Region",
+    "description": "Fried balls of grated cassava served with crunchy chunks of fresh coconut.",
+    "ingredients": [
+      "cassava",
+      "coconut",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.memanghana.com/food/ghana-street-snacks-seventeen-tastes-from-the-roadside"
+  },
+  {
+    "country": "gh",
+    "name": "Bofrot",
+    "place": "Ghana",
+    "description": "Street sellers bag airy balls of lightly sweetened fried yeast dough, sometimes spiced with nutmeg.",
+    "ingredients": [
+      "flour",
+      "yeast",
+      "sugar",
+      "nutmeg",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://ghanaianfood.com/blog/ghanaian-street-food-culture-guide",
+    "aliases": [
+      "Boflot"
+    ]
+  },
+  {
+    "country": "gh",
+    "name": "Chinchinga",
+    "place": "Ghana",
+    "description": "Beef skewers crusted with ground peanut spices, grilled over coals and topped with raw onion.",
+    "ingredients": [
+      "beef",
+      "peanut",
+      "onion"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://ghanaianfood.com/blog/ghanaian-street-food-culture-guide",
+    "aliases": [
+      "Kyinkyinga"
+    ]
+  },
+  {
+    "country": "gh",
+    "name": "Ga Kenkey and Fish",
+    "place": "Greater Accra",
+    "description": "Fermented corn dough in corn husks, paired with whole fried mackerel and fresh pepper sauce.",
+    "ingredients": [
+      "corn",
+      "mackerel",
+      "pepper sauce",
+      "onion",
+      "tomato"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://ghanaianfood.com/blog/ghanaian-street-food-culture-guide"
+  },
+  {
+    "country": "gh",
+    "name": "Hausa Koko",
+    "place": "Ghana",
+    "description": "Hot fermented millet porridge with ginger and cloves, sold before dawn alongside bean fritters.",
+    "ingredients": [
+      "millet",
+      "ginger",
+      "cloves",
+      "sugar"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://ghanaianfood.com/blog/ghanaian-street-food-culture-guide"
+  },
+  {
+    "country": "gh",
+    "name": "Kaklo",
+    "place": "Ghana",
+    "description": "Ginger and onion season these fritters of mashed ripe plantain, dark at the edges and soft inside.",
+    "ingredients": [
+      "plantain",
+      "ginger",
+      "onion",
+      "chili",
+      "flour"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.memanghana.com/food/ghana-street-snacks-seventeen-tastes-from-the-roadside",
+    "aliases": [
+      "Kakro"
+    ]
+  },
+  {
+    "country": "gh",
+    "name": "Kelewele",
+    "place": "Ghana",
+    "description": "Evening stalls fry ginger-and-chili plantain pieces and serve them hot with roasted peanuts.",
+    "ingredients": [
+      "plantain",
+      "ginger",
+      "chili",
+      "peanut",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.memanghana.com/food/ghana-street-snacks-seventeen-tastes-from-the-roadside"
+  },
+  {
+    "country": "gh",
+    "name": "Kofi Brokeman",
+    "place": "Ghana",
+    "description": "Roadside sellers pair charcoal-roasted ripe plantains with a handful of roasted peanuts.",
+    "ingredients": [
+      "plantain",
+      "peanut"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.memanghana.com/food/ghana-street-snacks-seventeen-tastes-from-the-roadside"
+  },
+  {
+    "country": "gh",
+    "name": "Koose",
+    "place": "Ghana",
+    "description": "Breakfast vendors fry ground black-eyed peas with onion and chili for dipping in hot porridge.",
+    "ingredients": [
+      "black-eyed pea",
+      "onion",
+      "chili",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://ghanaianfood.com/blog/ghanaian-street-food-culture-guide"
+  },
+  {
+    "country": "gh",
+    "name": "Kosua ne Mako",
+    "place": "Ghana",
+    "description": "Vendors split boiled eggs and spoon in a fresh relish of crushed chili, tomato and onion.",
+    "ingredients": [
+      "egg",
+      "chili",
+      "tomato",
+      "onion"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.memanghana.com/food/ghana-street-snacks-seventeen-tastes-from-the-roadside"
+  },
+  {
+    "country": "gh",
+    "name": "Poloo",
+    "place": "Ghana",
+    "description": "A lightly sweet coconut dough fried into crunchy bites for the road.",
+    "ingredients": [
+      "flour",
+      "coconut",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.memanghana.com/food/ghana-street-snacks-seventeen-tastes-from-the-roadside"
+  },
+  {
+    "country": "gm",
+    "name": "Akara in Tapalapa",
+    "place": "The Gambia",
+    "description": "Street stalls tuck deep-fried black-eyed pea fritters into a long tapalapa loaf.",
+    "ingredients": [
+      "black-eyed pea",
+      "vegetable oil",
+      "bread"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://visitgambia.com/gambia/travel-guides/food-drink/gambian-food-guide-what-to-eat-and-where-to-try-it"
+  },
+  {
+    "country": "gm",
+    "name": "Ebbeh",
+    "place": "The Gambia",
+    "description": "A spicy street soup of cassava and fish brightened with lime and rich red palm oil.",
+    "ingredients": [
+      "cassava",
+      "fish",
+      "lime",
+      "palm oil",
+      "chili"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://egambia.com/guide-cuisine"
+  },
+  {
+    "country": "gn",
+    "name": "Attiéké au poisson frit",
+    "place": "Conakry",
+    "description": "Stalls top grains of fermented cassava with fried fish and onions.",
+    "ingredients": [
+      "cassava",
+      "fish",
+      "onion",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.visitconakry.fr/le-gout-de-la-rue-guide-de-la-street-food-a-conakry/"
+  },
+  {
+    "country": "gn",
+    "name": "Lafidi",
+    "place": "Conakry",
+    "description": "Broken rice mixed with vegetables and served with dried fish or okra.",
+    "ingredients": [
+      "rice",
+      "okra",
+      "dried fish"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.visitconakry.fr/le-gout-de-la-rue-guide-de-la-street-food-a-conakry/"
+  },
+  {
+    "country": "gn",
+    "name": "Omelette pain",
+    "place": "Kaloum, Conakry",
+    "description": "A freshly cooked omelette in tapalapa bread with onion, chili and sometimes mayonnaise.",
+    "ingredients": [
+      "bread",
+      "egg",
+      "onion",
+      "chili",
+      "mayonnaise"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.visitconakry.fr/le-gout-de-la-rue-guide-de-la-street-food-a-conakry/"
+  },
+  {
+    "country": "gq",
+    "name": "Plátano asado",
+    "place": "Equatorial Guinea",
+    "description": "Ripe plantain roasted in its skin over charcoal, then split open and topped with palm oil and chili.",
+    "ingredients": [
+      "plantain",
+      "palm oil",
+      "chili"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://bakukitchen.com/platano-asado/"
+  },
+  {
+    "country": "gw",
+    "name": "Arroz Jollof",
+    "place": "Bissau",
+    "description": "Market kitchens cook rice, chicken, tomato and onion together in a single pot.",
+    "ingredients": [
+      "rice",
+      "chicken",
+      "tomato",
+      "onion"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://opentravelguide.com/guinea-bissau/restaurants/"
+  },
+  {
+    "country": "lr",
+    "name": "Pepper Kala",
+    "place": "Liberia",
+    "description": "A little pepper sharpens the sweet yeast batter of these crisp, airy fried dumplings.",
+    "ingredients": [
+      "flour",
+      "yeast",
+      "sugar",
+      "chili",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.hope4liberia.org/post/pepper-kala-a-taste-of-tradition-and-togetherness"
+  },
+  {
+    "country": "ml",
+    "name": "Brochettes de bœuf",
+    "place": "Bamako",
+    "description": "Roadside grills serve beef skewers with onion, hot sauce and a length of baguette.",
+    "ingredients": [
+      "beef",
+      "bread",
+      "onion",
+      "chili sauce"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://opentravelguide.com/mali/restaurants/"
+  },
+  {
+    "country": "mr",
+    "name": "Sandwich merguez",
+    "place": "Nouakchott",
+    "description": "Avenue Bourguiba stalls serve grilled merguez sausages in bread with a smear of harissa.",
+    "ingredients": [
+      "sausage",
+      "bread",
+      "harissa"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://asklocals.com/Mauritania/Nouakchott/3sfm/Best-Food-In-Nouakchott-2026"
+  },
+  {
+    "country": "ne",
+    "name": "Sandwich omelette aux pommes de terre",
+    "place": "Recasement, Niamey",
+    "description": "A kiosk lunch of fresh omelette, hot potatoes and chili tucked inside a split baguette.",
+    "ingredients": [
+      "bread",
+      "egg",
+      "potato",
+      "chili"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://niameyinfo.com/la-street-food-a-niamey-les-echoppes-offrent-une-nourriture-rapide-et-bon-marche/"
+  },
+  {
+    "country": "ng",
+    "name": "Beef Suya",
+    "place": "Nigeria",
+    "description": "Evening grillers coat beef skewers in peanut-based yaji and serve them with onion and tomato.",
+    "ingredients": [
+      "beef",
+      "peanut",
+      "onion",
+      "tomato",
+      "pepper sauce"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.pulse.ng/story/top-10-nigerian-street-foods-you-should-try-before-you-die-2025041214013757588"
+  },
+  {
+    "country": "ng",
+    "name": "Boli",
+    "place": "Nigeria",
+    "description": "Charcoal-roasted plantain sold with groundnuts or a hot pepper sauce.",
+    "ingredients": [
+      "plantain",
+      "peanut",
+      "pepper sauce"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.pulse.ng/story/top-10-nigerian-street-foods-you-should-try-before-you-die-2025041214013757588"
+  },
+  {
+    "country": "ng",
+    "name": "Ewa Agoyin",
+    "place": "Lagos",
+    "description": "Soft mashed beans under a dark sauce of dried chilies and onions, often eaten with bread.",
+    "ingredients": [
+      "bean",
+      "dried chili",
+      "onion",
+      "bread"
+    ],
+    "method": "stew",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.pulse.ng/story/top-10-nigerian-street-foods-you-should-try-before-you-die-2025041214013757588"
+  },
+  {
+    "country": "ng",
+    "name": "Gurasa",
+    "place": "Kano",
+    "description": "Street bakers sell soft rounds of yeasted bread with yaji, pepper sauce and sliced onion.",
+    "ingredients": [
+      "flour",
+      "yeast",
+      "sugar",
+      "onion",
+      "pepper sauce",
+      "tomato",
+      "cabbage"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://unescoref.org/flavour-and-voices/recipes/gurasa/"
+  },
+  {
+    "country": "ng",
+    "name": "Moin Moin",
+    "place": "Nigeria",
+    "description": "Hawkers sell steamed packets of ground beans, onion and pepper, sometimes with egg or fish.",
+    "ingredients": [
+      "bean",
+      "onion",
+      "chili",
+      "egg",
+      "fish"
+    ],
+    "method": "steam",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.pulse.ng/story/top-10-nigerian-street-foods-you-should-try-before-you-die-2025041214013757588",
+    "aliases": [
+      "Moi Moi"
+    ]
+  },
+  {
+    "country": "ng",
+    "name": "Nigerian Egg Roll",
+    "place": "Nigeria",
+    "description": "A whole boiled egg sits inside a thick shell of fried dough scented with nutmeg.",
+    "ingredients": [
+      "egg",
+      "flour",
+      "sugar",
+      "baking powder",
+      "nutmeg",
+      "milk",
+      "butter"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://africanvibes.com/recipe/nigerian-egg-roll/"
+  },
+  {
+    "country": "sl",
+    "name": "Attieke",
+    "place": "Freetown",
+    "description": "A hawker plate of fermented cassava with fish, tomatoes, lettuce and fried plantain.",
+    "ingredients": [
+      "cassava",
+      "fish",
+      "tomato",
+      "lettuce",
+      "plantain"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://tourismsierraleone.com/stories/best-street-food-to-try-in-freetown/"
+  },
+  {
+    "country": "sl",
+    "name": "Cassava Bread and Fish",
+    "place": "Freetown",
+    "description": "Vendors top flat rounds of soaked and boiled cassava with gravy and spicy fried fish.",
+    "ingredients": [
+      "cassava",
+      "fish",
+      "vegetable oil"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://tourismsierraleone.com/stories/best-street-food-to-try-in-freetown/"
+  },
+  {
+    "country": "sl",
+    "name": "Coconut Cookies",
+    "place": "Freetown",
+    "description": "Hawkers sell bags of crisp coconut cookies made by frying milk-enriched dough.",
+    "ingredients": [
+      "flour",
+      "coconut",
+      "sugar",
+      "milk",
+      "baking powder"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://tourismsierraleone.com/stories/best-street-food-to-try-in-freetown/"
+  },
+  {
+    "country": "sn",
+    "name": "Accras de niébé",
+    "place": "Senegal",
+    "description": "Small black-eyed pea fritters sold by the bag or in a baguette with hot tomato sauce.",
+    "ingredients": [
+      "black-eyed pea",
+      "onion",
+      "tomato paste",
+      "garlic",
+      "chili",
+      "vinegar",
+      "bread"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://vivreausenegal.fr/decouvrir/cuisine/street-food"
+  },
+  {
+    "country": "sn",
+    "name": "Dibi",
+    "place": "Dakar",
+    "description": "Dibiteries grill lamb over wood, chop it to order and wrap it in paper with onions and mustard.",
+    "ingredients": [
+      "lamb",
+      "onion",
+      "mustard",
+      "chili",
+      "bread",
+      "garlic"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://vivreausenegal.fr/decouvrir/cuisine/street-food"
+  },
+  {
+    "country": "sn",
+    "name": "Dougoup",
+    "place": "Senegal",
+    "description": "Dense millet fritters sold near schools and markets at breakfast, with sugar on the side.",
+    "ingredients": [
+      "millet",
+      "sugar",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://vivreausenegal.fr/decouvrir/cuisine/street-food",
+    "aliases": [
+      "Dugup"
+    ]
+  },
+  {
+    "country": "sn",
+    "name": "Fataya à la viande",
+    "place": "Senegal",
+    "description": "Fried half-moons of spiced minced beef served with a thick, vinegary onion and tomato sauce.",
+    "ingredients": [
+      "flour",
+      "ground beef",
+      "onion",
+      "garlic",
+      "tomato paste",
+      "chili",
+      "vinegar",
+      "peanut oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://vivreausenegal.fr/decouvrir/cuisine/street-food"
+  },
+  {
+    "country": "sn",
+    "name": "Pain ndambé",
+    "place": "Senegal",
+    "description": "Breakfast stalls fill a split baguette with black-eyed peas stewed in spicy tomato and onion sauce.",
+    "ingredients": [
+      "bread",
+      "black-eyed pea",
+      "tomato",
+      "onion",
+      "garlic",
+      "tomato paste",
+      "chili",
+      "bay leaf"
+    ],
+    "method": "stew",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://pantryhand.com/recipes/senegalese-ndambe/"
+  },
+  {
+    "country": "sn",
+    "name": "Pain thon",
+    "place": "Dakar",
+    "description": "Breakfast vendors fill bread to order with tuna, mayonnaise and chili, then wrap it for the road.",
+    "ingredients": [
+      "bread",
+      "tuna",
+      "mayonnaise",
+      "chili"
+    ],
+    "method": "raw",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.iias.asia/the-newsletter/article/street-food-practices-dakar-and-its-environs"
+  },
+  {
+    "country": "st",
+    "name": "Peixe Grelhado com Banana Pão",
+    "place": "São Tomé",
+    "description": "Beach grills pair fish rubbed with lime, garlic and chili with fried plantain and rice.",
+    "ingredients": [
+      "mackerel",
+      "garlic",
+      "lime",
+      "chili",
+      "plantain",
+      "rice"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.newsfolo.com/food/sao-tome-principe-street-food-guide/169546/"
+  },
+  {
+    "country": "st",
+    "name": "Rissóis de camarão",
+    "place": "São Tomé and Príncipe",
+    "description": "Kiosk cooks bread and deep-fry crescent-shaped pastries filled with shrimp.",
+    "ingredients": [
+      "shrimp",
+      "flour",
+      "breadcrumbs",
+      "vegetable oil"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.newsfolo.com/food/sao-tome-principe-street-food-guide/169546/"
+  },
+  {
+    "country": "td",
+    "name": "Sandwich tomate-arachide",
+    "place": "N’Djamena",
+    "description": "Pushcart vendors fill bread with fresh tomato mixed with groundnut paste for a quick lunch.",
+    "ingredients": [
+      "bread",
+      "tomato",
+      "peanut butter"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.alwihdainfo.com/tchad-vente-de-sandwich-dans-la-rue-l-hygiene-negligee-a111104/"
+  },
+  {
+    "country": "tg",
+    "name": "Akassan",
+    "place": "Lomé",
+    "description": "A hot corn porridge served at street corners in the morning with buttered bread and peanuts.",
+    "ingredients": [
+      "corn",
+      "bread",
+      "butter",
+      "peanut"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://benehonyiglo.mondoblog.org/2018/01/12/bienvenue-monde-de-street-food-togo/"
+  },
+  {
+    "country": "tg",
+    "name": "Ayimolou",
+    "place": "Lomé",
+    "description": "Rice and beans with a dark chili sauce, often piled high with egg and spaghetti at street stalls.",
+    "ingredients": [
+      "rice",
+      "black-eyed pea",
+      "palm oil",
+      "onion",
+      "tomato",
+      "dried chili",
+      "ginger",
+      "egg",
+      "pasta"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://bakukitchen.com/ayimolou/"
+  },
+  {
+    "country": "tg",
+    "name": "Bouillie de tapioca au lait",
+    "place": "Lomé",
+    "description": "An afternoon bowl of tapioca porridge made with milk and a few pinches of nutmeg.",
+    "ingredients": [
+      "tapioca",
+      "milk",
+      "nutmeg"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://benehonyiglo.mondoblog.org/2018/01/12/bienvenue-monde-de-street-food-togo/"
+  }
+]

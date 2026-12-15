@@ -1,0 +1,1493 @@
+[
+  {
+    "country": "bo",
+    "name": "Buñuelos bolivianos",
+    "place": "Bolivia",
+    "description": "Thin rounds of dough swell in the fryer and take a topping of honey or sugar at breakfast.",
+    "ingredients": [
+      "flour",
+      "honey",
+      "sugar"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://thevanabondtales.com/the-best-street-food-in-la-paz/"
+  },
+  {
+    "country": "bo",
+    "name": "Charquekán",
+    "place": "Bolivia",
+    "description": "Market cooks boil and shred dried beef to serve with corn, potatoes and local cheese.",
+    "ingredients": [
+      "dried beef",
+      "corn",
+      "potato",
+      "cheese"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://thevanabondtales.com/the-best-street-food-in-la-paz/"
+  },
+  {
+    "country": "bo",
+    "name": "Choripán paceño",
+    "place": "Mercado Lanza, La Paz",
+    "description": "A chorizo sandwich comes piled with lettuce, tomato, pickled vegetables and mustard.",
+    "ingredients": [
+      "chorizo",
+      "bread",
+      "lettuce",
+      "tomato",
+      "mustard",
+      "mayonnaise"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://thevanabondtales.com/the-best-street-food-in-la-paz/"
+  },
+  {
+    "country": "bo",
+    "name": "Humintas a la olla",
+    "place": "Bolivia",
+    "description": "Corn husks wrap a soft mix of ground maize, cheese, onion and garlic as it steams.",
+    "ingredients": [
+      "corn",
+      "onion",
+      "garlic",
+      "cheese",
+      "egg",
+      "heavy cream"
+    ],
+    "method": "steam",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://thevanabondtales.com/the-best-street-food-in-la-paz/",
+    "aliases": [
+      "Humitas"
+    ]
+  },
+  {
+    "country": "bo",
+    "name": "Pastel de queso",
+    "place": "La Paz",
+    "description": "Vendors fry cheese-filled pastries to order and dust the hot crust with powdered sugar.",
+    "ingredients": [
+      "flour",
+      "cheese",
+      "powdered sugar"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://thevanabondtales.com/the-best-street-food-in-la-paz/"
+  },
+  {
+    "country": "bo",
+    "name": "Ranga ranga",
+    "place": "La Paz",
+    "description": "La Paz street cooks stew beef tripe with potatoes for a hot bowl of ranga ranga.",
+    "ingredients": [
+      "beef tripe",
+      "potato"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.worldgastronomy.org/post/comida-callejera-boliviana-en-la-paz"
+  },
+  {
+    "country": "bo",
+    "name": "Salchipapa con llajua",
+    "place": "Bolivia",
+    "description": "Vendors top sausage and fries with a fried egg and a spoonful of fresh tomato and locoto salsa.",
+    "ingredients": [
+      "potato",
+      "sausage",
+      "egg",
+      "tomato",
+      "chili"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/salchipapa-peruvian-fast-food/"
+  },
+  {
+    "country": "bo",
+    "name": "Salteñas",
+    "place": "La Paz",
+    "description": "Breakfast sellers bake juicy pastries filled with beef, potatoes, peas, olives and egg.",
+    "ingredients": [
+      "ground beef",
+      "egg",
+      "carrot",
+      "peas",
+      "potato",
+      "olive",
+      "flour"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/bolivian-street-food/"
+  },
+  {
+    "country": "bo",
+    "name": "Sonso en pacumutu",
+    "place": "La Paz",
+    "description": "Mashed cassava and grated cheese cling to a wooden skewer as they brown over embers.",
+    "ingredients": [
+      "cassava",
+      "cheese"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.worldgastronomy.org/post/comida-callejera-boliviana-en-la-paz",
+    "aliases": [
+      "Zonzo",
+      "Sonso de yuca"
+    ]
+  },
+  {
+    "country": "bo",
+    "name": "Sándwich de chola",
+    "place": "La Paz",
+    "description": "Brined roast pork fills a roll with salad, pickled vegetables and a choice of condiments.",
+    "ingredients": [
+      "pork",
+      "bread",
+      "lettuce",
+      "tomato",
+      "mustard",
+      "mayonnaise"
+    ],
+    "method": "roast",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://thevanabondtales.com/the-best-street-food-in-la-paz/"
+  },
+  {
+    "country": "bo",
+    "name": "Tawa tawas",
+    "place": "La Paz",
+    "description": "Small pieces of dough puff up in hot fat before a drizzle of dark cane syrup.",
+    "ingredients": [
+      "flour",
+      "lard",
+      "molasses"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": true,
+    "source": "https://www.worldgastronomy.org/post/comida-callejera-boliviana-en-la-paz"
+  },
+  {
+    "country": "bo",
+    "name": "Trucha frita",
+    "place": "Lake Titicaca",
+    "description": "Stalls pair crisp fried Andean lake trout with rice, potatoes and salad.",
+    "ingredients": [
+      "trout",
+      "black pepper",
+      "potato",
+      "rice"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/bolivian-street-food/"
+  },
+  {
+    "country": "bo",
+    "name": "Tucumana",
+    "place": "Cochabamba",
+    "description": "Students queue for fried turnovers filled with diced beef, vegetables and hard-boiled egg.",
+    "ingredients": [
+      "flour",
+      "beef",
+      "potato",
+      "carrot",
+      "peas",
+      "red onion",
+      "cumin",
+      "egg"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://boliviancookbook.com/recipes/empanadas-tucumanas-fried-bolivian-empanadas/"
+  },
+  {
+    "country": "co",
+    "name": "Achiras",
+    "place": "Huila",
+    "description": "Roadside sellers bag these slim, brittle cheese biscuits made with starch from the achira plant.",
+    "ingredients": [
+      "cheese",
+      "butter",
+      "egg"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/achiras/",
+    "aliases": [
+      "Bizcochos de achira"
+    ]
+  },
+  {
+    "country": "co",
+    "name": "Arepa de Huevo",
+    "place": "Luruaco",
+    "description": "Cooks split a puffed arepa, slip in an egg and seasoned beef, then fry it again to seal it.",
+    "ingredients": [
+      "cornmeal",
+      "egg",
+      "ground beef"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/",
+    "aliases": [
+      "Arepa e’ huevo"
+    ]
+  },
+  {
+    "country": "co",
+    "name": "Bollo de mazorca",
+    "place": "Caribbean coast",
+    "description": "Corn rolls steam inside their own husks and come with cheese and melting butter.",
+    "ingredients": [
+      "corn",
+      "butter",
+      "cheese"
+    ],
+    "method": "steam",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://colombia.co/en/colombia-country/colombia-culture/gastronomy/colombias-tastiest-street-snacks"
+  },
+  {
+    "country": "co",
+    "name": "Carimañolas",
+    "place": "Cartagena",
+    "description": "A crisp shell of mashed cassava holds a spiced beef filling in these coastal breakfast fritters.",
+    "ingredients": [
+      "cassava",
+      "ground beef",
+      "onion",
+      "bell pepper",
+      "garlic",
+      "cumin",
+      "tomato paste"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/carimanola-yuca-fritter/"
+  },
+  {
+    "country": "co",
+    "name": "Chicharrón antioqueño",
+    "place": "Antioquia",
+    "description": "Stands chop crackling strips of pork belly into bites to eat with an arepa and lime.",
+    "ingredients": [
+      "pork belly",
+      "corn",
+      "lime"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Cholado",
+    "place": "Jamundí",
+    "description": "Layers of fruit and shaved ice fill a cup finished with condensed milk, coconut and a cherry.",
+    "ingredients": [
+      "papaya",
+      "banana",
+      "pineapple",
+      "mango",
+      "strawberry",
+      "condensed milk",
+      "coconut",
+      "cherry"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Chuzo de pollo",
+    "place": "Bogotá",
+    "description": "A charcoal-grilled chicken skewer rests on an arepa beside a boiled potato.",
+    "ingredients": [
+      "chicken",
+      "corn",
+      "potato"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Cocadas blancas",
+    "place": "Cartagena",
+    "description": "Portal de los Dulces stalls sell chewy mounds of grated coconut cooked in spiced syrup.",
+    "ingredients": [
+      "coconut",
+      "coconut water",
+      "sugar",
+      "milk",
+      "cinnamon"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/how-to-make-colombian-cocadas/"
+  },
+  {
+    "country": "co",
+    "name": "Empanadas Colombianas",
+    "place": "Colombia",
+    "description": "Street stands fry yellow corn turnovers filled with potato and seasoned beef.",
+    "ingredients": [
+      "cornmeal",
+      "potato",
+      "beef"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Empanadas de pipián",
+    "place": "Popayán",
+    "description": "Crisp corn turnovers hold a potato and peanut filling, with more peanuts in the dipping sauce.",
+    "ingredients": [
+      "cornmeal",
+      "potato",
+      "peanut",
+      "peanut sauce"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Fritanga bogotana",
+    "place": "Bogotá",
+    "description": "Market cooks heap sausages, pork, yellow potatoes and plantains on a platter to share.",
+    "ingredients": [
+      "chorizo",
+      "blood sausage",
+      "pork belly",
+      "beef",
+      "potato",
+      "plantain",
+      "lime"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Mazamorra paisa",
+    "place": "Medellín",
+    "description": "Pushcarts serve cups of cooled boiled corn with milk and a piece of panela on the side.",
+    "ingredients": [
+      "hominy",
+      "milk",
+      "brown sugar"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Mazorca asada",
+    "place": "Colombia",
+    "description": "Vendors brush grilled ears of chewy corn with butter and roll them in grated cheese.",
+    "ingredients": [
+      "corn",
+      "butter",
+      "cheese"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Obleas",
+    "place": "Floridablanca",
+    "description": "Vendors sandwich arequipe, blackberry jam and grated cheese between two thin round wafers.",
+    "ingredients": [
+      "dulce de leche",
+      "blackberry",
+      "cheese",
+      "condensed milk"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Pandebono",
+    "place": "Cali",
+    "description": "Cali’s chewy cheese bread comes in rings or balls with a springy cassava-starch crumb.",
+    "ingredients": [
+      "tapioca starch",
+      "cheese",
+      "egg",
+      "corn flour"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Perro caliente colombiano",
+    "place": "Bogotá",
+    "description": "Carts dress hot dogs with pineapple sauce, melted cheese and a crunch of crushed potato chips.",
+    "ingredients": [
+      "bread",
+      "sausage",
+      "cheese",
+      "potato",
+      "pineapple",
+      "mustard",
+      "mayonnaise",
+      "ketchup"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Raspao",
+    "place": "Cartagena",
+    "description": "A cart vendor shaves ice off a block and pours tamarind syrup and condensed milk over it.",
+    "ingredients": [
+      "tamarind",
+      "sugar",
+      "condensed milk"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "co",
+    "name": "Salchipapa colombiana",
+    "place": "Colombia",
+    "description": "Fried sausage slices and fries get a layer of cheese, chorizo and pink sauce.",
+    "ingredients": [
+      "sausage",
+      "potato",
+      "chorizo",
+      "cheese",
+      "mayonnaise",
+      "ketchup"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/colombian-street-foods/"
+  },
+  {
+    "country": "ec",
+    "name": "Bocadillos de maní",
+    "place": "Ecuador",
+    "description": "Sellers cut peanuts bound in melted panela into small squares for market stalls.",
+    "ingredients": [
+      "peanut",
+      "brown sugar"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.laylita.com/travel/270/15-ecuadorian-street-foods-must-try/"
+  },
+  {
+    "country": "ec",
+    "name": "Bolón de Verde",
+    "place": "Ecuadorian coast",
+    "description": "Vendors mash green plantain with cheese and crisp pork, then fry it in large balls.",
+    "ingredients": [
+      "plantain",
+      "cheese",
+      "pork",
+      "hot sauce"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/ecuadorian-street-foods/"
+  },
+  {
+    "country": "ec",
+    "name": "Carne en palito",
+    "place": "Ecuador",
+    "description": "Fair vendors grill thin strips of beef seasoned with garlic, annatto and cumin on sticks.",
+    "ingredients": [
+      "beef",
+      "garlic",
+      "annatto",
+      "cumin"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.laylita.com/recipes/ecuadorian-street-food/",
+    "aliases": [
+      "Pinchos de res",
+      "Chuzos"
+    ]
+  },
+  {
+    "country": "ec",
+    "name": "Ceviche de chochos",
+    "place": "Ecuadorian Sierra",
+    "description": "Vendors toss lupini beans in citrus and tomato dressing and add crunchy plantain chips.",
+    "ingredients": [
+      "bean",
+      "onion",
+      "tomato",
+      "cilantro",
+      "lime",
+      "orange",
+      "tomato sauce",
+      "plantain"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.laylita.com/recipes/vegetarian-ceviche-de-chochos/",
+    "aliases": [
+      "Cevichocho"
+    ]
+  },
+  {
+    "country": "ec",
+    "name": "Ceviche de concha",
+    "place": "Esmeraldas",
+    "description": "Black clams darken this lime and red onion ceviche, served cold with crisp plantain chips.",
+    "ingredients": [
+      "clam",
+      "lime",
+      "red onion",
+      "cilantro",
+      "plantain"
+    ],
+    "method": "raw",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/ecuadorian-street-foods/"
+  },
+  {
+    "country": "ec",
+    "name": "Chifles",
+    "place": "Ecuador",
+    "description": "Thin green plantain slices fry into brittle chips, sometimes in garlic-infused oil.",
+    "ingredients": [
+      "plantain",
+      "peanut oil",
+      "garlic"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.laylita.com/recipes/chifles-or-fried-green-plantain-chips/"
+  },
+  {
+    "country": "ec",
+    "name": "Choclo asado con salsa de queso",
+    "place": "Ecuador",
+    "description": "Ears of grilled corn come with a sauce of fresh cheese and cilantro.",
+    "ingredients": [
+      "corn",
+      "cilantro",
+      "cheese"
+    ],
+    "method": "grill",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.laylita.com/recipes/ecuadorian-street-food/"
+  },
+  {
+    "country": "ec",
+    "name": "Corvina frita",
+    "place": "Mercado Central, Quito",
+    "description": "A market stall serves fried corvina with potatoes and a small side of ceviche.",
+    "ingredients": [
+      "white fish",
+      "potato"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://quitotrips.com/ecuadorian-food/"
+  },
+  {
+    "country": "ec",
+    "name": "Empanadas de viento",
+    "place": "Ecuadorian Sierra",
+    "description": "Thin rounds of dough balloon around melting cheese in hot oil before a dusting of sugar.",
+    "ingredients": [
+      "flour",
+      "butter",
+      "cheese",
+      "powdered sugar"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/ecuadorian-street-foods/"
+  },
+  {
+    "country": "ec",
+    "name": "Encebollado",
+    "place": "Ecuadorian coast",
+    "description": "Coastal breakfast stalls serve tuna and cassava in a cumin-scented broth with pickled red onion.",
+    "ingredients": [
+      "tuna",
+      "cassava",
+      "red onion",
+      "tomato",
+      "cumin",
+      "cilantro"
+    ],
+    "method": "stew",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/ecuadorian-street-foods/"
+  },
+  {
+    "country": "ec",
+    "name": "Espumilla",
+    "place": "Ecuador",
+    "description": "Vendors scoop fruit meringue into cones. Blackberry is one alternative to the classic guava.",
+    "ingredients": [
+      "egg white",
+      "sugar",
+      "blackberry",
+      "coconut"
+    ],
+    "method": "raw",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.laylita.com/recipes/espumillas-or-guava-meringue-cream/"
+  },
+  {
+    "country": "ec",
+    "name": "Habas con choclo y queso",
+    "place": "Ecuador",
+    "description": "Market vendors combine boiled fava beans and large corn kernels with cheese.",
+    "ingredients": [
+      "fava bean",
+      "corn",
+      "cheese"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.laylita.com/travel/270/15-ecuadorian-street-foods-must-try/"
+  },
+  {
+    "country": "ec",
+    "name": "Higos con queso",
+    "place": "Ecuador",
+    "description": "Candied figs and fresh cheese make a sweet and salty street dessert.",
+    "ingredients": [
+      "fig",
+      "sugar",
+      "cheese"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.laylita.com/travel/270/15-ecuadorian-street-foods-must-try/"
+  },
+  {
+    "country": "ec",
+    "name": "Llapingachos",
+    "place": "Ecuadorian Sierra",
+    "description": "Market cooks brown stuffed potato cakes on a griddle and spoon peanut sauce over them.",
+    "ingredients": [
+      "potato",
+      "onion",
+      "annatto",
+      "cheese",
+      "peanut sauce"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/ecuadorian-street-foods/"
+  },
+  {
+    "country": "ec",
+    "name": "Maduro con queso",
+    "place": "Ecuador",
+    "description": "A roasted ripe plantain splits open to hold a strip of fresh cheese.",
+    "ingredients": [
+      "plantain",
+      "cheese"
+    ],
+    "method": "roast",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://www.excelenciasgourmet.com/es/tradiciones/comida-callejera-ecuador"
+  },
+  {
+    "country": "ec",
+    "name": "Mote con chicharrón",
+    "place": "Cuenca",
+    "description": "Crisp pork belly contrasts with tender boiled hominy, avocado and pickled onion.",
+    "ingredients": [
+      "hominy",
+      "pork belly",
+      "avocado",
+      "onion",
+      "cheese",
+      "hot sauce"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/ecuadorian-street-foods/"
+  },
+  {
+    "country": "ec",
+    "name": "Pan de yuca",
+    "place": "Ecuador",
+    "description": "Cassava starch and fresh cheese give these small round rolls a chewy center.",
+    "ingredients": [
+      "tapioca starch",
+      "cheese",
+      "egg",
+      "butter",
+      "baking powder"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/ecuadorian-street-foods/"
+  },
+  {
+    "country": "ec",
+    "name": "Salchipapas",
+    "place": "Vilcabamba",
+    "description": "Plaza vendors pile chopped hot dogs, pink sauce and tomato-onion relish over fries.",
+    "ingredients": [
+      "sausage",
+      "potato",
+      "mayonnaise",
+      "ketchup",
+      "tomato",
+      "onion"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.laylita.com/travel/270/15-ecuadorian-street-foods-must-try/"
+  },
+  {
+    "country": "ec",
+    "name": "Tripa mishqui",
+    "place": "Parque Navarro, Quito",
+    "description": "Evening carts grill beef intestine over coals and chop it to serve with hominy, potato and ají.",
+    "ingredients": [
+      "beef",
+      "potato",
+      "hominy",
+      "chili"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://quitotrips.com/ecuadorian-food/"
+  },
+  {
+    "country": "gf",
+    "name": "Beignets de banane",
+    "place": "Marché de Cacao",
+    "description": "The Hmong market sells hot sweet banana fritters alongside morning coffee.",
+    "ingredients": [
+      "banana",
+      "flour",
+      "sugar"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://discoverfrenchguiana.com/pages/blog-article-13.html"
+  },
+  {
+    "country": "gf",
+    "name": "Bouillon hmong",
+    "place": "Marché de Cayenne",
+    "description": "Early market diners season steaming rice noodle soup with lime, chili and fish sauce.",
+    "ingredients": [
+      "beef stock",
+      "rice noodle",
+      "bean sprout",
+      "chili",
+      "lime",
+      "fish sauce"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://hosteltoucan.com/blog/marche-de-cayenne-week-end-guide/",
+    "aliases": [
+      "Soupe hmong"
+    ]
+  },
+  {
+    "country": "gf",
+    "name": "Nems au porc et aux crevettes",
+    "place": "Marché de Cacao",
+    "description": "Sunday market cooks roll pork, shrimp and vermicelli into crisp parcels to order.",
+    "ingredients": [
+      "pork",
+      "shrimp",
+      "noodle"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://discoverfrenchguiana.com/pages/blog-article-13.html"
+  },
+  {
+    "country": "gf",
+    "name": "Pains aux champignons",
+    "place": "Marché de Cacao",
+    "description": "Some Sunday stalls steam mushroom buns with wood ears and shiitakes while others bake them.",
+    "ingredients": [
+      "flour",
+      "wood ear",
+      "shiitake"
+    ],
+    "method": "steam",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://discoverfrenchguiana.com/pages/blog-article-13.html"
+  },
+  {
+    "country": "gy",
+    "name": "Black pudding with sour",
+    "place": "Georgetown",
+    "description": "Slices of boiled rice and blood sausage come with a tart, peppery dipping sauce.",
+    "ingredients": [
+      "blood sausage",
+      "rice",
+      "tamarind",
+      "chili",
+      "garlic"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://harpyxpress.com/georgetown-street-food/"
+  },
+  {
+    "country": "gy",
+    "name": "Cassava balls",
+    "place": "Georgetown",
+    "description": "Vendors roll seasoned mashed cassava into balls, fry them and serve them with peppery sour.",
+    "ingredients": [
+      "cassava",
+      "seasoning",
+      "green mango",
+      "garlic",
+      "chili"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://harpyxpress.com/georgetown-street-food/"
+  },
+  {
+    "country": "gy",
+    "name": "Guyanese Curry Dough Strips",
+    "aliases": ["Chicken foot"],
+    "place": "Georgetown",
+    "description": "School vendors sell crunchy strips of curry and roasted cumin dough with no chicken in sight.",
+    "ingredients": [
+      "flour",
+      "curry powder",
+      "cumin"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://harpyxpress.com/georgetown-street-food/"
+  },
+  {
+    "country": "gy",
+    "name": "Chicken foot souse",
+    "place": "Georgetown",
+    "description": "Vendors chill cooked chicken feet in a sharp cucumber pickle with lime and wiri wiri pepper.",
+    "ingredients": [
+      "chicken",
+      "lime",
+      "vinegar",
+      "cucumber",
+      "onion",
+      "chili"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://harpyxpress.com/georgetown-street-food/"
+  },
+  {
+    "country": "gy",
+    "name": "Egg ball",
+    "place": "Georgetown",
+    "description": "A shell of fried cassava surrounds a whole boiled egg, with tart mango sour for dipping.",
+    "ingredients": [
+      "egg",
+      "cassava",
+      "green mango",
+      "garlic",
+      "chili"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://harpyxpress.com/georgetown-street-food/"
+  },
+  {
+    "country": "gy",
+    "name": "Guyanese Pholourie",
+    "place": "Georgetown",
+    "description": "Georgetown market vendors sell bags of puffed split-pea fritters with peppery mango sour.",
+    "ingredients": [
+      "split peas",
+      "green mango",
+      "garlic",
+      "chili"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://harpyxpress.com/georgetown-street-food/"
+  },
+  {
+    "country": "gy",
+    "name": "Pine tart",
+    "place": "Georgetown",
+    "description": "Snack stalls sell triangular pastries folded around a filling of cooked pineapple jam.",
+    "ingredients": [
+      "pineapple",
+      "flour",
+      "shortening",
+      "sugar"
+    ],
+    "method": "bake",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://harpyxpress.com/georgetown-street-food/"
+  },
+  {
+    "country": "gy",
+    "name": "Plantain chips with mango sour",
+    "place": "Georgetown",
+    "description": "Thin green plantain chips get a spoonful of tart mango sauce in the vendor’s bag.",
+    "ingredients": [
+      "plantain",
+      "green mango",
+      "garlic",
+      "chili"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://harpyxpress.com/georgetown-street-food/"
+  },
+  {
+    "country": "pe",
+    "name": "Anticuchos de Corazón",
+    "place": "Lima",
+    "description": "Evening vendors grill beef heart skewers over charcoal and serve them with corn and boiled potato.",
+    "ingredients": [
+      "beef",
+      "corn",
+      "potato"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://pueblolibrelima.com/guide-to-street-food-in-lima/"
+  },
+  {
+    "country": "pe",
+    "name": "Arroz con leche",
+    "place": "Peru",
+    "description": "Street sellers pair cinnamon-scented rice pudding with purple corn pudding or serve it alone.",
+    "ingredients": [
+      "rice",
+      "milk",
+      "sugar",
+      "cinnamon",
+      "vanilla"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/peruvian-street-foods/"
+  },
+  {
+    "country": "pe",
+    "name": "Arroz zambito",
+    "place": "Lima",
+    "description": "Lima carts sell dark rice pudding sweetened with chancaca and studded with raisins and coconut.",
+    "ingredients": [
+      "rice",
+      "brown sugar",
+      "condensed milk",
+      "cinnamon",
+      "cloves",
+      "orange",
+      "raisin",
+      "coconut"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://www.ceciliatupac.com/post/arroz-zambito"
+  },
+  {
+    "country": "pe",
+    "name": "Butifarra limeña",
+    "place": "Lima",
+    "description": "Slices of jamón del país share a crusty round roll with radishes, lettuce and onion relish.",
+    "ingredients": [
+      "bread",
+      "ham",
+      "lettuce",
+      "radish",
+      "chili",
+      "onion"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/peruvian-street-foods/"
+  },
+  {
+    "country": "pe",
+    "name": "Churro con manjar blanco",
+    "place": "Centro de Lima",
+    "description": "Long, sugar-coated churros hide a thick ribbon of milk caramel down the middle.",
+    "ingredients": [
+      "flour",
+      "sugar",
+      "dulce de leche"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://taylorchapters.com/peruvian-street-food"
+  },
+  {
+    "country": "pe",
+    "name": "Empanada de carne",
+    "place": "Peru",
+    "description": "Baked pastry encloses minced beef, olives and slices of hard-boiled egg.",
+    "ingredients": [
+      "flour",
+      "ground beef",
+      "olive",
+      "egg"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/peruvian-street-foods/"
+  },
+  {
+    "country": "pe",
+    "name": "Mazamorra Morada",
+    "place": "Peru",
+    "description": "Purple corn and pineapple simmer together before the deep violet liquid thickens into pudding.",
+    "ingredients": [
+      "corn",
+      "pineapple",
+      "prune",
+      "cornstarch"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://blog.amigofoods.com/peruvian-street-foods/"
+  },
+  {
+    "country": "pe",
+    "name": "Pan con chicharrón",
+    "place": "Lima",
+    "description": "A breakfast roll pairs crisp pork belly with fried sweet potato and sharp salsa criolla.",
+    "ingredients": [
+      "pork belly",
+      "sweet potato",
+      "bread",
+      "onion"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://pueblolibrelima.com/guide-to-street-food-in-lima/"
+  },
+  {
+    "country": "pe",
+    "name": "Papa rellena",
+    "place": "Centro de Lima",
+    "description": "Vendors fry beef-filled mashed potatoes and serve them with onions marinated in lime.",
+    "ingredients": [
+      "potato",
+      "beef",
+      "onion",
+      "lime",
+      "hot sauce"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://taylorchapters.com/peruvian-street-food"
+  },
+  {
+    "country": "pe",
+    "name": "Picarones",
+    "place": "Cieneguilla",
+    "description": "Street carts fry rings of squash and sweet potato dough and drizzle them with chancaca syrup.",
+    "ingredients": [
+      "sweet potato",
+      "pumpkin",
+      "flour",
+      "yeast",
+      "brown sugar"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://taylorchapters.com/peruvian-street-food"
+  },
+  {
+    "country": "pe",
+    "name": "Salchiamazónica",
+    "place": "Peruvian Amazon",
+    "description": "Fried plantain rounds replace fries under Amazonian sausage, scrambled egg and strips of jerky.",
+    "ingredients": [
+      "plantain",
+      "sausage",
+      "egg",
+      "dried beef"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://peru.info/en-us/gastronomy/blogperu/2/45/street-food-experience-urban-food-in-lima"
+  },
+  {
+    "country": "pe",
+    "name": "Salchimarina",
+    "place": "Peruvian coast",
+    "description": "The coastal take on salchipapa tops fries with shrimp tails, squid rings and barbecue sauce.",
+    "ingredients": [
+      "potato",
+      "shrimp",
+      "calamari",
+      "barbecue sauce"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://peru.info/en-us/gastronomy/blogperu/2/45/street-food-experience-urban-food-in-lima"
+  },
+  {
+    "country": "pe",
+    "name": "Salchipapa",
+    "place": "Lima",
+    "description": "Lima pushcarts toss browned hot dog slices with fries and finish them with ají and other sauces.",
+    "ingredients": [
+      "potato",
+      "sausage",
+      "ketchup",
+      "mayonnaise",
+      "mustard",
+      "chili paste"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/salchipapa-peruvian-fast-food/"
+  },
+  {
+    "country": "pe",
+    "name": "Tamal peruano",
+    "place": "Peru",
+    "description": "Banana leaves hold white corn dough around a filling of meat, hard-boiled egg, olives and ají.",
+    "ingredients": [
+      "white corn",
+      "egg",
+      "olive",
+      "chili"
+    ],
+    "method": "steam",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://blog.amigofoods.com/peruvian-street-foods/"
+  },
+  {
+    "country": "sr",
+    "name": "Bakabana",
+    "place": "Paramaribo",
+    "description": "A light batter crisps around soft slices of ripe plantain for dipping in sweet peanut sauce.",
+    "ingredients": [
+      "plantain",
+      "peanut sauce"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://swititours.com/en/food/bakabana/",
+    "aliases": [
+      "Baka bana"
+    ]
+  },
+  {
+    "country": "sr",
+    "name": "Broodje bakkeljauw",
+    "place": "Fort Zeelandiaweg, Paramaribo",
+    "description": "A crusty roll holds warm flakes of seasoned salt cod with tart cucumber pickles.",
+    "ingredients": [
+      "bread",
+      "dried fish",
+      "onion",
+      "garlic",
+      "tomato",
+      "tomato paste",
+      "pickled cucumber"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.mustseespots.com/suriname/articles/must-try-suriname-food-a-culinary-journey-through-paramaribos-flavors"
+  },
+  {
+    "country": "sr",
+    "name": "Broodje pom",
+    "place": "Paramaribo",
+    "description": "Sandwich vendors tuck a slice of citrus-seasoned chicken and pomtajer casserole into a bread roll.",
+    "ingredients": [
+      "bread",
+      "chicken",
+      "sour orange",
+      "onion",
+      "tomato"
+    ],
+    "method": "bake",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.mustseespots.com/suriname/articles/must-try-suriname-food-a-culinary-journey-through-paramaribos-flavors"
+  },
+  {
+    "country": "sr",
+    "name": "Petjil",
+    "place": "Blauwgrond, Paramaribo",
+    "description": "Warung cooks briefly steam cabbage, sprouts and long beans before adding sweet peanut sauce.",
+    "ingredients": [
+      "bean sprout",
+      "cabbage",
+      "green bean",
+      "peanut sauce"
+    ],
+    "method": "steam",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://swititours.com/en/food/petjil/"
+  },
+  {
+    "country": "sr",
+    "name": "Phulauri",
+    "place": "Paramaribo",
+    "description": "Carts serve little round split-pea fritters seasoned with cumin and garlic alongside tamarind sour.",
+    "ingredients": [
+      "split peas",
+      "garlic",
+      "cumin",
+      "tamarind"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://swititours.com/en/food/phulauri/"
+  },
+  {
+    "country": "sr",
+    "name": "Surinamese Bara (Crisp Spiced Lentil Flatbread)",
+    "place": "Waterkant, Paramaribo",
+    "description": "Waterkant carts fry flat rounds of ground black lentils and flour scented with turmeric and cumin.",
+    "ingredients": [
+      "urad dal",
+      "flour",
+      "turmeric",
+      "cumin"
+    ],
+    "method": "fry",
+    "vegetarian": true,
+    "sweet": false,
+    "source": "https://swititours.com/en/food/bara/",
+    "aliases": [
+      "Bara"
+    ]
+  },
+  {
+    "country": "sr",
+    "name": "Surinamese Saoto Soup",
+    "place": "Blauwgrond, Paramaribo",
+    "description": "Diners finish the chicken broth with sprouts, fried potatoes, crisp onions and half an egg.",
+    "ingredients": [
+      "chicken",
+      "bean sprout",
+      "potato",
+      "fried onion",
+      "egg"
+    ],
+    "method": "boil",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://swititours.com/en/food/saoto/",
+    "aliases": [
+      "Saoto"
+    ]
+  },
+  {
+    "country": "sr",
+    "name": "Telo met bakkeljauw",
+    "place": "Paramaribo",
+    "description": "Vendors fry boiled cassava into thick chips and pair them with salt cod cooked with tomato and onion.",
+    "ingredients": [
+      "cassava",
+      "dried fish",
+      "onion",
+      "tomato",
+      "chili"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://swititours.com/en/food/telo/"
+  },
+  {
+    "country": "ve",
+    "name": "Choriperro",
+    "place": "Caracas",
+    "description": "Caracas carts serve grilled chorizo in a bun under a heap of shredded vegetables and potato sticks.",
+    "ingredients": [
+      "bread",
+      "chorizo",
+      "cabbage",
+      "carrot",
+      "onion",
+      "potato",
+      "cheese"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://cronica.uno/enclaves-seis-lugares-para-comer-perros-calientes-en-caracas/"
+  },
+  {
+    "country": "ve",
+    "name": "Conservas de coco",
+    "place": "Venezuelan coast",
+    "description": "Beach vendors sell firm sweets of grated coconut simmered in citrus and cinnamon syrup.",
+    "ingredients": [
+      "coconut",
+      "sugar",
+      "cinnamon",
+      "cloves",
+      "lemon"
+    ],
+    "method": "boil",
+    "vegetarian": true,
+    "sweet": true,
+    "source": "https://recetas.elperiodico.com/receta-de-conservas-de-coco-77384.html"
+  },
+  {
+    "country": "ve",
+    "name": "Hamburguesa con todo",
+    "place": "Chacao, Caracas",
+    "description": "Caracas burger carts add crunch with shredded cabbage and shoestring potatoes under the sauces.",
+    "ingredients": [
+      "bread",
+      "beef",
+      "cabbage",
+      "potato",
+      "cheese",
+      "avocado",
+      "onion",
+      "garlic",
+      "mayonnaise"
+    ],
+    "method": "grill",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.comidavenezuela.com/articulos/hamburguesa-venezolana/"
+  },
+  {
+    "country": "ve",
+    "name": "Pepito de carne",
+    "place": "Barquisimeto",
+    "description": "A long roll holds seared beef, shredded vegetables, grated cheese and a choice of sauces.",
+    "ingredients": [
+      "bread",
+      "beef",
+      "garlic",
+      "worcestershire sauce",
+      "cabbage",
+      "tomato",
+      "cheese",
+      "mayonnaise"
+    ],
+    "method": "fry",
+    "vegetarian": false,
+    "sweet": false,
+    "source": "https://www.196flavors.com/es/pepito/",
+    "aliases": [
+      "Pepito venezolano"
+    ]
+  }
+]

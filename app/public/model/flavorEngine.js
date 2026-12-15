@@ -4,10 +4,10 @@
  * with zero cloud calls and zero runtime regex classification bloat.
  */
 
-import { createSearch } from './search.js?v=16.1';
+import { createSearch } from './search.js?v=16.2';
 import { buildVariantIndex } from '../js/identity.js?v=16.1';
 
-const ASSET_VER = '16.1';
+const ASSET_VER = '16.2';
 const RAD = Math.PI / 180;
 const INV255 = 1.0 / 255.0;
 
@@ -347,7 +347,7 @@ const DESSERT_FORM_MASK = 0x41FF, DESSERT_FLAV_MASK = 0xBE00;
 const HERO_ORCHARD = 0x0009001F, HERO_BERRY = 0x000000E0, HERO_CITRUS = 0x00000700, HERO_TROPICAL = 0x00007800;
 const HERO_FRUIT_ALL = 0x000FFFFF, HERO_DARK = 0x00700000, HERO_NUT = 0x3F800000;
 const HERO_FAM_MASKS = [HERO_ORCHARD, HERO_BERRY, HERO_CITRUS, HERO_TROPICAL, HERO_DARK, HERO_NUT];
-const HERO_SAVORY_HI = 0x0FFFFF00, HERO_SWEET_HI = 0x0FFFFFBF;
+const HERO_SAVORY_HI = 0xFFFFFF00, HERO_SWEET_HI = 0x0FFFFFBF;
 
 const familyMask = (m, masks) => { let f = 0; for (let i = 0; i < masks.length; i++) if (m & masks[i]) f |= masks[i]; return f >>> 0; };
 
@@ -741,6 +741,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       countryId: k.countryId || '', countryName: k.countryName || k.country || '', iso2: k.iso2 || '', flag: k.flag || '',
       city: k.city, country: k.countryName || k.country || '', climate: kitchenClimate[dishKit[id]] || 'temperate',
       contextTags: getDishContextTags(id),
+      streetFood: atlas.streetFood?.[id] || null,
       lineage: (dishLineage && dishLineage[id] !== 255 && lineageNames[dishLineage[id]]) ? lineageNames[dishLineage[id]] : '',
       format: formats[dishFmt[id]], base: bases[dishBase[id]], course: courses[dishCourse[id]] || 'Savory Main',
       category: CATEGORY_IDS[dishCategory[id]] || 'grilled_roasted_seared',
@@ -895,8 +896,20 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     return '';
   }
 
+  // A noodle soup and a fish soup have different category IDs. Compare the
+  // served bowls, not just technique or incidental fish sauce in a stock.
+  const SEA_BROTH = 1, PASTA_BROTH = 2;
+  function brothFeatures(id) {
+    if (dishFmt[id] !== 1 || dishCourse[id] !== 1) return 0;
+    const seafood = dishBase[id] === 3 && (dishMeatMask[id] & MEAT_SEA_BITS);
+    return (seafood ? SEA_BROTH : 0) | (dishCarrierMask[id] & PASTA_BROTH);
+  }
+
   function buildWhatTravels(o, d, kept) {
     const notes = [];
+    const broth = brothFeatures(o) & brothFeatures(d);
+    if (broth & SEA_BROTH) notes.push('Both have a seafood broth');
+    if (broth & PASTA_BROTH) notes.push('Both serve noodles or pasta in broth');
     if (kept.length) notes.push(`Both use ${kept.slice(0, 2).join(' and ')}`);
     const commonTech = techMask[o] & techMask[d];
     if (commonTech) notes.push(`Shared technique: ${techniques[firstBitIdx(commonTech)]}`);
@@ -939,16 +952,23 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     return weight;
   }
 
-  function pickRoleDiverseTop3(nCands, prefMask) {
+  function pickRoleDiverseTop3(nCands, prefMask, leadProtein) {
     const out = []; let used = 0;
     swapUsed.fill(0, 0, nCands);
     for (let k = 0; k < 3 && k < nCands; k++) {
-      let best = -1, bestEff = -1e9;
+      let best = -1, bestEff = -1e9, bestPriority = 0;
       for (let i = 0; i < nCands; i++) {
         if (swapUsed[i]) continue;
         const rBit = 1 << swapRoles[i];
         const eff = swapScores[i] + ((used & rBit) ? -0.28 : (prefMask & rBit) ? 0.22 : 0);
-        if (eff > bestEff) { bestEff = eff; best = i; }
+        // When seafood is the reason for the match, show the protein
+        // change before pantry items typical of the destination country.
+        const priority = leadProtein && k === 0 && swapRoles[i] === 1 ? 1 : 0;
+        if (priority > bestPriority || (priority === bestPriority && eff > bestEff)) {
+          bestPriority = priority;
+          bestEff = eff;
+          best = i;
+        }
       }
       if (best < 0) break;
       swapUsed[best] = 1; used |= (1 << swapRoles[best]); out.push(ingredients[swapIds[best]]);
@@ -974,7 +994,8 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         swapScores[nLeave++] = 0.52 * (sameKit ? 0 : kitSpecScore(oKit, iid) - 0.55 * kitSpecScore(dKit, iid)) + 0.48 * Math.min(2.2, idf[iid] * 0.42) + ROLE_SWAP_BONUS[r];
       }
     }
-    const { out: leaving, used: leaveMask } = pickRoleDiverseTop3(nLeave, 0);
+    const leadProtein = brothFeatures(origId) & brothFeatures(destId) & SEA_BROTH;
+    const { out: leaving, used: leaveMask } = pickRoleDiverseTop3(nLeave, 0, leadProtein);
     const oSt = stampDishIngs(origId);
     for (let p = ingOff[destId], e = ingOff[destId + 1]; p < e; p++) {
       const iid = ingData[p];
@@ -984,7 +1005,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
         swapScores[nArrive++] = 0.50 * (sameKit ? 0 : kitSpecScore(dKit, iid) - 0.55 * kitSpecScore(oKit, iid)) + 0.45 * Math.min(2.2, idf[iid] * 0.42) + ROLE_SWAP_BONUS[r] + (decState ? 0.35 * getDecProb(decState, iid) : 0);
       }
     }
-    const { out: arriving } = pickRoleDiverseTop3(nArrive, leaveMask);
+    const { out: arriving } = pickRoleDiverseTop3(nArrive, leaveMask, leadProtein);
     const kept = [];
     for (let k = 0; k < 4 && k < nKept; k++) {
       let bi = -1, bs = -1e9;
@@ -1096,6 +1117,9 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const cleanMeat = (exactMT && !foreignTM) || (exactMI && dTM === 0);
 
     let meatLock = 0.0, linB = sameLin ? 0.22 : 0.0;
+    // Shellfish alone are not a finfish substitute even
+    // when both are breaded and deep-fried.
+    const seaSwap = (oTM & 0x3F000) && (dM & MEAT_SEA_BITS) && !(dM & 0x3F000);
     if (oTM) {
       if (exactMT && !foreignTM) meatLock = 0.98;
       else if (exactMT) { meatLock = 0.44; linB *= 0.55; }
@@ -1110,6 +1134,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       meatLock = -0.18;
       linB *= 0.35;
     } else if (oM && (oM & dM)) meatLock = 0.14;
+    if (seaSwap) meatLock -= 0.35;
 
     let savGate = 0.0, savHit = false;
     const oSavH = (dishTitleHeroHi[originId] & HERO_SAVORY_HI) >>> 0;
@@ -1164,6 +1189,10 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
     const sameCarrier = sameCat && shC && dishCourse[originId] === dishCourse[did];
     const sameServingStyle = dishFmt[originId] === dishFmt[did] && (!dTM || (oM & dTM));
     const carrierGate = sameCarrier ? (sameServingStyle ? 0.36 : 0.10) : 0;
+    // Preserve a substantive soup base across categories before rewarding
+    // generic simmered bowls. The confidence tier still needs independent evidence.
+    const broth = brothFeatures(originId) & brothFeatures(did);
+    const brothGate = (broth & SEA_BROTH ? 0.65 : 0) + (broth & PASTA_BROTH ? 0.36 : 0);
     // Counter the combined baking, fermentation and bread-class bonuses
     // when only the dough travels. Keep the diet preference within each group.
     const toppingGate = oSub !== TOPPED_FLATBREAD ? 0 : savoryFlatbread(did) ? 1.60 : sameCat ? -1.80 : 0;
@@ -1171,7 +1200,7 @@ export async function loadFlavorEngine(baseUrl = '/model', options = {}) {
       + 0.14 * spiceSim + 0.07 * sweetSim + 0.12 * flavSim + (hasV10ML ? 0.28 : 0.10) * dot + 0.18 * ctxSim
       + linB + catGate + archGate + prepGate + subGate + dietGate + fieryGate + sweetGate + meatLock + savGate + anchor
       + ((!oMeatless && protSim >= 0.90) ? 0.055 : 0) + 0.04 * dishRegSpec[did] + evidence
-      + (vegCenter ? 0.22 : 0) + (curdPair ? 0.15 : sharedMeatlessProtein ? 0.12 : 0) + carrierGate + toppingGate
+      + (vegCenter ? 0.22 : 0) + (curdPair ? 0.15 : sharedMeatlessProtein ? 0.12 : 0) + carrierGate + toppingGate + brothGate
       + 1.8 * COURSE_PEN_LUT[courseRow | dishCourse[did]] + ((!origCond && dishIsCondiment[did]) ? -0.42 : 0);
   }
 

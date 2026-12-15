@@ -108,7 +108,11 @@ async function main() {
 
   for (let i = 0; i < stats.dishCount; i++) {
     const d = engine.getDish(i);
-    assert(d && d.name && d.ingredients.length >= 3, `Malformed dish #${i}`);
+    // A vendor may roast a single ingredient. Only allow a short list when the
+    // full sourced ingredient count was preserved, not a partial vocabulary join.
+    assert(d && d.name && (d.ingredients.length >= 3 ||
+      (d.ingredients.length > 0 && d.streetFood?.source && d.streetFood.ingredientCount === d.ingredients.length &&
+       d.techniques.length > 0)), `Malformed dish #${i}`);
     assert(d.countryId && d.countryName && d.iso2 && d.flag && d.continent, `Missing hierarchy fields on dish #${i}`);
     checkNoJargon(d.blurb, `dish[${i}].blurb`);
     if (/[\u0400-\u04FF]/.test(d.name)) cyrillicTitles.push(d.name);

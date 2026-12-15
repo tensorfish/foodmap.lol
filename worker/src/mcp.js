@@ -1,6 +1,6 @@
 /**
  * Foodmap.lol Remote Streamable HTTP MCP Server (ChatGPT Apps SDK + Meta Muse + Claude/Cursor)
- * Zero-dependency JSON-RPC 2.0 implementation backed directly by FlavorNet V15 (15,209 dishes / 213 countries).
+ * Zero-dependency JSON-RPC 2.0 implementation backed directly by FlavorNet V15.
  *
  * Mounts on:
  *   - POST /mcp  (and /api/mcp)  -> JSON-RPC 2.0 Streamable HTTP MCP
@@ -107,6 +107,7 @@ function formatDishSummary(d, engine, diet) {
     cookMinutes: d.cookMinutes,
     vegetarian: Boolean(d.isVegetarian),
     blurb: d.blurb || '',
+    ...(d.streetFood ? { streetFood: d.streetFood } : {}),
     ingredients: Array.isArray(d.ingredients) ? d.ingredients.slice(0, 10) : [],
     contextTags: Array.isArray(d.contextTags) ? d.contextTags.slice(0, 3) : [],
     url: dishDeepLink(d, engine, diet),
@@ -227,7 +228,7 @@ const TOOLS = [
     name: 'translate_dish_to_country',
     title: 'Translate a Dish to Another Country',
     description:
-      'Find the closest authentic culinary equivalents ("twins") of any dish in another country across 213 nations and 15,209 dishes. Explains what stays the same, which ingredients swap, cooking time, and returns a deep link to explore on foodmap.lol.',
+      'Find the closest culinary equivalents ("twins") of any dish across 213 countries and territories. Explains what stays the same, which ingredients swap, cooking time, and returns a deep link to explore on foodmap.lol.',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -265,7 +266,7 @@ const TOOLS = [
     name: 'search_dishes',
     title: 'Search World Dishes & Multilingual Ingredients',
     description:
-      'Search 15,209 authentic dishes across 213 countries by dish name, country, or ingredient — supports 4,174 multilingual & CJK culinary synonyms (e.g., "courgette", "saure sahne", "crema agria", "花椒", "生抽").',
+      'Search across 213 countries by dish name, country, ingredient or street food. Try "street food Malaysia" for vendor specialties with source links. Supports 4,174 multilingual & CJK culinary synonyms (e.g., "courgette", "saure sahne", "crema agria", "花椒", "生抽").',
     inputSchema: {
       type: 'object',
       additionalProperties: false,
@@ -290,7 +291,7 @@ const TOOLS = [
     },
     annotations: READ_ONLY_ANNOTATIONS,
     _meta: {
-      'openai/toolInvocation/invoking': 'Searching 15,209 world dishes…',
+      'openai/toolInvocation/invoking': 'Searching world dishes…',
       'openai/toolInvocation/invoked': 'Dish search complete',
     },
   },
@@ -461,7 +462,7 @@ const WIDGET_HTML = `<!doctype html>
 </head>
 <body>
   <div class="card" id="root">
-    <div class="eyebrow">FOODMAP.LOL · 213 COUNTRIES · 15,209 DISHES</div>
+    <div class="eyebrow">FOODMAP.LOL · 213 COUNTRIES AND TERRITORIES</div>
     <h3 class="headline" id="title">World Culinary Explorer</h3>
     <p class="muted" id="sub">Explore culinary twins, flavor shifts, and cooking technique remixes across every country on Earth.</p>
     <div class="list" id="list"></div>
@@ -763,7 +764,7 @@ async function handleRpcMessage(msg, env) {
       },
       serverInfo: SERVER_INFO,
       instructions:
-        'Foodmap.lol maps 15,209 authentic dishes across all 213 countries. Use translate_dish_to_country to find authentic culinary twins in any country, search_dishes for multilingual dish/ingredient search, shift_dish_flavor for flavor compass shifts, shift_dish_cooking_method for technique/time remixes, and explore_country_cuisine to browse a country. Always include the foodmap.lol deep link so users can spin the interactive 3D globe.',
+        'Foodmap.lol maps dishes across 213 countries and territories. Use translate_dish_to_country to find culinary twins, search_dishes for dish, street food or ingredient search, shift_dish_flavor for flavor compass shifts, shift_dish_cooking_method for technique/time remixes, and explore_country_cuisine to browse a country. Always include the foodmap.lol deep link so users can spin the interactive 3D globe.',
     });
   }
 

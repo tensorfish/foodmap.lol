@@ -170,6 +170,16 @@ def repair(atlas, db):
             d[0], ingredients, sweet)
         db.dessert[i] = classify_dessert_mask_v15(d[0], ingredients, sweet)
 
+    set_food('cn Chinese Spring Rolls', (*POCKET[:3], 'handheld_fried_pocket', 0, 3, (2, 18, 7)),
+             text='Thin wrappers enclose stir-fried pork, shiitake, cabbage and carrots before frying until crisp.')
+    set_food('tr Hamsi Tava', (8, 'crisp_fried', 'fried_crispy_cutlet', None, 0, 3, (7,)),
+             text='Black Sea anchovies dusted with cornmeal and fried until crisp, served with lemon.')
+    set_food('bd Sylheti Onion and Rice Fritters',
+             (8, 'crisp_fried', 'fried_crispy_cutlet', 'street_chaat_crispy_snack', 0, 3, (7,)),
+             text='Onion and rice fritters seasoned with turmeric and panch phoron, fried until crisp.')
+    set_food('gr Fava of Santorini',
+             (12, 'dip_small_plate', 'dip_mezze_spread', 'dip_mezze_spread', 2, 6, (0,)),
+             text='Santorini’s yellow split peas soften into a smooth spread with onion, thyme and olive oil.')
     for key in LOAVES:
         set_food(key, BREAD)
     for key in QUICK_BREADS:

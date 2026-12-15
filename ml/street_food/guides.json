@@ -1,0 +1,1831 @@
+{
+  "in": {
+    "name": "India",
+    "adjective": "Indian",
+    "guide": "https://en.wikivoyage.org/wiki/India",
+    "revision": "5454800",
+    "matches": []
+  },
+  "pk": {
+    "name": "Pakistan",
+    "adjective": "Pakistani",
+    "guide": "https://en.wikivoyage.org/wiki/Pakistan",
+    "revision": "5450504",
+    "matches": []
+  },
+  "bd": {
+    "name": "Bangladesh",
+    "adjective": "Bangladeshi",
+    "guide": "https://en.wikivoyage.org/wiki/Bangladesh",
+    "revision": "5428509",
+    "matches": []
+  },
+  "lk": {
+    "name": "Sri Lanka",
+    "adjective": "Sri Lankan",
+    "guide": "https://en.wikivoyage.org/wiki/Sri_Lanka",
+    "revision": "5450494",
+    "matches": []
+  },
+  "np": {
+    "name": "Nepal",
+    "adjective": "Nepalese",
+    "guide": "https://en.wikivoyage.org/wiki/Nepal",
+    "revision": "5453462",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Nepalese_cuisine",
+    "cuisineRevision": "1390859777",
+    "cuisineMatches": []
+  },
+  "bt": {
+    "name": "Bhutan",
+    "adjective": "Bhutanese",
+    "guide": "https://en.wikivoyage.org/wiki/Bhutan",
+    "revision": "5447101",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Bhutanese_cuisine",
+    "cuisineRevision": "1385964829",
+    "cuisineMatches": []
+  },
+  "af": {
+    "name": "Afghanistan",
+    "adjective": "Afghan",
+    "guide": "https://en.wikivoyage.org/wiki/Afghanistan",
+    "revision": "5425291",
+    "matches": []
+  },
+  "cn": {
+    "name": "China",
+    "adjective": "Chinese",
+    "guide": "https://en.wikivoyage.org/wiki/China",
+    "revision": "5449813",
+    "matches": []
+  },
+  "tw": {
+    "name": "Taiwan",
+    "adjective": "Taiwanese",
+    "guide": "https://en.wikivoyage.org/wiki/Taiwan",
+    "revision": "5453686",
+    "matches": []
+  },
+  "jp": {
+    "name": "Japan",
+    "adjective": "Japanese",
+    "guide": "https://en.wikivoyage.org/wiki/Japan",
+    "revision": "5447870",
+    "matches": [
+      "Takoyaki"
+    ]
+  },
+  "kr": {
+    "name": "South Korea",
+    "adjective": "Korean",
+    "guide": "https://en.wikivoyage.org/wiki/South_Korea",
+    "revision": "5454886",
+    "matches": []
+  },
+  "mn": {
+    "name": "Mongolia",
+    "adjective": "Mongolian",
+    "guide": "https://en.wikivoyage.org/wiki/Mongolia",
+    "revision": "5444809",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Mongolian_cuisine",
+    "cuisineRevision": "1389970316",
+    "cuisineMatches": []
+  },
+  "my": {
+    "name": "Malaysia",
+    "adjective": "Malaysian",
+    "guide": "https://en.wikivoyage.org/wiki/Malaysia",
+    "revision": "5457910",
+    "matches": [
+      "Roti Canai"
+    ]
+  },
+  "sg": {
+    "name": "Singapore",
+    "adjective": "Singaporean",
+    "guide": "https://en.wikivoyage.org/wiki/Singapore",
+    "revision": "5454802",
+    "matches": []
+  },
+  "bn": {
+    "name": "Brunei",
+    "adjective": "Bruneian",
+    "guide": "https://en.wikivoyage.org/wiki/Brunei",
+    "revision": "5418958",
+    "matches": []
+  },
+  "id": {
+    "name": "Indonesia",
+    "adjective": "Indonesian",
+    "guide": "https://en.wikivoyage.org/wiki/Indonesia",
+    "revision": "5454936",
+    "matches": []
+  },
+  "th": {
+    "name": "Thailand",
+    "adjective": "Thai",
+    "guide": "https://en.wikivoyage.org/wiki/Thailand",
+    "revision": "5451148",
+    "matches": [
+      "Pad Thai"
+    ]
+  },
+  "vn": {
+    "name": "Vietnam",
+    "adjective": "Vietnamese",
+    "guide": "https://en.wikivoyage.org/wiki/Vietnam",
+    "revision": "5455609",
+    "matches": []
+  },
+  "ph": {
+    "name": "Philippines",
+    "adjective": "Filipino",
+    "guide": "https://en.wikivoyage.org/wiki/Philippines",
+    "revision": "5454933",
+    "matches": []
+  },
+  "kh": {
+    "name": "Cambodia",
+    "adjective": "Cambodian",
+    "guide": "https://en.wikivoyage.org/wiki/Cambodia",
+    "revision": "5447366",
+    "matches": []
+  },
+  "la": {
+    "name": "Laos",
+    "adjective": "Lao",
+    "guide": "https://en.wikivoyage.org/wiki/Laos",
+    "revision": "5447883",
+    "matches": []
+  },
+  "mm": {
+    "name": "Myanmar",
+    "adjective": "Burmese",
+    "guide": "https://en.wikivoyage.org/wiki/Myanmar",
+    "revision": "5454735",
+    "matches": []
+  },
+  "kz": {
+    "name": "Kazakhstan",
+    "adjective": "Kazakh",
+    "guide": "https://en.wikivoyage.org/wiki/Kazakhstan",
+    "revision": "5452564",
+    "matches": []
+  },
+  "uz": {
+    "name": "Uzbekistan",
+    "adjective": "Uzbek",
+    "guide": "https://en.wikivoyage.org/wiki/Uzbekistan",
+    "revision": "5450242",
+    "matches": []
+  },
+  "kg": {
+    "name": "Kyrgyzstan",
+    "adjective": "Kyrgyz",
+    "guide": "https://en.wikivoyage.org/wiki/Kyrgyzstan",
+    "revision": "5430280",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Kyrgyz_cuisine",
+    "cuisineRevision": "1338451358",
+    "cuisineMatches": []
+  },
+  "tr": {
+    "name": "Turkey",
+    "adjective": "Turkish",
+    "guide": "https://en.wikivoyage.org/wiki/Turkey",
+    "revision": "5454260",
+    "matches": [
+      "Simit"
+    ]
+  },
+  "ir": {
+    "name": "Iran",
+    "adjective": "Iranian",
+    "guide": "https://en.wikivoyage.org/wiki/Iran",
+    "revision": "5454148",
+    "matches": []
+  },
+  "iq": {
+    "name": "Iraq",
+    "adjective": "Iraqi",
+    "guide": "https://en.wikivoyage.org/wiki/Iraq",
+    "revision": "5426532",
+    "matches": []
+  },
+  "lb": {
+    "name": "Lebanon",
+    "adjective": "Lebanese",
+    "guide": "https://en.wikivoyage.org/wiki/Lebanon",
+    "revision": "5440499",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Lebanese_cuisine",
+    "cuisineRevision": "1390391943",
+    "cuisineMatches": [
+      "Lebanese Chicken Shawarma"
+    ]
+  },
+  "sy": {
+    "name": "Syria",
+    "adjective": "Syrian",
+    "guide": "https://en.wikivoyage.org/wiki/Syria",
+    "revision": "5450503",
+    "matches": []
+  },
+  "jo": {
+    "name": "Jordan",
+    "adjective": "Jordanian",
+    "guide": "https://en.wikivoyage.org/wiki/Jordan",
+    "revision": "5435230",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Jordanian_cuisine",
+    "cuisineRevision": "1383443089",
+    "cuisineMatches": []
+  },
+  "ps": {
+    "name": "Palestinian territories",
+    "adjective": "Palestinian",
+    "guide": "https://en.wikivoyage.org/wiki/Palestinian_territories",
+    "revision": "5347700",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Palestinian_cuisine",
+    "cuisineRevision": "1390710150",
+    "cuisineMatches": [
+      "Palestinian Qatayef"
+    ]
+  },
+  "il": {
+    "name": "Israel",
+    "adjective": "Israeli",
+    "guide": "https://en.wikivoyage.org/wiki/Israel",
+    "revision": "5457000",
+    "matches": []
+  },
+  "sa": {
+    "name": "Saudi Arabia",
+    "adjective": "Saudi Arabian",
+    "guide": "https://en.wikivoyage.org/wiki/Saudi_Arabia",
+    "revision": "5450690",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Saudi_Arabian_cuisine",
+    "cuisineRevision": "1349678308",
+    "cuisineMatches": []
+  },
+  "ae": {
+    "name": "United Arab Emirates",
+    "adjective": "Emirati",
+    "guide": "https://en.wikivoyage.org/wiki/United_Arab_Emirates",
+    "revision": "5445229",
+    "matches": []
+  },
+  "ye": {
+    "name": "Yemen",
+    "adjective": "Yemeni",
+    "guide": "https://en.wikivoyage.org/wiki/Yemen",
+    "revision": "5399178",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Yemeni_cuisine",
+    "cuisineRevision": "1380568081",
+    "cuisineMatches": []
+  },
+  "om": {
+    "name": "Oman",
+    "adjective": "Omani",
+    "guide": "https://en.wikivoyage.org/wiki/Oman",
+    "revision": "5447934",
+    "matches": []
+  },
+  "it": {
+    "name": "Italy",
+    "adjective": "Italian",
+    "guide": "https://en.wikivoyage.org/wiki/Italy",
+    "revision": "5440980",
+    "matches": []
+  },
+  "fr": {
+    "name": "France",
+    "adjective": "French",
+    "guide": "https://en.wikivoyage.org/wiki/France",
+    "revision": "5457276",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/French_cuisine",
+    "cuisineRevision": "1386867410",
+    "cuisineMatches": []
+  },
+  "es": {
+    "name": "Spain",
+    "adjective": "Spanish",
+    "guide": "https://en.wikivoyage.org/wiki/Spain",
+    "revision": "5446188",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Spanish_cuisine",
+    "cuisineRevision": "1390195145",
+    "cuisineMatches": []
+  },
+  "pt": {
+    "name": "Portugal",
+    "adjective": "Portuguese",
+    "guide": "https://en.wikivoyage.org/wiki/Portugal",
+    "revision": "5446146",
+    "matches": []
+  },
+  "gb": {
+    "name": "United Kingdom",
+    "adjective": "British",
+    "guide": "https://en.wikivoyage.org/wiki/United_Kingdom",
+    "revision": "5456520",
+    "matches": []
+  },
+  "ie": {
+    "name": "Ireland",
+    "adjective": "Irish",
+    "guide": "https://en.wikivoyage.org/wiki/Ireland",
+    "revision": "5457247",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Irish_cuisine",
+    "cuisineRevision": "1389719916",
+    "cuisineMatches": []
+  },
+  "de": {
+    "name": "Germany",
+    "adjective": "German",
+    "guide": "https://en.wikivoyage.org/wiki/Germany",
+    "revision": "5444260",
+    "matches": [
+      "Fischbrötchen"
+    ]
+  },
+  "at": {
+    "name": "Austria",
+    "adjective": "Austrian",
+    "guide": "https://en.wikivoyage.org/wiki/Austria",
+    "revision": "5443049",
+    "matches": []
+  },
+  "ch": {
+    "name": "Switzerland",
+    "adjective": "Swiss",
+    "guide": "https://en.wikivoyage.org/wiki/Switzerland",
+    "revision": "5449851",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Swiss_cuisine",
+    "cuisineRevision": "1388268652",
+    "cuisineMatches": []
+  },
+  "nl": {
+    "name": "Netherlands",
+    "adjective": "Dutch",
+    "guide": "https://en.wikivoyage.org/wiki/Netherlands",
+    "revision": "5457259",
+    "matches": [
+      "Stroopwafels"
+    ]
+  },
+  "be": {
+    "name": "Belgium",
+    "adjective": "Belgian",
+    "guide": "https://en.wikivoyage.org/wiki/Belgium",
+    "revision": "5443053",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Belgian_cuisine",
+    "cuisineRevision": "1391088419",
+    "cuisineMatches": [
+      "Liège Waffles"
+    ]
+  },
+  "se": {
+    "name": "Sweden",
+    "adjective": "Swedish",
+    "guide": "https://en.wikivoyage.org/wiki/Sweden",
+    "revision": "5454824",
+    "matches": []
+  },
+  "dk": {
+    "name": "Denmark",
+    "adjective": "Danish",
+    "guide": "https://en.wikivoyage.org/wiki/Denmark",
+    "revision": "5439808",
+    "matches": []
+  },
+  "no": {
+    "name": "Norway",
+    "adjective": "Norwegian",
+    "guide": "https://en.wikivoyage.org/wiki/Norway",
+    "revision": "5450658",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Norwegian_cuisine",
+    "cuisineRevision": "1382130123",
+    "cuisineMatches": []
+  },
+  "fi": {
+    "name": "Finland",
+    "adjective": "Finnish",
+    "guide": "https://en.wikivoyage.org/wiki/Finland",
+    "revision": "5447990",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Finnish_cuisine",
+    "cuisineRevision": "1388767254",
+    "cuisineMatches": [
+      "Lihapiirakka"
+    ]
+  },
+  "is": {
+    "name": "Iceland",
+    "adjective": "Icelandic",
+    "guide": "https://en.wikivoyage.org/wiki/Iceland",
+    "revision": "5444634",
+    "matches": []
+  },
+  "gr": {
+    "name": "Greece",
+    "adjective": "Greek",
+    "guide": "https://en.wikivoyage.org/wiki/Greece",
+    "revision": "5451572",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Greek_cuisine",
+    "cuisineRevision": "1390142503",
+    "cuisineMatches": [
+      "Gyros",
+      "Greek Chicken Souvlaki"
+    ]
+  },
+  "cy": {
+    "name": "Cyprus",
+    "adjective": "Cypriot",
+    "guide": "https://en.wikivoyage.org/wiki/Cyprus",
+    "revision": "5456984",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Cypriot_cuisine",
+    "cuisineRevision": "1369878322",
+    "cuisineMatches": []
+  },
+  "mt": {
+    "name": "Malta",
+    "adjective": "Maltese",
+    "guide": "https://en.wikivoyage.org/wiki/Malta",
+    "revision": "5442669",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Maltese_cuisine",
+    "cuisineRevision": "1391154153",
+    "cuisineMatches": []
+  },
+  "ru": {
+    "name": "Russia",
+    "adjective": "Russian",
+    "guide": "https://en.wikivoyage.org/wiki/Russia",
+    "revision": "5457017",
+    "matches": []
+  },
+  "ua": {
+    "name": "Ukraine",
+    "adjective": "Ukrainian",
+    "guide": "https://en.wikivoyage.org/wiki/Ukraine",
+    "revision": "5445287",
+    "matches": []
+  },
+  "by": {
+    "name": "Belarus",
+    "adjective": "Belarusian",
+    "guide": "https://en.wikivoyage.org/wiki/Belarus",
+    "revision": "5440138",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Belarusian_cuisine",
+    "cuisineRevision": "1331050291",
+    "cuisineMatches": []
+  },
+  "pl": {
+    "name": "Poland",
+    "adjective": "Polish",
+    "guide": "https://en.wikivoyage.org/wiki/Poland",
+    "revision": "5437823",
+    "matches": [
+      "Zapiekanka"
+    ]
+  },
+  "lt": {
+    "name": "Lithuania",
+    "adjective": "Lithuanian",
+    "guide": "https://en.wikivoyage.org/wiki/Lithuania",
+    "revision": "5448152",
+    "matches": []
+  },
+  "lv": {
+    "name": "Latvia",
+    "adjective": "Latvian",
+    "guide": "https://en.wikivoyage.org/wiki/Latvia",
+    "revision": "5445149",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Latvian_cuisine",
+    "cuisineRevision": "1350741783",
+    "cuisineMatches": []
+  },
+  "ee": {
+    "name": "Estonia",
+    "adjective": "Estonian",
+    "guide": "https://en.wikivoyage.org/wiki/Estonia",
+    "revision": "5448144",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Estonian_cuisine",
+    "cuisineRevision": "1378387332",
+    "cuisineMatches": []
+  },
+  "cz": {
+    "name": "Czech Republic",
+    "adjective": "Czech",
+    "guide": "https://en.wikivoyage.org/wiki/Czech_Republic",
+    "revision": "5453948",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Czech_cuisine",
+    "cuisineRevision": "1384391404",
+    "cuisineMatches": []
+  },
+  "sk": {
+    "name": "Slovakia",
+    "adjective": "Slovak",
+    "guide": "https://en.wikivoyage.org/wiki/Slovakia",
+    "revision": "5456281",
+    "matches": []
+  },
+  "hu": {
+    "name": "Hungary",
+    "adjective": "Hungarian",
+    "guide": "https://en.wikivoyage.org/wiki/Hungary",
+    "revision": "5433769",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Hungarian_cuisine",
+    "cuisineRevision": "1391131691",
+    "cuisineMatches": []
+  },
+  "ro": {
+    "name": "Romania",
+    "adjective": "Romanian",
+    "guide": "https://en.wikivoyage.org/wiki/Romania",
+    "revision": "5456237",
+    "matches": [
+      "Mici (Mititei)"
+    ]
+  },
+  "bg": {
+    "name": "Bulgaria",
+    "adjective": "Bulgarian",
+    "guide": "https://en.wikivoyage.org/wiki/Bulgaria",
+    "revision": "5456260",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Bulgarian_cuisine",
+    "cuisineRevision": "1370813907",
+    "cuisineMatches": []
+  },
+  "rs": {
+    "name": "Serbia",
+    "adjective": "Serbian",
+    "guide": "https://en.wikivoyage.org/wiki/Serbia",
+    "revision": "5448470",
+    "matches": []
+  },
+  "hr": {
+    "name": "Croatia",
+    "adjective": "Croatian",
+    "guide": "https://en.wikivoyage.org/wiki/Croatia",
+    "revision": "5456829",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Croatian_cuisine",
+    "cuisineRevision": "1375262507",
+    "cuisineMatches": []
+  },
+  "ba": {
+    "name": "Bosnia and Herzegovina",
+    "adjective": "Bosnian",
+    "guide": "https://en.wikivoyage.org/wiki/Bosnia_and_Herzegovina",
+    "revision": "5424458",
+    "matches": []
+  },
+  "al": {
+    "name": "Albania",
+    "adjective": "Albanian",
+    "guide": "https://en.wikivoyage.org/wiki/Albania",
+    "revision": "5437040",
+    "matches": []
+  },
+  "ge": {
+    "name": "Georgia (country)",
+    "adjective": "Georgian",
+    "guide": "https://en.wikivoyage.org/wiki/Georgia_(country)",
+    "revision": "5438072",
+    "matches": []
+  },
+  "am": {
+    "name": "Armenia",
+    "adjective": "Armenian",
+    "guide": "https://en.wikivoyage.org/wiki/Armenia",
+    "revision": "5453461",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Armenian_cuisine",
+    "cuisineRevision": "1390512644",
+    "cuisineMatches": []
+  },
+  "az": {
+    "name": "Azerbaijan",
+    "adjective": "Azerbaijani",
+    "guide": "https://en.wikivoyage.org/wiki/Azerbaijan",
+    "revision": "5427079",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Azerbaijani_cuisine",
+    "cuisineRevision": "1366492601",
+    "cuisineMatches": []
+  },
+  "ng": {
+    "name": "Nigeria",
+    "adjective": "Nigerian",
+    "guide": "https://en.wikivoyage.org/wiki/Nigeria",
+    "revision": "5391926",
+    "matches": []
+  },
+  "gh": {
+    "name": "Ghana",
+    "adjective": "Ghanaian",
+    "guide": "https://en.wikivoyage.org/wiki/Ghana",
+    "revision": "5447028",
+    "matches": [
+      "Waakye"
+    ]
+  },
+  "sn": {
+    "name": "Senegal",
+    "adjective": "Senegalese",
+    "guide": "https://en.wikivoyage.org/wiki/Senegal",
+    "revision": "5448465",
+    "matches": []
+  },
+  "ci": {
+    "name": "Ivory Coast",
+    "adjective": "Ivorian",
+    "guide": "https://en.wikivoyage.org/wiki/Ivory_Coast",
+    "revision": "5432585",
+    "matches": []
+  },
+  "ml": {
+    "name": "Mali",
+    "adjective": "Malian",
+    "guide": "https://en.wikivoyage.org/wiki/Mali",
+    "revision": "5440226",
+    "matches": []
+  },
+  "cm": {
+    "name": "Cameroon",
+    "adjective": "Cameroonian",
+    "guide": "https://en.wikivoyage.org/wiki/Cameroon",
+    "revision": "5425376",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Cameroonian_cuisine",
+    "cuisineRevision": "1388173155",
+    "cuisineMatches": []
+  },
+  "cd": {
+    "name": "Democratic Republic of the Congo",
+    "adjective": "Congolese",
+    "guide": "https://en.wikivoyage.org/wiki/Democratic_Republic_of_the_Congo",
+    "revision": "5425389",
+    "matches": []
+  },
+  "et": {
+    "name": "Ethiopia",
+    "adjective": "Ethiopian",
+    "guide": "https://en.wikivoyage.org/wiki/Ethiopia",
+    "revision": "5436152",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Ethiopian_cuisine",
+    "cuisineRevision": "1391083337",
+    "cuisineMatches": []
+  },
+  "er": {
+    "name": "Eritrea",
+    "adjective": "Eritrean",
+    "guide": "https://en.wikivoyage.org/wiki/Eritrea",
+    "revision": "5400929",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Eritrean_cuisine",
+    "cuisineRevision": "1381875755",
+    "cuisineMatches": []
+  },
+  "ke": {
+    "name": "Kenya",
+    "adjective": "Kenyan",
+    "guide": "https://en.wikivoyage.org/wiki/Kenya",
+    "revision": "5428333",
+    "matches": []
+  },
+  "tz": {
+    "name": "Tanzania",
+    "adjective": "Tanzanian",
+    "guide": "https://en.wikivoyage.org/wiki/Tanzania",
+    "revision": "5457901",
+    "matches": [
+      "Chipsi Mayai"
+    ]
+  },
+  "ug": {
+    "name": "Uganda",
+    "adjective": "Ugandan",
+    "guide": "https://en.wikivoyage.org/wiki/Uganda",
+    "revision": "5450215",
+    "matches": []
+  },
+  "so": {
+    "name": "Somalia",
+    "adjective": "Somali",
+    "guide": "https://en.wikivoyage.org/wiki/Somalia",
+    "revision": "5425817",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Somali_cuisine",
+    "cuisineRevision": "1390237888",
+    "cuisineMatches": []
+  },
+  "sd": {
+    "name": "Sudan",
+    "adjective": "Sudanese",
+    "guide": "https://en.wikivoyage.org/wiki/Sudan",
+    "revision": "5450498",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Sudanese_cuisine",
+    "cuisineRevision": "1390314979",
+    "cuisineMatches": []
+  },
+  "za": {
+    "name": "South Africa",
+    "adjective": "South African",
+    "guide": "https://en.wikivoyage.org/wiki/South_Africa",
+    "revision": "5454880",
+    "matches": []
+  },
+  "zw": {
+    "name": "Zimbabwe",
+    "adjective": "Zimbabwean",
+    "guide": "https://en.wikivoyage.org/wiki/Zimbabwe",
+    "revision": "5446212",
+    "matches": []
+  },
+  "mz": {
+    "name": "Mozambique",
+    "adjective": "Mozambican",
+    "guide": "https://en.wikivoyage.org/wiki/Mozambique",
+    "revision": "5445299",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Mozambican_cuisine",
+    "cuisineRevision": "1390649681",
+    "cuisineMatches": []
+  },
+  "ao": {
+    "name": "Angola",
+    "adjective": "Angolan",
+    "guide": "https://en.wikivoyage.org/wiki/Angola",
+    "revision": "5393510",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Angolan_cuisine",
+    "cuisineRevision": "1328679821",
+    "cuisineMatches": []
+  },
+  "mg": {
+    "name": "Madagascar",
+    "adjective": "Malagasy",
+    "guide": "https://en.wikivoyage.org/wiki/Madagascar",
+    "revision": "5429765",
+    "matches": [
+      "Malagasy Mofo Gasy (Sweet Rice Coconut Cakes)"
+    ]
+  },
+  "mu": {
+    "name": "Mauritius",
+    "adjective": "Mauritian",
+    "guide": "https://en.wikivoyage.org/wiki/Mauritius",
+    "revision": "5443892",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Mauritian_cuisine",
+    "cuisineRevision": "1385509335",
+    "cuisineMatches": []
+  },
+  "ma": {
+    "name": "Morocco",
+    "adjective": "Moroccan",
+    "guide": "https://en.wikivoyage.org/wiki/Morocco",
+    "revision": "5445296",
+    "matches": []
+  },
+  "dz": {
+    "name": "Algeria",
+    "adjective": "Algerian",
+    "guide": "https://en.wikivoyage.org/wiki/Algeria",
+    "revision": "5443844",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Algerian_cuisine",
+    "cuisineRevision": "1388900750",
+    "cuisineMatches": []
+  },
+  "tn": {
+    "name": "Tunisia",
+    "adjective": "Tunisian",
+    "guide": "https://en.wikivoyage.org/wiki/Tunisia",
+    "revision": "5428277",
+    "matches": []
+  },
+  "ly": {
+    "name": "Libya",
+    "adjective": "Libyan",
+    "guide": "https://en.wikivoyage.org/wiki/Libya",
+    "revision": "5431095",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Libyan_cuisine",
+    "cuisineRevision": "1373536283",
+    "cuisineMatches": []
+  },
+  "eg": {
+    "name": "Egypt",
+    "adjective": "Egyptian",
+    "guide": "https://en.wikivoyage.org/wiki/Egypt",
+    "revision": "5453110",
+    "matches": []
+  },
+  "us": {
+    "name": "United States",
+    "adjective": "American",
+    "guide": "https://en.wikivoyage.org/wiki/United_States",
+    "revision": "5457406",
+    "matches": []
+  },
+  "ca": {
+    "name": "Canada",
+    "adjective": "Canadian",
+    "guide": "https://en.wikivoyage.org/wiki/Canada",
+    "revision": "5456429",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Canadian_cuisine",
+    "cuisineRevision": "1390442321",
+    "cuisineMatches": []
+  },
+  "mx": {
+    "name": "Mexico",
+    "adjective": "Mexican",
+    "guide": "https://en.wikivoyage.org/wiki/Mexico",
+    "revision": "5444313",
+    "matches": []
+  },
+  "gt": {
+    "name": "Guatemala",
+    "adjective": "Guatemalan",
+    "guide": "https://en.wikivoyage.org/wiki/Guatemala",
+    "revision": "5413129",
+    "matches": []
+  },
+  "sv": {
+    "name": "El Salvador",
+    "adjective": "Salvadoran",
+    "guide": "https://en.wikivoyage.org/wiki/El_Salvador",
+    "revision": "5450481",
+    "matches": []
+  },
+  "hn": {
+    "name": "Honduras",
+    "adjective": "Honduran",
+    "guide": "https://en.wikivoyage.org/wiki/Honduras",
+    "revision": "5426017",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Honduran_cuisine",
+    "cuisineRevision": "1390723172",
+    "cuisineMatches": [
+      "Baleadas Hondureñas"
+    ]
+  },
+  "cr": {
+    "name": "Costa Rica",
+    "adjective": "Costa Rican",
+    "guide": "https://en.wikivoyage.org/wiki/Costa_Rica",
+    "revision": "5444402",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Costa_Rican_cuisine",
+    "cuisineRevision": "1390608413",
+    "cuisineMatches": []
+  },
+  "pa": {
+    "name": "Panama",
+    "adjective": "Panamanian",
+    "guide": "https://en.wikivoyage.org/wiki/Panama",
+    "revision": "5456978",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Panamanian_cuisine",
+    "cuisineRevision": "1387328435",
+    "cuisineMatches": []
+  },
+  "cu": {
+    "name": "Cuba",
+    "adjective": "Cuban",
+    "guide": "https://en.wikivoyage.org/wiki/Cuba",
+    "revision": "5451536",
+    "matches": []
+  },
+  "jm": {
+    "name": "Jamaica",
+    "adjective": "Jamaican",
+    "guide": "https://en.wikivoyage.org/wiki/Jamaica",
+    "revision": "5428296",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Jamaican_cuisine",
+    "cuisineRevision": "1390139677",
+    "cuisineMatches": []
+  },
+  "pr": {
+    "name": "Puerto Rico",
+    "adjective": "Puerto Rican",
+    "guide": "https://en.wikivoyage.org/wiki/Puerto_Rico",
+    "revision": "5415166",
+    "matches": []
+  },
+  "do": {
+    "name": "Dominican Republic",
+    "adjective": "Dominican",
+    "guide": "https://en.wikivoyage.org/wiki/Dominican_Republic",
+    "revision": "5328097",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Dominican_cuisine",
+    "cuisineRevision": "1177874873",
+    "cuisineMatches": []
+  },
+  "tt": {
+    "name": "Trinidad and Tobago",
+    "adjective": "Trinidad and Tobago",
+    "guide": "https://en.wikivoyage.org/wiki/Trinidad_and_Tobago",
+    "revision": "5428273",
+    "matches": [
+      "Aloo Pie",
+      "Pholourie"
+    ]
+  },
+  "ht": {
+    "name": "Haiti",
+    "adjective": "Haitian",
+    "guide": "https://en.wikivoyage.org/wiki/Haiti",
+    "revision": "5447531",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Haitian_cuisine",
+    "cuisineRevision": "1384690050",
+    "cuisineMatches": []
+  },
+  "br": {
+    "name": "Brazil",
+    "adjective": "Brazilian",
+    "guide": "https://en.wikivoyage.org/wiki/Brazil",
+    "revision": "5451601",
+    "matches": []
+  },
+  "ar": {
+    "name": "Argentina",
+    "adjective": "Argentine",
+    "guide": "https://en.wikivoyage.org/wiki/Argentina",
+    "revision": "5454147",
+    "matches": []
+  },
+  "uy": {
+    "name": "Uruguay",
+    "adjective": "Uruguayan",
+    "guide": "https://en.wikivoyage.org/wiki/Uruguay",
+    "revision": "5432731",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Uruguayan_cuisine",
+    "cuisineRevision": "1388802319",
+    "cuisineMatches": [
+      "Asado Uruguayo"
+    ]
+  },
+  "cl": {
+    "name": "Chile",
+    "adjective": "Chilean",
+    "guide": "https://en.wikivoyage.org/wiki/Chile",
+    "revision": "5444769",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Chilean_cuisine",
+    "cuisineRevision": "1371287446",
+    "cuisineMatches": []
+  },
+  "pe": {
+    "name": "Peru",
+    "adjective": "Peruvian",
+    "guide": "https://en.wikivoyage.org/wiki/Peru",
+    "revision": "5451743",
+    "matches": [
+      "Anticuchos"
+    ]
+  },
+  "bo": {
+    "name": "Bolivia",
+    "adjective": "Bolivian",
+    "guide": "https://en.wikivoyage.org/wiki/Bolivia",
+    "revision": "5445048",
+    "matches": []
+  },
+  "ec": {
+    "name": "Ecuador",
+    "adjective": "Ecuadorian",
+    "guide": "https://en.wikivoyage.org/wiki/Ecuador",
+    "revision": "5435236",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Ecuadorian_cuisine",
+    "cuisineRevision": "1364233167",
+    "cuisineMatches": [
+      "Hornado Ecuatoriano"
+    ]
+  },
+  "co": {
+    "name": "Colombia",
+    "adjective": "Colombian",
+    "guide": "https://en.wikivoyage.org/wiki/Colombia",
+    "revision": "5454763",
+    "matches": []
+  },
+  "ve": {
+    "name": "Venezuela",
+    "adjective": "Venezuelan",
+    "guide": "https://en.wikivoyage.org/wiki/Venezuela",
+    "revision": "5454784",
+    "matches": []
+  },
+  "py": {
+    "name": "Paraguay",
+    "adjective": "Paraguayan",
+    "guide": "https://en.wikivoyage.org/wiki/Paraguay",
+    "revision": "5447969",
+    "matches": []
+  },
+  "gy": {
+    "name": "Guyana",
+    "adjective": "Guyanese",
+    "guide": "https://en.wikivoyage.org/wiki/Guyana",
+    "revision": "5425441",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Guyanese_cuisine",
+    "cuisineRevision": "1388803869",
+    "cuisineMatches": []
+  },
+  "au": {
+    "name": "Australia",
+    "adjective": "Australian",
+    "guide": "https://en.wikivoyage.org/wiki/Australia",
+    "revision": "5454958",
+    "matches": []
+  },
+  "nz": {
+    "name": "New Zealand",
+    "adjective": "New Zealand",
+    "guide": "https://en.wikivoyage.org/wiki/New_Zealand",
+    "revision": "5448389",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/New_Zealand_cuisine",
+    "cuisineRevision": "1387704480",
+    "cuisineMatches": []
+  },
+  "fj": {
+    "name": "Fiji",
+    "adjective": "Fijian",
+    "guide": "https://en.wikivoyage.org/wiki/Fiji",
+    "revision": "5446922",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Fijian_cuisine",
+    "cuisineRevision": "1386866363",
+    "cuisineMatches": []
+  },
+  "ws": {
+    "name": "Samoa",
+    "adjective": "Samoan",
+    "guide": "https://en.wikivoyage.org/wiki/Samoa",
+    "revision": "5452101",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Samoan_cuisine",
+    "cuisineRevision": "1348291286",
+    "cuisineMatches": []
+  },
+  "pg": {
+    "name": "Papua New Guinea",
+    "adjective": "Papua New Guinean",
+    "guide": "https://en.wikivoyage.org/wiki/Papua_New_Guinea",
+    "revision": "5446029",
+    "matches": []
+  },
+  "na": {
+    "name": "Namibia",
+    "adjective": "Namibian",
+    "guide": "https://en.wikivoyage.org/wiki/Namibia",
+    "revision": "5453435",
+    "matches": []
+  },
+  "bw": {
+    "name": "Botswana",
+    "adjective": "Botswana",
+    "guide": "https://en.wikivoyage.org/wiki/Botswana",
+    "revision": "5424464",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Botswana_cuisine",
+    "cuisineRevision": "1385049137",
+    "cuisineMatches": []
+  },
+  "zm": {
+    "name": "Zambia",
+    "adjective": "Zambian",
+    "guide": "https://en.wikivoyage.org/wiki/Zambia",
+    "revision": "5433271",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Zambian_cuisine",
+    "cuisineRevision": "1360407199",
+    "cuisineMatches": []
+  },
+  "mw": {
+    "name": "Malawi",
+    "adjective": "Malawian",
+    "guide": "https://en.wikivoyage.org/wiki/Malawi",
+    "revision": "5430993",
+    "matches": []
+  },
+  "rw": {
+    "name": "Rwanda",
+    "adjective": "Rwandan",
+    "guide": "https://en.wikivoyage.org/wiki/Rwanda",
+    "revision": "5449672",
+    "matches": []
+  },
+  "bi": {
+    "name": "Burundi",
+    "adjective": "Burundian",
+    "guide": "https://en.wikivoyage.org/wiki/Burundi",
+    "revision": "5395019",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Burundian_cuisine",
+    "cuisineRevision": "1331301366",
+    "cuisineMatches": []
+  },
+  "td": {
+    "name": "Chad",
+    "adjective": "Chadian",
+    "guide": "https://en.wikivoyage.org/wiki/Chad",
+    "revision": "5423156",
+    "matches": []
+  },
+  "ne": {
+    "name": "Niger",
+    "adjective": "Nigerien",
+    "guide": "https://en.wikivoyage.org/wiki/Niger",
+    "revision": "5446560",
+    "matches": [
+      "Dambou (Nigerien Moringa & Peanut Couscous)",
+      "Kilishi Nigerien (Spiced Sun-Dried Beef)",
+      "Masa (Nigerien Golden Fermented Rice Cakes)"
+    ]
+  },
+  "mr": {
+    "name": "Mauritania",
+    "adjective": "Mauritanian",
+    "guide": "https://en.wikivoyage.org/wiki/Mauritania",
+    "revision": "5448595",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Mauritanian_cuisine",
+    "cuisineRevision": "1342069515",
+    "cuisineMatches": []
+  },
+  "bf": {
+    "name": "Burkina Faso",
+    "adjective": "Burkinabé",
+    "guide": "https://en.wikivoyage.org/wiki/Burkina_Faso",
+    "revision": "5425338",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Burkinab%C3%A9_cuisine",
+    "cuisineRevision": "1335566131",
+    "cuisineMatches": []
+  },
+  "bj": {
+    "name": "Benin",
+    "adjective": "Beninese",
+    "guide": "https://en.wikivoyage.org/wiki/Benin",
+    "revision": "5394483",
+    "matches": []
+  },
+  "tg": {
+    "name": "Togo",
+    "adjective": "Togolese",
+    "guide": "https://en.wikivoyage.org/wiki/Togo",
+    "revision": "5332799",
+    "matches": []
+  },
+  "gn": {
+    "name": "Guinea",
+    "adjective": "Guinean",
+    "guide": "https://en.wikivoyage.org/wiki/Guinea",
+    "revision": "5423119",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Guinean_cuisine",
+    "cuisineRevision": "1364284019",
+    "cuisineMatches": []
+  },
+  "sl": {
+    "name": "Sierra Leone",
+    "adjective": "Sierra Leonean",
+    "guide": "https://en.wikivoyage.org/wiki/Sierra_Leone",
+    "revision": "5448480",
+    "matches": []
+  },
+  "lr": {
+    "name": "Liberia",
+    "adjective": "Liberian",
+    "guide": "https://en.wikivoyage.org/wiki/Liberia",
+    "revision": "5441141",
+    "matches": []
+  },
+  "ga": {
+    "name": "Gabon",
+    "adjective": "Gabonese",
+    "guide": "https://en.wikivoyage.org/wiki/Gabon",
+    "revision": "5423171",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Gabonese_cuisine",
+    "cuisineRevision": "1371227713",
+    "cuisineMatches": []
+  },
+  "cg": {
+    "name": "Republic of the Congo",
+    "adjective": "Congolese",
+    "guide": "https://en.wikivoyage.org/wiki/Republic_of_the_Congo",
+    "revision": "5447978",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Congolese_cuisine",
+    "cuisineRevision": "1360221161",
+    "cuisineMatches": []
+  },
+  "cf": {
+    "name": "Central African Republic",
+    "adjective": "Central African",
+    "guide": "https://en.wikivoyage.org/wiki/Central_African_Republic",
+    "revision": "5396201",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Central_African_cuisine",
+    "cuisineRevision": "1349244617",
+    "cuisineMatches": [
+      "Makara (Bangui Fried Dough Beignets)"
+    ]
+  },
+  "ss": {
+    "name": "South Sudan",
+    "adjective": "South Sudanese",
+    "guide": "https://en.wikivoyage.org/wiki/South_Sudan",
+    "revision": "5450492",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/South_Sudanese_cuisine",
+    "cuisineRevision": "1342582677",
+    "cuisineMatches": []
+  },
+  "dj": {
+    "name": "Djibouti",
+    "adjective": "Djiboutian",
+    "guide": "https://en.wikivoyage.org/wiki/Djibouti",
+    "revision": "5423263",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Djiboutian_cuisine",
+    "cuisineRevision": "1356759255",
+    "cuisineMatches": []
+  },
+  "sc": {
+    "name": "Seychelles",
+    "adjective": "Seychellois",
+    "guide": "https://en.wikivoyage.org/wiki/Seychelles",
+    "revision": "5448475",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Seychellois_cuisine",
+    "cuisineRevision": "1340424075",
+    "cuisineMatches": []
+  },
+  "cv": {
+    "name": "Cabo Verde",
+    "adjective": "Cape Verdean",
+    "guide": "https://en.wikivoyage.org/wiki/Cabo_Verde",
+    "revision": "5451881",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Cape_Verdean_cuisine",
+    "cuisineRevision": "1356366455",
+    "cuisineMatches": []
+  },
+  "km": {
+    "name": "Comoros",
+    "adjective": "Comorian",
+    "guide": "https://en.wikivoyage.org/wiki/Comoros",
+    "revision": "5374192",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Comorian_cuisine",
+    "cuisineRevision": "1331281280",
+    "cuisineMatches": []
+  },
+  "sz": {
+    "name": "Eswatini",
+    "adjective": "Swazi",
+    "guide": "https://en.wikivoyage.org/wiki/Eswatini",
+    "revision": "5400941",
+    "matches": []
+  },
+  "ls": {
+    "name": "Lesotho",
+    "adjective": "Lesotho",
+    "guide": "https://en.wikivoyage.org/wiki/Lesotho",
+    "revision": "5430848",
+    "matches": []
+  },
+  "gm": {
+    "name": "Gambia",
+    "adjective": "Gambian",
+    "guide": "https://en.wikivoyage.org/wiki/Gambia",
+    "revision": "5425327",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Gambian_cuisine",
+    "cuisineRevision": "1378394668",
+    "cuisineMatches": []
+  },
+  "gw": {
+    "name": "Guinea-Bissau",
+    "adjective": "Bissau-Guinean",
+    "guide": "https://en.wikivoyage.org/wiki/Guinea-Bissau",
+    "revision": "5425433",
+    "matches": []
+  },
+  "gq": {
+    "name": "Equatorial Guinea",
+    "adjective": "Equatoguinean",
+    "guide": "https://en.wikivoyage.org/wiki/Equatorial_Guinea",
+    "revision": "5400923",
+    "matches": []
+  },
+  "st": {
+    "name": "São Tomé and Príncipe",
+    "adjective": "São Toméan",
+    "guide": "https://en.wikivoyage.org/wiki/S%C3%A3o_Tom%C3%A9_and_Pr%C3%ADncipe",
+    "revision": "5452591",
+    "matches": []
+  },
+  "gl": {
+    "name": "Greenland",
+    "adjective": "Greenlandic",
+    "guide": "https://en.wikivoyage.org/wiki/Greenland",
+    "revision": "5381839",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Greenlandic_cuisine",
+    "cuisineRevision": "1337747073",
+    "cuisineMatches": []
+  },
+  "tm": {
+    "name": "Turkmenistan",
+    "adjective": "Turkmen",
+    "guide": "https://en.wikivoyage.org/wiki/Turkmenistan",
+    "revision": "5450183",
+    "matches": []
+  },
+  "tj": {
+    "name": "Tajikistan",
+    "adjective": "Tajik",
+    "guide": "https://en.wikivoyage.org/wiki/Tajikistan",
+    "revision": "5453745",
+    "matches": []
+  },
+  "tl": {
+    "name": "East Timor",
+    "adjective": "East Timorese",
+    "guide": "https://en.wikivoyage.org/wiki/East_Timor",
+    "revision": "5453924",
+    "matches": []
+  },
+  "mv": {
+    "name": "Maldives",
+    "adjective": "Maldivian",
+    "guide": "https://en.wikivoyage.org/wiki/Maldives",
+    "revision": "5429014",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Maldivian_cuisine",
+    "cuisineRevision": "1384110588",
+    "cuisineMatches": []
+  },
+  "kp": {
+    "name": "North Korea",
+    "adjective": "North Korean",
+    "guide": "https://en.wikivoyage.org/wiki/North_Korea",
+    "revision": "5437240",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/North_Korean_cuisine",
+    "cuisineRevision": "1388366591",
+    "cuisineMatches": []
+  },
+  "kw": {
+    "name": "Kuwait",
+    "adjective": "Kuwaiti",
+    "guide": "https://en.wikivoyage.org/wiki/Kuwait",
+    "revision": "5429165",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Kuwaiti_cuisine",
+    "cuisineRevision": "1356498814",
+    "cuisineMatches": []
+  },
+  "qa": {
+    "name": "Qatar",
+    "adjective": "Qatari",
+    "guide": "https://en.wikivoyage.org/wiki/Qatar",
+    "revision": "5447974",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Qatari_cuisine",
+    "cuisineRevision": "1345993821",
+    "cuisineMatches": []
+  },
+  "bh": {
+    "name": "Bahrain",
+    "adjective": "Bahraini",
+    "guide": "https://en.wikivoyage.org/wiki/Bahrain",
+    "revision": "5428669",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Bahraini_cuisine",
+    "cuisineRevision": "1366349621",
+    "cuisineMatches": []
+  },
+  "si": {
+    "name": "Slovenia",
+    "adjective": "Slovenian",
+    "guide": "https://en.wikivoyage.org/wiki/Slovenia",
+    "revision": "5443081",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Slovenian_cuisine",
+    "cuisineRevision": "1369683818",
+    "cuisineMatches": []
+  },
+  "me": {
+    "name": "Montenegro",
+    "adjective": "Montenegrin",
+    "guide": "https://en.wikivoyage.org/wiki/Montenegro",
+    "revision": "5445275",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Montenegrin_cuisine",
+    "cuisineRevision": "1378190124",
+    "cuisineMatches": []
+  },
+  "mk": {
+    "name": "North Macedonia",
+    "adjective": "Macedonian",
+    "guide": "https://en.wikivoyage.org/wiki/North_Macedonia",
+    "revision": "5447930",
+    "matches": []
+  },
+  "md": {
+    "name": "Moldova",
+    "adjective": "Moldovan",
+    "guide": "https://en.wikivoyage.org/wiki/Moldova",
+    "revision": "5444801",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Moldovan_cuisine",
+    "cuisineRevision": "1382122460",
+    "cuisineMatches": []
+  },
+  "lu": {
+    "name": "Luxembourg",
+    "adjective": "Luxembourgish",
+    "guide": "https://en.wikivoyage.org/wiki/Luxembourg",
+    "revision": "5445276",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Luxembourgish_cuisine",
+    "cuisineRevision": "1379060550",
+    "cuisineMatches": []
+  },
+  "xk": {
+    "name": "Kosovo",
+    "adjective": "Kosovan",
+    "guide": "https://en.wikivoyage.org/wiki/Kosovo",
+    "revision": "5441053",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Kosovan_cuisine",
+    "cuisineRevision": "1383131737",
+    "cuisineMatches": []
+  },
+  "fo": {
+    "name": "Faroe Islands",
+    "adjective": "Faroese",
+    "guide": "https://en.wikivoyage.org/wiki/Faroe_Islands",
+    "revision": "5435342",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Faroese_cuisine",
+    "cuisineRevision": "1376955233",
+    "cuisineMatches": []
+  },
+  "bz": {
+    "name": "Belize",
+    "adjective": "Belizean",
+    "guide": "https://en.wikivoyage.org/wiki/Belize",
+    "revision": "5447230",
+    "matches": [
+      "Belizean Garnaches"
+    ]
+  },
+  "ni": {
+    "name": "Nicaragua",
+    "adjective": "Nicaraguan",
+    "guide": "https://en.wikivoyage.org/wiki/Nicaragua",
+    "revision": "5446537",
+    "matches": []
+  },
+  "bb": {
+    "name": "Barbados",
+    "adjective": "Barbadian",
+    "guide": "https://en.wikivoyage.org/wiki/Barbados",
+    "revision": "5435188",
+    "matches": []
+  },
+  "bs": {
+    "name": "Bahamas",
+    "adjective": "Bahamian",
+    "guide": "https://en.wikivoyage.org/wiki/Bahamas",
+    "revision": "5447390",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Bahamian_cuisine",
+    "cuisineRevision": "1390133423",
+    "cuisineMatches": []
+  },
+  "lc": {
+    "name": "Saint Lucia",
+    "adjective": "Saint Lucian",
+    "guide": "https://en.wikivoyage.org/wiki/Saint_Lucia",
+    "revision": "5448442",
+    "matches": []
+  },
+  "ag": {
+    "name": "Antigua and Barbuda",
+    "adjective": "Antigua and Barbuda",
+    "guide": "https://en.wikivoyage.org/wiki/Antigua_and_Barbuda",
+    "revision": "5393513",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Antigua_and_Barbuda_cuisine",
+    "cuisineRevision": "1333166894",
+    "cuisineMatches": []
+  },
+  "gd": {
+    "name": "Grenada",
+    "adjective": "Grenadian",
+    "guide": "https://en.wikivoyage.org/wiki/Grenada",
+    "revision": "5413115",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Grenadian_cuisine",
+    "cuisineRevision": "1365920735",
+    "cuisineMatches": [
+      "Grenadian Cod Cakes"
+    ]
+  },
+  "dm": {
+    "name": "Dominica",
+    "adjective": "Dominica",
+    "guide": "https://en.wikivoyage.org/wiki/Dominica",
+    "revision": "5401202",
+    "matches": []
+  },
+  "mq": {
+    "name": "Martinique",
+    "adjective": "Martinican",
+    "guide": "https://en.wikivoyage.org/wiki/Martinique",
+    "revision": "5430929",
+    "matches": []
+  },
+  "cw": {
+    "name": "Curaçao",
+    "adjective": "Curaçao",
+    "guide": "https://en.wikivoyage.org/wiki/Cura%C3%A7ao",
+    "revision": "5429654",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Cura%C3%A7ao_cuisine",
+    "cuisineRevision": "1391192386",
+    "cuisineMatches": []
+  },
+  "sr": {
+    "name": "Suriname",
+    "adjective": "Surinamese",
+    "guide": "https://en.wikivoyage.org/wiki/Suriname",
+    "revision": "5450502",
+    "matches": []
+  },
+  "gf": {
+    "name": "French Guiana",
+    "adjective": "French Guianese",
+    "guide": "https://en.wikivoyage.org/wiki/French_Guiana",
+    "revision": "5383674",
+    "matches": []
+  },
+  "pf": {
+    "name": "French Polynesia",
+    "adjective": "Tahitian",
+    "guide": "https://en.wikivoyage.org/wiki/French_Polynesia",
+    "revision": "5399125",
+    "matches": []
+  },
+  "to": {
+    "name": "Tonga",
+    "adjective": "Tongan",
+    "guide": "https://en.wikivoyage.org/wiki/Tonga",
+    "revision": "5457908",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Tongan_cuisine",
+    "cuisineRevision": "1388779240",
+    "cuisineMatches": []
+  },
+  "vu": {
+    "name": "Vanuatu",
+    "adjective": "Ni-Vanuatu",
+    "guide": "https://en.wikivoyage.org/wiki/Vanuatu",
+    "revision": "5453784",
+    "matches": []
+  },
+  "nc": {
+    "name": "New Caledonia",
+    "adjective": "New Caledonian",
+    "guide": "https://en.wikivoyage.org/wiki/New_Caledonia",
+    "revision": "5447116",
+    "matches": []
+  },
+  "sb": {
+    "name": "Solomon Islands",
+    "adjective": "Solomon Islands",
+    "guide": "https://en.wikivoyage.org/wiki/Solomon_Islands",
+    "revision": "5448483",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Solomon_Islands_cuisine",
+    "cuisineRevision": "1359048026",
+    "cuisineMatches": []
+  },
+  "gu": {
+    "name": "Guam",
+    "adjective": "Guamanian",
+    "guide": "https://en.wikivoyage.org/wiki/Guam",
+    "revision": "5403309",
+    "matches": []
+  },
+  "ck": {
+    "name": "Cook Islands",
+    "adjective": "Cook Islands",
+    "guide": "https://en.wikivoyage.org/wiki/Cook_Islands",
+    "revision": "5377120",
+    "matches": []
+  },
+  "pw": {
+    "name": "Palau",
+    "adjective": "Palauan",
+    "guide": "https://en.wikivoyage.org/wiki/Palau",
+    "revision": "5325308",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Palauan_cuisine",
+    "cuisineRevision": "1389682624",
+    "cuisineMatches": []
+  },
+  "hk": {
+    "name": "Hong Kong",
+    "adjective": "Hong Kong",
+    "guide": "https://en.wikivoyage.org/wiki/Hong_Kong",
+    "revision": "5450733",
+    "matches": []
+  },
+  "mo": {
+    "name": "Macau",
+    "adjective": "Macanese",
+    "guide": "https://en.wikivoyage.org/wiki/Macau",
+    "revision": "5452902",
+    "matches": []
+  },
+  "ad": {
+    "name": "Andorra",
+    "adjective": "Andorran",
+    "guide": "https://en.wikivoyage.org/wiki/Andorra",
+    "revision": "5456160",
+    "matches": []
+  },
+  "mc": {
+    "name": "Monaco",
+    "adjective": "Monégasque",
+    "guide": "https://en.wikivoyage.org/wiki/Monaco",
+    "revision": "5457602",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Mon%C3%A9gasque_cuisine",
+    "cuisineRevision": "1379048265",
+    "cuisineMatches": []
+  },
+  "sm": {
+    "name": "San Marino",
+    "adjective": "Sammarinese",
+    "guide": "https://en.wikivoyage.org/wiki/San_Marino",
+    "revision": "5454615",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Sammarinese_cuisine",
+    "cuisineRevision": "1304815113",
+    "cuisineMatches": []
+  },
+  "li": {
+    "name": "Liechtenstein",
+    "adjective": "Liechtenstein",
+    "guide": "https://en.wikivoyage.org/wiki/Liechtenstein",
+    "revision": "5448379",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Liechtenstein_cuisine",
+    "cuisineRevision": "1383980696",
+    "cuisineMatches": []
+  },
+  "gi": {
+    "name": "Gibraltar",
+    "adjective": "Gibraltarian",
+    "guide": "https://en.wikivoyage.org/wiki/Gibraltar",
+    "revision": "5451814",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Gibraltarian_cuisine",
+    "cuisineRevision": "1373239458",
+    "cuisineMatches": [
+      "Gibraltar Calentita Chickpea Bake"
+    ]
+  },
+  "je": {
+    "name": "Channel Islands",
+    "adjective": "Jersey",
+    "guide": "https://en.wikivoyage.org/wiki/Channel_Islands",
+    "revision": "5382780",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Jersey_cuisine",
+    "cuisineRevision": "1367215500",
+    "cuisineMatches": []
+  },
+  "re": {
+    "name": "Réunion",
+    "adjective": "Réunionnais",
+    "guide": "https://en.wikivoyage.org/wiki/R%C3%A9union",
+    "revision": "5375883",
+    "matches": []
+  },
+  "bm": {
+    "name": "Bermuda",
+    "adjective": "Bermudian",
+    "guide": "https://en.wikivoyage.org/wiki/Bermuda",
+    "revision": "5447393",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Bermudian_cuisine",
+    "cuisineRevision": "1384696398",
+    "cuisineMatches": []
+  },
+  "gp": {
+    "name": "Guadeloupe",
+    "adjective": "Guadeloupean",
+    "guide": "https://en.wikivoyage.org/wiki/Guadeloupe",
+    "revision": "5413121",
+    "matches": []
+  },
+  "aw": {
+    "name": "Aruba",
+    "adjective": "Aruban",
+    "guide": "https://en.wikivoyage.org/wiki/Aruba",
+    "revision": "5448385",
+    "matches": []
+  },
+  "ky": {
+    "name": "Cayman Islands",
+    "adjective": "Cayman Islands",
+    "guide": "https://en.wikivoyage.org/wiki/Cayman_Islands",
+    "revision": "5430460",
+    "matches": []
+  },
+  "vc": {
+    "name": "Saint Vincent and the Grenadines",
+    "adjective": "Saint Vincent and the Grenadines",
+    "guide": "https://en.wikivoyage.org/wiki/Saint_Vincent_and_the_Grenadines",
+    "revision": "5362959",
+    "matches": []
+  },
+  "kn": {
+    "name": "Saint Kitts and Nevis",
+    "adjective": "Saint Kitts and Nevis",
+    "guide": "https://en.wikivoyage.org/wiki/Saint_Kitts_and_Nevis",
+    "revision": "5448369",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Saint_Kitts_and_Nevis_cuisine",
+    "cuisineRevision": "1390965296",
+    "cuisineMatches": []
+  },
+  "vi": {
+    "name": "United States Virgin Islands",
+    "adjective": "Virgin Islands",
+    "guide": "https://en.wikivoyage.org/wiki/United_States_Virgin_Islands",
+    "revision": "5381249",
+    "matches": [],
+    "cuisine": "https://en.wikipedia.org/wiki/Virgin_Islands_cuisine",
+    "cuisineRevision": "1369373589",
+    "cuisineMatches": []
+  },
+  "tc": {
+    "name": "Turks and Caicos Islands",
+    "adjective": "Turks and Caicos Islands",
+    "guide": "https://en.wikivoyage.org/wiki/Turks_and_Caicos_Islands",
+    "revision": "5430480",
+    "matches": []
+  },
+  "fm": {
+    "name": "Federated States of Micronesia",
+    "adjective": "Micronesian",
+    "guide": "https://en.wikivoyage.org/wiki/Federated_States_of_Micronesia",
+    "revision": "5400968",
+    "matches": []
+  }
+}
