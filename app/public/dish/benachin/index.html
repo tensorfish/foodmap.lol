@@ -60,8 +60,17 @@ select, input.search { background:var(--panel); color:#fff; border:1px solid var
 footer { margin-top:52px; padding-top:20px; border-top:1px solid var(--border); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-size:12.5px; color:var(--muted); }
 footer a { color:var(--muted); text-decoration:none; }
 footer a:hover { color:#fff; }
+
+.dish-photo { margin:16px 0 18px; max-width:520px; border:1px solid var(--border); border-radius:4px; background:var(--panel); overflow:hidden; }
+.dish-photo-frame { position:relative; width:100%; aspect-ratio:16/9; background:var(--panel2); overflow:hidden; }
+.dish-photo img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:center; background:var(--panel2); }
+.dish-photo.is-portrait img { inset:auto; top:50%; left:50%; transform:translate(-50%,-50%); width:auto; height:auto; max-width:calc(100% - 16px); max-height:calc(100% - 16px); object-fit:contain; border:1px solid rgba(255,255,255,.07); }
+.dish-photo figcaption { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; border-top:1px solid var(--border); font-family:var(--mono); font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+.dish-photo figcaption span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dish-photo figcaption a, .dish-photo figcaption .dish-photo-lic { color:var(--ink); text-decoration:none; white-space:nowrap; flex-shrink:0; }
+.dish-photo figcaption a:hover { color:var(--accent); }
 </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Benachin","description":"Popular dish in West Africa, it consists of vegetables and meat, accompanied by rice.","recipeCuisine":"Gambia","recipeCategory":"Bowl & Soup","cookTime":"PT59M","recipeIngredient":["cabbage","pumpkin","carrot","onion","tomato","whitefish","rice","garlic"],"url":"https://foodmap.lol/dish/benachin/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Benachin","description":"Popular dish in West Africa, it consists of vegetables and meat, accompanied by rice.","image":"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Jollof_%28Jollof-_Rice%29.jpg/500px-Jollof_%28Jollof-_Rice%29.jpg","recipeCuisine":"Gambia","recipeCategory":"Bowl & Soup","cookTime":"PT59M","recipeIngredient":["cabbage","pumpkin","carrot","onion","tomato","whitefish","rice","garlic"],"url":"https://foodmap.lol/dish/benachin/"}</script>
 </head>
 <body>
   <div class="wrap">
@@ -78,6 +87,15 @@ footer a:hover { color:#fff; }
       <div class="eyebrow"><a href="/cuisine/gambia/" style="color:var(--accent);text-decoration:none;">GAMBIA</a> · BOWL &amp; SOUP · 59 MIN</div>
       <h1>Benachin: World Culinary Twins &amp; Flavor Profile</h1>
       <p style="font-size:16px;color:#e5e7eb;">Popular dish in West Africa, it consists of vegetables and meat, accompanied by rice.</p>
+      <figure class="dish-photo">
+          <div class="dish-photo-frame">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0d/Jollof_%28Jollof-_Rice%29.jpg/500px-Jollof_%28Jollof-_Rice%29.jpg" alt="Benachin" width="500" height="333" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest('figure')?.remove()" />
+          </div>
+          <figcaption>
+            <span>PHOTO · DromoTetteh</span>
+            <a href="https://commons.wikimedia.org/wiki/File:Jollof_%28Jollof-_Rice%29.jpg" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0 ↗</a>
+          </figcaption>
+        </figure>
 
       <div class="chips" style="margin-bottom:18px;">
         <span class="chip">Slow Braise &amp; Roast</span>

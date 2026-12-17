@@ -60,8 +60,17 @@ select, input.search { background:var(--panel); color:#fff; border:1px solid var
 footer { margin-top:52px; padding-top:20px; border-top:1px solid var(--border); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-size:12.5px; color:var(--muted); }
 footer a { color:var(--muted); text-decoration:none; }
 footer a:hover { color:#fff; }
+
+.dish-photo { margin:16px 0 18px; max-width:520px; border:1px solid var(--border); border-radius:4px; background:var(--panel); overflow:hidden; }
+.dish-photo-frame { position:relative; width:100%; aspect-ratio:16/9; background:var(--panel2); overflow:hidden; }
+.dish-photo img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:center; background:var(--panel2); }
+.dish-photo.is-portrait img { inset:auto; top:50%; left:50%; transform:translate(-50%,-50%); width:auto; height:auto; max-width:calc(100% - 16px); max-height:calc(100% - 16px); object-fit:contain; border:1px solid rgba(255,255,255,.07); }
+.dish-photo figcaption { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; border-top:1px solid var(--border); font-family:var(--mono); font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+.dish-photo figcaption span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dish-photo figcaption a, .dish-photo figcaption .dish-photo-lic { color:var(--ink); text-decoration:none; white-space:nowrap; flex-shrink:0; }
+.dish-photo figcaption a:hover { color:var(--accent); }
 </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Acarajé","description":"Crispy Bahian black-eyed pea fritters fried in dendê oil and stuffed with vatapá and dried shrimp.","recipeCuisine":"Brazil","recipeCategory":"Savory Main","cookTime":"PT45M","recipeIngredient":["black-eyed peas","shrimp","dried shrimp","onion","garlic","palm oil","ginger","chili"],"url":"https://foodmap.lol/dish/acaraje/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Acarajé","description":"Crispy Bahian black-eyed pea fritters fried in dendê oil and stuffed with vatapá and dried shrimp.","image":"https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Acaraje-Baiana.jpg/500px-Acaraje-Baiana.jpg","recipeCuisine":"Brazil","recipeCategory":"Savory Main","cookTime":"PT45M","recipeIngredient":["black-eyed peas","shrimp","dried shrimp","onion","garlic","palm oil","ginger","chili"],"url":"https://foodmap.lol/dish/acaraje/"}</script>
 </head>
 <body>
   <div class="wrap">
@@ -78,6 +87,15 @@ footer a:hover { color:#fff; }
       <div class="eyebrow"><a href="/cuisine/brazil/" style="color:var(--accent);text-decoration:none;">BRAZIL</a> · SAVORY MAIN · 45 MIN</div>
       <h1>Acarajé: World Culinary Twins &amp; Flavor Profile</h1>
       <p style="font-size:16px;color:#e5e7eb;">Crispy Bahian black-eyed pea fritters fried in dendê oil and stuffed with vatapá and dried shrimp.</p>
+      <figure class="dish-photo">
+          <div class="dish-photo-frame">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Acaraje-Baiana.jpg/500px-Acaraje-Baiana.jpg" alt="Acarajé" width="500" height="333" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest('figure')?.remove()" />
+          </div>
+          <figcaption>
+            <span>PHOTO · Claudia Baiana</span>
+            <a href="https://commons.wikimedia.org/wiki/File:Acaraje-Baiana.jpg" target="_blank" rel="noopener noreferrer">Public domain ↗</a>
+          </figcaption>
+        </figure>
 
       <div class="chips" style="margin-bottom:18px;">
         <span class="chip">Crisp &amp; Fried</span>

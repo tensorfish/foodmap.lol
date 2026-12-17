@@ -24,6 +24,12 @@ To review additional records, run `python3 ml/v15_round35_street_food.py` before
 
 Before publication, a reviewer familiar with the regional cuisine must verify the original revision, English ingredient names, quantities, units, technique, allergens, dietary claims and regional attribution. Resolve duplicate candidates against the specific country variant. Keep the source, author, license and change notice with any adaptation. Do not import images or assume their license matches the text.
 
+## Dish photographs
+
+Real dish photographs are sourced from Wikimedia Commons via verified Wikidata (`P18`) and Wikipedia (`pageimages`) entity links using `python3 ml/source_dish_images.py`. No images are AI-generated. Every image is individually verified against Commons `imageinfo` (`extmetadata`) for a free reusable license (`CC0`, `Public domain`, `CC BY`, `CC BY-SA`, or `FAL`), photographic MIME type, minimum resolution, aspect ratio, and Wikimedia's standard `500px` thumbnail width.
+
+The compact manifest lives outside the core model bundle at `app/public/data/dish_images.json` (keyed by stable `variantId`) and loads lazily in the background after boot so the 3D globe and neural model stay unaffected. Photos appear only in the dish spec sheet, the active comparison card, the place drawer's similar-dish card, and dish SEO pages, with author and Commons license links; dishes without a verified photo render cleanly without placeholders. Run `node --test ml/verify_dish_images.mjs` to audit schema, `variantId` parity, licenses, and thumbnail compliance.
+
 ## Instruments
 
 - **Globe** — Full-screen 3D dot-matrix Earth with vector coastlines & country borders, progressive zoom disclosure (countries when zoomed out, states & major culinary cities when zoomed in), country flags, unmistakable origin/destination dish callouts, and single-row `World → Continent → Country` drill-down navigation.

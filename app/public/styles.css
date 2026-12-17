@@ -1851,9 +1851,13 @@ input:focus-visible {
   height: min(82dvh, 620px, 100%);
 }
 
+.spec-modal .modal-scroll,
 .search-modal .modal-scroll {
   flex: 1 1 auto;
   min-height: 0;
+}
+
+.search-modal .modal-scroll {
   scrollbar-gutter: stable;
 }
 
@@ -2016,12 +2020,24 @@ input:focus-visible {
 }
 
 .spec-actions {
+  flex-shrink: 0;
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 1fr auto auto;
   gap: 8px;
-  margin-top: 18px;
-  padding-top: 14px;
+  padding: 12px 18px;
   border-top: 1px solid var(--border);
+  background: var(--bg-solid);
+}
+
+.spec-actions .btn-land {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spec-actions .btn-spec {
+  white-space: nowrap;
 }
 
 /* Search & Ideas Modal */
@@ -3835,6 +3851,16 @@ input:focus-visible {
     font-size: 10.5px;
   }
 
+  .spec-actions {
+    padding: 10px 14px;
+    gap: 6px;
+  }
+
+  .spec-actions .btn-land,
+  .spec-actions .btn-spec {
+    padding: 0 10px;
+  }
+
   .search-row {
     min-height: 52px;
     padding: 10px 8px;
@@ -4717,6 +4743,8 @@ input:focus-visible {
   .globe-compare-tray:not(.is-expanded) .gcmp-meta-lines,
   .globe-compare-tray:not(.is-expanded) .gcmp-why,
   .globe-compare-tray:not(.is-expanded) .gcmp-twist,
+  .globe-compare-tray:not(.is-expanded) .gcmp-summary-row,
+  .globe-compare-tray:not(.is-expanded) .gcmp-thumb-btn,
   .globe-compare-tray:not(.is-expanded) .gcmp-blurb,
   .globe-compare-tray:not(.is-expanded) .gcmp-alts {
     display: none;
@@ -5457,7 +5485,222 @@ input:focus-visible {
   flex: 1 1 auto;
 }
 
+/* ==========================================================================
+   Verified Dish Specimen Photographs (Wikimedia Commons · Swiss Minimalist)
+   ========================================================================== */
+@keyframes dish-photo-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.dish-photo-plate {
+  margin: 0 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sharp);
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.dish-photo-plate.is-compact {
+  margin: 10px 0;
+}
+
+.dish-photo-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 204px;
+  overflow: hidden;
+  background: var(--bg-elevated);
+}
+
+.dish-photo-viewport::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+  z-index: 2;
+}
+
+[data-theme="light"] .dish-photo-viewport::after {
+  box-shadow: none;
+}
+
+.dish-photo-plate:not(.is-loaded) .dish-photo-viewport::before,
+.gcmp-thumb-btn:not(.is-loaded)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.045) 50%,
+    transparent 100%
+  );
+  animation: dish-photo-shimmer 1.35s linear infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+[data-theme="light"] .dish-photo-plate:not(.is-loaded) .dish-photo-viewport::before,
+[data-theme="light"] .gcmp-thumb-btn:not(.is-loaded)::before {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(9, 9, 11, 0.05) 50%,
+    transparent 100%
+  );
+}
+
+.dish-photo-plate.is-compact .dish-photo-viewport {
+  max-height: 146px;
+}
+
+.dish-photo-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  filter: brightness(0.95) contrast(1.02);
+  transition: opacity 220ms var(--ease-snappy), filter var(--dur-med) ease;
+}
+
+.dish-photo-plate.is-portrait .dish-photo-img {
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: auto;
+  height: auto;
+  max-width: calc(100% - 12px);
+  max-height: calc(100% - 12px);
+  object-fit: contain;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+[data-theme="light"] .dish-photo-plate.is-portrait .dish-photo-img {
+  border-color: rgba(9, 9, 11, 0.08);
+}
+
+.dish-photo-img.is-loaded {
+  opacity: 1;
+}
+
+.dish-photo-plate:hover .dish-photo-img.is-loaded {
+  filter: brightness(1) contrast(1.01);
+}
+
+[data-theme="light"] .dish-photo-img,
+[data-theme="light"] .dish-photo-plate:hover .dish-photo-img.is-loaded {
+  filter: none;
+}
+
+.dish-photo-credit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+  line-height: 1.25;
+}
+
+.dish-photo-author {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dish-photo-lic {
+  flex-shrink: 0;
+  color: var(--ink-secondary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color var(--dur-fast) ease;
+}
+
+a.dish-photo-lic:hover {
+  color: var(--ink);
+}
+
+a.dish-photo-lic:focus-visible {
+  outline: 1px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.gcmp-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.gcmp-summary-row .gcmp-blurb {
+  flex: 1 1 auto;
+  min-width: 0;
+  -webkit-line-clamp: 3;
+}
+
+.gcmp-thumb-btn {
+  position: relative;
+  flex: 0 0 68px;
+  width: 68px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sharp);
+  background: var(--bg-elevated);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease;
+}
+
+.gcmp-thumb-btn:hover {
+  border-color: var(--signal);
+}
+
+.gcmp-thumb-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  filter: brightness(0.94) contrast(1.02);
+  transition: opacity 200ms var(--ease-snappy), filter var(--dur-fast) ease, transform var(--dur-med) var(--ease-snappy);
+}
+
+.gcmp-thumb-img.is-loaded {
+  opacity: 1;
+}
+
+.gcmp-thumb-btn:hover .gcmp-thumb-img.is-loaded {
+  filter: brightness(1.02) contrast(1.02);
+  transform: scale(1.03);
+}
+
+[data-theme="light"] .gcmp-thumb-img,
+[data-theme="light"] .gcmp-thumb-btn:hover .gcmp-thumb-img.is-loaded {
+  filter: none;
+}
+
 @media (max-width: 767px) {
+  .dish-photo-viewport {
+    max-height: 176px;
+  }
+
   .feedback-nudge {
     left: 10px;
     right: 10px;
@@ -5473,7 +5716,14 @@ input:focus-visible {
   }
 
   .brand-retro-glint,
-  .live-dot {
+  .live-dot,
+  .dish-photo-plate:not(.is-loaded) .dish-photo-viewport::before,
+  .gcmp-thumb-btn:not(.is-loaded)::before {
     animation: none !important;
+  }
+
+  .dish-photo-plate:not(.is-loaded) .dish-photo-viewport::before,
+  .gcmp-thumb-btn:not(.is-loaded)::before {
+    display: none;
   }
 }

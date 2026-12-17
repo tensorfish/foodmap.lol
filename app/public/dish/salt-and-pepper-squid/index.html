@@ -60,8 +60,17 @@ select, input.search { background:var(--panel); color:#fff; border:1px solid var
 footer { margin-top:52px; padding-top:20px; border-top:1px solid var(--border); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-size:12.5px; color:var(--muted); }
 footer a { color:var(--muted); text-decoration:none; }
 footer a:hover { color:#fff; }
+
+.dish-photo { margin:16px 0 18px; max-width:520px; border:1px solid var(--border); border-radius:4px; background:var(--panel); overflow:hidden; }
+.dish-photo-frame { position:relative; width:100%; aspect-ratio:16/9; background:var(--panel2); overflow:hidden; }
+.dish-photo img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:center; background:var(--panel2); }
+.dish-photo.is-portrait img { inset:auto; top:50%; left:50%; transform:translate(-50%,-50%); width:auto; height:auto; max-width:calc(100% - 16px); max-height:calc(100% - 16px); object-fit:contain; border:1px solid rgba(255,255,255,.07); }
+.dish-photo figcaption { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; border-top:1px solid var(--border); font-family:var(--mono); font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+.dish-photo figcaption span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dish-photo figcaption a, .dish-photo figcaption .dish-photo-lic { color:var(--ink); text-decoration:none; white-space:nowrap; flex-shrink:0; }
+.dish-photo figcaption a:hover { color:var(--accent); }
 </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Salt and Pepper Squid","description":"Modern Australian pub and café favorite of scored tender squid flash-fried crisp and tossed with cracked Sichuan pepper, sea salt, fresh chili, and lime.","recipeCuisine":"Australia","recipeCategory":"Savory Main","cookTime":"PT23M","recipeIngredient":["calamari","cornstarch","sichuan peppercorn","chili","scallion","garlic","lime","vegetable oil"],"url":"https://foodmap.lol/dish/salt-and-pepper-squid/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Salt and Pepper Squid","description":"Modern Australian pub and café favorite of scored tender squid flash-fried crisp and tossed with cracked Sichuan pepper, sea salt, fresh chili, and lime.","image":"https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/HK_%E9%95%B7%E6%B4%B2_Cheung_Chau_%E8%88%88%E6%A8%82%E6%B5%B7%E9%AE%AE_Hing_Lok_Seafoods_Restaurant_food_dish_%E9%85%A5%E7%82%B8%E9%AD%B7%E9%AD%9A_Deep_fried_Calamari_squid_Sept-2013.JPG/500px-HK_%E9%95%B7%E6%B4%B2_Cheung_Chau_%E8%88%88%E6%A8%82%E6%B5%B7%E9%AE%AE_Hing_Lok_Seafoods_Restaurant_food_dish_%E9%85%A5%E7%82%B8%E9%AD%B7%E9%AD%9A_Deep_fried_Calamari_squid_Sept-2013.JPG","recipeCuisine":"Australia","recipeCategory":"Savory Main","cookTime":"PT23M","recipeIngredient":["calamari","cornstarch","sichuan peppercorn","chili","scallion","garlic","lime","vegetable oil"],"url":"https://foodmap.lol/dish/salt-and-pepper-squid/"}</script>
 </head>
 <body>
   <div class="wrap">
@@ -78,6 +87,15 @@ footer a:hover { color:#fff; }
       <div class="eyebrow"><a href="/cuisine/australia/" style="color:var(--accent);text-decoration:none;">AUSTRALIA</a> · SAVORY MAIN · 23 MIN</div>
       <h1>Salt and Pepper Squid: World Culinary Twins &amp; Flavor Profile</h1>
       <p style="font-size:16px;color:#e5e7eb;">Modern Australian pub and café favorite of scored tender squid flash-fried crisp and tossed with cracked Sichuan pepper, sea salt, fresh chili, and lime.</p>
+      <figure class="dish-photo">
+          <div class="dish-photo-frame">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b7/HK_%E9%95%B7%E6%B4%B2_Cheung_Chau_%E8%88%88%E6%A8%82%E6%B5%B7%E9%AE%AE_Hing_Lok_Seafoods_Restaurant_food_dish_%E9%85%A5%E7%82%B8%E9%AD%B7%E9%AD%9A_Deep_fried_Calamari_squid_Sept-2013.JPG/500px-HK_%E9%95%B7%E6%B4%B2_Cheung_Chau_%E8%88%88%E6%A8%82%E6%B5%B7%E9%AE%AE_Hing_Lok_Seafoods_Restaurant_food_dish_%E9%85%A5%E7%82%B8%E9%AD%B7%E9%AD%9A_Deep_fried_Calamari_squid_Sept-2013.JPG" alt="Salt and Pepper Squid" width="500" height="375" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest('figure')?.remove()" />
+          </div>
+          <figcaption>
+            <span>PHOTO · Lauyuenkuema3</span>
+            <a href="https://commons.wikimedia.org/wiki/File:HK_%E9%95%B7%E6%B4%B2_Cheung_Chau_%E8%88%88%E6%A8%82%E6%B5%B7%E9%AE%AE_Hing_Lok_Seafoods_Restaurant_food_dish_%E9%85%A5%E7%82%B8%E9%AD%B7%E9%AD%9A_Deep_fried_Calamari_squid_Sept-2013.JPG" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0 ↗</a>
+          </figcaption>
+        </figure>
 
       <div class="chips" style="margin-bottom:18px;">
         <span class="chip">Crisp &amp; Fried</span>

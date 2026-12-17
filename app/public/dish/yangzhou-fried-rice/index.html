@@ -60,8 +60,17 @@ select, input.search { background:var(--panel); color:#fff; border:1px solid var
 footer { margin-top:52px; padding-top:20px; border-top:1px solid var(--border); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-size:12.5px; color:var(--muted); }
 footer a { color:var(--muted); text-decoration:none; }
 footer a:hover { color:#fff; }
+
+.dish-photo { margin:16px 0 18px; max-width:520px; border:1px solid var(--border); border-radius:4px; background:var(--panel); overflow:hidden; }
+.dish-photo-frame { position:relative; width:100%; aspect-ratio:16/9; background:var(--panel2); overflow:hidden; }
+.dish-photo img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:center; background:var(--panel2); }
+.dish-photo.is-portrait img { inset:auto; top:50%; left:50%; transform:translate(-50%,-50%); width:auto; height:auto; max-width:calc(100% - 16px); max-height:calc(100% - 16px); object-fit:contain; border:1px solid rgba(255,255,255,.07); }
+.dish-photo figcaption { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; border-top:1px solid var(--border); font-family:var(--mono); font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+.dish-photo figcaption span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dish-photo figcaption a, .dish-photo figcaption .dish-photo-lic { color:var(--ink); text-decoration:none; white-space:nowrap; flex-shrink:0; }
+.dish-photo figcaption a:hover { color:var(--accent); }
 </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Yangzhou Fried Rice","description":"Classic Jiangsu wok-fried jasmine rice studded with char siu pork, shrimp, golden egg ribbons, peas, and scallions.","recipeCuisine":"China","recipeCategory":"Bowl & Soup","cookTime":"PT25M","recipeIngredient":["rice","pork","shrimp","egg","peas","scallion","soy sauce","shaoxing wine","sesame oil"],"url":"https://foodmap.lol/dish/yangzhou-fried-rice/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Yangzhou Fried Rice","description":"Classic Jiangsu wok-fried jasmine rice studded with char siu pork, shrimp, golden egg ribbons, peas, and scallions.","image":"https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Chinese_fried_rice_by_stu_spivack_in_Cleveland%2C_OH.jpg/500px-Chinese_fried_rice_by_stu_spivack_in_Cleveland%2C_OH.jpg","recipeCuisine":"China","recipeCategory":"Bowl & Soup","cookTime":"PT25M","recipeIngredient":["rice","pork","shrimp","egg","peas","scallion","soy sauce","shaoxing wine","sesame oil"],"url":"https://foodmap.lol/dish/yangzhou-fried-rice/"}</script>
 </head>
 <body>
   <div class="wrap">
@@ -78,6 +87,15 @@ footer a:hover { color:#fff; }
       <div class="eyebrow"><a href="/cuisine/china/" style="color:var(--accent);text-decoration:none;">CHINA</a> · BOWL &amp; SOUP · 25 MIN</div>
       <h1>Yangzhou Fried Rice: World Culinary Twins &amp; Flavor Profile</h1>
       <p style="font-size:16px;color:#e5e7eb;">Classic Jiangsu wok-fried jasmine rice studded with char siu pork, shrimp, golden egg ribbons, peas, and scallions.</p>
+      <figure class="dish-photo">
+          <div class="dish-photo-frame">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/0a/Chinese_fried_rice_by_stu_spivack_in_Cleveland%2C_OH.jpg/500px-Chinese_fried_rice_by_stu_spivack_in_Cleveland%2C_OH.jpg" alt="Yangzhou Fried Rice" width="500" height="332" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest('figure')?.remove()" />
+          </div>
+          <figcaption>
+            <span>PHOTO · stu_spivack from C &amp; Y Chinese Restaurant in Cl…</span>
+            <a href="https://commons.wikimedia.org/wiki/File:Chinese_fried_rice_by_stu_spivack_in_Cleveland%2C_OH.jpg" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0 ↗</a>
+          </figcaption>
+        </figure>
 
       <div class="chips" style="margin-bottom:18px;">
         <span class="chip">Rice Dish</span>

@@ -4,6 +4,7 @@ import { audio } from '/js/audio.js?v=11.33';
 import { renderFlagHtml } from '/js/flags.js?v=11.33';
 import { createLiveClient } from '/js/live.js?v=16.2';
 import { cleanSearchText } from '/js/telemetry.js?v=19';
+import { loadDishImages, onDishImagesReady, getDishImage, hydrateDishMedia } from '/js/dishImages.js?v=16.3';
 
 const STORAGE_SAVED = 'foodmap-saved-v2';
 const LEGACY_SAVED = 'foodmap-saved-v1';
@@ -207,6 +208,7 @@ const els = {
   specBackdrop: document.getElementById('spec-backdrop'),
   specKicker: document.getElementById('spec-kicker'),
   specScroll: document.getElementById('spec-scroll'),
+  specActions: document.getElementById('spec-actions'),
   specClose: document.getElementById('spec-close'),
 
   savedTrigger: document.getElementById('saved-trigger'),
@@ -890,6 +892,40 @@ function refreshComparedTargets() {
   renderGlobeCompareTray();
 }
 
+function getDishPhoto(dish) {
+  if (!dish || !state.engine?.variants) return null;
+  const vid = state.engine.variants.idFor(dish.id);
+  return vid ? getDishImage(vid) : null;
+}
+
+function renderDishPhotoFigureHtml(dish, { compact = false, eager = false } = {}) {
+  const photo = getDishPhoto(dish);
+  if (!photo) return '';
+  const isPortrait = photo.width > 0 && photo.height > 0 && photo.width / photo.height < 1.15;
+  const classes = ['dish-photo-plate'];
+  if (compact) classes.push('is-compact');
+  if (isPortrait) classes.push('is-portrait');
+  const licHtml = photo.fileUrl
+    ? `<a class="dish-photo-lic" href="${esc(photo.fileUrl)}" target="_blank" rel="noopener noreferrer" title="View photo source &amp; license on Wikimedia Commons">${esc(photo.license)} ↗</a>`
+    : `<span class="dish-photo-lic">${esc(photo.license)}</span>`;
+  return `
+    <figure class="${classes.join(' ')}" data-dish-photo-frame>
+      <div class="dish-photo-viewport">
+        <img class="dish-photo-img" data-dish-photo src="${esc(photo.src)}" alt="${esc(dish.name)}" width="${photo.width}" height="${photo.height}" loading="${eager ? 'eager' : 'lazy'}"${eager ? ' fetchpriority="high"' : ''} decoding="async" />
+      </div>
+      <figcaption class="dish-photo-credit">
+        <span class="dish-photo-author" title="${esc(photo.author)}">PHOTO · ${esc(photo.author)}</span>
+        ${licHtml}
+      </figcaption>
+    </figure>
+  `;
+}
+
+function renderCompareThumbHtml(dish, photo) {
+  if (!dish || !photo) return '';
+  return `<button class="gcmp-thumb-btn" data-dish-photo-frame data-cmp-details="${dish.id}" type="button" title="${esc(`${dish.name} · Photo: ${photo.author} (${photo.license})`)}" aria-label="View photo and details for ${esc(dish.name)}"><img class="gcmp-thumb-img" data-dish-photo src="${esc(photo.src)}" alt="" width="${photo.width}" height="${photo.height}" loading="lazy" decoding="async" /></button>`;
+}
+
 function renderContextChipsHtml(dish, { max = 3, extraClass = '' } = {}) {
   const tags = Array.isArray(dish?.contextTags) ? dish.contextTags.slice(0, max) : [];
   if (!tags.length) return '';
@@ -1101,6 +1137,9 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
       </div>`;
   }
 
+  const curPhoto = getDishPhoto(curDish);
+  const thumbHtml = renderCompareThumbHtml(curDish, curPhoto);
+
   const cardHtml = `
     <article class="gcmp-card is-active" data-cmp-focus="${esc(entry.key)}" aria-current="true">
       <div class="gcmp-dish-head">
@@ -1109,7 +1148,7 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
       </div>
       ${origin.isVegetarian && !curDish.isVegetarian ? '<div class="diet-warning">Not vegetarian</div>' : ''}
       ${renderContextChipsHtml(curDish)}
-      ${blurb ? `<div class="gcmp-blurb">${esc(blurb)}</div>` : ''}
+      ${blurb || thumbHtml ? `<div class="gcmp-summary-row">${blurb ? `<div class="gcmp-blurb">${esc(blurb)}</div>` : ''}${thumbHtml}</div>` : ''}
       ${stays || twistText ? `<div class="gcmp-meta-lines">${stays ? `<div class="gcmp-why">${esc(stays)}</div>` : ''}${twistText ? `<div class="gcmp-twist">${esc(twistText)}</div>` : ''}</div>` : ''}
       <div class="gcmp-actions">
         <button class="gcmp-act-btn gcmp-expand" data-cmp-action="why" aria-expanded="${state.compareExpanded}" type="button">${state.compareExpanded ? 'Less' : 'Why?'}</button>
@@ -1149,6 +1188,7 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
     const nextList = tray.querySelector('.gcmp-list');
     if (nextList) nextList.scrollTop = prevListTop;
   }
+  hydrateDishMedia(tray);
 }
 
 // ==========================================================================
@@ -2401,6 +2441,7 @@ function openSpecSheet(dish, relation = null) {
   );
 
   els.specScroll.innerHTML = `
+    ${renderDishPhotoFigureHtml(dish, { eager: true })}
     <h2 class="spec-title">${esc(dish.name)}</h2>
     ${renderContextChipsHtml(dish, { max: 3, extraClass: 'is-spec' })}
     <p class="spec-blurb">${esc(cleanCulinaryNote(dish))}</p>
@@ -2459,8 +2500,10 @@ function openSpecSheet(dish, relation = null) {
         ${dish.ingredients.map((i) => `<span class="sharp-tag">${esc(i)}</span>`).join('')}
       </div>
     ` : ''}
+  `;
 
-    <div class="spec-actions">
+  if (els.specActions) {
+    els.specActions.innerHTML = `
       <button class="btn-land ${isOrigin ? 'is-disabled' : ''}" data-action="spec-set-origin" data-dish-id="${dish.id}" type="button" ${isOrigin ? 'disabled' : ''}>
         <span>${isOrigin ? 'CURRENT DISH' : 'START WITH THIS DISH ↵'}</span>
       </button>
@@ -2470,9 +2513,11 @@ function openSpecSheet(dish, relation = null) {
       <button class="btn-spec ${isOrigin ? 'is-promoted' : ''}" data-action="spec-toggle-save" data-dish-id="${dish.id}" type="button">
         ${isSaved ? 'SAVED ✓' : 'SAVE'}
       </button>
-    </div>
-  `;
+    `;
+  }
 
+  els.specScroll.scrollTop = 0;
+  hydrateDishMedia(els.specScroll);
   if (els.specBackdrop.hidden) openDialog(els.specBackdrop, els.specClose);
 }
 
@@ -2742,7 +2787,14 @@ function toggleSaveDish(dishId) {
   }
   persistSaved();
   syncSavedBadge();
-  if (state.activeSpecDishId === dishId) openSpecSheet(state.engine.getDish(dishId));
+  if (state.activeSpecDishId === dishId) {
+    const saveBtn = els.specActions?.querySelector('[data-action="spec-toggle-save"]');
+    if (saveBtn) {
+      saveBtn.textContent = state.savedIds.includes(dishId) ? 'SAVED ✓' : 'SAVE';
+    } else {
+      openSpecSheet(state.engine.getDish(dishId));
+    }
+  }
   if (!els.savedBackdrop.hidden) renderSavedDrawer();
   if (!els.placeBackdrop.hidden) renderPlaceDrawer();
 }
@@ -2772,6 +2824,7 @@ const placeState = {
   mode: 'explore',    // 'explore' | 'translate'
   query: '',
   openedAt: 0,
+  matchedDishId: null,
 };
 
 function openPlaceDrawer(target, { mode = 'explore' } = {}) {
@@ -2803,6 +2856,7 @@ function closePlaceDrawer() {
     els.placeDrawer.style.transition = '';
   }
   placeState.target = null;
+  placeState.matchedDishId = null;
 }
 
 function getPlaceDishes() {
@@ -2933,6 +2987,7 @@ function renderPlaceDrawer() {
   }
 
   const isTranslateTab = canTranslate && placeState.mode === 'translate';
+  placeState.matchedDishId = isTranslateTab && matchedDish ? matchedDish.id : null;
   if (els.placeFilterRow) els.placeFilterRow.hidden = isTranslateTab;
   if (els.placeBody) els.placeBody.hidden = isTranslateTab;
   if (els.placeTranslatePanel) els.placeTranslatePanel.hidden = !isTranslateTab;
@@ -2962,6 +3017,7 @@ function renderPlaceDrawer() {
           <span class="ptrans-route-arrow" aria-hidden="true">≈</span>
           <span class="ptrans-route-to">${mFlag}<span>${esc(matchedDish.name)}</span></span>
         </div>
+        ${renderDishPhotoFigureHtml(matchedDish, { compact: true })}
         <p class="ptrans-blurb">${esc(cleanCulinaryNote(matchedDish))}</p>
         ${rel ? `
           <div class="ptrans-bridge">
@@ -3001,6 +3057,7 @@ function renderPlaceDrawer() {
         </div>
       ` : ''}
     `;
+    hydrateDishMedia(els.placeTranslatePanel);
     return;
   }
 
@@ -4090,9 +4147,10 @@ function bindEvents() {
   // Dish Spec Sheet
   els.specClose.addEventListener('click', closeSpecSheet);
   els.specBackdrop.addEventListener('click', (e) => {
-    if (e.target === els.specBackdrop) closeSpecSheet();
-  });
-  els.specScroll.addEventListener('click', (e) => {
+    if (e.target === els.specBackdrop) {
+      closeSpecSheet();
+      return;
+    }
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const id = Number(btn.dataset.dishId);
@@ -5408,6 +5466,79 @@ async function init() {
       els.bootVeil.hidden = true;
       if (!hadDeepLink) maybeLaunchFirstTimeTour();
     }, 280);
+
+    // Lazily load verified dish photo manifest in the background after boot
+    onDishImagesReady(() => {
+      if (state.activeSpecDishId !== null && !els.specBackdrop.hidden) {
+        const d = state.engine?.getDish(state.activeSpecDishId);
+        if (d && getDishPhoto(d) && !els.specScroll.querySelector('[data-dish-photo-frame]')) {
+          const html = renderDishPhotoFigureHtml(d, { eager: true });
+          if (html) {
+            const prevScrollTop = els.specScroll.scrollTop;
+            els.specScroll.insertAdjacentHTML('afterbegin', html);
+            hydrateDishMedia(els.specScroll);
+            if (prevScrollTop > 0) {
+              const inserted = els.specScroll.firstElementChild;
+              const deltaH = inserted ? inserted.getBoundingClientRect().height + 14 : 0;
+              els.specScroll.scrollTop = prevScrollTop + deltaH;
+            }
+          }
+        }
+      }
+      if (!els.globeCompareTray.hidden && !state.compareMinimized && !els.globeCompareTray.querySelector('[data-dish-photo-frame]')) {
+        const activeKey = state.activeCompareKey || state.comparedTargets[0]?.key || null;
+        const activeEntry = state.comparedTargets.find((c) => c.key === activeKey) || state.comparedTargets[0];
+        const ranked = activeEntry
+          ? (Array.isArray(activeEntry.ranked) && activeEntry.ranked.length
+              ? activeEntry.ranked
+              : [{ dish: activeEntry.dish, relation: activeEntry.relation }])
+          : [];
+        const selIdx = activeEntry ? Math.max(0, Math.min(ranked.length - 1, activeEntry.selectedIndex || 0)) : 0;
+        const curDish = ranked[selIdx]?.dish || activeEntry?.dish || null;
+        const curPhoto = curDish ? getDishPhoto(curDish) : null;
+        if (curDish && curPhoto) {
+          const summaryRow = els.globeCompareTray.querySelector('.gcmp-card.is-active .gcmp-summary-row');
+          if (summaryRow) {
+            summaryRow.insertAdjacentHTML('beforeend', renderCompareThumbHtml(curDish, curPhoto));
+            hydrateDishMedia(summaryRow);
+          } else {
+            const activeEl = els.globeCompareTray.contains(document.activeElement) ? document.activeElement : null;
+            const focusAttr = activeEl?.getAttribute('data-cmp-details')
+              ? `[data-cmp-details="${activeEl.getAttribute('data-cmp-details')}"]`
+              : activeEl?.getAttribute('data-cmp-origin')
+                ? `[data-cmp-origin="${activeEl.getAttribute('data-cmp-origin')}"]`
+                : activeEl?.getAttribute('data-cmp-action')
+                  ? `[data-cmp-action="${activeEl.getAttribute('data-cmp-action')}"]`
+                  : null;
+            renderGlobeCompareTray({ preserveScroll: true });
+            if (focusAttr) els.globeCompareTray.querySelector(focusAttr)?.focus({ preventScroll: true });
+          }
+        }
+      }
+      if (
+        !els.placeBackdrop.hidden &&
+        placeState.mode === 'translate' &&
+        placeState.matchedDishId !== null &&
+        !els.placeTranslatePanel.querySelector('[data-dish-photo-frame]')
+      ) {
+        const md = state.engine?.getDish(placeState.matchedDishId);
+        if (md && getDishPhoto(md)) {
+          const html = renderDishPhotoFigureHtml(md, { compact: true });
+          const routeEl = els.placeTranslatePanel.querySelector('.ptrans-card .ptrans-route');
+          if (html && routeEl) {
+            const prevScrollTop = els.placeTranslatePanel.scrollTop;
+            routeEl.insertAdjacentHTML('afterend', html);
+            hydrateDishMedia(els.placeTranslatePanel);
+            if (prevScrollTop > 0) {
+              const inserted = routeEl.nextElementSibling;
+              const deltaH = inserted ? inserted.getBoundingClientRect().height + 20 : 0;
+              els.placeTranslatePanel.scrollTop = prevScrollTop + deltaH;
+            }
+          }
+        }
+      }
+    });
+    loadDishImages();
   } catch (err) {
     console.error('Failed to load foodmap.lol:', err);
     els.bootLabel.textContent = 'UNABLE TO LOAD FOODMAP';

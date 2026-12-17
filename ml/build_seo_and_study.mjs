@@ -103,7 +103,18 @@ footer a { color:var(--muted); text-decoration:none; }
 footer a:hover { color:#fff; }
 `;
 
-function pageShell({ title, desc, canonical, jsonLd, body }) {
+const DISH_PHOTO_CSS = `
+.dish-photo { margin:16px 0 18px; max-width:520px; border:1px solid var(--border); border-radius:4px; background:var(--panel); overflow:hidden; }
+.dish-photo-frame { position:relative; width:100%; aspect-ratio:16/9; background:var(--panel2); overflow:hidden; }
+.dish-photo img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:center; background:var(--panel2); }
+.dish-photo.is-portrait img { inset:auto; top:50%; left:50%; transform:translate(-50%,-50%); width:auto; height:auto; max-width:calc(100% - 16px); max-height:calc(100% - 16px); object-fit:contain; border:1px solid rgba(255,255,255,.07); }
+.dish-photo figcaption { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; border-top:1px solid var(--border); font-family:var(--mono); font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+.dish-photo figcaption span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dish-photo figcaption a, .dish-photo figcaption .dish-photo-lic { color:var(--ink); text-decoration:none; white-space:nowrap; flex-shrink:0; }
+.dish-photo figcaption a:hover { color:var(--accent); }
+`;
+
+function pageShell({ title, desc, canonical, jsonLd, extraCss = '', body }) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -121,7 +132,7 @@ function pageShell({ title, desc, canonical, jsonLd, body }) {
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <style>${SHARED_CSS}</style>
+  <style>${SHARED_CSS}${extraCss}</style>
   ${jsonLd ? `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script>` : ''}
 </head>
 <body>
@@ -148,6 +159,27 @@ function pageShell({ title, desc, canonical, jsonLd, body }) {
 async function main() {
   const atlas = JSON.parse(await fs.readFile(path.join(MODEL_DIR, 'atlas.json'), 'utf8'));
   const engine = await loadFlavorEngine(MODEL_DIR);
+  let imageManifest = null;
+  try {
+    imageManifest = JSON.parse(await fs.readFile(path.join(PUBLIC_DIR, 'data', 'dish_images.json'), 'utf8'));
+  } catch {}
+  function getDishPhoto(dishId) {
+    if (!imageManifest?.items || !engine.variants) return null;
+    const vid = engine.variants.idFor(dishId);
+    const entry = vid ? imageManifest.items[vid] : null;
+    if (!Array.isArray(entry) || entry.length < 5) return null;
+    const [relPath, author, licIdx, width, height] = entry;
+    const parts = String(relPath).split('/');
+    const filePart = parts[0] === 'thumb' && parts.length >= 4 ? parts[3] : (parts.length >= 3 ? parts[2] : parts.at(-1));
+    return {
+      src: `${imageManifest.base}${relPath}`,
+      fileUrl: filePart && imageManifest.commons ? `${imageManifest.commons}${filePart}` : '',
+      author: author || 'Wikimedia Commons',
+      license: imageManifest.licenses?.[licIdx] || 'CC BY-SA',
+      width: Number(width) || 500,
+      height: Number(height) || 333,
+    };
+  }
   const countries = engine.getCountries();
   const nIng = atlas.ingredients.length;
 
@@ -651,11 +683,14 @@ async function main() {
   await fs.mkdir(dishRoot, { recursive: true });
   const COMPARE_TARGETS = ['jp', 'it', 'mx', 'in', 'fr', 'th', 'et', 'br', 'tr', 'kr'];
 
+  let dishPagesWithPhotos = 0;
   for (const d of selectedDishes) {
     const sl = dishPageMap.get(d.id);
     const dir = path.join(dishRoot, sl);
     await fs.mkdir(dir, { recursive: true });
     const cSlug = countrySlug.get(d.countryId);
+    const photo = getDishPhoto(d.id);
+    if (photo) dishPagesWithPhotos += 1;
 
     const targets = COMPARE_TARGETS.filter((id) => id !== d.countryId).slice(0, 8);
     const worldTwins = [];
@@ -682,10 +717,23 @@ async function main() {
       });
     }
 
+    const isPortrait = Boolean(photo && photo.width > 0 && photo.height > 0 && photo.width / photo.height < 1.15);
+    const photoHtml = photo
+      ? `<figure class="dish-photo${isPortrait ? ' is-portrait' : ''}">
+          <div class="dish-photo-frame">
+            <img src="${esc(photo.src)}" alt="${esc(d.name)}" width="${photo.width}" height="${photo.height}" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest('figure')?.remove()" />
+          </div>
+          <figcaption>
+            <span>PHOTO · ${esc(photo.author)}</span>
+            ${photo.fileUrl ? `<a href="${esc(photo.fileUrl)}" target="_blank" rel="noopener noreferrer">${esc(photo.license)} ↗</a>` : `<span class="dish-photo-lic">${esc(photo.license)}</span>`}
+          </figcaption>
+        </figure>`
+      : '';
+
     const body = `
       <div class="eyebrow"><a href="/cuisine/${cSlug}/" style="color:var(--accent);text-decoration:none;">${esc(d.countryName.toUpperCase())}</a> · ${esc(d.course.toUpperCase())} · ${d.cookMinutes} MIN</div>
       <h1>${esc(d.name)}: World Culinary Twins &amp; Flavor Profile</h1>
-      <p style="font-size:16px;color:#e5e7eb;">${esc(d.blurb)}</p>
+      <p style="font-size:16px;color:#e5e7eb;">${esc(d.blurb)}</p>${photoHtml ? `\n      ${photoHtml}` : ''}
 
       <div class="chips" style="margin-bottom:18px;">
         <span class="chip">${esc(d.format)}</span>
@@ -726,12 +774,14 @@ async function main() {
           '@type': 'Recipe',
           name: d.name,
           description: d.blurb,
+          ...(photo ? { image: photo.src } : {}),
           recipeCuisine: d.countryName,
           recipeCategory: d.course,
           cookTime: `PT${Math.max(1, d.cookMinutes || 20)}M`,
           recipeIngredient: (d.ingredients || []).slice(0, 12),
           url: `${SITE}/dish/${sl}/`,
         },
+        extraCss: photo ? DISH_PHOTO_CSS : '',
         body,
       }),
     );
@@ -765,7 +815,7 @@ Sitemap: ${SITE}/sitemap.xml
 `;
   await fs.writeFile(path.join(PUBLIC_DIR, 'robots.txt'), robotsTxt);
 
-  console.log(`✅ Generated Study (/study/index.html) + ${countries.length} Country SEO pages + ${selectedDishes.length} Dish SEO pages + sitemap.xml (${urls.length} URLs) + robots.txt`);
+  console.log(`✅ Generated Study (/study/index.html) + ${countries.length} Country SEO pages + ${selectedDishes.length} Dish SEO pages (${dishPagesWithPhotos} with verified photos) + sitemap.xml (${urls.length} URLs) + robots.txt`);
   console.log('Top 5 Long-Distance Twins (>4,500 km):');
   for (const p of distantTwins.slice(0, 5)) {
     console.log(`  - ${p.aName} <-> ${p.bName}: ${(p.sim * 100).toFixed(1)}% (${p.distKm} km) [${p.shared.join(', ')}]`);

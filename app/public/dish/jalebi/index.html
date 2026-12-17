@@ -60,8 +60,17 @@ select, input.search { background:var(--panel); color:#fff; border:1px solid var
 footer { margin-top:52px; padding-top:20px; border-top:1px solid var(--border); display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; font-size:12.5px; color:var(--muted); }
 footer a { color:var(--muted); text-decoration:none; }
 footer a:hover { color:#fff; }
+
+.dish-photo { margin:16px 0 18px; max-width:520px; border:1px solid var(--border); border-radius:4px; background:var(--panel); overflow:hidden; }
+.dish-photo-frame { position:relative; width:100%; aspect-ratio:16/9; background:var(--panel2); overflow:hidden; }
+.dish-photo img { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover; object-position:center; background:var(--panel2); }
+.dish-photo.is-portrait img { inset:auto; top:50%; left:50%; transform:translate(-50%,-50%); width:auto; height:auto; max-width:calc(100% - 16px); max-height:calc(100% - 16px); object-fit:contain; border:1px solid rgba(255,255,255,.07); }
+.dish-photo figcaption { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px; border-top:1px solid var(--border); font-family:var(--mono); font-size:10px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+.dish-photo figcaption span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dish-photo figcaption a, .dish-photo figcaption .dish-photo-lic { color:var(--ink); text-decoration:none; white-space:nowrap; flex-shrink:0; }
+.dish-photo figcaption a:hover { color:var(--accent); }
 </style>
-  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Jalebi","description":"Crisp fermented batter spirals deep-fried golden and soaked in warm saffron and cardamom sugar syrup.","recipeCuisine":"India","recipeCategory":"Sweet & Bakery","cookTime":"PT40M","recipeIngredient":["flour","yogurt","sugar","saffron","cardamom","lemon","ghee"],"url":"https://foodmap.lol/dish/jalebi/"}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Recipe","name":"Jalebi","description":"Crisp fermented batter spirals deep-fried golden and soaked in warm saffron and cardamom sugar syrup.","image":"https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/%D9%82%D9%87%D9%88%D8%A9_%D8%B3%D9%88%D8%AF%D8%A7%D9%86%D9%8A%D8%A9_%D9%85%D8%B9_%D8%B2%D9%84%D8%A7%D8%A8%D9%8A%D8%A9_%D9%88%D9%81%D8%B4%D8%A7%D8%B1.jpg/500px-%D9%82%D9%87%D9%88%D8%A9_%D8%B3%D9%88%D8%AF%D8%A7%D9%86%D9%8A%D8%A9_%D9%85%D8%B9_%D8%B2%D9%84%D8%A7%D8%A8%D9%8A%D8%A9_%D9%88%D9%81%D8%B4%D8%A7%D8%B1.jpg","recipeCuisine":"India","recipeCategory":"Sweet & Bakery","cookTime":"PT40M","recipeIngredient":["flour","yogurt","sugar","saffron","cardamom","lemon","ghee"],"url":"https://foodmap.lol/dish/jalebi/"}</script>
 </head>
 <body>
   <div class="wrap">
@@ -78,6 +87,15 @@ footer a:hover { color:#fff; }
       <div class="eyebrow"><a href="/cuisine/india/" style="color:var(--accent);text-decoration:none;">INDIA</a> · SWEET &amp; BAKERY · 40 MIN</div>
       <h1>Jalebi: World Culinary Twins &amp; Flavor Profile</h1>
       <p style="font-size:16px;color:#e5e7eb;">Crisp fermented batter spirals deep-fried golden and soaked in warm saffron and cardamom sugar syrup.</p>
+      <figure class="dish-photo">
+          <div class="dish-photo-frame">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8e/%D9%82%D9%87%D9%88%D8%A9_%D8%B3%D9%88%D8%AF%D8%A7%D9%86%D9%8A%D8%A9_%D9%85%D8%B9_%D8%B2%D9%84%D8%A7%D8%A8%D9%8A%D8%A9_%D9%88%D9%81%D8%B4%D8%A7%D8%B1.jpg/500px-%D9%82%D9%87%D9%88%D8%A9_%D8%B3%D9%88%D8%AF%D8%A7%D9%86%D9%8A%D8%A9_%D9%85%D8%B9_%D8%B2%D9%84%D8%A7%D8%A8%D9%8A%D8%A9_%D9%88%D9%81%D8%B4%D8%A7%D8%B1.jpg" alt="Jalebi" width="500" height="280" loading="eager" fetchpriority="high" decoding="async" onerror="this.closest('figure')?.remove()" />
+          </div>
+          <figcaption>
+            <span>PHOTO · Kolthoum</span>
+            <a href="https://commons.wikimedia.org/wiki/File:%D9%82%D9%87%D9%88%D8%A9_%D8%B3%D9%88%D8%AF%D8%A7%D9%86%D9%8A%D8%A9_%D9%85%D8%B9_%D8%B2%D9%84%D8%A7%D8%A8%D9%8A%D8%A9_%D9%88%D9%81%D8%B4%D8%A7%D8%B1.jpg" target="_blank" rel="noopener noreferrer">CC BY 4.0 ↗</a>
+          </figcaption>
+        </figure>
 
       <div class="chips" style="margin-bottom:18px;">
         <span class="chip">Pastry &amp; Sweet</span>
