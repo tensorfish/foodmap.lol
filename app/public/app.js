@@ -122,6 +122,7 @@ const state = {
   comparedTargets: [],
   activeCompareKey: null,
   compareMinimized: false,
+  matchVotes: new Map(),
   trendingChips: null,
   live: null,
 };
@@ -1139,6 +1140,7 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
 
   const curPhoto = getDishPhoto(curDish);
   const thumbHtml = renderCompareThumbHtml(curDish, curPhoto);
+  const voted = state.matchVotes.get(`${origin.id}:${curDish.id}`) || null;
 
   const cardHtml = `
     <article class="gcmp-card is-active" data-cmp-focus="${esc(entry.key)}" aria-current="true">
@@ -1156,11 +1158,22 @@ function renderGlobeCompareTray({ preserveScroll = false } = {}) {
         <button class="gcmp-act-btn is-primary" data-cmp-origin="${curDish.id}" type="button">Jump Here</button>
         <button class="gcmp-act-btn" data-cmp-browse="${esc(entry.key)}" type="button">All Dishes</button>
       </div>
-      <div class="match-feedback" role="group" aria-label="Rate this match" data-match-id="${curDish.id}">
-        <button type="button" data-match="good">Good match</button>
-        <button type="button" data-match="bad">Not similar</button>
-        <button type="button" data-match="ingredients">Wrong ingredients</button>
-        <button type="button" data-match="country">Wrong country</button>
+      <div class="match-feedback${voted ? ' is-voted' : ''}" role="group" aria-label="Rate this match" data-match-id="${curDish.id}">
+        <span class="match-feedback-lbl">${voted ? 'THANKS FOR RATING' : 'GOOD MATCH?'}</span>
+        <div class="match-feedback-btns">
+          <button class="match-thumb-btn is-up${voted === 'good' ? ' is-selected' : ''}" type="button" data-match="good" aria-label="Good match" title="Good match" aria-pressed="${voted === 'good' ? 'true' : 'false'}"${voted ? ' disabled' : ''}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M7 10v11H3V10h4z"></path>
+              <path d="M7 10l4-7a2 2 0 0 1 3 2l-1 5h6a2 2 0 0 1 2 2.3l-1.3 7A2 2 0 0 1 17.7 21H7"></path>
+            </svg>
+          </button>
+          <button class="match-thumb-btn is-down${voted === 'bad' ? ' is-selected' : ''}" type="button" data-match="bad" aria-label="Not a good match" title="Not a good match" aria-pressed="${voted === 'bad' ? 'true' : 'false'}"${voted ? ' disabled' : ''}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
+              <path d="M17 14V3h4v11h-4z"></path>
+              <path d="M17 14l-4 7a2 2 0 0 1-3-2l1-5H5a2 2 0 0 1-2-2.3l1.3-7A2 2 0 0 1 6.3 3H17"></path>
+            </svg>
+          </button>
+        </div>
       </div>
     </article>
   `;
@@ -3834,10 +3847,25 @@ function bindEvents() {
   els.globeCompareTray?.addEventListener('click', (e) => {
     const vote = e.target.closest('[data-match]');
     if (vote) {
+      if (vote.disabled) return;
       const group = vote.closest('[data-match-id]');
+      const origin = getCurrentDish();
       const dish = state.engine.getDish(Number(group.dataset.matchId));
-      state.live?.trackMatch({ origin: getCurrentDish(), dish, plane: 'globe', action: vote.dataset.match });
-      group.textContent = 'Thanks for rating this match.';
+      const action = vote.dataset.match;
+      if (origin && dish) {
+        state.matchVotes.set(`${origin.id}:${dish.id}`, action);
+        state.live?.trackMatch({ origin, dish, plane: 'globe', action });
+      }
+      audio.tick(action === 'good' ? 1.1 : 0.9);
+      group.classList.add('is-voted');
+      const lbl = group.querySelector('.match-feedback-lbl');
+      if (lbl) lbl.textContent = 'THANKS FOR RATING';
+      group.querySelectorAll('[data-match]').forEach((btn) => {
+        const chosen = btn === vote;
+        btn.classList.toggle('is-selected', chosen);
+        btn.setAttribute('aria-pressed', String(chosen));
+        btn.disabled = true;
+      });
       return;
     }
     const headAct = e.target.closest('[data-cmp-action]');

@@ -2178,15 +2178,61 @@ input:focus-visible {
 .diet-warning { color: var(--signal); font-size: 12px; }
 .match-feedback {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  padding-top: 5px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px -12px -12px;
+  padding: 6px 12px;
   border-top: 1px solid var(--border);
-  color: var(--ink-secondary);
-  font-size: 11px;
+  background: var(--bg-elevated);
 }
-.match-feedback button { min-height: 24px; }
-.match-feedback button:hover { color: var(--ink); text-decoration: underline; }
+.match-feedback-lbl {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.match-feedback.is-voted .match-feedback-lbl {
+  color: var(--ink-secondary);
+}
+.match-feedback-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.match-thumb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sharp);
+  background: var(--bg-solid);
+  color: var(--ink-muted);
+  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease, background var(--dur-fast) ease, opacity var(--dur-fast) ease;
+}
+.match-thumb-btn.is-up:hover:not(:disabled),
+.match-thumb-btn.is-up.is-selected {
+  border-color: var(--add);
+  color: var(--add);
+  background: rgba(74, 222, 128, 0.10);
+}
+.match-thumb-btn.is-down:hover:not(:disabled),
+.match-thumb-btn.is-down.is-selected {
+  border-color: var(--signal);
+  color: var(--signal);
+  background: var(--signal-soft);
+}
+.match-thumb-btn:disabled {
+  cursor: default;
+}
+.match-feedback.is-voted .match-thumb-btn:not(.is-selected) {
+  opacity: 0.32;
+}
 .gcmp-actions .gcmp-expand { display: none; }
 .quick-chip:hover {
   border-color: var(--border-strong);
@@ -4780,7 +4826,10 @@ input:focus-visible {
 
   .globe-compare-tray:not(.is-expanded) .match-feedback { display: none; }
   .gcmp-actions .gcmp-expand { display: inline-flex; }
-  .match-feedback button { min-height: 34px; }
+  .match-thumb-btn {
+    width: 32px;
+    height: 32px;
+  }
   .hdr-search-btn { min-width: 40px; min-height: 40px; }
   .quick-chip { min-height: 36px; max-width: 100%; white-space: normal; height: auto; }
   .globe-compare-tray .gcmp-act-btn {
