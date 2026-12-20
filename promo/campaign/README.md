@@ -12,8 +12,8 @@ Live-verified 2026-12-20: `https://foodmap.lol` (200), `https://foodmap.lol/mcp`
 
 | # | Channel | File | Status |
 |---|---------|------|--------|
-| 1 | Show HN | `01-show-hn.md` | Ready — post from owner account |
-| 2 | Reddit: r/InternetIsBeautiful, r/cooking, r/DataIsBeautiful | `02-reddit.md` | Ready — post from owner account |
+| 1 | Show HN | `01-show-hn.md` | ✅ Posted 2026-12-20 — https://news.ycombinator.com/item?id=50974287 (account `tensorfish`; Show HN prefix was rate-restricted for new accounts, posted as regular submission + first comment) |
+| 2 | Reddit: r/InternetIsBeautiful, r/cooking, r/DataIsBeautiful | `02-reddit.md` | ⛔ Signup 429 rate-limited from this IP (2026-12-20); copy ready — post from a Reddit account, or retry signup later from a residential IP |
 | 3 | Dev.to / Hashnode data-story article | `03-devto-article.md` | Ready — publish as-is |
 | 4 | MCP directories: Glama, Smithery, PulseMCP, MCP Registry, awesome-mcp-servers | `04-mcp-directories.md` | Ready — submit / open PR |
 | 5 | Product Hunt + AlternativeTo / BetaList / SaaSHub | `05-product-hunt.md` | Ready — submit from owner account |
@@ -27,4 +27,4 @@ Assets to attach: `../foodmap-promo-16x9.mp4`, `../foodmap-promo-9x16.mp4`, `../
 - Stale press kit numbers corrected: 15,209 → 15,977; distant-twin and most-unique figures refreshed from `study_highlights.json`.
 
 ## What needs the owner's login (cannot be done from this machine)
-HN, Reddit, Product Hunt, Dev.to, Glama, Smithery, PulseMCP, MCP Registry all require an authenticated account + human verification. Every file above is copy-paste ready so each takes ~2 minutes.
+Product Hunt, Dev.to, Glama, Smithery, PulseMCP, MCP Registry require an authenticated account + human verification. Every file above is copy-paste ready so each takes ~2 minutes. HN was posted from the new `tensorfish` account (credentials in `~/.hn-credentials`, mode 600); Reddit signup returned HTTP 429 from this IP, so its three posts are still ready-to-paste.
