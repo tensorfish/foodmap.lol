@@ -88,7 +88,7 @@ Paste `https://foodmap.lol/mcp` and `https://foodmap.lol/connect/` into:
   >
   > Tech notes you might find interesting:
   > - Zero backend ML inference: the entire 15,977-dish catalog + int8 quantized embeddings (`FAL9`/`DSH9`) is **3.80 MB gzipped** and runs in the browser at **~0.12 ms/frame**.
-  > - Built a 213×213 world cuisine similarity study from the vectors: https://foodmap.lol/study/ (Comoros ↔ Cook Islands hit 61.5% similarity across 15,572 km; Korea & Bhutan are the most singular cuisines on Earth).
+  > - Built a 213×213 world cuisine similarity study from the vectors: https://foodmap.lol/study/ (Comoros ↔ Cook Islands hit 63.4% similarity across 15,572 km; Korea & Bhutan are the most singular cuisines on Earth).
   > - Exposed the exact same engine as a free public read-only Streamable HTTP MCP server at `https://foodmap.lol/mcp` (docs: https://foodmap.lol/connect/) for ChatGPT, Meta Muse, Claude, and Cursor.
 >
 > Would love feedback on your home country's dishes — flag a poor match or request a missing dish from the site itself.
